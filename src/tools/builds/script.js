@@ -52,8 +52,8 @@ const sameBoost=m=>{const a=MODSTATS[m];if(!a)return [];return Object.keys(MODST
 // several equally good modifiers: names joined with "or", what they boost listed once
 const modGroup=L=>L.map(m=>`<span class="modtag" style="color:${MC(m)}">${esc(m)}</span>`).join(`<span class="k">or</span>`)+(()=>{const st=[...new Set(L.flatMap(m=>(MODSTATS[m]||[[]])[0]))];return st.length?`<span class="k">boosts ${st.join(", ")}</span>`:""})();
 // ---------- storage ----------
-// featured builds: ready-made sheets anyone can open, copy or compare. Add more by adding to this list.
-const FEATURED=[
+// Published sheets kept for existing direct build and comparison links.
+const LINKED_BUILDS=[
   {
     "id": "stage-v-luck",
     "t": "Luck Efficiency V.",
@@ -125,7 +125,6 @@ const FEATURED=[
     "txt": "Title: Money Printer – Apex\nSubtitle: One-tap money build without XP Cookie\nAuthor: Stage V guide contributors • Toolkit revision\nNotes:\n- Based on Prospecting Builds.pdf, page 54. Main setup assumes 6-star, 100% equipment.\n- Ra P over one Sun's Gift P gives +56 points of gear size and +184 points of gear sell, but loses 208 capacity and 88 dig strength. Use the mixed sell museum as the first test against the original size-heavy museum. Its stand-alone museum (1+size) × (1+sell) proxy is 8.383 vs 8.152, about +2.8%, before gear, buffs and ore mix. This is a screening metric, not cash/hour. At Infernal Heart, use the same event and buffs, time several full batches, count Exotics sold on the separate Sell build, and compare actual cash/hour. Keep the guide's no-Cookie constraint.\n- Trinket: Beach Umbrella for sustained luck if owned, Duplicator for extra Mythic/Exotic hits, or charged Salt when holding a large batch. Salt is a poor default for frequent auto-selling because each sale resets it.\n- Check one tap in your zone and buffs: Dig Strength × 1.5 ≥ Capacity.\n- Meteor Core is the accessible necklace fallback if you lack Waverider.\n\nMuseum\nModifier: Any\nExotic: Feather of Ma'at (Treasured)\nMythic: Radiant Gold (Perfect) | Agate (Perfect)\nLegendary: Cinnabar (Perfect) | Dragon Bone (Perfect) | Fire Opal (Perfect)\nEpic: Osmium (Perfect) | Pyronium (Perfect) | Meteoric Gold (Perfect)\nRare: Amber (Perfect) | Pyrelith (Perfect) | Sandsteel (Perfect)\nUncommon: Glowberry (Perfect) | Electrum (Perfect) | Rock Candy (Perfect)\nCommon: Copper (Perfect) | Obsidian (Perfect) | Gold (Perfect)\n\nEquipment\nCharm: Starlight Wings (Prismatic)\nNecklace: Waverider (Prismatic)\nRings (8 slots):\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 1× Ring of Ra (Prismatic)\n- 4× Sun's Gift (Prismatic)\nRings (6 slots):\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 1× Ring of Ra (Prismatic)\n- 2× Sun's Gift (Prismatic)\nRunes: Mountain Climber, Summit Seeker, Sunblessed, Volcanic, Bunny\n\nPan & shovel\nPan: Pharaoh's Pan; enchant Starstruck; trinket Beach Umbrella\nShovel: Pharaoh's Shovel; enchant Mastered"
   }
 ];
-const FEATURE_ASK=`<div class="fask"><b>Want your build featured here?</b><span>DM <b>@__coastal</b> on Discord with your build (a share link is easiest) and it can be added for everyone.</span></div>`;
 let B=[],cur=null,armDel=false;let SHARED=null;
 try{const x=JSON.parse(localStorage.getItem("pbs-builds")||"[]");if(Array.isArray(x))B=x.filter(b=>b&&b.id&&b.museum);}catch(e){}
 try{cur=localStorage.getItem("pbs-current")}catch(e){}
@@ -172,7 +171,7 @@ function slotHTML(s){
 function modLabel(m){if(!m||m==="None")return"";if(m==="Any")return"Any";return `<span style="color:${MC(m)}">${esc(m)}</span> ${codesHTML(MODS[m])}`}
 function eqName(e){return (e.mut?`<span class="mu" style="color:${EC(e.mut)}">${esc(e.mut)}</span>`:"")+esc(e.name)}
 const STATN={L:"Luck",C:"Capacity",W:"Size Boost",D:"Dig Strength",S:"Dig Speed",$:"Sell Boost",K:"Walk Speed",M:"Modifier Boost",A:"Shake Strength",P:"Shake Speed"};
-let viewMode="table";try{const v=localStorage.getItem("pbs-view");if(v==="text"||v==="table"||v==="edit"||v==="tut"||v==="feat")viewMode=v}catch(e){}
+let viewMode="table";try{const v=localStorage.getItem("pbs-view");if(v==="text"||v==="table"||v==="edit"||v==="tut")viewMode=v}catch(e){}
 // the Tutorial tab: a built-in build that shows every feature; never saved into your builds
 const TUT_TEXT="Title: Tutorial\nSubtitle: How a build sheet is written. Make a copy and change anything you like\nAuthor: @__coastal\nNotes:\n- BOLD Notes go here, one per line\n- Start a line with a colour or style in capitals to change how it looks\n- RED BOLD Like this, for anything important\n- FADED Every colour and style is listed under the text box\n\nMuseum\n-- Each rarity is one line, and its slots are split with |\nModifier: Treasured or Entombed\nFallbacks: Perfect\nExotic: Key of Life\n-- Two dashes add a note under the line above, like this one\nMythic: Inferlume | Flarebloom > Pink Diamond\n-- > means the best one first, then the next if you don't have it\nLegendary: pick 2: Diamond, Catseye, Fire Opal | Any\n-- pick 2 takes two slots. Any means any mineral, only the modifier counts\nEpic: Emerald | Golden Pearl | Any\nRare: Any | Any | Any\nUncommon: Any | Any | Any\nCommon: Any | Any | Any\n\nEquipment\nCharm: Lunar Mask (Prismatic) // the mutation goes in brackets, a note after two slashes\nNecklace: Guardian Pendant (Diamond)\nRings:\n- 1× Ring of Ra (Sunforged)\n- 1× Ring of Champions (Gold)\n- 3× Sun's Gift (Sunforged) // how many first, then the ring\n- 2× Solar Ring (Overclocked)\n- 1× Vortex Ring\n-- No brackets means no mutation\nRunes: Abyssal/Sunblessed, Veteran\n-- A slash means either one\nExtra: Totem = Luck Totem // anything else goes in extra rows\nPan & shovel\nPan: Pharaoh's Pan; enchant Devouring; trinket Nomad's Compass\nShovel: Pharaoh's Shovel; enchant Rhythmic\n";
 // ---------- the sheet: pictures, names and readable layout ----------
@@ -428,7 +427,6 @@ let viewRings="8";try{const v=localStorage.getItem("pbs-rings");if(v==="6"||v===
 function renderSheet(){document.querySelectorAll(".vtoggle [data-view]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.view===viewMode)));const el=document.getElementById("sheet");
   if(SHARED){const vm=viewMode;viewMode="table";const sh=sheetHTML(SHARED.b,false);viewMode=vm;
     el.innerHTML=`<div class="shbar" role="region" aria-label="${SHARED.feat?"Featured build":"Shared build"}"><div><b>${SHARED.feat?"Featured build: "+esc(SHARED.feat):"Someone shared this build with you"}</b><span>${SHARED.feat?"Copy it to keep it and change it, or load it straight into the Stat Calculator.":"It isn't saved yet. Copy it to keep it and change it, or load it straight into the Stat Calculator."}</span></div><div class="shbtns"><button type="button" class="btn sm primary" id="shCopy">Copy to my builds</button><button type="button" class="btn sm" id="shCalc">Open in Stat Calculator</button><button type="button" class="btn sm" id="shX">Close</button></div></div>${sh}`;return}
-  if(viewMode==="feat"){el.innerHTML=`<div class="tutbar"><b>Featured builds</b><span>Ready-made builds from the community. Open one to see the whole sheet, copy it to make it yours, or share it.</span></div>${FEATURE_ASK}<div class="fgrid">${FEATURED.map(f=>`<article class="fcard"><div class="fh"><b>${esc(f.t)}</b><span>by ${esc(f.by)}</span></div><p class="fg">${esc(f.goal)}</p><p class="fo">${esc(f.odds)}</p><p class="fa">Assumes: ${esc(f.as)}</p><div class="fb pt-noacts"><button type="button" class="btn sm primary" data-fopen="${f.id}">Open</button><button type="button" class="btn sm" data-fcopy="${f.id}">Copy to my builds</button><button type="button" class="btn sm" data-fshare="${f.id}">Share link</button></div></article>`).join("")}</div>`;return}
   if(viewMode==="tut"){const tb=fromText(TUT_TEXT,blankBuild()).b;const vm=viewMode;viewMode="table";const sh=sheetHTML(tb,false);viewMode=vm;
     el.innerHTML=`<div class="tutbar"><b>Tutorial</b><span>A small example build. The left is what you'd write in Edit as text, the right is the sheet it makes. Nothing here changes your builds.</span><button type="button" class="btn sm primary" id="tutCopy">Make a copy to edit</button><button type="button" class="btn sm" id="tutTxt">Copy the text</button></div><div class="txed"><div class="txl"><textarea id="tutIn" readonly spellcheck="false" aria-label="The tutorial build as text">${esc(TUT_TEXT)}</textarea><details class="tutfmt"><summary>All colours, styles and text rules</summary>${fmtHelp()}</details></div><div class="txr">${sh}</div></div>`;fitTA(document.getElementById("tutIn"));return}
   if(viewMode!=="edit"){el.innerHTML=sheetHTML(getB(),true);return}
@@ -894,9 +892,8 @@ function calcState(b0,ringCount){const b=withAny(b0);
   ORDER.forEach(r=>{const sl=b.museum[r]||[];board[r]=Array.from({length:SLOTS[r]},()=>({m:null,u:"None"}));
     sl.forEach((s,i)=>{if(covered(sl,i))return;const k2=s.m.length>1&&s.pick>1?Math.min(s.pick,s.m.length):1;s.m.slice(0,k2).forEach((n,j)=>{if(n&&board[r][i+j]){const o=uAt(s,j);board[r][i+j]={m:n,u:o?(o==="Any"?"None":o):u}}})})});
   return {extraRings:Math.max(0,total-8),from:plainC(b.name),pan:(b.pan.name||"").trim(),panEn:first(b.pan.enchant),trinket:first(b.pan.trinket),shovel:(b.shovel.name||"").trim(),shEn:first(b.shovel.enchant),slots,museumBoard:board}}
-window.ptFeaturedInfo=()=>FEATURED.map(f=>({id:f.id,t:f.t,by:f.by,goal:f.goal,odds:f.odds}));
-window.ptOpenFeatured=id=>{const f=FEATURED.find(x=>x.id===id);if(!f){viewMode="feat";SHARED=null;renderSheet();return}const {b}=fromText(f.txt,blankBuild());SHARED={b,txt:f.txt,feat:f.t};renderSheet();window.scrollTo(0,0)};
-window.ptBuildsList=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build",kind:"mine"})).concat(FEATURED.map(f=>({id:"feat:"+f.id,name:f.t,kind:"feat"})));
+function openLinkedBuild(id){const f=LINKED_BUILDS.find(x=>x.id===id);if(!f)return;const {b}=fromText(f.txt,blankBuild());SHARED={b,txt:f.txt};renderSheet();window.scrollTo(0,0)}
+window.ptBuildsList=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build",kind:"mine"}));
 const COMPARISON_REFERENCES=[
   {
     "id": "pdf-luck",
@@ -934,12 +931,12 @@ const COMPARISON_REFERENCES=[
     "txt": "Title: Money Printer – Apex (PDF original)\nNotes:\n- Reference setup from the PDF. For listed alternatives this uses one representative option. Equipment is normalized to 6-star and 100% quality for comparison.\nMuseum\nModifier: Perfect\nExotic: Solarium\nMythic: Radiant Gold | Painite\nLegendary: Tourmaline | Cinnabar | Fire Opal\nEpic: Pyronium | Ashvein | Osmium\nRare: Sandsteel | Amber | Pyrelith\nUncommon: Electrum | Coral | Topaz\nCommon: Copper | Obsidian | Gold\nEquipment\nCharm: Starlight Wings (Prismatic)\nNecklace: Waverider (Prismatic)\nRings:\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 5/3× Sun's Gift (Prismatic)"
   }
 ];
-window.ptComparisonReferences=()=>COMPARISON_REFERENCES.map(f=>({id:"feat:"+f.id,name:f.t,kind:"reference"}));
+window.ptComparisonReferences=()=>[...LINKED_BUILDS,...COMPARISON_REFERENCES].map(f=>({id:"feat:"+f.id,name:f.t,kind:"reference"}));
 window.ptComparisonState=(id,ringCount)=>{
   const f=COMPARISON_REFERENCES.find(x=>"feat:"+x.id===id);
   return f?calcState(fromText(f.txt,blankBuild()).b,ringCount):window.ptCalcStateAny(id,ringCount);
 };
-window.ptCalcStateAny=(id,ringCount)=>{id=String(id||"");if(id.startsWith("feat:")){const f=FEATURED.find(x=>x.id===id.slice(5));return f?calcState(fromText(f.txt,blankBuild()).b,ringCount):null}const b=B.find(x=>x.id===id);return b?calcState(b,ringCount):null};
+window.ptCalcStateAny=(id,ringCount)=>{id=String(id||"");if(id.startsWith("feat:")){const f=LINKED_BUILDS.find(x=>x.id===id.slice(5));return f?calcState(fromText(f.txt,blankBuild()).b,ringCount):null}const b=B.find(x=>x.id===id);return b?calcState(b,ringCount):null};
 window.ptCalcState=id=>{const b=B.find(x=>x.id===id)||getB();return calcState(b)};
 // a build as spreadsheet rows: every museum slot, piece of gear and note, plus luck and capacity with your boosts
 async function sheetRows(b0){const b=withAny(b0);const P_=v=>plainC(String(v||""));const R=[["Build",P_(b.name)],["Subtitle",P_(b.subtitle)],["Author",b.author||""],[]];
@@ -974,16 +971,11 @@ function endShared(){SHARED=null;dropShareParam();renderSheet()}
   try{params=new URLSearchParams(window.parent.location.search)}catch(e){return}
   const q=params.get("b"),featured=params.get("featured");
   if(!q){
-    if(FEATURED.some(f=>f.id===featured))window.ptOpenFeatured(featured);
+    if(featured)openLinkedBuild(featured);
     return;
   }
   try{const txt=await ptUnpackText(q);const {b}=fromText(txt,blankBuild());SHARED={b,txt};renderSheet();window.scrollTo(0,0)}catch(e){toast("That share link looks broken");dropShareParam()}})();
 document.getElementById("bShare").onclick=async()=>{const b=getB();if(!b)return;const url=await ptCopyShare(toText(b));if(!url){toast("Couldn't copy, your browser blocked it");return}toast(url.length>1900?"Link copied (long, but it works)":"Share link copied")};
-document.addEventListener("click",async e=>{const fo=e.target.closest("[data-fopen]"),fc=e.target.closest("[data-fcopy]"),fs=e.target.closest("[data-fshare]");
-  const F=x=>FEATURED.find(f=>f.id===x);
-  if(fo){const f=F(fo.dataset.fopen);const {b}=fromText(f.txt,blankBuild());SHARED={b,txt:f.txt,feat:f.t};renderSheet();window.scrollTo(0,0);return}
-  if(fc){const f=F(fc.dataset.fcopy);const {b}=fromText(f.txt,blankBuild());b.id=uid();b.updated=Date.now();B.push(b);cur=b.id;persist();viewMode="table";try{localStorage.setItem("pbs-view",viewMode)}catch(err){}renderAll();toast("Copied to your builds");return}
-  if(fs){const url=await ptCopyShare(F(fs.dataset.fshare).txt);toast(url?"Share link copied":"Couldn't copy, your browser blocked it");return}});
 document.addEventListener("click",e=>{if(!SHARED)return;
   if(e.target.closest("#shCopy")){const nb=Object.assign(JSON.parse(JSON.stringify(SHARED.b)),{id:uid(),updated:Date.now()});B.push(nb);cur=nb.id;SHARED=null;dropShareParam();persist();renderAll();toast("Copied to your builds");return}
   if(e.target.closest("#shCalc")){try{window.parent.ptSendCalc(calcState(SHARED.b))}catch(err){toast("Couldn't reach the Stat Calculator")}return}

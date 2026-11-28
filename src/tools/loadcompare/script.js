@@ -71,8 +71,7 @@ function statsTable(a,b,museum){
     const av=val(a[k]),bv=val(b[k]),delta=bv-av;
     if(!av&&!bv)return "";
     const unit=museum||a[k]?.p||b[k]?.p?"%":"";
-    const diffUnit=unit?" pp":"";
-    return `<tr><th scope="row">${esc(k)}</th><td>${num(av)}${unit}</td><td>${num(bv)}${unit}</td><td class="${delta>1e-9?"up":delta< -1e-9?"down":""}">${Math.abs(delta)<1e-9?"0":(delta>0?"+":"")+num(delta)}${diffUnit}</td></tr>`;
+    return `<tr><th scope="row">${esc(k)}</th><td>${num(av)}${unit}</td><td>${num(bv)}${unit}</td><td class="${delta>1e-9?"up":delta< -1e-9?"down":""}">${Math.abs(delta)<1e-9?"0":(delta>0?"+":"")+num(delta)}${unit}</td></tr>`;
   }).join("");
   return rows?`<div class="compare-table"><table>${headers("Setup A","Setup B")}<tbody>${rows}</tbody></table></div>`:'<p class="hint">No bonuses from the selected setups.</p>';
 }
