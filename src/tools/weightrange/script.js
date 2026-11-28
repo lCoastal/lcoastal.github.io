@@ -3,8 +3,55 @@ const $=id=>document.getElementById(id);
 let S={min:"",sb:"",cap:"",mag:false};try{Object.assign(S,JSON.parse(localStorage.getItem("wr-s")||"{}"))}catch(e){}
 const youPush=ptYouLink(S,{sb:"sb",cap:"cap",mag:"mag"},()=>{["sb","cap"].forEach(k=>$(k).value=S[k]);$("mag").checked=!!S.mag;render()});
 const save=()=>{try{localStorage.setItem("wr-s",JSON.stringify(S))}catch(e){}youPush()};
-ptPageButtons($("acts"),()=>"Weight range "+curName(),()=>ptPageRead($("head"),[{h:"",el:$("sum")},{h:"How heavy the top ones get",el:$("pct")}]),"Estimates from a fitted model, so actual results can differ.");
-ptPageButtons($("zacts"),()=>curName()?"Weights in "+curName():"Mineral weights",()=>ptPageRead($("zhead"),[{h:"",el:$("ztbl")}]),"Estimates from a fitted model, so actual results can differ.");
+async function captureCard(id){
+  if(typeof html2canvas!=="function")throw Error("Image renderer unavailable");
+  const target=$(id);
+  const imageTheme=window.ptNoImgTheme;
+  window.ptNoImgTheme=true;
+  try{
+    const pixel=document.createElement("canvas");
+    pixel.width=pixel.height=1;
+    const ctx=pixel.getContext("2d",{willReadFrequently:true});
+    const colorCache=new Map();
+    function legacyColor(value){
+      if(!/^(?:color|lab|lch|oklab|oklch)\(/.test(value))return value;
+      if(!colorCache.has(value)){
+        ctx.clearRect(0,0,1,1);
+        ctx.fillStyle=value;ctx.fillRect(0,0,1,1);
+        const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;
+        colorCache.set(value,`rgba(${r},${g},${b},${a/255})`);
+      }
+      return colorCache.get(value);
+    }
+    const canvas=await html2canvas(target,{
+      backgroundColor:getComputedStyle(document.body).backgroundColor,
+      scale:2,logging:false,
+      onclone(doc){
+        const card=doc.getElementById(id);
+        card.querySelector(".acts")?.remove();
+        card.querySelector("#tip")?.remove();
+        card.querySelectorAll(".pb.on").forEach(el=>el.classList.remove("on"));
+        const colors=["color","background-color","border-top-color","border-right-color","border-bottom-color","border-left-color","text-decoration-color"];
+        for(const el of [card,...card.querySelectorAll("*")]){
+          const style=doc.defaultView.getComputedStyle(el);
+          for(const prop of colors){
+            const value=style.getPropertyValue(prop),converted=legacyColor(value);
+            if(converted!==value)el.style.setProperty(prop,converted);
+          }
+          if(el instanceof doc.defaultView.SVGElement){
+            for(const prop of ["fill","stroke","opacity","font-family","font-size","font-weight"]){
+              const value=style.getPropertyValue(prop);
+              if(value)el.style.setProperty(prop,legacyColor(value));
+            }
+          }
+        }
+      }
+    });
+    return await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+  }finally{window.ptNoImgTheme=imageTheme}
+}
+ptPageButtons($("acts"),()=>"Weight range "+curName(),()=>ptPageRead($("head"),[{h:"",el:$("sum")},{h:"How heavy the top ones get",el:$("pct")}]),"Estimates from a fitted model, so actual results can differ.",()=>captureCard("out"));
+ptPageButtons($("zacts"),()=>curName()?"Weights in "+curName():"Mineral weights",()=>ptPageRead($("zhead"),[{h:"",el:$("ztbl")}]),"Estimates from a fitted model, so actual results can differ.",()=>captureCard("zout"));
 const baseLoc=n=>n.replace(/\s*\((inside|outside) Firefly Zones\)/,"").replace(/\s*\(when in the loot pool\)/,"");
 const MINS=P.mins.filter(m=>m.bw>0).sort((a,b)=>a.n.localeCompare(b.n));
 const BY=Object.fromEntries(MINS.map(m=>[m.n.toLowerCase(),m]));
@@ -89,7 +136,7 @@ function zoneTable(sb,M0){
     return `<tr data-z="${esc(z)}"${z===S.wz?' class="on"':""} title="Use ${esc(z)} above"><td>${esc(z)}</td><td>${todo(z)?`<span style="color:var(--muted)">×1.00?</span>`:`<b>×${f.toFixed(2)}</b>`}</td><td>${(WT_MIN*f).toFixed(2)}×</td><td>${(WT_TOP*f).toFixed(2)}×</td><td>${(WT_MAX*f).toFixed(2)}×</td>${m?`<td class="hv">${kg(base*WT_MAX*f)}</td>`:""}<td>${n?fmt(n,0):todo(z)?"not measured":"older log"}</td></tr>`}).join("")}</tbody></table>`;
 }
 $("zftbl").addEventListener("click",e=>{const r=e.target.closest("[data-z]");if(!r)return;S.wz=ZONE_SIZE[r.dataset.z]?r.dataset.z:"";$("wz").innerHTML=zoneSizeOpts(S.wz);save();render();$("wz").scrollIntoView({behavior:"smooth",block:"center"})});
-ptPageButtons($("zfacts"),()=>"Zone weight factors",()=>ptPageRead($("zfh"),[{h:"",el:$("zftbl")}]),"Measured from a 2.57M-mineral GalaxisHub log.");
+ptPageButtons($("zfacts"),()=>"Zone weight factors",()=>ptPageRead($("zfh"),[{h:"",el:$("zftbl")}]),"Measured from a 2.57M-mineral GalaxisHub log.",()=>captureCard("zfc"));
 function render(){
   const q=String(S.min).trim().toLowerCase(),m=BY[q],z=!m&&ZBY[q],sb=Math.max(0,+S.sb||0),cap=+S.cap||0,M=(S.mag?1.5:1)*(z?zoneSize(z):zoneSize(S.wz)),model=wtModel(cap||4000);
   $("out").hidden=!m;$("zout").hidden=!!m;
