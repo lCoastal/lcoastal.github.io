@@ -3,6 +3,10 @@ const $=id=>document.getElementById(id);
 const parentToolkit=window.parent;
 const sides=["A","B"];
 const rarity=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
+const museumCounts=[1,2,3,3,3,3,3];
+const gearSlots=["neck","charm","r0","r1","r2","r3","r4","r5","r6","r7"];
+const gearMutations=["None","Silver","Gold","Diamond","Granite","Overclocked","Festive","Sunforged","Prismatic"];
+const restrictedRings=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"]);
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch{return fallback}};
 const prefs=read("pt-loadcompare",{});
 const saved={...prefs};
@@ -15,6 +19,8 @@ if(linked){
     for(const select of ["build","museum","equip"])saved[select+side]=source;
   }
   saved.rings=params.get("rings")==="6"?"6":"8";
+  delete saved.customA;
+  delete saved.customB;
 }
 const numberFmt=new Intl.NumberFormat(undefined,{maximumFractionDigits:3});
 const num=n=>numberFmt.format(n);
@@ -25,6 +31,7 @@ $("setups").innerHTML=sides.map(side=>`<fieldset><legend>Setup ${side}</legend>
   <label>Build sheet<select id="build${side}"></select></label>
   <label>Museum<select id="museum${side}"></select></label>
   <label>Equipment<select id="equip${side}"></select></label>
+  <button type="button" class="btn" data-edit-setup="${side}">Edit setup here</button>
 </fieldset>`).join("");
 
 for(const side of sides)$("name"+side).value=saved["name"+side]||"";
@@ -52,8 +59,9 @@ async function refresh(){
     for(const side of sides){
       const bm=$("build"+side),ms=$("museum"+side),es=$("equip"+side);
       options(bm,sheetOptions,saved["build"+side],"Choose a build");
-      options(ms,[...sheetOptions,...Object.keys(boards).map(k=>[k,k.slice(7)||"Museum Planner (current)"])],saved["museum"+side],"No museum");
-      options(es,[...sheetOptions,...Object.entries(loadouts).map(([k,v])=>[k,v.name||"Untitled equipment loadout"])],saved["equip"+side],"No equipment");
+      const custom=saved["custom"+side]?[["custom","Custom setup "+side]]:[];
+      options(ms,[...custom,...sheetOptions,...Object.keys(boards).map(k=>[k,k.slice(7)||"Museum Planner (current)"])],saved["museum"+side],"No museum");
+      options(es,[...custom,...sheetOptions,...Object.entries(loadouts).map(([k,v])=>[k,v.name||"Untitled equipment loadout"])],saved["equip"+side],"No equipment");
     }
     $("status").textContent="";
     render();
@@ -63,8 +71,9 @@ function setup(side){
   const [builds,planner,equipment]=tools;
   const museum=$("museum"+side).value,equip=$("equip"+side).value;
   const sheet=key=>builds.ptComparisonState(key.slice(6),+$("rings").value);
-  const board=museum.startsWith("build:")?sheet(museum)?.museumBoard:sources.boards[museum];
-  const loadout=equip.startsWith("build:")?{slots:sheet(equip)?.slots||{},nRings:6,robux:$("rings").value==="8"}:sources.loadouts[equip];
+  const custom=saved["custom"+side];
+  const board=museum==="custom"?custom?.board:museum.startsWith("build:")?sheet(museum)?.museumBoard:sources.boards[museum];
+  const loadout=equip==="custom"?{slots:custom?.slots||{},nRings:6,robux:$("rings").value==="8"}:equip.startsWith("build:")?{slots:sheet(equip)?.slots||{},nRings:6,robux:$("rings").value==="8"}:sources.loadouts[equip];
   const build=$("build"+side);
   const name=$("name"+side).value.trim()||(build.value?build.selectedOptions[0]?.textContent:"Setup "+side);
   return {name,board,museum:planner.ptMuseumComparison(board),equipment:loadout?equipment.ptEquipmentComparison(loadout):{slots:{},totals:{}}};
@@ -97,7 +106,7 @@ function museumSlots(board){
 const gearLabel=k=>k==="neck"?"Necklace":k==="charm"?"Charm":"Ring "+(+k.slice(1)+1);
 const gearText=x=>x?`${x.n} · ${x.m||"None"} · ${x.l||"6"}★ · ${x.manualRoll?"entered stats":(x.q??100)+"% quality"}`:"Empty";
 function render(){
-  if(!sources)return;
+  if(!sources||shared)return;
   const filled=sides.every(s=>$("museum"+s).value||$("equip"+s).value);
   $("results").hidden=!filled;
   $("shareActions").hidden=!filled;
@@ -112,8 +121,7 @@ function setupDetails(setup,name,index){
   const equipment=setup.equipment.slots;
   const museumRows=Object.entries(museums).map(([slot,[mineral,modifier]])=>
     `<li><span>${esc(slot)}</span><b>${esc(mineral)}</b>${modifier==="None"?"":` <small>${esc(modifier)}</small>`}</li>`).join("");
-  const slots=["neck","charm","r0","r1","r2","r3","r4","r5","r6","r7"];
-  const gearRows=slots.filter(slot=>equipment[slot]).map(slot=>[slot,equipment[slot]]).map(([slot,item])=>
+  const gearRows=gearSlots.filter(slot=>equipment[slot]).map(slot=>[slot,equipment[slot]]).map(([slot,item])=>
     `<li><span>${esc(gearLabel(slot))}</span>${esc(gearText(item))}</li>`).join("");
   return `<details class="card setup-details"><summary>View ${esc(name)}</summary>
     <div class="setup-contents">
@@ -142,6 +150,83 @@ function drawComparison([a,b]){
     ${differences(a.equipment.slots,b.equipment.slots,gearLabel,gearText,"Changed equipment slots",names)}</section>
     ${setupDetails(a,names[0],0)}${setupDetails(b,names[1],1)}`;
 }
+const editor=$("setupEditor");
+let editingSide=null,initialSlots={};
+function optionMarkup(values,selected){
+  return values.map(([value,label])=>`<option value="${esc(value)}"${value===selected?" selected":""}>${esc(label)}</option>`).join("");
+}
+const namedOptions=items=>items.map(name=>[name,name]).sort((a,b)=>a[0].localeCompare(b[0]));
+function modifierOptions(mineral,selected){
+  const opts=mineral?P.mods.map(m=>m[0]).filter(mod=>parentToolkit.ptModAllowed(mineral,mod)):["None"];
+  return optionMarkup(opts.map(mod=>[mod,mod]),opts.includes(selected)?selected:opts[0]);
+}
+function openEditor(side){
+  if(!tools||shared)return;
+  const current=setup(side);
+  editingSide=side;
+  initialSlots=current.equipment.slots;
+  $("editorTitle").textContent="Edit "+current.name;
+  $("editorStatus").textContent="";
+  const museumRows=rarity.map((r,k)=>{
+    const minerals=[["","Empty"],...namedOptions(P.mins.filter(m=>m.r===r&&m.mu).map(m=>m.n))];
+    return Array.from({length:museumCounts[k]},(_,i)=>{
+      const slot=current.board?.[r]?.[i];
+      return `<div class="editor-row" data-rarity="${r}">
+        <label>${r} ${i+1}<select data-mineral>${optionMarkup(minerals,slot?.m||"")}</select></label>
+        <label>Modifier<select data-modifier>${modifierOptions(slot?.m,slot?.u)}</select></label></div>`;
+    }).join("");
+  }).join("");
+  const ringCount=+$("rings").value;
+  const equipmentRows=gearSlots.slice(0,2+ringCount).map(slot=>{
+    const kind=slot==="neck"?"Necklace":slot==="charm"?"Charm":"Ring";
+    const options=[["","Empty"],...namedOptions(P.equip.filter(e=>e.slot===kind).map(e=>e.n))];
+    const item=initialSlots[slot];
+    return `<div class="editor-row" data-slot="${slot}">
+      <label>${gearLabel(slot)}<select data-item>${optionMarkup(options,item?.n||"")}</select></label>
+      <label>Mutation<select data-mutation>${optionMarkup(gearMutations.map(m=>[m,m]),item?.m||"None")}</select></label>
+      <label>Stars<select data-stars>${optionMarkup([["0","0★"],["5","5★"],["6","6★"]],item?.l||"6")}</select></label>
+      <label>Quality (%)<input data-quality type="number" min="0" max="100" step="any" required value="${esc(item?.q??100)}"></label>
+    </div>`;
+  }).join("");
+  $("editorFields").innerHTML=`<fieldset><legend>Museum</legend>${museumRows}</fieldset><fieldset><legend>Equipment</legend>${equipmentRows}</fieldset>`;
+  editor.showModal();
+}
+$("setups").addEventListener("click",event=>{
+  const button=event.target.closest("[data-edit-setup]");
+  if(button)openEditor(button.dataset.editSetup);
+});
+editor.addEventListener("change",event=>{
+  if(!event.target.matches("[data-mineral]"))return;
+  const select=event.target.closest(".editor-row").querySelector("[data-modifier]");
+  select.innerHTML=modifierOptions(event.target.value,select.value);
+});
+$("cancelEditor").addEventListener("click",()=>editor.close());
+editor.querySelector("form").addEventListener("submit",event=>{
+  event.preventDefault();
+  const board=Object.fromEntries(rarity.map(r=>[r,[]])),slots={},minerals=new Set(),rings=new Set();
+  const warn=message=>{$("editorStatus").textContent=message};
+  for(const row of editor.querySelectorAll("[data-rarity]")){
+    const m=row.querySelector("[data-mineral]").value,u=row.querySelector("[data-modifier]").value;
+    if(m&&minerals.has(m))return warn("Each mineral can only fill one museum slot.");
+    if(m)minerals.add(m);
+    board[row.dataset.rarity].push({m:m||null,u:m?u:"None"});
+  }
+  for(const row of editor.querySelectorAll("[data-slot]")){
+    const n=row.querySelector("[data-item]").value;
+    if(!n)continue;
+    if(restrictedRings.has(n)&&rings.has(n))return warn(n+" can only be equipped once.");
+    rings.add(n);
+    const k=row.dataset.slot,m=row.querySelector("[data-mutation]").value,l=row.querySelector("[data-stars]").value,q=row.querySelector("[data-quality]").valueAsNumber;
+    const prev=initialSlots[k];
+    slots[k]=prev?.n===n&&(prev.m||"None")===m&&String(prev.l||"6")===l&&(prev.q??100)===q?prev:{n,m,l,q};
+  }
+  const side=editingSide;
+  saved["custom"+side]={board,slots};
+  for(const kind of ["museum","equip"])saved[kind+side]="custom";
+  if(!linked)try{localStorage.setItem("pt-loadcompare",JSON.stringify(saved))}catch{}
+  editor.close();
+  refresh();
+});
 document.addEventListener("input",event=>{
   const el=event.target;
   if(!el.matches("#setups input"))return;

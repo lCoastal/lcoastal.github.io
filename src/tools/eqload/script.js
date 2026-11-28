@@ -41,7 +41,7 @@ $("bSave").onclick=()=>{
 const L=()=>D.list.find(l=>l.id===D.cur);
 const owned=(l,k)=>{if(k==="neck"||k==="charm")return true;if(k==="r6"||k==="r7")return !!l.robux;return +k.slice(1)<Math.max(0,Math.min(6,+l.nRings||0))};
 // one stat line on an item at its stars, quality and mutation
-const valOf=(s,v)=>{const lo=v.l==="5"?s[1]:s[3],hi=v.l==="5"?s[2]:s[4];return (lo+(hi-lo)*(v.q??100)/100)*(MUT[v.m||"None"]||MUTS[0])[1]};
+const valOf=(s,v)=>{const lowStars=v.l==="0"||v.l==="5";const lo=lowStars?s[1]:s[3],hi=lowStars?s[2]:s[4];return (lo+(hi-lo)*(v.q??100)/100)*(MUT[v.m||"None"]||MUTS[0])[1]};
 function itemStats(v){const x=EB[v.n];if(!x)return [];const entered=ptEnteredStats(v);if(entered)return ptEquipmentFields(x,MUT[v.m]||MUTS[0],v.l).map(([n,p])=>[n,entered[n],p]);const out=x.st.map(s=>[s[0],valOf(s,v),!!s[5]]);Object.entries((MUT[v.m||"None"]||MUTS[0])[2]).forEach(([n,a])=>{const o=out.find(z=>z[0]===n);if(o)o[1]+=a;else out.push([n,a,PCT.has(n)])});return out}
 window.ptEquipmentComparison=l=>{
   const slots=Object.fromEntries(SLOTS.filter(([k])=>owned(l,k)&&EB[l.slots[k]?.n]).map(([k])=>[k,l.slots[k]]));
