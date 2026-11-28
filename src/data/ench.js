@@ -365,7 +365,7 @@ export default {
     "Embalmer's Ring": "Eye of the Sands",
     "Scarab Signet": "Key of Life",
     "Nemes of the Pharaoh": "Solarium",
-    "Heart Scarab": "Feather of Ma'at",
+    "Heart Scarab": "Eternal Lotus",
     "Ring of Ra": "Feather of Ma'at",
   },
 };
