@@ -107,13 +107,40 @@ function render(){
   comparison=sides.map(setup);
   drawComparison(comparison);
 }
+function setupDetails(setup,name,index){
+  const museums=museumSlots(setup.board);
+  const equipment=setup.equipment.slots;
+  const museumRows=Object.entries(museums).map(([slot,[mineral,modifier]])=>
+    `<li><span>${esc(slot)}</span><b>${esc(mineral)}</b>${modifier==="None"?"":` <small>${esc(modifier)}</small>`}</li>`).join("");
+  const slots=["neck","charm","r0","r1","r2","r3","r4","r5","r6","r7"];
+  const gearRows=slots.filter(slot=>equipment[slot]).map(slot=>[slot,equipment[slot]]).map(([slot,item])=>
+    `<li><span>${esc(gearLabel(slot))}</span>${esc(gearText(item))}</li>`).join("");
+  return `<details class="card setup-details"><summary>View ${esc(name)}</summary>
+    <div class="setup-contents">
+      <section><h3>Museum</h3>
+        ${museumRows?`<ul>${museumRows}</ul><button type="button" class="btn" data-open-museum="${index}">Open in Museum Planner (Museum B)</button>`:'<p class="hint">No museum in this setup.</p>'}
+      </section>
+      <section><h3>Equipment</h3>
+        ${gearRows?`<ul>${gearRows}</ul>`:'<p class="hint">No equipment in this setup.</p>'}
+      </section>
+    </div>
+  </details>`;
+}
+$("results").addEventListener("click",event=>{
+  const button=event.target.closest("[data-open-museum]");
+  if(!button)return;
+  const index=Number(button.dataset.openMuseum);
+  const setup=comparison?.[index];
+  if(setup?.board)parentToolkit.ptCallTool("planner","ptLoadCompare",setup.board,setup.name||"Setup "+sides[index]);
+});
 function drawComparison([a,b]){
   const names=[a.name||"Setup A",b.name||"Setup B"];
   $("results").innerHTML=`<section class="card"><h2>Equipment with museum bonuses</h2>
     <p class="hint">Equipment stat × (1 + museum bonus). The difference is B − A.</p>
     ${statsTable(combinedStats(a),combinedStats(b),names)}
     ${differences(museumSlots(a.board),museumSlots(b.board),k=>k,x=>x?x.join(" · "):"Empty","Changed museum slots",names)}
-    ${differences(a.equipment.slots,b.equipment.slots,gearLabel,gearText,"Changed equipment slots",names)}</section>`;
+    ${differences(a.equipment.slots,b.equipment.slots,gearLabel,gearText,"Changed equipment slots",names)}</section>
+    ${setupDetails(a,names[0],0)}${setupDetails(b,names[1],1)}`;
 }
 document.addEventListener("input",event=>{
   const el=event.target;
