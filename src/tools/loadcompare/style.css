@@ -14,3 +14,5 @@
 .changes summary{cursor:pointer}
 .changes small{display:block;color:var(--muted)}
 @media(max-width:560px){.setups{grid-template-columns:1fr}.compare-table :is(th,td){padding:6px}}
+
+#shareActions{margin:0 0 12px}

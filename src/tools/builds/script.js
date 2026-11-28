@@ -897,6 +897,48 @@ function calcState(b0,ringCount){const b=withAny(b0);
 window.ptFeaturedInfo=()=>FEATURED.map(f=>({id:f.id,t:f.t,by:f.by,goal:f.goal,odds:f.odds}));
 window.ptOpenFeatured=id=>{const f=FEATURED.find(x=>x.id===id);if(!f){viewMode="feat";SHARED=null;renderSheet();return}const {b}=fromText(f.txt,blankBuild());SHARED={b,txt:f.txt,feat:f.t};renderSheet();window.scrollTo(0,0)};
 window.ptBuildsList=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build",kind:"mine"})).concat(FEATURED.map(f=>({id:"feat:"+f.id,name:f.t,kind:"feat"})));
+const COMPARISON_REFERENCES=[
+  {
+    "id": "pdf-luck",
+    "t": "Luck Efficiency V. (PDF original)",
+    "txt": "Title: Luck Efficiency V. (PDF original)\nNotes:\n- Reference setup from the PDF. For listed alternatives this uses one representative option. Equipment is normalized to 6-star and 100% quality for comparison.\nMuseum\nModifier: Treasured\nExotic: Key of Life (Mutated)\nMythic: Prismara (Mutated) | Flarebloom\nLegendary: Diamond | Specterite | Catseye\nEpic: Emerald | Mercury | Blue Faience\nRare: Peridot | Ruby | Meteoric Iron\nUncommon: Neodymium | Smoky Quartz | Coral\nCommon: Pearl | Silver | Pyrite\nEquipment\nCharm: Starlight Wings (Prismatic)\nNecklace: Guardian Pendant (Prismatic)\nRings:\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 5/3× Sun's Gift (Prismatic)"
+  },
+  {
+    "id": "pdf-hybrid",
+    "t": "Hybrid V. (PDF original)",
+    "txt": "Title: Hybrid V. (PDF original)\nNotes:\n- Reference setup from the PDF. For listed alternatives this uses one representative option. Equipment is normalized to 6-star and 100% quality for comparison.\nMuseum\nModifier: Mutated\nExotic: Adamantine\nMythic: Prismara | Volcanic Core\nLegendary: Peppermint Prism | Uranium | Dragon Bone\nEpic: Glowmoss | Osmium | Ashvein\nRare: Candy Cane | Diopside | Onyx\nUncommon: Zircon | Rock Candy | Neodymium\nCommon: Silver | Pearl | Obsidian\nEquipment\nCharm: Lunar Mask (Prismatic)\nNecklace: Guardian Pendant (Prismatic)\nRings:\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 2× Ring of Thorns (Prismatic)\n- 3/1× Sun's Gift (Prismatic)"
+  },
+  {
+    "id": "pdf-size",
+    "t": "Size Boost V. (PDF original)",
+    "txt": "Title: Size Boost V. (PDF original)\nNotes:\n- Reference setup from the PDF. For listed alternatives this uses one representative option. Equipment is normalized to 6-star and 100% quality for comparison.\nMuseum\nModifier: Perfect\nExotic: Solarium\nMythic: Painite | Red Beryl\nLegendary: Cinnabar | Fire Opal | Volcanic Key\nEpic: Osmium | Ashvein | Bone\nRare: Meteoric Iron | Peridot | Candy Cane\nUncommon: Neodymium | Rock Candy | Zircon\nCommon: Amethyst | Copper | Obsidian\nEquipment\nCharm: Clockwork (Prismatic)\nNecklace: Waverider (Prismatic)\nRings:\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 5/3× Sun's Gift (Prismatic)"
+  },
+  {
+    "id": "pdf-items-manual",
+    "t": "Items Farming V. – Manual (PDF original)",
+    "txt": "Title: Items Farming V. – Manual (PDF original)\nNotes:\n- Reference setup from the PDF. For listed alternatives this uses one representative option. Equipment is normalized to 6-star and 100% quality for comparison.\nMuseum\nModifier: Cosmic\nExotic: Starpiercer\nMythic: Prismara | Mythril\nLegendary: Catseye | Firefly Stone | Luminum\nEpic: Ammonite Fossil | Blue Faience | Moonstone\nRare: Meteoric Iron | Ruby | Silver Clamshell\nUncommon: Neodymium | Coral | Nickel\nCommon: Silver | Pyrite | Seashell\nEquipment\nCharm: Starlight Wings (Prismatic)\nNecklace: Meteor Core (Prismatic)\nRings:\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 1× Vortex Ring (Prismatic)\n- 4/2× Umbrite Ring (Prismatic)"
+  },
+  {
+    "id": "pdf-items-autopan",
+    "t": "Items Farming V. – Auto-pan (PDF original)",
+    "txt": "Title: Items Farming V. – Auto-pan (PDF original)\nNotes:\n- Reference setup from the PDF. For listed alternatives this uses one representative option. Equipment is normalized to 6-star and 100% quality for comparison.\nMuseum\nModifier: Cosmic\nExotic: Starpiercer\nMythic: Prismara | Frostshard\nLegendary: Rose Gold | Specterite | Canopic Gold\nEpic: Mercury | Blue Faience | Moonstone\nRare: Ruby | Meteoric Iron | Silver Clamshell\nUncommon: Smoky Quartz | Neodymium | Coral\nCommon: Silver | Pearl | Amethyst\nEquipment\nCharm: Starlight Wings (Prismatic)\nNecklace: Meteor Core (Prismatic)\nRings:\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 1× Vortex Ring (Prismatic)\n- 4/2× Umbrite Ring (Prismatic)"
+  },
+  {
+    "id": "pdf-sell",
+    "t": "Sell Boost V. (PDF original)",
+    "txt": "Title: Sell Boost V. (PDF original)\nNotes:\n- Reference setup from the PDF. For listed alternatives this uses one representative option. Equipment is normalized to 6-star and 100% quality for comparison.\nMuseum\nModifier: Any\nExotic: Eye of the Sands\nMythic: Agate | Sunstone\nLegendary: Palladium | Tourmaline | Jasper\nEpic: Meteoric Gold | Pyronium\nRare: Amber | Pyrelith | Sandsteel\nUncommon: Electrum | Glowberry\nCommon: Gold\nEquipment\nCharm: Royal Federation Crown (Prismatic)\nNecklace: Venomshank (Prismatic)\nRings:\n- 1× Ring of Champions (Prismatic)\n- 7/5× Sun's Gift (Prismatic)"
+  },
+  {
+    "id": "pdf-apex",
+    "t": "Money Printer – Apex (PDF original)",
+    "txt": "Title: Money Printer – Apex (PDF original)\nNotes:\n- Reference setup from the PDF. For listed alternatives this uses one representative option. Equipment is normalized to 6-star and 100% quality for comparison.\nMuseum\nModifier: Perfect\nExotic: Solarium\nMythic: Radiant Gold | Painite\nLegendary: Tourmaline | Cinnabar | Fire Opal\nEpic: Pyronium | Ashvein | Osmium\nRare: Sandsteel | Amber | Pyrelith\nUncommon: Electrum | Coral | Topaz\nCommon: Copper | Obsidian | Gold\nEquipment\nCharm: Starlight Wings (Prismatic)\nNecklace: Waverider (Prismatic)\nRings:\n- 1× Ring of Champions (Prismatic)\n- 1× Ring of the Stars (Prismatic)\n- 1× Dredge Master's Ring (Prismatic)\n- 5/3× Sun's Gift (Prismatic)"
+  }
+];
+window.ptComparisonReferences=()=>COMPARISON_REFERENCES.map(f=>({id:"feat:"+f.id,name:f.t,kind:"reference"}));
+window.ptComparisonState=(id,ringCount)=>{
+  const f=COMPARISON_REFERENCES.find(x=>"feat:"+x.id===id);
+  return f?calcState(fromText(f.txt,blankBuild()).b,ringCount):window.ptCalcStateAny(id,ringCount);
+};
 window.ptCalcStateAny=(id,ringCount)=>{id=String(id||"");if(id.startsWith("feat:")){const f=FEATURED.find(x=>x.id===id.slice(5));return f?calcState(fromText(f.txt,blankBuild()).b,ringCount):null}const b=B.find(x=>x.id===id);return b?calcState(b,ringCount):null};
 window.ptCalcState=id=>{const b=B.find(x=>x.id===id)||getB();return calcState(b)};
 // a build as spreadsheet rows: every museum slot, piece of gear and note, plus luck and capacity with your boosts

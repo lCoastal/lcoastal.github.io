@@ -13,12 +13,13 @@
     <h1>Museum &amp; Equipment Compare</h1>
     <p class="lede">Compare the museum bonuses and equipment stats of two setups separately.</p>
   </header>
-  <section class="card">
+  <section class="card" id="sources">
     <label class="ring-choice">Build sheet ring slots <select id="rings"><option value="8">8 rings</option><option value="6">6 rings</option></select></label>
     <div id="setups" class="setups"></div>
     <p class="hint">A build sheet fills both selectors. You can then swap in a different museum or equipment loadout. Museum alternatives use the first listed choices.</p>
   </section>
   <p id="status" role="status">Loading comparison sources…</p>
+  <div id="shareActions" hidden><button class="btn" id="share" type="button">Share comparison</button> <button class="btn" id="leaveShare" type="button" hidden>Back to my comparison</button> <a id="shareLink" hidden>Open share link</a></div>
   <div id="results" hidden></div>
 </div>
 <script data-file="script.js"></script>

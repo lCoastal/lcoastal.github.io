@@ -4,10 +4,20 @@ const parentToolkit=window.parent;
 const sides=["A","B"];
 const rarity=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch{return fallback}};
-const saved=read("pt-loadcompare",{});
+const prefs=read("pt-loadcompare",{});
+const saved={...prefs};
+const params=new URL(parentToolkit.location.href).searchParams;
+const linked=Boolean(params.get("left")&&params.get("right"));
+if(linked){
+  for(const [side,key] of [["A","left"],["B","right"]]){
+    const source="build:feat:"+params.get(key);
+    for(const select of ["build","museum","equip"])saved[select+side]=source;
+  }
+  saved.rings=params.get("rings")==="6"?"6":"8";
+}
 const numberFmt=new Intl.NumberFormat(undefined,{maximumFractionDigits:3});
 const num=n=>numberFmt.format(n);
-let sources,tools,refreshId=0;
+let sources,tools,refreshId=0,comparison=null,shared=false;
 $("rings").value=saved.rings==="6"?"6":"8";
 $("setups").innerHTML=sides.map(side=>`<fieldset><legend>Setup ${side}</legend>
   <label>Build sheet<select id="build${side}"></select></label>
@@ -20,12 +30,13 @@ function options(select,rows,selection,placeholder){
   select.value=rows.some(([v])=>v===selection)?selection:"";
 }
 async function refresh(){
+  if(shared)return;
   const id=++refreshId;
   try {
     tools=await parentToolkit.ptComparisonTools();
     if(id!==refreshId)return;
     const [builds]=tools;
-    const sheets=builds.ptBuildsList().filter(b=>b.name.trim());
+    const sheets=[...builds.ptBuildsList(),...builds.ptComparisonReferences()].filter(b=>b.name.trim());
     const sheetOptions=sheets.map(b=>["build:"+b.id,b.name+(b.kind==="feat"?" (featured)":"")]);
     const museumSources=read("mp-loadouts",[]);
     const equipmentSources=read("pt-eqload",{}).list||[];
@@ -47,7 +58,7 @@ async function refresh(){
 function setup(side){
   const [builds,planner,equipment]=tools;
   const museum=$("museum"+side).value,equip=$("equip"+side).value;
-  const sheet=key=>builds.ptCalcStateAny(key.slice(6),+$("rings").value);
+  const sheet=key=>builds.ptComparisonState(key.slice(6),+$("rings").value);
   const board=museum.startsWith("build:")?sheet(museum)?.museumBoard:sources.boards[museum];
   const loadout=equip.startsWith("build:")?{slots:sheet(equip)?.slots||{},nRings:6,robux:$("rings").value==="8"}:sources.loadouts[equip];
   return {board,museum:planner.ptMuseumComparison(board),equipment:loadout?equipment.ptEquipmentComparison(loadout):{slots:{},totals:{}}};
@@ -79,9 +90,14 @@ function render(){
   if(!sources)return;
   const filled=sides.every(s=>$("museum"+s).value||$("equip"+s).value);
   $("results").hidden=!filled;
+  $("shareActions").hidden=!filled;
+  $("shareLink").hidden=true;
   if(!filled){$("status").textContent="Choose a source for both setups to compare.";return}
   $("status").textContent="";
-  const [a,b]=sides.map(setup);
+  comparison=sides.map(setup);
+  drawComparison(comparison);
+}
+function drawComparison([a,b]){
   $("results").innerHTML=`<section class="card"><h2>Museum bonuses</h2>${statsTable(a.museum,b.museum,true)}
     ${differences(museumSlots(a.board),museumSlots(b.board),k=>k,x=>x?x.join(" · "):"Empty")}</section>
     <section class="card"><h2>Equipment stats</h2>${statsTable(a.equipment.totals,b.equipment.totals,false)}
@@ -96,9 +112,64 @@ document.addEventListener("change",event=>{
     $("equip"+side).value=el.value;
   }
   for(const input of document.querySelectorAll("#rings,#setups select"))saved[input.id]=input.value;
-  try{localStorage.setItem("pt-loadcompare",JSON.stringify(saved))}catch{}
+  if(!linked)try{localStorage.setItem("pt-loadcompare",JSON.stringify(saved))}catch{}
   render();
 });
+$("share").addEventListener("click",async()=>{
+  if(!comparison)return;
+  try{
+    const url=new URL(parentToolkit.location.href);
+    url.search="";
+    url.searchParams.set("comparison",await window.ptPackText(JSON.stringify(comparison)));
+    url.hash="loadcompare";
+    try{
+      await navigator.clipboard.writeText(url.href);
+      $("status").textContent="Comparison link copied.";
+    }catch{
+      const link=$("shareLink");
+      link.href=url.href;link.hidden=false;link.target="_blank";link.rel="noopener";
+      $("status").textContent="Copy the address from the share link.";
+    }
+  }catch{$("status").textContent="Could not create the comparison link."}
+});
+$("leaveShare").addEventListener("click",()=>{
+  const url=new URL(parentToolkit.location.href);
+  url.searchParams.delete("comparison");
+  parentToolkit.history.replaceState(null,"",url);
+  shared=false;comparison=null;
+  $("sources").hidden=false;$("leaveShare").hidden=true;
+  $("results").hidden=true;$("shareActions").hidden=true;
+  refresh();
+});
+function validSetup(side){
+  return side&&typeof side.museum==="object"&&side.museum&&
+    side.equipment&&typeof side.equipment.totals==="object"&&side.equipment.totals&&
+    typeof side.equipment.slots==="object"&&side.equipment.slots;
+}
+async function start(){
+  const payload=new URL(parentToolkit.location.href).searchParams.get("comparison");
+  if(payload){
+    shared=true;
+    try{
+      const data=JSON.parse(await window.ptUnpackText(payload));
+      if(!Array.isArray(data)||data.length!==2||!data.every(validSetup))throw Error("Invalid comparison");
+      drawComparison(data);
+      comparison=data;
+      $("sources").hidden=true;
+      $("results").hidden=false;
+      $("shareActions").hidden=false;
+      $("leaveShare").hidden=false;
+      $("status").textContent="Shared comparison";
+      return;
+    }catch{
+      shared=false;
+      await refresh();
+      $("status").textContent="This comparison link could not be opened.";
+      return;
+    }
+  }
+  await refresh();
+}
 window.ptRefresh=refresh;
-refresh();
+start();
 })();
