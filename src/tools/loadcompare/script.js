@@ -43,8 +43,8 @@ async function refresh(){
     tools=await parentToolkit.ptComparisonTools();
     if(id!==refreshId)return;
     const [builds]=tools;
-    const sheets=[...builds.ptBuildsList(),...builds.ptComparisonReferences()].filter(b=>b.name.trim());
-    const sheetOptions=sheets.map(b=>["build:"+b.id,b.name+(b.kind==="feat"?" (featured)":"")]);
+    const sheets=builds.ptBuildsList().filter(b=>b.name.trim());
+    const sheetOptions=sheets.map(b=>["build:"+b.id,b.name]);
     const museumSources=read("mp-loadouts",[]);
     const equipmentSources=read("pt-eqload",{}).list||[];
     const boards=Object.fromEntries(museumSources.filter(o=>o?.board&&o.name).map(o=>["museum:"+o.name,o.board]));
@@ -66,7 +66,7 @@ async function refresh(){
 function setup(side){
   const [builds,planner,equipment]=tools;
   const museum=$("museum"+side).value,equip=$("equip"+side).value;
-  const sheet=key=>builds.ptComparisonState(key.slice(6),+$("rings").value);
+  const sheet=key=>builds.ptCalcStateAny(key.slice(6),+$("rings").value);
   const custom=saved["custom"+side];
   const board=museum==="custom"?custom?.board:museum.startsWith("build:")?sheet(museum)?.museumBoard:sources.boards[museum];
   const loadout=equip==="custom"?{slots:custom?.slots||{},nRings:6,robux:$("rings").value==="8"}:equip.startsWith("build:")?{slots:sheet(equip)?.slots||{},nRings:6,robux:$("rings").value==="8"}:sources.loadouts[equip];
@@ -107,7 +107,7 @@ function render(){
   $("results").hidden=!filled;
   $("shareActions").hidden=!filled;
   $("shareLink").hidden=true;
-  if(!filled){$("status").textContent="Choose a source for both setups to compare.";return}
+  if(!filled){$("status").textContent=linked&&!sides.some(s=>$("museum"+s).value||$("equip"+s).value)?"This published comparison has been removed. Choose your own setups to compare.":"Choose a source for both setups to compare.";return}
   $("status").textContent="";
   comparison=sides.map(setup);
   drawComparison(comparison);
