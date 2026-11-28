@@ -27,13 +27,3 @@
 .setup-contents small{color:var(--muted)}
 @media(max-width:560px){.setup-contents{grid-template-columns:1fr}}
 
-#setupEditor{width:min(760px,calc(100% - 24px));max-height:88vh;padding:16px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px}
-#setupEditor::backdrop{background:var(--scrim)}
-#setupEditor h2{margin-top:0}
-#editorFields fieldset{min-width:0;margin-bottom:12px;border:1px solid var(--line);border-radius:8px}
-.editor-row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}
-.editor-row[data-rarity]{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
-.editor-row label{display:grid;gap:4px;min-width:0}
-.editor-row :is(input,select){width:100%;min-width:0}
-.editor-actions{display:flex;justify-content:flex-end;gap:8px}
-@media(max-width:560px){.editor-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
