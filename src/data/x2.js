@@ -2230,7 +2230,7 @@ export default {
     },
     {
       n: "Golden Chalice",
-      fx: "Digging up a treasure map gives a +100% luck boost for 2 minutes.",
+      fx: "Dug-up treasure maps have a 20% chance to yield a Legendary Treasure Chest, which gives 2 treasure chests.",
       where: "Fortune River Delta",
       how: "Dig at the red X in Fortune River Delta.",
       quest: "",
