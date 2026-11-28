@@ -1,4 +1,5 @@
 const LIST = [
+  { id: "loadcompare", name: "Museum & Equipment Compare", desc: "Compare the museum and equipment from two builds or saved loadouts" },
   { id: "builds", name: "Build Sheets", desc: "Write full builds in the guide layout" },
   { id: "bestbuild", name: "Build for a Goal", desc: "Pick a mineral or goal, get a whole build for it as a build sheet" },
   { id: "rpm", name: "Rolls per Minute", desc: "Minerals and luck rolls per pan and per minute from your stats" },

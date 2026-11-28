@@ -1,0 +1,104 @@
+(()=>{
+const $=id=>document.getElementById(id);
+const parentToolkit=window.parent;
+const sides=["A","B"];
+const rarity=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch{return fallback}};
+const saved=read("pt-loadcompare",{});
+const numberFmt=new Intl.NumberFormat(undefined,{maximumFractionDigits:3});
+const num=n=>numberFmt.format(n);
+let sources,tools,refreshId=0;
+$("rings").value=saved.rings==="6"?"6":"8";
+$("setups").innerHTML=sides.map(side=>`<fieldset><legend>Setup ${side}</legend>
+  <label>Build sheet<select id="build${side}"></select></label>
+  <label>Museum<select id="museum${side}"></select></label>
+  <label>Equipment<select id="equip${side}"></select></label>
+</fieldset>`).join("");
+
+function options(select,rows,selection,placeholder){
+  select.replaceChildren(new Option(placeholder,""),...rows.map(([value,label])=>new Option(label,value)));
+  select.value=rows.some(([v])=>v===selection)?selection:"";
+}
+async function refresh(){
+  const id=++refreshId;
+  try {
+    tools=await parentToolkit.ptComparisonTools();
+    if(id!==refreshId)return;
+    const [builds]=tools;
+    const sheets=builds.ptBuildsList().filter(b=>b.name.trim());
+    const sheetOptions=sheets.map(b=>["build:"+b.id,b.name+(b.kind==="feat"?" (featured)":"")]);
+    const museumSources=read("mp-loadouts",[]);
+    const equipmentSources=read("pt-eqload",{}).list||[];
+    const boards=Object.fromEntries(museumSources.filter(o=>o?.board&&o.name).map(o=>["museum:"+o.name,o.board]));
+    const current=read("mp-board",null);
+    if(current)boards["museum:"]=current;
+    const loadouts=Object.fromEntries(equipmentSources.filter(o=>o?.slots&&o.id).map(o=>["equip:"+o.id,o]));
+    sources={boards,loadouts};
+    for(const side of sides){
+      const bm=$("build"+side),ms=$("museum"+side),es=$("equip"+side);
+      options(bm,sheetOptions,saved["build"+side],"Choose a build");
+      options(ms,[...sheetOptions,...Object.keys(boards).map(k=>[k,k.slice(7)||"Museum Planner (current)"])],saved["museum"+side],"No museum");
+      options(es,[...sheetOptions,...Object.entries(loadouts).map(([k,v])=>[k,v.name||"Untitled equipment loadout"])],saved["equip"+side],"No equipment");
+    }
+    $("status").textContent="";
+    render();
+  }catch(e){$("status").textContent="Could not load comparison sources. Open this tool again to retry."}
+}
+function setup(side){
+  const [builds,planner,equipment]=tools;
+  const museum=$("museum"+side).value,equip=$("equip"+side).value;
+  const sheet=key=>builds.ptCalcStateAny(key.slice(6),+$("rings").value);
+  const board=museum.startsWith("build:")?sheet(museum)?.museumBoard:sources.boards[museum];
+  const loadout=equip.startsWith("build:")?{slots:sheet(equip)?.slots||{},nRings:6,robux:$("rings").value==="8"}:sources.loadouts[equip];
+  return {board,museum:planner.ptMuseumComparison(board),equipment:loadout?equipment.ptEquipmentComparison(loadout):{slots:{},totals:{}}};
+}
+const headers=(a,b)=>`<thead><tr><th scope="col">Stat</th><th scope="col">${a}</th><th scope="col">${b}</th><th scope="col">B − A</th></tr></thead>`;
+function statsTable(a,b,museum){
+  const keys=[...new Set([...Object.keys(a),...Object.keys(b)])];
+  const val=x=>museum?(x||0)*100:x?.v||0;
+  const rows=keys.map(k=>{
+    const av=val(a[k]),bv=val(b[k]),delta=bv-av;
+    if(!av&&!bv)return "";
+    const unit=museum||a[k]?.p||b[k]?.p?"%":"";
+    const diffUnit=unit?" pp":"";
+    return `<tr><th scope="row">${esc(k)}</th><td>${num(av)}${unit}</td><td>${num(bv)}${unit}</td><td class="${delta>1e-9?"up":delta< -1e-9?"down":""}">${Math.abs(delta)<1e-9?"0":(delta>0?"+":"")+num(delta)}${diffUnit}</td></tr>`;
+  }).join("");
+  return rows?`<div class="compare-table"><table>${headers("Setup A","Setup B")}<tbody>${rows}</tbody></table></div>`:'<p class="hint">No bonuses from the selected setups.</p>';
+}
+function differences(a,b,label,fmt){
+  const keys=[...new Set([...Object.keys(a),...Object.keys(b)])];
+  const rows=keys.filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(k=>`<li><b>${esc(label(k))}</b><small>A · ${esc(fmt(a[k]))}</small><small>B · ${esc(fmt(b[k]))}</small></li>`).join("");
+  return rows?`<details class="changes"><summary>Changed slots</summary><ul>${rows}</ul></details>`:'<p class="hint">Same items in both setups.</p>';
+}
+function museumSlots(board){
+  return Object.fromEntries(rarity.flatMap(r=>(board?.[r]||[]).flatMap((v,i)=>v?.m?[[r+" "+(i+1),[v.m,v.u||"None"]]]:[])));
+}
+const gearLabel=k=>k==="neck"?"Necklace":k==="charm"?"Charm":"Ring "+(+k.slice(1)+1);
+const gearText=x=>x?`${x.n} · ${x.m||"None"} · ${x.l||"6"}★ · ${x.manualRoll?"entered stats":(x.q??100)+"% quality"}`:"Empty";
+function render(){
+  if(!sources)return;
+  const filled=sides.every(s=>$("museum"+s).value||$("equip"+s).value);
+  $("results").hidden=!filled;
+  if(!filled){$("status").textContent="Choose a source for both setups to compare.";return}
+  $("status").textContent="";
+  const [a,b]=sides.map(setup);
+  $("results").innerHTML=`<section class="card"><h2>Museum bonuses</h2>${statsTable(a.museum,b.museum,true)}
+    ${differences(museumSlots(a.board),museumSlots(b.board),k=>k,x=>x?x.join(" · "):"Empty")}</section>
+    <section class="card"><h2>Equipment stats</h2>${statsTable(a.equipment.totals,b.equipment.totals,false)}
+    ${differences(a.equipment.slots,b.equipment.slots,gearLabel,gearText)}</section>`;
+}
+document.addEventListener("change",event=>{
+  const el=event.target;
+  if(!el.matches("#rings,#setups select"))return;
+  if(el.id.startsWith("build")&&el.value){
+    const side=el.id.slice(-1);
+    $("museum"+side).value=el.value;
+    $("equip"+side).value=el.value;
+  }
+  for(const input of document.querySelectorAll("#rings,#setups select"))saved[input.id]=input.value;
+  try{localStorage.setItem("pt-loadcompare",JSON.stringify(saved))}catch{}
+  render();
+});
+window.ptRefresh=refresh;
+refresh();
+})();

@@ -882,10 +882,14 @@ window.ptAddBuildText=txt=>{const {b}=fromText(String(txt||""),blankBuild());win
 window.ptListBuilds=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build"}));
 // "Non Euclidean or Rhythmic" / "Abyssal/Sunblessed": the first one is what gets counted
 const first=v=>String(v||"").split(/\s+or\s+|\s*\/\s*|\s*>\s*/i)[0].trim();
-function calcState(b0){const b=withAny(b0);
+function calcState(b0,ringCount){const b=withAny(b0);
   const slots={};const eq=e=>e&&e.name?{n:e.name.trim(),m:e.mut||"None",l:/5★/.test(e.note||"")?"5":/0★/.test(e.note||"")?"0":"6",q:(()=>{const m=String(e.note||"").match(/(\d+)%\s*quality/);return m?+m[1]:100})()}:{};
   slots.neck=eq(b.neck);slots.charm=eq(b.charm);let k=0;
   let total=0;(b.rings||[]).forEach(x=>{if(!x.name)return;const n=Math.max(1,parseInt(x.count)||1);total+=n;for(let i=0;i<n&&k<8;i++)slots["r"+(k++)]=eq(x)});
+  if(ringCount===6||ringCount===8){
+    for(let i=0;i<8;i++)delete slots["r"+i];
+    ringSlots(b,ringCount).forEach(({x},i)=>{slots["r"+i]=eq(x)});
+  }
   const board={};const u=b.mod&&b.mod!=="Any"?b.mod:"None";
   ORDER.forEach(r=>{const sl=b.museum[r]||[];board[r]=Array.from({length:SLOTS[r]},()=>({m:null,u:"None"}));
     sl.forEach((s,i)=>{if(covered(sl,i))return;const k2=s.m.length>1&&s.pick>1?Math.min(s.pick,s.m.length):1;s.m.slice(0,k2).forEach((n,j)=>{if(n&&board[r][i+j]){const o=uAt(s,j);board[r][i+j]={m:n,u:o?(o==="Any"?"None":o):u}}})})});
@@ -893,7 +897,7 @@ function calcState(b0){const b=withAny(b0);
 window.ptFeaturedInfo=()=>FEATURED.map(f=>({id:f.id,t:f.t,by:f.by,goal:f.goal,odds:f.odds}));
 window.ptOpenFeatured=id=>{const f=FEATURED.find(x=>x.id===id);if(!f){viewMode="feat";SHARED=null;renderSheet();return}const {b}=fromText(f.txt,blankBuild());SHARED={b,txt:f.txt,feat:f.t};renderSheet();window.scrollTo(0,0)};
 window.ptBuildsList=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build",kind:"mine"})).concat(FEATURED.map(f=>({id:"feat:"+f.id,name:f.t,kind:"feat"})));
-window.ptCalcStateAny=id=>{id=String(id||"");if(id.startsWith("feat:")){const f=FEATURED.find(x=>x.id===id.slice(5));return f?calcState(fromText(f.txt,blankBuild()).b):null}const b=B.find(x=>x.id===id);return b?calcState(b):null};
+window.ptCalcStateAny=(id,ringCount)=>{id=String(id||"");if(id.startsWith("feat:")){const f=FEATURED.find(x=>x.id===id.slice(5));return f?calcState(fromText(f.txt,blankBuild()).b,ringCount):null}const b=B.find(x=>x.id===id);return b?calcState(b,ringCount):null};
 window.ptCalcState=id=>{const b=B.find(x=>x.id===id)||getB();return calcState(b)};
 // a build as spreadsheet rows: every museum slot, piece of gear and note, plus luck and capacity with your boosts
 async function sheetRows(b0){const b=withAny(b0);const P_=v=>plainC(String(v||""));const R=[["Build",P_(b.name)],["Subtitle",P_(b.subtitle)],["Author",b.author||""],[]];

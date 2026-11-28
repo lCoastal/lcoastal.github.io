@@ -50,6 +50,7 @@ function slotGain(r,slot){const g={};if(slot.m&&BY[slot.m]){BY[slot.m][3].forEac
 function mineralGain(name){const g={};if(!BY[name])return g;BY[name][3].forEach(([s,v])=>g[s]=(g[s]||0)+v);return g}
 function modGain(r,u){const g={};const md=modOf(u);md[1].forEach(s=>g[s]=(g[s]||0)+MULT[r]*md[2]);return g}
 function totals(st){const t=Object.fromEntries(STATS.map(s=>[s,0]));ORDER.forEach(r=>st[r].forEach(sl=>{const g=slotGain(r,sl);for(const k in g)t[k]+=g[k]}));return t}
+window.ptMuseumComparison=board=>totals(Object.fromEntries(ORDER.map(r=>[r,(board?.[r]||[]).filter(x=>x?.m)])));
 const gainHTML=g=>Object.keys(g).length?Object.entries(g).sort((a,b)=>STATS.indexOf(a[0])-STATS.indexOf(b[0])).map(([s,v])=>`<span class="${v<0?"neg":""}">${s} <em>${fx(v)}</em></span>`).join(""):`<span>No museum bonus</span>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 

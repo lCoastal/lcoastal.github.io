@@ -19,6 +19,7 @@ const PT_RESET = {
   runes: { keys: ["pr-s"] },
   odds: { keys: ["po-s"] },
   bestcap: { keys: ["pt-bestcap"] },
+  loadcompare: { keys: ["pt-loadcompare"] },
   buildcmp: { keys: ["pt-bcmp"] },
   dredge: { keys: ["pt-dredge"] },
   eqload: { keys: ["pt-eqload"], keep: { "pt-eqload": ["list"] }, what: "the selection and comparison (saved loadouts stay)" },

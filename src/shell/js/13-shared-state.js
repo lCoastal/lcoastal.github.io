@@ -176,6 +176,19 @@ window.ptBuildsWin = () =>
     } catch (e) {}
     f.addEventListener("load", () => setTimeout(go, 0), { once: true });
   });
+// Load the tools that own the comparison formulas without changing the visible tool.
+window.ptComparisonTools = () => Promise.all([
+  window.ptBuildsWin(),
+  ...[["planner", "ptMuseumComparison"], ["eqload", "ptEquipmentComparison"]].map(([id, method]) => {
+    const had = !!frames[id];
+    const f = frameFor(id);
+    if (!had) f.hidden = true;
+    return new Promise(resolve => {
+      if (typeof f.contentWindow?.[method] === "function") resolve(f.contentWindow);
+      else f.addEventListener("load", () => resolve(f.contentWindow), { once: true });
+    });
+  }),
+]);
 // stats breakdown for a Build Sheets build, worked out by the Stat Calculator (loaded in the background if needed)
 window.ptBuildStats = (st) =>
   new Promise((res) => {

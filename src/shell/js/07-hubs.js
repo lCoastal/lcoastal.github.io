@@ -13,6 +13,7 @@ const GROUPS = [
       ["rpm", "Rolls per Minute"],
       ["builds", "Build Sheets"],
       ["buildcmp", "Compare Builds for a Mineral"],
+      ["loadcompare", "Museum & Equipment Compare"],
     ],
   ],
   [
