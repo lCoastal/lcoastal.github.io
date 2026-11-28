@@ -1,12 +1,13 @@
 .setups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .setups fieldset{min-width:0;margin:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .setups label{display:grid;gap:4px;margin:4px 0 8px}
-.setups select{width:100%;min-width:0}
+.setups :is(select,input){width:100%;min-width:0}
 .ring-choice{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .compare-table{overflow-x:auto}
 .compare-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .compare-table :is(th,td){padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
 .compare-table :is(th,td):first-child{text-align:left}
+.compare-table th{overflow-wrap:anywhere}
 .compare-table td:nth-child(n+2){white-space:nowrap}
 .compare-table .up{color:var(--pos,var(--accent))}
 .compare-table .down{color:var(--neg)}
