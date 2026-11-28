@@ -15,6 +15,25 @@ Test logs and findings behind the Prospecting Toolkit ([lcoastal.github.io](http
 - [community/](community/): tests other players shared, with their raw numbers ([2026-11-25_tests.md](community/2026-11-25_tests.md)).
 - [reference/](reference/): equipment stats (5★ and 6★), treasure chest drop tables, Umbrite Ring Prismatic vs Festive.
 
+## Capacity and minerals per pan
+
+[Download the combined CSV](capacity-pans.csv) for **45,208 observed pans** from the five logs used in the [pan-count study](FINDINGS.md#minerals-per-pan). Each row has two columns, `capacity` and `minerals`. Counts are the number of mineral records for a pan, in source order. Identical capacity/count pairs can represent different pans and are kept.
+
+The export groups consecutive rows by pan ID within each source. It skips pans with changing or unknown capacity or zone, invalid observations, or counts outside the study's full-pan screening range, from ⌊0.5 × √capacity⌋ to ⌊2.5 × √capacity⌋. This filter can also remove a genuine unusual pan, including a boosted pan above the upper bound. The CSV is a screened sample and should not be used to estimate how often extreme counts occur.
+
+| Source | Logged | Included |
+|---|---:|---:|
+| 2026-11-18 logger | 576 | 576 |
+| 2026-11-19 GalaxisHub | 6,080 | 5,839 |
+| 2026-11-20 GalaxisHub | 6,247 | 6,083 |
+| 2026-11-22 GalaxisHub | 23,877 | 22,818 |
+| 2026-11-24 GalaxisHub | 10,348 | 9,892 |
+| **Total** | **47,128** | **45,208** |
+
+Of the 1,920 excluded pan IDs, 1,359 mixed capacity or zone, 394 fell below the lower bound, and 167 exceeded the upper bound. The later 26–28 November exports were left out because their pan boundaries were unreliable. The 26 November compressed log and its uncompressed original are copies of the same run. Community weight samples did not record per-pan counts.
+
+Regenerate with `python research/scripts/export_capacity_pans.py` from the repository root.
+
 ## Adding a new log
 
 GitHub's website takes files up to 25 MB, and a repo file can't be bigger than 100 MB. Logs are big, so compress first.
