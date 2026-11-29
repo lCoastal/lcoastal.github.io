@@ -26,7 +26,7 @@ const need=(w,B,M,k)=>Math.max(0,(w/(B*M*k)-1)*100);
 const chance=(w,B,M,sb,model)=>model.sf(w/(B*M*(1+sb/100)));
 
 function chart(w,B,M,model,lo,hi,rec,mine){
-  const W=480,H=192,L=38,R=12,T=10,bottom=158;
+  const W=480,H=198,L=38,R=12,T=20,bottom=158;
   const xs=s=>L+(s-lo)/(hi-lo)*(W-L-R);
   const ys=p=>bottom-p*(bottom-T);
   const point=s=>xs(s).toFixed(2)+","+ys(chance(w,B,M,s,model)).toFixed(2);
@@ -38,6 +38,8 @@ function chart(w,B,M,model,lo,hi,rec,mine){
       : `<circle class="target" cx="${x}" cy="${y}" r="3"/>`;
   };
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chance of reaching the target weight by Size Boost">
+    <text class="axis-title" x="${L}" y="10">Chance (%)</text>
+    <text class="axis-title" x="${(L+W-R)/2}" y="191" text-anchor="middle">Size Boost (%)</text>
     ${[0,.25,.5,.75,1].map(p=>`<line class="gridline" x1="${L}" x2="${W-R}" y1="${ys(p)}" y2="${ys(p)}"/><text x="${L-6}" y="${ys(p)+4}" text-anchor="end">${p*100}%</text>`).join("")}
     <path class="shade" d="${curve} V${bottom} H${L} Z"/><path class="curve" d="${curve}"/>
     ${marker(rec,false)}${mine==null?"":marker(mine,true)}

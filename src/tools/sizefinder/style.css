@@ -19,7 +19,8 @@
 .big small{color:var(--muted);font-size:12px}
 .chart{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px}
 .chart svg{width:100%;height:auto;display:block}
-.chart text{fill:var(--muted);font:12px var(--f-body)}
+.chart text{fill:var(--muted);font:9px var(--f-body)}
+.chart .axis-title{font-weight:600}
 .chart .gridline{stroke:var(--line);stroke-dasharray:3 4}
 .chart .curve{fill:none;stroke:#5484b6;stroke-width:2.5;stroke-linejoin:round}
 .chart .shade{fill:#5484b6;opacity:.12}
