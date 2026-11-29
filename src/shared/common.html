@@ -240,6 +240,26 @@ const ZONE_SIZE_N={"Sandstone Stream":1281354,"Lifespring Oasis":1115434,"Mystic
 const zoneSize=loc=>loc?(ZONE_SIZE[baseLoc(loc)]??ZONE_SIZE[loc]??1):1;
 // <option>s for a zone picker: "Most zones" (x1) first, then every measured zone with its factor
 const zoneSizeOpts=sel=>`<option value="">Most zones (×1)</option>`+Object.keys(ZONE_SIZE).sort().map(z=>`<option value="${z}"${z===sel?" selected":""}>${z} (×${ZONE_SIZE[z].toFixed(2)})</option>`).join("");
+function mineralWeightZones(m){
+  return [...new Set((m.ch||[]).map(([location])=>baseLoc(location)))]
+    .sort((a,b)=>zoneSize(a)-zoneSize(b)||a.localeCompare(b));
+}
+function syncWeightZone(select,state,mineral){
+  if(!mineral){
+    if(state.wzMineral)state.wz="";
+    state.wzMineral="";
+    select.innerHTML=zoneSizeOpts(state.wz);
+    select.disabled=false;
+    return;
+  }
+  const zones=mineralWeightZones(mineral);
+  if(state.wzMineral!==mineral.n||!zones.includes(state.wz))state.wz=zones[0]||"";
+  state.wzMineral=mineral.n;
+  select.innerHTML=zones.length?zones.map(z=>`<option value="${esc(z)}">${esc(z)} (×${zoneSize(z).toFixed(2)}${ZONE_SIZE[z]?"":"?"})</option>`).join(""):'<option value="">No listed drop zone</option>';
+  select.value=state.wz;
+  select.disabled=zones.length<2;
+}
+
 function wtModel(cap){cap=Math.max(1,+cap||0);const h=Math.max(0,.533*(1-Math.exp(-(cap-1797)/2266))),a=Math.max(1.01,4.24+.000667*cap),pu=1-WT_SMALL-h;
   // worked in logs, so a huge capacity (a in the millions) doesn't underflow to 0/0
   const N=2000,cdf=new Float64Array(N+1),lv=new Float64Array(N+1);let mx=-Infinity;for(let i=0;i<=N;i++){const r=i/N;lv[i]=r<=0||r>=1?-Infinity:(a-1)*Math.log(r)+(WT_B-1)*Math.log(1-r);if(lv[i]>mx)mx=lv[i]}

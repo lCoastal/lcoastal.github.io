@@ -21,7 +21,7 @@ const oneIn=p=>p>=.5?fmt(p*100,0)+"% of them":"1 in "+fmt(Math.round(1/p),0);
 
 ["sb","cap"].forEach(k=>{$(k).value=S[k];$(k).addEventListener("input",e=>{S[k]=e.target.value;save();render()})});
 $("min").value=S.min;
-$("wz").innerHTML=zoneSizeOpts(S.wz||"");$("wz").onchange=e=>{S.wz=e.target.value;save();render()};$("mag").checked=!!S.mag;$("mag").onchange=e=>{S.mag=e.target.checked;save();render()};
+$("wz").onchange=e=>{S.wz=e.target.value;save();render()};$("mag").checked=!!S.mag;$("mag").onchange=e=>{S.mag=e.target.checked;save();render()};
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}if(!t)return;
   S.sb=String(Math.round((t["Size Boost"]||0)*10)/10);S.cap=String(Math.round(t.Capacity)||S.cap);$("sb").value=S.sb;$("cap").value=S.cap;save();render()};
 // picker: minerals and zones in one list
@@ -83,15 +83,17 @@ chartEl.addEventListener("click",e=>e.target.dispatchEvent(new MouseEvent("mouse
 // every zone's factor, with what it does to the lightest, usual heaviest and heaviest roll
 function zoneTable(sb,M0){
   const m=BY[String(S.min).trim().toLowerCase()],base=m?m.bw*(1+sb/100)*M0:0;
-  const zs=Object.keys(ZONE_SIZE).sort((a,b)=>ZONE_SIZE[a]-ZONE_SIZE[b]||a.localeCompare(b)).concat(ZONE_SIZE_TODO);const fz=z=>ZONE_SIZE[z]||1,todo=z=>!ZONE_SIZE[z];
-  $("zfnote").textContent=(m?`Heaviest ${m.n} in each zone with your Size Boost${S.mag?" and the Solar Magnifier":""}. `:"")+"Every zone in the game, with the factor every weight there is multiplied by. Rolls are × base weight × (1 + Size Boost). “Not measured” zones have no weights logged yet and count as 1. Haunted Creek is from only 580 minerals. A Volcanic Eruption makes everything 1.5× heavier while it lasts (seen in Windswept Beach). Click a zone to use it above.";
+  const zs=m?mineralWeightZones(m):Object.keys(ZONE_SIZE).sort((a,b)=>ZONE_SIZE[a]-ZONE_SIZE[b]||a.localeCompare(b)).concat(ZONE_SIZE_TODO);const fz=z=>ZONE_SIZE[z]||1,todo=z=>!ZONE_SIZE[z];
+  $("zfnote").textContent=(m?`Heaviest ${m.n} in each zone with your Size Boost${S.mag?" and the Solar Magnifier":""}. `:"")+"Rolls are × base weight × (1 + Size Boost). “Not measured” zones have no weights logged yet and count as 1. Haunted Creek is from only 580 minerals. A Volcanic Eruption makes everything 1.5× heavier while it lasts (seen in Windswept Beach). Click a zone to use it above.";
   $("zftbl").innerHTML=`<table class="z zf"><thead><tr><th>Zone</th><th>Factor</th><th>Lightest roll</th><th>Usual top</th><th>Heaviest roll</th>${m?`<th>Heaviest ${esc(m.n)}</th>`:""}<th>Minerals logged</th></tr></thead><tbody>${zs.map(z=>{const f=fz(z),n=ZONE_SIZE_N[z];
     return `<tr data-z="${esc(z)}"${z===S.wz?' class="on"':""} title="Use ${esc(z)} above"><td>${esc(z)}</td><td>${todo(z)?`<span style="color:var(--muted)">×1.00?</span>`:`<b>×${f.toFixed(2)}</b>`}</td><td>${(WT_MIN*f).toFixed(2)}×</td><td>${(WT_TOP*f).toFixed(2)}×</td><td>${(WT_MAX*f).toFixed(2)}×</td>${m?`<td class="hv">${kg(base*WT_MAX*f)}</td>`:""}<td>${n?fmt(n,0):todo(z)?"not measured":"older log"}</td></tr>`}).join("")}</tbody></table>`;
 }
-$("zftbl").addEventListener("click",e=>{const r=e.target.closest("[data-z]");if(!r)return;S.wz=ZONE_SIZE[r.dataset.z]?r.dataset.z:"";$("wz").innerHTML=zoneSizeOpts(S.wz);save();render();$("wz").scrollIntoView({behavior:"smooth",block:"center"})});
+$("zftbl").addEventListener("click",e=>{const r=e.target.closest("[data-z]");if(!r)return;S.wz=S.wzMineral||ZONE_SIZE[r.dataset.z]?r.dataset.z:"";save();render();$("wz").scrollIntoView({behavior:"smooth",block:"center"})});
 ptPageButtons($("zfacts"),()=>"Zone weight factors",()=>ptPageRead($("zfh"),[{h:"",el:$("zftbl")}]),"Measured from a 2.57M-mineral GalaxisHub log.",()=>ptCaptureCard($("zfc")));
 function render(){
-  const q=String(S.min).trim().toLowerCase(),m=BY[q],z=!m&&ZBY[q],sb=Math.max(0,+S.sb||0),cap=+S.cap||0,M=(S.mag?1.5:1)*(z?zoneSize(z):zoneSize(S.wz)),model=wtModel(cap||4000);
+  const q=String(S.min).trim().toLowerCase(),m=BY[q];
+  syncWeightZone($("wz"),S,m);
+  const z=!m&&ZBY[q],sb=Math.max(0,+S.sb||0),cap=+S.cap||0,M=(S.mag?1.5:1)*(z?zoneSize(z):zoneSize(S.wz)),model=wtModel(cap||4000);
   $("out").hidden=!m;$("zout").hidden=!!m;
   if(m)mineral(m,sb,cap,model,M);else zone(z||null,sb,cap,model,M);
   zoneTable(sb,S.mag?1.5:1);

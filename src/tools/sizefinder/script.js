@@ -16,7 +16,7 @@ const AC=makeAC({inp:$("min"),items:MINS.map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m
 // registered after the picker so it can still tell typed text from the current pick
 $("min").value=S.min;$("min").addEventListener("input",e=>{S.min=e.target.value;save();render()});
 $("good").value=S.good;$("good").onchange=e=>{S.good=e.target.value;save();render()};
-$("wz").innerHTML=zoneSizeOpts(S.wz||"");$("wz").onchange=e=>{S.wz=e.target.value;save();render()};$("mag").checked=!!S.mag;$("mag").onchange=e=>{S.mag=e.target.checked;save();render()};
+$("wz").onchange=e=>{S.wz=e.target.value;save();render()};$("mag").checked=!!S.mag;$("mag").onchange=e=>{S.mag=e.target.checked;save();render()};
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}if(!t)return;
   S.sb=String(Math.round((t["Size Boost"]||0)*10)/10);S.cap=String(Math.round(t.Capacity)||S.cap);$("sb").value=S.sb;$("cap").value=S.cap;save();render()};
 
@@ -61,7 +61,9 @@ function all(cap,good,M){const mine=S.sb===""?null:Math.max(0,+S.sb||0),gl=esc($
     <p class="hint" style="margin-top:8px">* Outside the capacities the weight model was fitted on (1,856 to 8,638), so a rougher estimate. Below about 2,000 capacity minerals come out lighter than the model says, so you\'ll need more Size Boost than shown. Pick a mineral above to work out any other weight for it.</p>`}
 ptPageButtons($("uacts"),()=>"Size Boost for museum weights",()=>ptPageRead($("uhead"),[{h:"",el:$("utbl")}]),"Estimates from a fitted model, so actual results can differ.");
 function render(){
-  const m=BY[String(S.min).trim().toLowerCase()],cap=+S.cap||0,good=+S.good||.1,M=(S.mag?1.5:1)*zoneSize(S.wz);
+  const m=BY[String(S.min).trim().toLowerCase()];
+  syncWeightZone($("wz"),S,m);
+  const cap=+S.cap||0,good=+S.good||.1,M=(S.mag?1.5:1)*zoneSize(S.wz);
   // a mineral with no weight typed: use the weight that maxes its museum boost
   const auto=m&&!(+S.kg>0)&&m.mu&&m.mu.kg>0,w=auto?m.mu.kg:(+S.kg||0);
   $("uout").hidden=!!m;if(!m){$("out").hidden=true;all(cap,good,M);return}
