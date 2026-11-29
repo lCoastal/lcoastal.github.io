@@ -25,7 +25,7 @@ const need=(w,B,M,k)=>Math.max(0,(w/(B*M*k)-1)*100);
 // chance one mineral reaches the weight at a Size Boost
 const chance=(w,B,M,sb,model)=>model.sf(w/(B*M*(1+sb/100)));
 
-function chart(w,B,M,model,lo,hi,rec,mine){
+function chart(w,B,M,model,lo,hi,rec,mine,goal){
   const W=480,H=198,L=38,R=12,T=20,bottom=158;
   const xs=s=>L+(s-lo)/(hi-lo)*(W-L-R);
   const ys=p=>bottom-p*(bottom-T);
@@ -44,7 +44,7 @@ function chart(w,B,M,model,lo,hi,rec,mine){
     <path class="shade" d="${curve} V${bottom} H${L} Z"/><path class="curve" d="${curve}"/>
     ${marker(rec,false)}${mine==null?"":marker(mine,true)}
     ${[0,.5,1].map(f=>`<text x="${xs(lo+f*(hi-lo))}" y="${bottom+18}" text-anchor="${f===0?"start":f===1?"end":"middle"}">${pc(lo+f*(hi-lo))}</text>`).join("")}
-    </svg><div class="plotkey"><span>○ Recommended Size Boost <b>${pc(rec)}</b></span>${mine==null?"":`<span>◆ Your Size Boost <b>${pc(mine)}</b></span>`}</div>`;
+    </svg><div class="plotkey"><span>○ Recommended Size Boost <b>${pc(rec)}</b> · Minimum boost for a ${pc(goal*100)} chance per mineral to reach the target weight</span>${mine==null?"":`<span>◆ Your Size Boost <b>${pc(mine)}</b></span>`}</div>`;
 }
 
 // nothing picked: every mineral at the weight that maxes its museum boost
@@ -82,7 +82,7 @@ function render(){
   if(mine!=null)h+=tile("Your chance now",oneIn(chance(w,B,M,mine,model)),"per "+m.n+" at "+pc(mine));
   $("sum").innerHTML=h;
   const hi=Math.max(recSB,halfSB,mine||0,minSB)*1.25+10,lo=Math.min(Math.max(0,minSB*.9),mine??Infinity);
-  $("chart").innerHTML=chart(w,B,M,model,lo,hi,recSB,mine);
+  $("chart").innerHTML=chart(w,B,M,model,lo,hi,recSB,mine,good);
   $("tbl").innerHTML=`<table class="t"><tr><th>Reaches ${fmt(w,2)} kg</th><th>Size Boost needed</th></tr>${[[1e-6,"Possible at all"],[.001,"1 in 1,000"],[.01,"1 in 100"],[.05,"1 in 20"],[.1,"1 in 10"],[.25,"1 in 4"],[.5,"Half of them"]].map(([p,l])=>`<tr><td>${l}</td><td>${pc(p<1e-5?minSB:need(w,B,M,model.q(p)))}</td></tr>`).join("")}</table>`;
 }
 render();
