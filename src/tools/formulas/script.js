@@ -34,13 +34,13 @@ Z = 1?    Not measured yet: North Pole, Seashell Beach, The Void, Tomb Vein I, I
 `L = 0.56 × cap`,
 "L = the luck a capped session actually pans at, cap = the cap you set. Measured on 326,000 capped minerals in 17 zones: every cap from 100 to 10,000 landed between 0.54 and 0.60. A cap only helps for minerals that get rarer with more luck; Best Luck Cap works out which."],
 ["Museum","Museum display boost at a weight",
-`boost = Bmax × (W ÷ Kmax)^0.42`,
+`boost = Bmax × min(1, max(0, W ÷ Kmax))^0.42`,
 "boost = the stat boost the display gives, Bmax = its max boost (the mineral page shows \"max boost at X kg\"), Kmax = that X kg, W = the piece's weight (kg). Boost caps at Bmax once W reaches Kmax, and the game shows it rounded down to 2 decimals."],
 ["Museum","Weight for a target display boost",
 `W = Kmax × (target ÷ Bmax)^2.38`,
 "W = weight (kg) you need, target = the boost you want, Bmax = the display's max boost, Kmax = the weight for max boost. The boost curve above, solved for weight."],
 ["Museum","Share of max boost at a weight",
-`part = (W ÷ Kmax)^0.42`,
+`part = min(1, max(0, W ÷ Kmax))^0.42`,
 "part = how much of the max boost you get (×100 for %), W = the piece's weight (kg), Kmax = the weight for max boost. Same for every mineral, so half the max-boost weight already gives about 75%."],
 ];
 const box=f=>`<button type="button" class="box" data-copy="${esc(f)}" title="Click to copy"><span class="cp">Copy</span>${esc(f)}</button>`;
