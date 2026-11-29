@@ -53,3 +53,5 @@ table.uc tr.on td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 #utbl h3.sub{font-size:13px;margin:16px 0 6px}
 
 .head .magnifier{display:table;margin-top:3px;padding:2px 8px;border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.4}
+
+.minimum-note{color:var(--neg)}
