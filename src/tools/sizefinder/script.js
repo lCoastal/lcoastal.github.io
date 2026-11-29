@@ -70,12 +70,11 @@ function render(){
   const model=wtModel(cap||4000),B=m.bw;
   const minSB=need(w,B,M,WT_MAX),recSB=need(w,B,M,model.q(good)),halfSB=need(w,B,M,model.q(.5));
   const mine=S.sb===""?null:Math.max(0,+S.sb||0);
-  $("head").innerHTML=`${m.ic?`<img src="${m.ic}" alt="">`:""}<div><b class="mlink" data-mineral="${esc(m.n)}" title="Open ${esc(m.n)}">${esc(m.n)} at ${fmt(w,2)} kg</b><br><span>${auto?"Its museum max-boost weight (type a weight to change it), ":""}Base weight ${B} kg, ${cap?fmt(cap,0)+" capacity":"capacity not set (4,000 used)"}${S.mag?", Solar Magnifier":""}${cap&&(cap<1856||cap>8700)?', <span class="warn">the chances are a rougher estimate at this capacity</span>':""}</span></div>`;
+  $("head").innerHTML=`${m.ic?`<img src="${m.ic}" alt="">`:""}<div><b class="mlink" data-mineral="${esc(m.n)}" title="Open ${esc(m.n)}">${esc(m.n)} at ${fmt(w,2)} kg</b>${S.mag?'<span class="magnifier">Solar Magnifier</span>':""}</div>`;
   const tile=(l,v,s,c)=>`<div${c?` class="${c}"`:""}><span class="lab">${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
   const goodTxt=$("good").selectedOptions[0].textContent;
   let h=tile("Minimum Size Boost",pc(minSB),minSB<=0?"no Size Boost needed to make it possible":"if 17× really is the top roll (best guess)")
-    +tile("Recommended",pc(recSB),goodTxt+" reach it","rec")
-    +tile("Half of them reach it",pc(halfSB),"");
+    +tile("Recommended",pc(recSB),goodTxt+" reach it","rec");
   if(mine!=null)h+=tile("Your chance now",oneIn(chance(w,B,M,mine,model)),"per "+m.n+" at "+pc(mine));
   $("sum").innerHTML=h;
   const hi=Math.max(recSB,halfSB,mine||0,minSB)*1.25+10,lo=Math.min(Math.max(0,minSB*.9),mine??Infinity);
