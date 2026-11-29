@@ -56,7 +56,7 @@ function tile(l,k,label,kind,big){const own=owned(l,k);const v=l.slots[k];const 
   if(!own)return `<div class="tile lock${big?" big":""}" aria-label="${esc(label)} (not unlocked)"><span class="tk">${esc(label)}</span><span class="tag">Not unlocked</span></div>`;
   if(!x)return `<button type="button" class="tile empty${big?" big":""}" data-slot="${k}" aria-label="Pick a ${kind.toLowerCase()} for ${esc(label)}"><span class="tk">${esc(label)}</span><span class="plus">+</span><span class="tag">Empty</span></button>`;
   const mu=v.m&&v.m!=="None"?v.m:"";const img=IMG(x.n);
-  return `<button type="button" class="tile${big?" big":""}" data-slot="${k}" data-tipk="${k}" data-equip="${esc(x.n)}" style="--tc:var(--pt-no-rarity,${RHEX[x.r]||"#3a444d"});--mc:var(--pt-no-mutation,${MCOL[mu]||"#fff"})" aria-label="${esc(label)}: ${esc(x.n)}"><span class="tk">${esc(label)}</span><span class="st">${ptEnteredStats(v)?"Entered stats":(v.l==="5"?"5★":"6★")+", "+(v.q??100)+"%"}</span>${img?`<img src="${img}" alt="">`:""}<span class="meta">${mu?`<span class="mu">${esc(mu)}</span>`:""}<span class="tn">${esc(x.n)}</span><span class="tag" style="color:var(--pt-no-rarity,${RHEX[x.r]})">${x.r}</span></span></button>`}
+  return `<button type="button" class="tile${big?" big":""}" data-slot="${k}" data-tipk="${k}" style="--tc:var(--pt-no-rarity,${RHEX[x.r]||"#3a444d"});--mc:var(--pt-no-mutation,${MCOL[mu]||"#fff"})" aria-label="${esc(label)}: ${esc(x.n)}"><span class="tk">${esc(label)}</span><span class="st">${ptEnteredStats(v)?"Entered stats":(v.l==="5"?"5★":"6★")+", "+(v.q??100)+"%"}</span>${img?`<img src="${img}" alt="">`:""}<span class="meta">${mu?`<span class="mu">${esc(mu)}</span>`:""}<span class="tn">${esc(x.n)}</span><span class="tag" style="color:var(--pt-no-rarity,${RHEX[x.r]})">${x.r}</span></span></button>`}
 function render(){const l=L();
   $("sel").innerHTML=D.list.map(x=>`<option value="${x.id}"${x.id===l.id?" selected":""}>${esc(x.name||"Untitled loadout")}</option>`).join("");
   if(document.activeElement!==$("name"))$("name").value=l.name;if(document.activeElement!==$("notes"))$("notes").value=l.notes||"";
@@ -90,15 +90,15 @@ function drawPick(){const l=L();const q=$("pkQ").value.trim().toLowerCase();
   const RO=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
   const items=EQ.filter(x=>x.slot===PK.kind&&(!q||(x.n+" "+x.st.map(s=>s[0]).join(" ")).toLowerCase().includes(q))).sort((a,b)=>RO.indexOf(a.r)-RO.indexOf(b.r)||a.n.localeCompare(b.n));
   $("pkList").innerHTML=items.map(x=>{const blocked=ONE_ONLY.has(x.n)&&used.has(x.n);const img=IMG(x.n);
-    return `<button type="button" class="pi" data-pick="${esc(x.n)}" data-tipn="${esc(x.n)}" data-equip="${esc(x.n)}" style="--rc:${rc(x.r)}" aria-pressed="${PK.sel===x.n}"${blocked?` disabled title="Only 1 can be worn and it's already in another slot"`:""}>${img?`<img src="${img}" alt="">`:""}<span><b>${esc(x.n)}</b><small>${x.r}${x.ev?", limited":""}${blocked?", already worn":""}</small></span></button>`}).join("")||'<p class="hint">Nothing matches.</p>'}
+    return `<button type="button" class="pi" data-pick="${esc(x.n)}" data-tipn="${esc(x.n)}" style="--rc:${rc(x.r)}" aria-pressed="${PK.sel===x.n}"${blocked?` disabled title="Only 1 can be worn and it's already in another slot"`:""}>${img?`<img src="${img}" alt="">`:""}<span><b>${esc(x.n)}</b><small>${x.r}${x.ev?", limited":""}${blocked?", already worn":""}</small></span></button>`}).join("")||'<p class="hint">Nothing matches.</p>'}
 function closePick(){$("ov").hidden=true;PK=null;tip.style.display="none"}
 function setSlot(patch){const l=L();l.slots[PK.k]=Object.assign({},l.slots[PK.k]||{},patch);save();render()}
 $("pkQ").oninput=drawPick;$("pkX").onclick=closePick;$("ov").addEventListener("click",e=>{if(e.target===$("ov"))closePick()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ov").hidden)closePick()});
-$("pkList").addEventListener("click",e=>{if(e.ctrlKey||e.metaKey)return;const b=e.target.closest("[data-pick]");if(!b||b.disabled)return;PK.sel=b.dataset.pick;setSlot({n:PK.sel,l:$("pkL").value,q:Math.max(0,Math.min(100,+$("pkP").value||0)),m:$("pkM").value});closePick()});
+$("pkList").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b||b.disabled)return;PK.sel=b.dataset.pick;setSlot({n:PK.sel,l:$("pkL").value,q:Math.max(0,Math.min(100,+$("pkP").value||0)),m:$("pkM").value});closePick()});
 ["pkL","pkP","pkM"].forEach(id=>$(id).addEventListener("change",()=>{const l=L();if(l.slots[PK.k]&&l.slots[PK.k].n)setSlot({l:$("pkL").value,q:Math.max(0,Math.min(100,+$("pkP").value||0)),m:$("pkM").value})}));
 $("pkClear").onclick=()=>{const l=L();delete l.slots[PK.k];save();render();closePick()};
-$("panel").addEventListener("click",e=>{if(e.ctrlKey||e.metaKey)return;const t=e.target.closest("[data-slot]");if(t){tip.style.display="none";openPick(t.dataset.slot)}});
+$("panel").addEventListener("click",e=>{const t=e.target.closest("[data-slot]");if(t){tip.style.display="none";openPick(t.dataset.slot)}});
 // ---- loadout list, name, slots, notes ----
 $("sel").onchange=()=>{D.cur=$("sel").value;if(D.cmp===D.cur)D.cmp=null;save();render()};
 $("bNew").onclick=()=>{const n=blank();const c=L();n.nRings=c.nRings;n.robux=c.robux;D.list.push(n);D.cur=n.id;save();render();$("name").focus();$("name").select()};
