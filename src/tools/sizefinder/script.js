@@ -34,8 +34,8 @@ function chart(w,B,M,model,lo,hi,rec,mine){
   const marker=(s,yours)=>{
     const x=xs(s),y=ys(chance(w,B,M,s,model));
     return yours
-      ? `<path class="current" d="M${x},${y-5} l5,5 -5,5 -5,-5 Z"/>`
-      : `<circle class="target" cx="${x}" cy="${y}" r="7"/>`;
+      ? `<path class="current" d="M${x},${y-2} l2,2 -2,2 -2,-2 Z"/>`
+      : `<circle class="target" cx="${x}" cy="${y}" r="3"/>`;
   };
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chance of reaching the target weight by Size Boost">
     ${[0,.25,.5,.75,1].map(p=>`<line class="gridline" x1="${L}" x2="${W-R}" y1="${ys(p)}" y2="${ys(p)}"/><text x="${L-6}" y="${ys(p)+4}" text-anchor="end">${p*100}%</text>`).join("")}
