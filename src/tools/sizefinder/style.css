@@ -1,4 +1,8 @@
-.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 10px}
+.inputs > .fld{display:grid;grid-template-rows:subgrid;grid-row:span 3}
+.inputs > .fld > :nth-child(2){align-self:stretch}
+.inputs > #fromCalc{grid-row:span 3;align-self:start}
+.inputs > .fld:has(#sbHint){padding-bottom:6px}
 .fld{display:flex;flex-direction:column;gap:4px;min-width:0}
 .fld input{width:100%;box-sizing:border-box}
 .fld .ac{flex:none;width:100%}
