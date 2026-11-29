@@ -26,14 +26,24 @@ const need=(w,B,M,k)=>Math.max(0,(w/(B*M*k)-1)*100);
 const chance=(w,B,M,sb,model)=>model.sf(w/(B*M*(1+sb/100)));
 
 function chart(w,B,M,model,lo,hi,rec,mine){
-  const W=640,H=200,L=44,R=12,T=12,Bm=30,xs=s=>L+(s-lo)/(hi-lo)*(W-L-R),ys=p=>H-Bm-p*(H-Bm-T);
-  let d="";for(let i=0;i<=200;i++){const s=lo+(hi-lo)*i/200;d+=(i?"L":"M")+xs(s).toFixed(1)+","+ys(chance(w,B,M,s,model)).toFixed(1)}
-  const mk=(s,l)=>s>=lo&&s<=hi?`<line class="mk" x1="${xs(s)}" x2="${xs(s)}" y1="${T}" y2="${H-Bm}"/><text class="mkt" x="${xs(s)>W*.7?xs(s)-4:xs(s)+4}" text-anchor="${xs(s)>W*.7?"end":"start"}" y="${T+10}">${l}</text>`:"";
-  const tk=[0,.25,.5,.75,1].map(f=>lo+f*(hi-lo));
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chance per mineral against Size Boost"><line class="ax" x1="${L}" x2="${W-R}" y1="${H-Bm}" y2="${H-Bm}"/>
-    ${[0,.5,1].map(p=>`<text x="${L-6}" y="${ys(p)+4}" text-anchor="end">${p*100}%</text><line class="ax" x1="${L}" x2="${W-R}" y1="${ys(p)}" y2="${ys(p)}" opacity=".4"/>`).join("")}
-    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>${mk(rec,"recommended")}${mine!=null?mk(mine,"you"):""}
-    ${tk.map(s=>`<text x="${xs(s)}" y="${H-Bm+16}" text-anchor="${s===tk[0]?"start":s===tk[4]?"end":"middle"}">${pc(s)}</text>`).join("")}</svg>`}
+  const W=480,H=192,L=38,R=12,T=10,bottom=158;
+  const xs=s=>L+(s-lo)/(hi-lo)*(W-L-R);
+  const ys=p=>bottom-p*(bottom-T);
+  const point=s=>xs(s).toFixed(2)+","+ys(chance(w,B,M,s,model)).toFixed(2);
+  const curve="M"+Array.from({length:201},(_,i)=>point(lo+(hi-lo)*i/200)).join(" L");
+  const marker=(s,yours)=>{
+    const x=xs(s),y=ys(chance(w,B,M,s,model));
+    return yours
+      ? `<path class="current" d="M${x},${y-5} l5,5 -5,5 -5,-5 Z"/>`
+      : `<circle class="target" cx="${x}" cy="${y}" r="7"/>`;
+  };
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chance of reaching the target weight by Size Boost">
+    ${[0,.25,.5,.75,1].map(p=>`<line class="gridline" x1="${L}" x2="${W-R}" y1="${ys(p)}" y2="${ys(p)}"/><text x="${L-6}" y="${ys(p)+4}" text-anchor="end">${p*100}%</text>`).join("")}
+    <path class="shade" d="${curve} V${bottom} H${L} Z"/><path class="curve" d="${curve}"/>
+    ${marker(rec,false)}${mine==null?"":marker(mine,true)}
+    ${[0,.5,1].map(f=>`<text x="${xs(lo+f*(hi-lo))}" y="${bottom+18}" text-anchor="${f===0?"start":f===1?"end":"middle"}">${pc(lo+f*(hi-lo))}</text>`).join("")}
+    </svg><div class="plotkey"><span>○ Recommended Size Boost <b>${pc(rec)}</b></span>${mine==null?"":`<span>◆ Your Size Boost <b>${pc(mine)}</b></span>`}</div>`;
+}
 
 // nothing picked: every mineral at the weight that maxes its museum boost
 const RORD=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
@@ -68,7 +78,7 @@ function render(){
     +tile("Half of them reach it",pc(halfSB),"");
   if(mine!=null)h+=tile("Your chance now",oneIn(chance(w,B,M,mine,model)),"per "+m.n+" at "+pc(mine));
   $("sum").innerHTML=h;
-  const hi=Math.max(recSB,halfSB,mine||0,minSB)*1.25+10,lo=Math.max(0,minSB*.9);
+  const hi=Math.max(recSB,halfSB,mine||0,minSB)*1.25+10,lo=Math.min(Math.max(0,minSB*.9),mine??Infinity);
   $("chart").innerHTML=chart(w,B,M,model,lo,hi,recSB,mine);
   $("tbl").innerHTML=`<table class="t"><tr><th>Reaches ${fmt(w,2)} kg</th><th>Size Boost needed</th></tr>${[[1e-6,"Possible at all"],[.001,"1 in 1,000"],[.01,"1 in 100"],[.05,"1 in 20"],[.1,"1 in 10"],[.25,"1 in 4"],[.5,"Half of them"]].map(([p,l])=>`<tr><td>${l}</td><td>${pc(p<1e-5?minSB:need(w,B,M,model.q(p)))}</td></tr>`).join("")}</table>`;
 }

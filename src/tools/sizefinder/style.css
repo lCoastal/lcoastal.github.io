@@ -13,12 +13,16 @@
 .big div{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .big b{display:block;font-family:var(--f-mono);font-size:1.25rem;font-weight:500}
 .big small{color:var(--muted);font-size:12px}
+.chart{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px}
 .chart svg{width:100%;height:auto;display:block}
-.chart .ax{stroke:var(--line)}
-.chart text{fill:var(--muted);font:11px var(--f-body)}
-.chart .area{fill:color-mix(in srgb,var(--accent) 22%,transparent);stroke:var(--accent);stroke-width:1.5}
-.chart .mk{stroke:var(--fg);stroke-dasharray:3 3;opacity:.55}
-.chart .mkt{fill:var(--fg)}
+.chart text{fill:var(--muted);font:12px var(--f-body)}
+.chart .gridline{stroke:var(--line);stroke-dasharray:3 4}
+.chart .curve{fill:none;stroke:#5484b6;stroke-width:2.5;stroke-linejoin:round}
+.chart .shade{fill:#5484b6;opacity:.12}
+.chart .target{stroke:var(--fg);fill:var(--sunk);stroke-width:2}
+.chart .current{fill:var(--fg)}
+.plotkey{display:flex;flex-wrap:wrap;gap:5px 16px;padding:8px 4px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.plotkey b{color:var(--fg)}
 .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .cols2 h2{margin:0 0 6px}
 .tw{overflow-x:auto}
