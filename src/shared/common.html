@@ -297,6 +297,53 @@ function ptPageButtons(box,name,read,note,makeImage){const mk=(lab,fn)=>{const b
   mk("Save as image",()=>ptSaveImg(typeof name==="function"?name():name,makeImage||(()=>{
     const r=read();return ptTableImage({title:r.title,tic:r.tic,sub:r.sub,sections:r.secs.map(s=>({h:s.h,cols:s.cols,rows:s.rows})),chart:r.chart,note});
   })))}
+async function ptCaptureCard(target){
+  if(typeof html2canvas!=="function")throw Error("Image renderer unavailable");
+  const id=target.id;
+  const imageTheme=window.ptNoImgTheme;
+  window.ptNoImgTheme=true;
+  try{
+    const pixel=document.createElement("canvas");
+    pixel.width=pixel.height=1;
+    const ctx=pixel.getContext("2d",{willReadFrequently:true});
+    const colorCache=new Map();
+    function legacyColor(value){
+      if(!/^(?:color|lab|lch|oklab|oklch)\(/.test(value))return value;
+      if(!colorCache.has(value)){
+        ctx.clearRect(0,0,1,1);
+        ctx.fillStyle=value;ctx.fillRect(0,0,1,1);
+        const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;
+        colorCache.set(value,`rgba(${r},${g},${b},${a/255})`);
+      }
+      return colorCache.get(value);
+    }
+    const canvas=await html2canvas(target,{
+      backgroundColor:getComputedStyle(document.body).backgroundColor,
+      scale:2,logging:false,
+      onclone(doc){
+        const card=doc.getElementById(id);
+        card.querySelector(".acts")?.remove();
+        card.querySelector("#tip")?.remove();
+        card.querySelectorAll(".pb.on").forEach(el=>el.classList.remove("on"));
+        const colors=["color","background-color","border-top-color","border-right-color","border-bottom-color","border-left-color","text-decoration-color"];
+        for(const el of [card,...card.querySelectorAll("*")]){
+          const style=doc.defaultView.getComputedStyle(el);
+          for(const prop of colors){
+            const value=style.getPropertyValue(prop),converted=legacyColor(value);
+            if(converted!==value)el.style.setProperty(prop,converted);
+          }
+          if(el instanceof doc.defaultView.SVGElement){
+            for(const prop of ["fill","stroke","stroke-width","stroke-dasharray","opacity","font-family","font-size","font-weight"]){
+              const value=style.getPropertyValue(prop);
+              if(value)el.style.setProperty(prop,legacyColor(value));
+            }
+          }
+        }
+      }
+    });
+    return await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+  }finally{window.ptNoImgTheme=imageTheme}
+}
 async function ptSaveImg(name,make){let blob=null;try{blob=await make()}catch(e){console.error(e)}if(!blob){ptToast("Couldn't draw the image");return}
   try{await window.parent.ptSave(name.replace(/[\\/:*?"<>|]+/g," ").trim()+".png",blob);ptToast((()=>{try{return window.parent.ptImgMsg()}catch(e){return "Image saved"}})())}catch(e){const c=e&&e.code;if(c!=="declined")ptToast(c==="rate_limited"?"A save prompt is already open":"Couldn't save the image here")}}
 // ---- one museum view for every tool that shows a finished museum (Best Museum Finder, Best Build, Build Maker) ----

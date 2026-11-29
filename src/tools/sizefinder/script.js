@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 let S={min:"",kg:"",cap:"",sb:"",good:"0.1",mag:false};try{Object.assign(S,JSON.parse(localStorage.getItem("sf-s")||"{}"))}catch(e){}
 const youPush=ptYouLink(S,{sb:"sb",cap:"cap",mag:"mag"},()=>{["sb","cap"].forEach(k=>$(k).value=S[k]);$("mag").checked=!!S.mag;render()});
 const save=()=>{try{localStorage.setItem("sf-s",JSON.stringify(S))}catch(e){}youPush()};
-ptPageButtons($("acts"),()=>"Size Boost for "+(String(S.min).trim()||"a mineral"),()=>ptPageRead($("head"),[{h:"",el:$("sum")},{h:"Chance per mineral at each Size Boost",el:$("tbl")}]),"Estimates from a fitted model, so actual results can differ.");
+ptPageButtons($("acts"),()=>"Size Boost for "+(String(S.min).trim()||"a mineral"),()=>ptPageRead($("head"),[{h:"",el:$("sum")},{h:"Chance per mineral at each Size Boost",el:$("tbl")}]),"Estimates from a fitted model, so actual results can differ.",()=>ptCaptureCard($("out")));
 const MINS=P.mins.filter(m=>m.bw>0).sort((a,b)=>a.n.localeCompare(b.n));
 const BY=Object.fromEntries(MINS.map(m=>[m.n.toLowerCase(),m]));
 const pc=v=>!isFinite(v)?"-":fmt(Math.max(0,v),v<100?1:0)+"%";
