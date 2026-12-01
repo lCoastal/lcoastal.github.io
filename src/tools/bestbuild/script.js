@@ -159,7 +159,7 @@ const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || []
 function emptyAreas() {
   const o = ptInv.load(), out = [];
   if (!PROG(o).top) out.push("Furthest area unlocked (only the first area counts)");
-  if (!(o.bp || []).length) out.push("Blueprints (no new equipment can be crafted)");
+  if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one can't be crafted)");
   if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
   if (!TRINKETS.some((r) => ptInv.status("item", r, o))) out.push("Trinkets");
   if (!ENCHANTS.some((r) => ptInv.status("en", r, o))) out.push("Enchants");
@@ -174,7 +174,7 @@ function canGet(n) {
   if (st === "skip") return false;
   if (st === "want") return true;
   const e = EQB[n];
-  if (e) return !e.ev && S.craft && ptInv.bp(n) === true;
+  if (e) return !e.ev && S.craft && (!ptNeedsBp(e) || ptInv.bp(n) === true);
   const g = GEARB[n];
   if (g) {
     const top = PROG().top || REG[0];

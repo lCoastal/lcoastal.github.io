@@ -1,7 +1,7 @@
 
 const ORDER=["Ascended","Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
 const SLOTS=["Ring","Necklace","Charm"];
-const E=P.equip.map((x,i)=>({...x,i,img:P.eimg[x.img]||""}));
+const E=P.equip.map((x,i)=>({...x,i,img:P.eimg[x.img]||"",bp:x.bp||(ptNeedsBp(x)?"Needs a blueprint":"")}));
 const BYN=Object.fromEntries(E.map(x=>[x.n.toLowerCase(),x]));
 // values at 100% quality. p = 6★ Prismatic (×1.6), s = 6★ Sunforged (×1.5, plus +300 Luck and +30% Sell Boost on top)
 const at=(s,l)=>l==="5"?s[2]:l==="6"?s[4]:+(s[4]*(l==="s"?1.5:1.6)).toFixed(3);

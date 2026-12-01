@@ -8,7 +8,7 @@ const maxKg = (m) => (m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0);
 // cost of getting a piece: price and where it comes from
 function costOf(n) {
   const e = EQB[n];
-  if (e) return (e.cur === "$" ? "$" + fmt(e.price, 0) : fmt(e.price, 0) + " " + e.cur) + (e.ev ? ", limited-time" : "") + (ptInv.bp(n) !== true ? ", no blueprint" : "");
+  if (e) return (e.cur === "$" ? "$" + fmt(e.price, 0) : fmt(e.price, 0) + " " + e.cur) + (e.ev ? ", limited-time" : "") + (ptNeedsBp(e) && ptInv.bp(n) !== true ? ", no blueprint" : "");
   const g = GEARB[n];
   if (g) return (g.price ? "$" + g.price : "") + (g.location ? ", " + g.location : "");
   return "";

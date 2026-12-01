@@ -5,7 +5,7 @@
   const X2 = P.x2 || {};
   const TOTEMS = ["Luck Totem", "Strength Totem", "Luminant Totem", "Friendship Totem"];
   const RUNES = (X2.runes || []).map((r) => r.n);
-  const eqRow = (e) => ({ k: "item", n: e.n, tag: e.r + " " + e.slot, col: rc(e.r), eq: true });
+  const eqRow = (e) => ({ k: "item", n: e.n, tag: e.r + " " + e.slot, col: rc(e.r), eq: true, bp: ptNeedsBp(e) });
   // the lists, one tab each
   const TABS = [
     ["prog", "Progress", null],
@@ -42,9 +42,11 @@
   function rowHTML(x, o) {
     const s = ptInv.status(x.k, x.n, o);
     let extra = "";
-    if (x.eq) {
+    if (x.eq && x.bp) {
       const bp = ptInv.bp(x.n, o);
       extra += `<label class="ck ibp" title="You have this blueprint, so you could craft it"><input type="checkbox" data-ibp="${esc(x.n)}"${bp ? " checked" : ""}> Blueprint</label>`;
+    }
+    if (x.eq) {
       if (s === "own") {
         const d = ptInv.detail(x.n, o) || {};
         extra += `<span class="idet"><select data-idl="${esc(x.n)}" aria-label="${esc(x.n)} stars">${["0", "5", "6"].map((v) => `<option value="${v}"${(d.l || "6") === v ? " selected" : ""}>${v}★</option>`).join("")}</select><select data-idm="${esc(x.n)}" aria-label="${esc(x.n)} mutation">${muts().map((m) => `<option${(d.m || "None") === m ? " selected" : ""}>${m}</option>`).join("")}</select><input type="number" min="0" max="100" data-idq="${esc(x.n)}" value="${d.q ?? 100}" aria-label="${esc(x.n)} roll quality %" title="Roll quality %, 100 = best"><span class="hint">%</span>${x.tag.endsWith("Ring") ? `<label class="hint">copies <input type="number" min="1" max="8" data-idc="${esc(x.n)}" value="${d.c ?? 1}" aria-label="${esc(x.n)} copies"></label>` : ""}</span>`;
@@ -82,7 +84,7 @@
       const shown = list.filter((x) => !q || x.n.toLowerCase().includes(q));
       if (!shown.length) return "";
       const have = list.filter((x) => ptInv.status(x.k, x.n, o) === "own").length;
-      const eq = list.some((x) => x.eq);
+      const eq = list.some((x) => x.bp);
       return `<div class="igrp"><div class="igh"><b>${esc(g)}</b><span class="hint">${have} of ${list.length} owned</span><span class="iall">Mark all: <button type="button" class="lnk" data-iall="${gi}" data-v="own">Have</button> <button type="button" class="lnk" data-iall="${gi}" data-v="want">Want</button> <button type="button" class="lnk" data-iall="${gi}" data-v="skip">Skip</button> <button type="button" class="lnk" data-iall="${gi}" data-v="">Unmark</button>${eq ? ` · Blueprints: <button type="button" class="lnk" data-ibpall="${gi}" data-v="1">Select all</button> <button type="button" class="lnk" data-ibpall="${gi}" data-v="">None</button>` : ""}</span></div>${shown.map((x) => rowHTML(x, o)).join("")}</div>`;
     }).join("") || '<p class="hint">Nothing matches.</p>';
   }
@@ -97,7 +99,7 @@
     const al = e.target.closest("[data-iall]");
     if (al) { ptInv.setMany(listOf(al.dataset.iall).map((x) => [x.k, x.n]), al.dataset.v); return; }
     const bpa = e.target.closest("[data-ibpall]");
-    if (bpa) { ptInv.setBp(listOf(bpa.dataset.ibpall).map((x) => x.n), !!bpa.dataset.v); return; }
+    if (bpa) { ptInv.setBp(listOf(bpa.dataset.ibpall).filter((x) => x.bp).map((x) => x.n), !!bpa.dataset.v); return; }
   });
   box.addEventListener("change", (e) => {
     const t = e.target;

@@ -192,6 +192,8 @@ window.ptInv={
     if(items.length){try{window.parent.ptStore.setMany(items,"own",s==="own")}catch(e){}}
     o.has=o.has.filter(x=>!ks.has(x));if(s==="own")o.has=o.has.concat(keys.filter(k=>!k.startsWith("item|")));
     o.want=o.want.filter(x=>!ks.has(x));if(s==="want")o.want=o.want.concat(keys);
+    // owning a piece that needs a blueprint means you have the blueprint too
+    if(s==="own"){const nb=items.filter(n=>ptNeedsBp((P.equip||[]).find(e=>e.n===n)));if(nb.length)o.bp=[...new Set((o.bp||[]).concat(nb))]}
     this.save(o)},
   set(kind,n,s){this.setMany([[kind,n]],s)},
   bp(n,o){o=o||this.load();return o.bp===null?null:o.bp.includes(n)},
@@ -203,6 +205,8 @@ window.ptInv={
   prog(o){o=o||this.load();return Object.assign({top:"",farm:"",rings:8,runes:5,play:"manual"},o.prog||{})},
   setProg(p){const o=this.load();o.prog=Object.assign({},o.prog||{},p);this.save(o)},
   counts(){const o=this.load();const own=Object.values(Store.all()).filter(x=>x.own).length+o.has.length;return {own,want:o.want.length,skip:ptSkips().length}}};
+// equipment that needs a blueprint before it can be crafted: read from its description, so new equipment is picked up by itself
+window.ptNeedsBp=e=>!!e&&(!!e.bp||/requires the\b[^.]*blueprint/i.test(e.d||""));
 // zones in the order you unlock them (the regions in the location data)
 window.ptRegions=()=>[...new Set((P.locs||[]).map(l=>l.rg))];
 window.ptSkipBar=()=>{const a=ptSkips();if(!a.length)return "";return `<div class="skipbar"><span class="lab">Skipped</span>${a.map(x=>`<button type="button" class="chip" data-bunskip="${esc(x)}" title="Use it again">${esc(x.slice(x.indexOf("|")+1))} ×</button>`).join("")}<button type="button" class="lnk" data-bunskip="*">Reset skips</button></div>`};
