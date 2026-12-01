@@ -146,7 +146,9 @@ function showRes() {
   if (!L) { $("resCard").hidden = true; return; }
   $("resCard").hidden = false;
   const { A, fns } = L;
-  const keyStats = usefulOf().slice(0, 7);
+  // every main stat, so nothing that matters is missing (the goal's own stats first)
+  const MAIN = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"];
+  const keyStats = [...new Set(usefulOf().filter((k) => MAIN.includes(k)).concat(MAIN))];
   const cols = [["Now", L.nowSt, L.cO, "now"], ["With what you own", L.builds.owned, L.cO, "owned"]];
   if (L.U) cols.push([S.budget === "few" && L.UB ? `With ${Math.min(+S.nUp, L.plan.steps.length)} upgrade${+S.nUp > 1 ? "s" : ""}` : "With upgrades", L.builds.up, L.cU, "up"]);
   const N = cols.map(([, st, c]) => numbers(A, st, c, fns, false));
@@ -161,12 +163,12 @@ function showRes() {
     ${fns.each && S.goal !== "onetap" && S.goal !== "items" ? row(`${esc(fns.m.n)} per minute`, (n) => rateFmt(n.finds)) : ""}
     ${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
     ${S.goal !== "money" && fns.Z && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
-    ${keyStats.map((k) => row(esc(k), (n) => `<span style="color:${statVar(k)}">${fv(k, n.t[k])}</span>`)).join("")}
+    ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
     ${row("Digs and shakes per pan", (n) => `${n.digs} / ${n.shakes}`)}
     ${row("One-tap margin", (n) => tap(n.margin))}
     ${row("Without the Strength Totem", (n) => tap(n.marginNoStr), "sub")}
     ${row("Pans per minute", (n) => fmt(n.perMin, 2))}
-  </tbody>${NB ? `<tbody class="both"><tr><th colspan="${cols.length + 1}">With your occasional buffs on too: ${esc(someNames().join(", "))}</th></tr>${goalRow(NB)}${keyStats.slice(0, 4).map((k) => `<tr><th>${esc(k)}</th>${NB.map((n) => `<td>${fv(k, n.t[k])}</td>`).join("")}</tr>`).join("")}<tr><th>One-tap margin</th>${NB.map((n) => `<td>${tap(n.margin)}</td>`).join("")}</tr></tbody>` : ""}</table>`;
+  </tbody>${NB ? `<tbody class="both"><tr><th colspan="${cols.length + 1}">With your occasional buffs on too: ${esc(someNames().join(", "))}</th></tr>${goalRow(NB)}${keyStats.slice(0, 5).map((k) => `<tr><th>${esc(k)}</th>${NB.map((n) => `<td>${fv(k, n.t[k])}</td>`).join("")}</tr>`).join("")}<tr><th>One-tap margin</th>${NB.map((n) => `<td>${tap(n.margin)}</td>`).join("")}</tr></tbody>` : ""}</table>`;
   const notes = [zi.note].filter(Boolean);
   const ea = emptyAreas();
   const emptyBox = ea.length ? `<p class="pt-emptybox"><b>Nothing selected for:</b> ${ea.map(esc).join(", ")}. These count as nothing unlocked, so the builds below leave them out. <button type="button" class="lnk" data-editinv>Mark them in What I have</button></p>` : "";

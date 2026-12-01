@@ -5824,10 +5824,22 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) .advt thead th {
   font-weight:700;
 }
+:where(:root[data-tool="bestbuild"]) .advt thead .lnk {
+  color:var(--muted);
+  text-decoration:none;
+  font-weight:700;
+}
 :where(:root[data-tool="bestbuild"]) .advt thead [aria-current="true"] {
   color:var(--fg);
-  text-decoration:none;
-  border-bottom:2px solid var(--accent);
+  border-bottom:2px solid var(--fg);
+}
+/* numbers in the table: the normal text colour (only "short" stays red) */
+:where(:root[data-tool="bestbuild"]) .advt td .pos {
+  color:var(--fg);
+}
+/* the % change under each number: plain, not coloured */
+:where(:root[data-tool="bestbuild"]) .advt td small:is(.pos,.neg) {
+  color:var(--muted);
 }
 @media (max-width:600px) {
   :where(:root[data-tool="bestbuild"]) .advt {
