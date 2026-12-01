@@ -5675,6 +5675,16 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--muted);
   margin-top:8px;
 }
+:where(:root[data-tool="bestbuild"]) .wbox > summary {
+  cursor:pointer;
+  font-weight:600;
+  padding:4px 0;
+}
+:where(:root[data-tool="bestbuild"]) .wbox[open] {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
 :where(:root[data-tool="bestbuild"]) .step h2 {
   display:flex;
   align-items:center;

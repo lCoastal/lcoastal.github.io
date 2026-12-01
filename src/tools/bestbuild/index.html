@@ -23,10 +23,10 @@
       <label class="fld" id="kgFld"><span class="lab">Target weight (kg) <small class="opt">optional</small></span><input type="number" id="kg" min="0" step="0.1" inputmode="decimal"><small class="hint">Scores the chance of a find at least this heavy.</small></label>
       <label class="ck" id="capFld" title="A luck cap only helps minerals that aren't the rarest in their zone. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap</label>
     </div>
-    <div id="custom" hidden>
-      <p class="hint">How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1.</p>
+    <details id="custom" class="wbox" open><summary>Stat weights</summary>
+      <p class="hint" id="wHint"></p>
       <div class="weights" id="weights"></div>
-    </div>
+    </details>
   </section>
 
   <section class="card step">

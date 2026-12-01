@@ -263,7 +263,8 @@ const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
 function drawForm() {
   $("goal").innerHTML = GOALS.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("");
   $("goalTxt").textContent = (GOALS.find((g) => g[0] === S.goal) || GOALS[0])[2];
-  $("custom").hidden = S.goal !== "custom";
+  $("custom").hidden = false;
+  $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "Roughly what this preset weighs. Move a slider to make your own: it switches to Custom, starting from these.";
   $("kgFld").hidden = S.goal !== "size";
   $("minFld").hidden = S.goal === "sell" || S.goal === "custom";
   $("capFld").hidden = !["onetap", "items", "size"].includes(S.goal);
@@ -341,8 +342,23 @@ async function drawLocks() {
 // custom weights
 $("weights").innerHTML = WSTATS.concat(WDER).map((s) => `${s === WDER[0] ? `<span class="wsep">Per minute, from your digs and shakes</span>` : ""}<label class="wt" data-row="${s}"><span>${s}</span><input type="range" min="0" max="5" step="0.1" data-w="${s}" aria-label="${s} weight"><input type="number" class="wn" min="0" max="5" step="0.1" data-w="${s}" aria-label="${s} weight, exact"></label>`).join("");
 const r1 = (v) => Math.round(Math.min(5, Math.max(0, +v || 0)) * 10) / 10;
-function drawW(skip) { WSTATS.concat(WDER).forEach((s) => { const v = r1(S.w[s]); document.querySelectorAll(`[data-w="${s}"]`).forEach((i) => { if (i !== skip) i.value = i.type === "number" ? v.toFixed(1) : v; }); document.querySelector(`[data-row="${s}"]`).classList.toggle("off", !(v > 0)); }); }
-$("weights").addEventListener("input", (e) => { const t = e.target.closest("[data-w]"); if (!t) return; S.w[t.dataset.w] = r1(t.value); save(); drawW(t); });
+// roughly how each preset weighs the stats, shown on the sliders (moving one turns it into Custom)
+const PRESET_W = {
+  onetap: { "Rare finds per minute": 5 },
+  money: { Luck: 1, Capacity: 1, "Size Boost": 1, "Modifier Boost": 1, "Sell Boost": 1 },
+  sell: { "Sell Boost": 5 },
+  hybrid: { "Rare finds per minute": 1, "Modifier Boost": 2, "Size Boost": 0.5 },
+  size: { "Size Boost": 5, Luck: 0.1 },
+  items: { "Minerals per minute": 5 },
+};
+const curW = () => (S.goal === "custom" ? S.w : PRESET_W[S.goal] || {});
+function drawW(skip) { const W = curW(); WSTATS.concat(WDER).forEach((s) => { const v = r1(W[s]); document.querySelectorAll(`[data-w="${s}"]`).forEach((i) => { if (i !== skip) i.value = i.type === "number" ? v.toFixed(1) : v; }); document.querySelector(`[data-row="${s}"]`).classList.toggle("off", !(v > 0)); }); }
+$("weights").addEventListener("input", (e) => {
+  const t = e.target.closest("[data-w]"); if (!t) return;
+  // a preset becomes Custom, starting from its weights (One-tap keeps its one-dig rule)
+  if (S.goal !== "custom") { if (S.goal === "onetap") S.rOneTap = true; S.w = Object.assign({}, curW()); S.goal = "custom"; S.w[t.dataset.w] = r1(t.value); save(); drawForm(); return; }
+  S.w[t.dataset.w] = r1(t.value); save(); drawW(t);
+});
 
 makeAC({ inp: $("mq"), free: true, items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = minObj(); return m && m.ic; }, pick: (x) => { S.min = x.n; save(); drawForm(); } });
 $("mq").addEventListener("change", () => { if (!$("mq").value.trim()) { S.min = ""; save(); drawForm(); } });
