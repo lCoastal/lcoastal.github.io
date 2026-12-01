@@ -1,4 +1,4 @@
-// move setups between the Stat Calculator and Build Sheets
+// move setups between My setup and Build Sheets
 window.ptSendBuild = (b) => callTool("builds", "ptAddBuild", b);
 window.ptSendCalc = (st) => callTool("calc", "ptLoadState", st);
 window.ptPickBuild = () => {

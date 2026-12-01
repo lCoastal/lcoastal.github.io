@@ -89,9 +89,9 @@ $("run").onclick=async()=>{if(!S.muts.length){ptToast("Pick at least one mutatio
     const each=(L)=>{let p=ef(Math.max(1,L));if(S.useCap)CAPS.forEach((c,i)=>{if(c<L&&capE[i]>p)p=capE[i]});return p};
     sf=S.perMin?t=>Math.log(Math.max(1e-300,each(t.Luck)*panItems(t.Capacity)))-lg(panTime(t)):t=>Math.log(Math.max(1e-300,per(t.Luck,t.Capacity).p));info={m,per}}
   else sf=(PRESET[S.goal]||PRESET.luck).sf;
-  const btn=$("run");btn.disabled=true;$("prog").textContent="Loading the Stat Calculator…";
+  const btn=$("run");btn.disabled=true;$("prog").textContent="Loading My setup…";
   let cw=null;try{cw=await window.parent.ptCalcWin()}catch(e){}
-  if(!cw||!cw.ptFindBuild){btn.disabled=false;$("prog").textContent="";ptToast("Couldn't load the Stat Calculator");return}
+  if(!cw||!cw.ptFindBuild){btn.disabled=false;$("prog").textContent="";ptToast("Couldn't load My setup");return}
   const useful=S.goal==="min"?(S.perMin?["Luck","Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed"]:["Luck","Capacity"]):(PRESET[S.goal]||PRESET.luck).useful;
   const ev=S.events?{meteor:S.events==="meteor"||S.events==="both",weather:S.events==="weather"||S.events==="both"}:null;
   const R=await cw.ptFindBuild({skip:ptSkipSet(),muts:S.muts,tools:S.tools,trinket:S.trinket,museum:S.museum,owned:S.owned,perfect:S.perfect,streak:S.streak,sun:S.sun,nomad:S.nomad,trkMax:S.trkMax,mastery:S.mastery===""?null:+S.mastery,events:ev,night:S.night,useful,musUseful:useful.filter(k=>k!=="Dig Speed"&&k!=="Shake Speed"),fresh:!S.cmp},sf,(i,n)=>$("prog").textContent=`Searching… ${i+1} of ${n}`);
@@ -111,7 +111,7 @@ function showRes(){const L=LAST;if(!L){$("resCard").hidden=true;return}$("resCar
     ${L.goal==="luck"||L.goal==="size"||L.goal==="sell"||L.goal==="items"?"":`<p class="hint">At this build 1 capacity is worth about ${fmt(capL,capL<10?2:0)} luck for the rarest minerals.${L.perfect?"":" Counted as autopan: use Mastered on the shovel for full luck."}</p>`}
     ${ptBuildCards(st,cw,{skip:true})}${L.cmp?`<h3 class="sec">Compared with your current build</h3><table class="bt"><tr><th></th><th>Build</th><th>Now</th></tr>${rows.join("")}</table>`:""}
     ${L.cmp&&cw.ptWhyHTML?cw.ptWhyHTML(R):""}
-    <div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="share">Share link</button><button type="button" class="btn" id="use">Use in Stat Calculator</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
+    <div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="share">Share link</button><button type="button" class="btn" id="use">Use in My setup</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
 function sheetText(){const L=LAST;let txt=L.cw.ptBuildTextOf(L.R.st);
   if(L.goal==="min"){const n=L.info.per(L.R.tot.Luck,L.R.tot.Capacity);txt=txt.replace(/^(Title:[^\n]*\n)/,`$1Subtitle: Best build for ${L.info.m.n} in ${L.zone}: about ${oneInT(n.p)}${n.cap?`, with a luck cap of ${fmt(n.cap,0)}`:""}\n`)}
   else txt=txt.replace(/^(Title:[^\n]*\n)/,`$1Subtitle: ${(GOALS.find(g=>g[0]===L.goal)||["","Luck"])[1]} build\n`);
@@ -121,7 +121,7 @@ document.addEventListener("click",async e=>{if(!LAST)return;
   if(e.target.closest("#share")){const url=await ptCopyShare(sheetText());ptToast(url?"Share link copied":"Couldn't copy, your browser blocked it");return}
   if(e.target.closest("#csv")){const L=LAST;const head=L.goal==="min"?(()=>{const n=L.info.per(L.R.tot.Luck,L.R.tot.Capacity);return [["Goal",`${L.info.m.n} in ${L.zone}`],["Odds per pan",oneInT(n.p)],["Luck cap",n.cap||"none"],[]]})():[["Goal",(GOALS.find(g=>g[0]===L.goal)||["","Luck only"])[1]],[]];
     if(await ptDownloadCSV(L.goal==="min"?`Best build for ${L.info.m.n}`:"Best build",L.cw.ptFinderRows(L.R,head)))ptToast("Download started");return}
-  if(e.target.closest("#use")){LAST.cw.ptUseBuild(LAST.R.st,LAST.R.museum);ptToast("Loaded into the Stat Calculator");return}});
+  if(e.target.closest("#use")){LAST.cw.ptUseBuild(LAST.R.st,LAST.R.museum);ptToast("Loaded into My setup");return}});
 // ---- what I own: one list of everything, with tick-all per group ----
 const OWNG=[["Pans",(P.gear.pans||[]).map(x=>x.name)],["Shovels",(P.gear.shovels||[]).map(x=>x.name)],["Trinkets",((P.x2||{}).trinkets||[]).map(t=>t.n)],
   ["Necklaces",P.equip.filter(e=>e.slot==="Necklace").map(e=>e.n)],["Charms",P.equip.filter(e=>e.slot==="Charm").map(e=>e.n)],["Rings",P.equip.filter(e=>e.slot==="Ring").map(e=>e.n)]];

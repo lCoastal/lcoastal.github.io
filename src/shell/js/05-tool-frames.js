@@ -554,28 +554,55 @@ function ptColorize() {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 }
 
-// where a tool's numbers come from: a row of labels under the tool's title (src/data/sources.js)
+// "How sure is this?": one small fold under the tool's title with where the numbers come from
+// (src/data/sources.js) and the tool's own warnings, so they don't fill the top of the page
 function ptEvidence() {
   function go() {
     try {
       var S = (parent.PTDATA || {}).sources, id = document.documentElement.getAttribute("data-tool");
-      var L = S && S.tools[id], h = document.querySelector("header");
-      if (!L || !h || h.querySelector(".pt-ev")) return;
-      var p = document.createElement("p");
-      p.className = "pt-ev";
-      p.setAttribute("data-noexport", "");
-      L.forEach(function (x) {
-        var k = S.kinds[x[0]], c = document.createElement("span");
-        c.className = "pt-evc";
-        c.setAttribute("data-ev", x[0]);
-        c.title = k[1];
-        var b = document.createElement("b");
-        b.textContent = k[0];
-        c.appendChild(b);
-        c.appendChild(document.createTextNode(" " + x[1]));
-        p.appendChild(c);
+      var L = (S && S.tools[id]) || [], h = document.querySelector("header");
+      if (!h || h.querySelector(".pt-sure")) return;
+      // warnings that sit between the title and the first card
+      var warns = [];
+      for (var n = h.nextElementSibling; n && n.matches("details.pt-warn:not([data-keep])"); n = n.nextElementSibling) warns.push(n);
+      if (!L.length && !warns.length) return;
+      var d = document.createElement("details");
+      d.className = "pt-sure";
+      d.setAttribute("data-noexport", "");
+      var sm = document.createElement("summary");
+      sm.textContent = "How sure is this?";
+      d.appendChild(sm);
+      var box = document.createElement("div");
+      box.className = "pt-surebox";
+      d.appendChild(box);
+      if (L.length) {
+        var p = document.createElement("p");
+        p.className = "pt-ev";
+        L.forEach(function (x) {
+          var k = S.kinds[x[0]], c = document.createElement("span");
+          c.className = "pt-evc";
+          c.setAttribute("data-ev", x[0]);
+          c.title = k[1];
+          var b = document.createElement("b");
+          b.textContent = k[0];
+          c.appendChild(b);
+          c.appendChild(document.createTextNode(" " + x[1]));
+          p.appendChild(c);
+        });
+        box.appendChild(p);
+      }
+      warns.forEach(function (w) {
+        var t = w.querySelector("summary"), div = document.createElement("div");
+        div.className = "pt-sw";
+        var hh = document.createElement("b");
+        hh.textContent = t ? t.textContent : "";
+        div.appendChild(hh);
+        if (t) t.remove();
+        while (w.firstChild) div.appendChild(w.firstChild);
+        box.appendChild(div);
+        w.remove();
       });
-      h.appendChild(p);
+      h.appendChild(d);
     } catch (e) {}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go);

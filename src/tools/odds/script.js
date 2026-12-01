@@ -93,7 +93,7 @@ const AC=makeAC({inp:$("pick"),items:LOCS.map(n=>({k:"loc",n,tag:"Location"})).c
   pick:x=>{if(x.k==="loc"){S.by="loc";S.loc=x.n}else{S.by="min";S.min=x.n}save();render()}});
 ["luck","cap","pph"].forEach(k=>$(k).addEventListener("input",()=>{S[k]=$(k).value;save();render()}));
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}
-  if(!t){$("perPan").textContent="Couldn't read the Stat Calculator. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);S.cap=Math.round(t.Capacity)||S.cap;save();render()};
+  if(!t){$("perPan").textContent="Couldn't read My setup. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);S.cap=Math.round(t.Capacity)||S.cap;save();render()};
 // ---- save the current table as an image (no page controls, just the results) ----
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 const HEX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};

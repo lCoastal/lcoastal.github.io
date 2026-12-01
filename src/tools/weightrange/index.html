@@ -9,8 +9,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Weight Range</h1>
-    <p class="lede">How heavy a mineral can come out with your Size Boost and capacity: the lightest, typical and heaviest weight, and how often each size shows up. Pick a zone instead to see every mineral there at once.</p>
+    <h1>How heavy can it get</h1>
+    <p class="lede">How heavy a mineral can get with your Size Boost: lightest, typical and heaviest.</p>
   </header>
   <details class="pt-warn"><summary>Heads up</summary><p>The lightest and heaviest weights are best guesses, not confirmed: they're the lowest and highest rolls seen in our test logs (0.75 and 17 × base weight), and the game's actual limits could be a bit wider. How often each weight shows up comes from a fitted model, so it's an estimate, especially at very low or very high capacity.</p></details>
   <section class="card">
@@ -18,7 +18,7 @@
       <label class="fld"><span class="lab">Mineral or zone</span><input type="text" id="min" placeholder="e.g. Gold or Meteor Falls" autocomplete="off"></label>
       <label class="fld"><span class="lab">Size Boost (%)</span><input type="number" id="sb" min="0" inputmode="decimal" aria-describedby="sbHint"><small id="sbHint">Enter 1476 for 1,476%.</small></label>
       <label class="fld"><span class="lab">Pan capacity</span><input type="number" id="cap" min="1" inputmode="numeric"></label>
-      <button type="button" class="btn" id="fromCalc">Use my Stat Calculator stats</button>
+      <button type="button" class="btn" id="fromCalc">Use my setup</button>
     </div>
     <div class="tg2"><label class="fld wz"><span class="lab">Zone</span><select id="wz" aria-label="Zone, for its weight factor"></select></label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier (×1.5 weight)</label><label class="ck" id="eruptionField" hidden><input type="checkbox" id="eruption"> Volcanic Eruption (×1.5 weight)</label></div>
   </section>

@@ -13,7 +13,7 @@ const PANSTATS=["Capacity","Dig Strength","Shake Strength"];
 const TAPOPT=[["any","Don't mind"],["prefer","Prefer one tap"],["must","Must be one tap"]];
 const taps=t=>Math.max(1,Math.ceil(t.Capacity/Math.max(1e-9,(S.totem?1.5:1)*t["Dig Strength"])));
 const PCT=new Set(["Size Boost","Modifier Boost","Sell Boost","Dig Speed","Shake Speed"]);
-const CONSOPT=[["none","None"],["pick","Pick my own"],["mine","As in the Stat Calculator"],["all","Every potion and consumable"]];
+const CONSOPT=[["none","None"],["pick","Pick my own"],["mine","As in My setup"],["all","Every potion and consumable"]];
 let S={w:{Luck:1,Capacity:.6},tap:"prefer",totem:true,digSp:1000,shSp:1000,strFirst:true,cons:"none",muts:["Sunforged","Prismatic"],mutDef:2,perfect:true,streak:true,sun:true,nomad:true,night:false,evMeteor:false,evWeather:false,pickPots:[],pickCons:[],owned:false,tools:true,trinket:true,museum:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem("pt-buildmaker")||"{}"))}catch(e){}
 if(S.mutDef!==2){S.muts=["Sunforged","Prismatic"];S.mutDef=2}
@@ -35,7 +35,7 @@ function drawForm(){
   $("totem").checked=!!S.totem;$("strFirst").checked=!!S.strFirst;
   $("cons").innerHTML=CONSOPT.map(([k,l])=>`<button type="button" class="chip" data-c="${k}" aria-pressed="${S.cons===k}">${l}</button>`).join("");
   drawPick();
-  $("consTxt").textContent=S.cons==="pick"?"Tick the potions and consumables you'll have on. Only those count.":S.cons==="all"?"Every potion and consumable counts as active at once, including the limited event ones.":S.cons==="mine"?"Uses the potions and consumables you've turned on in the Stat Calculator.":"No potions or consumables: the build is worked out on gear, museum and your lasting boosts only.";
+  $("consTxt").textContent=S.cons==="pick"?"Tick the potions and consumables you'll have on. Only those count.":S.cons==="all"?"Every potion and consumable counts as active at once, including the limited event ones.":S.cons==="mine"?"Uses the potions and consumables you've turned on in My setup.":"No potions or consumables: the build is worked out on gear, museum and your lasting boosts only.";
   $("muts").innerHTML=MUTN.map(m=>`<button type="button" class="chip" data-m="${m}" aria-pressed="${S.muts.includes(m)}">${m}</button>`).join("");
   ["perfect","streak","sun","nomad","night","owned","tools","trinket","museum","evMeteor","evWeather"].forEach(k=>$(k).checked=!!S[k]);$("streak").disabled=!S.perfect;
   const off=[!S.perfect&&"no perfect digs",S.perfect&&!S.streak&&"no full streak",!S.sun&&"no Sun Blessing",!S.nomad&&"Nomad not stacked",S.night?"night":"day"].filter(Boolean);
@@ -52,16 +52,16 @@ $("pkList").addEventListener("change",e=>{const t=e.target.closest("[data-pk]");
 $("pkAll").onclick=()=>{S.pickPots=POTS.map(p=>p.n);S.pickCons=CONSL.map(c=>c.n);save();drawPick()};
 $("pkNone").onclick=()=>{S.pickPots=[];S.pickCons=[];save();drawPick()};
 $("pkMoney").onclick=()=>{S.pickPots=POTS.filter(isMoney).map(p=>p.n);S.pickCons=[];save();drawPick()};
-$("pkCalc").onclick=async()=>{let st=null;try{const cw=await window.parent.ptCalcWin();st=cw.ptCalcSnapshot()}catch(e){}if(!st){ptToast("Couldn't read the Stat Calculator");return}
-  S.pickPots=(st.pots||[]).slice();S.pickCons=(st.cons||[]).slice();save();drawPick();ptToast("Copied from the Stat Calculator")};
+$("pkCalc").onclick=async()=>{let st=null;try{const cw=await window.parent.ptCalcWin();st=cw.ptCalcSnapshot()}catch(e){}if(!st){ptToast("Couldn't read My setup");return}
+  S.pickPots=(st.pots||[]).slice();S.pickCons=(st.cons||[]).slice();save();drawPick();ptToast("Copied from My setup")};
 (async()=>{try{const cw=await window.parent.ptCalcWin();CONSL=cw.ptConsumables?cw.ptConsumables():[];drawPick()}catch(e){}})();
 document.addEventListener("click",e=>{const tp=e.target.closest("[data-tap]");if(tp){S.tap=tp.dataset.tap;save();drawForm();return}
   const c=e.target.closest("[data-c]");if(c){S.cons=c.dataset.c;save();drawForm();return}
   const m=e.target.closest("[data-m]");if(m){const n=m.dataset.m;S.muts=S.muts.includes(n)?S.muts.filter(x=>x!==n):S.muts.concat([n]);save();drawForm()}});
 ["perfect","streak","sun","nomad","night","owned","tools","trinket","museum","evMeteor","evWeather","totem","strFirst"].forEach(k=>$(k).addEventListener("change",()=>{S[k]=$(k).checked;save();drawForm()}));
 ["digSp","shSp"].forEach(k=>$(k).addEventListener("input",()=>{const v=parseFloat($(k).value);if(v>0){S[k]=v;save();drawForm()}}));
-$("spCalc").onclick=async()=>{let t=null;try{const cw=await window.parent.ptCalcWin();t=cw.ptTotals()}catch(e){}if(!t){ptToast("Couldn't read the Stat Calculator");return}
-  S.digSp=Math.round(t["Dig Speed"]);S.shSp=Math.round(t["Shake Speed"]);save();drawForm();ptToast("Copied from the Stat Calculator")};
+$("spCalc").onclick=async()=>{let t=null;try{const cw=await window.parent.ptCalcWin();t=cw.ptTotals()}catch(e){}if(!t){ptToast("Couldn't read My setup");return}
+  S.digSp=Math.round(t["Dig Speed"]);S.shSp=Math.round(t["Shake Speed"]);save();drawForm();ptToast("Copied from My setup")};
 $("openCalc").onclick=()=>{try{window.parent.ptOpenTool("calc")}catch(e){}};
 // ---- scoring: weight × log(1 + stat) for every weighted stat, so doubling a stat on weight 2 counts twice as much as on weight 1 ----
 const val=(t,s,d)=>Math.log(1+Math.max(0,+(DER.includes(s)?d[s]:t[s])||0));
@@ -74,9 +74,9 @@ let LAST=null;
 $("run").onclick=async()=>{const W=WROWS.filter(s=>r1(S.w[s])>0).map(s=>[s,r1(S.w[s])]);
   if(!W.length){ptToast("Give at least one stat a weight above 0");return}
   if(!S.muts.length){ptToast("Pick at least one mutation");return}
-  const btn=$("run");btn.disabled=true;$("prog").textContent="Loading the Stat Calculator…";
+  const btn=$("run");btn.disabled=true;$("prog").textContent="Loading My setup…";
   let cw=null;try{cw=await window.parent.ptCalcWin()}catch(e){}
-  if(!cw||!cw.ptFindBuild){btn.disabled=false;$("prog").textContent="";ptToast("Couldn't load the Stat Calculator");return}
+  if(!cw||!cw.ptFindBuild){btn.disabled=false;$("prog").textContent="";ptToast("Couldn't load My setup");return}
   const R=await cw.ptFindBuild({skip:ptSkipSet(),muts:S.muts,tools:S.tools,trinket:S.trinket,museum:S.museum,owned:S.owned,perfect:S.perfect,streak:S.streak,sun:S.sun,nomad:S.nomad,night:S.night,events:{meteor:!!S.evMeteor,weather:!!S.evWeather},cons:S.cons,pots:S.pickPots,consList:S.pickCons,fresh:true,useful:(()=>{const u=new Set();W.forEach(([s])=>{if(s==="Minerals per minute")PANSTATS.forEach(x=>u.add(x));else if(s==="Rare finds per minute")["Luck"].concat(PANSTATS).forEach(x=>u.add(x));else u.add(s)});if(S.tap!=="any"){u.add("Dig Strength");u.add("Capacity")}return [...u]})(),musUseful:S.strFirst?(()=>{const u=new Set();W.forEach(([s])=>{if(s==="Minerals per minute")PANSTATS.forEach(x=>u.add(x));else if(s==="Rare finds per minute")["Luck"].concat(PANSTATS).forEach(x=>u.add(x));else u.add(s)});if(S.tap!=="any"){u.add("Dig Strength");u.add("Capacity")}return [...u].filter(k=>k!=="Dig Speed"&&k!=="Shake Speed")})():null},t=>scoreOf(t,W),(i,n)=>$("prog").textContent=`Searching… ${i+1} of ${n}`);
   btn.disabled=false;$("prog").textContent="";LAST={R,W,cw,tap:S.tap,totem:S.totem,cons:S.cons,picked:[...S.pickPots,...S.pickCons],ev:{meteor:!!S.evMeteor,weather:!!S.evWeather}};showRes()};
 const fv=(s,v)=>PCT.has(s)?fmt(v,v<10?1:0)+"%":fmt(v,Math.abs(v)<10?2:0);
@@ -96,7 +96,7 @@ async function showRes(){const L=LAST;if(!L){$("resCard").hidden=true;return}$("
     <div data-bmx>${buildHTML(R.st,cw,{skip:true})}</div>
     ${rest.length?`<details class="own" data-bmx data-export-open><summary><b>Every other stat</b></summary><div class="sum">${rest.map(tile).join("")}</div></details>`:""}
     ${cw.ptWhyHTML?cw.ptWhyHTML(R):""}
-    ${imgStatsHTML(cw)}<div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="saveImg">Save as image</button><button type="button" class="btn" id="share">Share link</button><button type="button" class="btn" id="use">Use in Stat Calculator</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
+    ${imgStatsHTML(cw)}<div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="saveImg">Save as image</button><button type="button" class="btn" id="share">Share link</button><button type="button" class="btn" id="use">Use in My setup</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
 // which stats the saved image shows (tap to hide or show)
 function imgStatsHTML(cw){if(!cw.ptImgStats)return "";const hide=S.imgHide||[];
   return `<div class="imgst"><span class="lab">Stats in the saved image</span><div class="chips" id="imgSt" role="group" aria-label="Stats in the image">${cw.ptImgStats().map(s=>`<button type="button" class="chip pt-k" style="--kc:${statVar(s)}" data-ist="${s}" aria-pressed="${!hide.includes(s)}">${s}</button>`).join("")}</div></div>`}
@@ -120,7 +120,7 @@ document.addEventListener("click",async e=>{if(!LAST)return;
     hid.forEach(x=>x.setAttribute("data-noexport",""));
     try{await ptExportSave("Build Maker build",{els:[...document.querySelectorAll("#res [data-bmx]")],subtitle:wTxt()})}finally{hid.forEach(x=>x.removeAttribute("data-noexport"))}
     return}
-  if(e.target.closest("#use")){LAST.cw.ptUseBuild(LAST.R.st,LAST.R.museum);ptToast("Loaded into the Stat Calculator")}});
+  if(e.target.closest("#use")){LAST.cw.ptUseBuild(LAST.R.st,LAST.R.museum);ptToast("Loaded into My setup")}});
 drawW();drawForm();
 document.addEventListener("click",e=>{const o=e.target.closest("[data-opentool]");if(o){try{window.parent.ptOpenTool(o.dataset.opentool)}catch(err){}}});
 

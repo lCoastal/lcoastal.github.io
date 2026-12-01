@@ -103,7 +103,7 @@ document.addEventListener("input",e=>{const t=e.target;
   if(["luck","cap","pph","trav"].includes(t.id)){S[t.id]=t.value;save();render()}});
 $("walkOn").addEventListener("change",()=>{S.walk=$("walkOn").checked;save();render()});
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}
-  if(!t){$("plan").insertAdjacentHTML("afterbegin",'<p class="alt">Couldn\'t read the Stat Calculator. Open it once and set up your gear.</p>');return}S.luck=Math.round(t.Luck);S.cap=Math.round(t.Capacity)||S.cap;save();render()};
+  if(!t){$("plan").insertAdjacentHTML("afterbegin",'<p class="alt">Couldn\'t read My setup. Open it once and set up your gear.</p>');return}S.luck=Math.round(t.Luck);S.cap=Math.round(t.Capacity)||S.cap;save();render()};
 window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;const i=S.w.findIndex(w=>!w.m);S.w[i<0?0:i].m=name;save();renderWant();render()};
 // ---- save the plan as an image: one block per stop, the items to pan there and how long each takes ----
 const RHX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};

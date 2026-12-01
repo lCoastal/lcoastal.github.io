@@ -73,6 +73,6 @@ $("cpTxt").onclick=async()=>{const b=plain();if(!Object.values(b).some(r=>r.some
   let ok=await ptCopyText(txt);
   toast(ok?"Copied the museum as text":"Couldn't copy here")};
 $("toPlanner").onclick=()=>{try{window.parent.ptSendMuseum("planner",plain(),loName())}catch(e){toast("Couldn't reach the Museum Planner")}};
-$("toCalc").onclick=()=>{try{window.parent.ptSendMuseum("calc",plain())}catch(e){toast("Couldn't reach the Stat Calculator")}};
+$("toCalc").onclick=()=>{try{window.parent.ptSendMuseum("calc",plain())}catch(e){toast("Couldn't reach My setup")}};
 window.onStoreChange=()=>{if(S.own)render()};
 render();

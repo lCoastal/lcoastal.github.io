@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);const X=P.x2||{potions:[],runes:[],runeSlots:[],totems:[]};
 const TABS=["pot","tot","trn"];let tab="pot";try{tab=localStorage.getItem("pi-tab")||"pot"}catch(e){}
 // Potions and Totems are two separate pages that share this file; the toolkit's tab strip switches between them
-const PAGEINFO={pot:["Potions","Every potion: what it does, how long it lasts and where to buy it.<br>Potions can be switched on in the Stat Calculator's Boosts."],tot:["Totems","Every totem and what it adds to your boosts."],trn:["Trinkets","Every trinket: what its perk does and how to get it."]};
+const PAGEINFO={pot:["Potions","Every potion: what it does, how long it lasts and where to buy it.<br>Potions can be switched on in My setup's Boosts."],tot:["Totems","Every totem and what it adds to your boosts."],trn:["Trinkets","Every trinket: what its perk does and how to get it."]};
 function setTab(t){if(!TABS.includes(t))t="pot";tab=t;$("ttl").textContent=PAGEINFO[t][0];document.querySelector(".lede").innerHTML=PAGEINFO[t][1];document.title=PAGEINFO[t][0];try{window.parent.ptSubChanged&&window.parent.ptSubChanged("items",t)}catch(e){}TABS.forEach(k=>{$("t-"+k).setAttribute("aria-selected",String(k===t));$("t-"+k).tabIndex=k===t?0:-1;$("p-"+k).hidden=k!==t});try{localStorage.setItem("pi-tab",t)}catch(e){}}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[role=tab]");if(b)setTab(b.id.slice(2))});
 document.querySelector(".tabs").addEventListener("keydown",e=>{if(!/Arrow(Left|Right)/.test(e.key))return;const i=TABS.indexOf(tab);const n=TABS[(i+(e.key==="ArrowRight"?1:TABS.length-1))%TABS.length];setTab(n);$("t-"+n).focus()});

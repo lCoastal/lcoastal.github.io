@@ -35,7 +35,7 @@ const LIST = [
   { id: "pans", name: "Pans", desc: "Luck, capacity, shake stats and passives" },
   { id: "shovels", name: "Shovels", desc: "Dig strength, dig speed and toughness" },
   { id: "sluices", name: "Sluices", desc: "Stats plus every Mad Scientist upgrade" },
-  { id: "calc", name: "Stat Calculator", desc: "Your full stat panel from gear, museum and boosts" },
+  { id: "calc", name: "My setup", desc: "Your gear, equipment, museum and boosts. Every page uses it" },
   { id: "checklist", name: "Crafting Checklist", desc: "Every material for what you want to craft" },
   { id: "mechanics", name: "How It Works", desc: "How luck, capacity, modifiers and weight work" },
   { id: "formulas", name: "Formulas", desc: "Pan and weight formulas, one click to copy" },
@@ -44,7 +44,10 @@ const LIST = [
   { id: "codes", name: "Codes", desc: "Active codes with one-tap copy" },
   { id: "tierlist", name: "Tier List", desc: "Rank minerals, equipment or runes" },
   { id: "settings", name: "Settings", desc: "Your stats, theme and colour, display and browsing" },
+  { id: "start", name: "Start", desc: "Every page and what it's for" },
+  { id: "database", name: "Database", desc: "Look up any mineral, item, place or code" },
 ];
+window.ptToolList = LIST;
 const main = document.getElementById("main"),
   drawer = document.getElementById("drawer"),
   scrim = document.getElementById("scrim"),

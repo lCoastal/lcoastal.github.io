@@ -111,7 +111,7 @@ window.ptSaveLoadout = (name, board) => {
   } catch (e) {}
   return i >= 0 ? "updated" : "saved";
 };
-// read the Stat Calculator's totals, loading it in the background if needed
+// read My setup's totals, loading it in the background if needed
 window.ptGetTotals = () =>
   new Promise((res) => {
     const had = !!frames.calc;
@@ -133,7 +133,7 @@ window.ptGetTotals = () =>
     f.addEventListener("load", () => setTimeout(go, 0), { once: true });
   });
 window.ptCallTool = (id, fn, ...a) => callTool(id, fn, ...a);
-// the Stat Calculator's window, loaded in the background if needed (the Best Build tool runs its search there)
+// My setup's window, loaded in the background if needed (the Best Build tool runs its search there)
 window.ptCalcWin = () =>
   new Promise((res) => {
     const had = !!frames.calc;
@@ -189,7 +189,7 @@ window.ptComparisonTools = () => Promise.all([
     });
   }),
 ]);
-// stats breakdown for a Build Sheets build, worked out by the Stat Calculator (loaded in the background if needed)
+// stats breakdown for a Build Sheets build, worked out by My setup (loaded in the background if needed)
 window.ptBuildStats = (st) =>
   new Promise((res) => {
     const had = !!frames.calc;

@@ -68,6 +68,7 @@ function drawQuick() {
   if (CURNAV[0] && typeof ptMarkNav === "function") ptMarkNav(CURNAV[0], CURNAV[1]);
 }
 window.ptToolSeen = (id, sub) => {
+  if (id === "start" || id === "database") return;
   CURNAV = [id, sub || ""];
   const x = ENTRIES.find((e) => e[0] === id && (!e[2] || e[2] === sub));
   if (!x) return;
@@ -136,19 +137,45 @@ drawer.addEventListener("click", (e) => {
     ptOpenWho(it);
   });
 }
-GROUPS.forEach(([gid, title, col, tabs, items]) => {
+// the menu lists pages, not tools: each page opens the tab you used last there
+const pageOf = (id, sub) => {
+  const g = GROUPS.find((g) => g[4].some((x) => x[0] === id && (!sub || !x[2] || x[2] === sub)));
+  if (!g) return "";
+  return DB_GROUPS.includes(g[0]) ? "g-db" : g[0];
+};
+const pageGo = (gid) => {
+  if (gid === "g-db") return show("database");
+  const g = GROUPS.find((x) => x[0] === gid);
+  const last = RTOOLS.map(entByKey).find((x) => x && g[4].includes(x));
+  const x = last || g[4][0];
+  if (x[2]) openHubTab(x[0], x[2]);
+  else show(x[0]);
+};
+window.ptPageGo = pageGo;
+{
   const g = document.createElement("div");
   g.className = "dgrp";
-  g.id = gid;
+  g.id = "pages";
   g.style.setProperty("--gc", "var(--muted)");
   g.innerHTML =
-    `<div class="dsec">${title}</div>` +
-    items
-      .filter((x) => LIST.some((t) => t.id === x[0]))
-      .map((x) => navHTML(x, true))
-      .join("");
+    '<div class="dsec">Pages</div>' +
+    GROUPS.filter((x) => x[5])
+      .map(
+        ([gid, title, col, tabs, items, blurb]) =>
+          `<div class="navw" id="${gid}"><button type="button" class="nav" data-page="${gid}"><span class="ntx"><b>${title}</b><span>${blurb}</span></span></button></div>`,
+      )
+      .join("") +
+    '<div class="navw"><button type="button" class="nav" data-page="settings"><span class="ntx"><b>Settings</b><span>Theme, colours and display</span></span></button></div>';
   drawer.appendChild(g);
-});
+  g.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-page]");
+    if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.page === "settings") show("settings");
+    else pageGo(b.dataset.page);
+    closeMenu();
+  });
+}
 const researchTools = new Set(GROUPS.find(([id]) => id === "g-research")[4].map(([tool]) => tool));
 function syncResearchMenu() {
   document.getElementById("g-research").hidden = !SET.nerdy;

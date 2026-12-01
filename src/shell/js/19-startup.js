@@ -19,19 +19,16 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !drawer.hidden) closeMenu();
 });
 drawRecent();
-const OLD_IDS = { craft5: "craftquality", home: "builds" };
+// the site always opens on My setup; old tool links (#odds) and shared links (?b=, ?comparison=) open it too
+try {
+  if (location.search || location.hash) history.replaceState(null, "", location.pathname);
+} catch (e) {}
+show("calc");
+// a tool that sets location.hash to another tool's id opens that tool
 window.addEventListener("hashchange", () => {
-  const h = location.hash.slice(1);
-  const id = OLD_IDS[h] || h;
+  const id = location.hash.slice(1);
   if (TOOLS[id]) show(id);
-});
-let start = location.hash.slice(1);
-start = OLD_IDS[start] || start;
-if (!TOOLS[start]) {
   try {
-    start = localStorage.getItem("pt-tool") || "builds";
-  } catch (e) {
-    start = "builds";
-  }
-}
-show(start);
+    history.replaceState(null, "", location.pathname);
+  } catch (e) {}
+});

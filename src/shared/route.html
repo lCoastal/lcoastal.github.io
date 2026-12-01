@@ -181,7 +181,7 @@ function settingsHTML(withMod){return `<div class="rt-row"><label class="rt-ck">
   <label class="rt-fld"><span class="lab">Furthest area unlocked</span><select data-rt="far"><option value="">Everything</option>${PROG.filter(z=>!EVENT_AREAS.includes(z)&&z!=="The Void").map(z=>`<option>${esc(z)}</option>`).join("")}</select></label></div>
   <div class="rt-row"><label class="rt-ck"><input type="checkbox" data-rt="void"> Include The Void</label><label class="rt-ck"><input type="checkbox" data-rt="evt"> Include event areas</label><label class="rt-ck"><input type="checkbox" data-rt="pyr"> Include Pyramid</label>
   <span class="rt-row" data-lx="l-g6"><span class="lab">Order</span><button type="button" class="chip" data-rto="quick">${"Quickest stops first"}</button><button type="button" class="chip" data-rto="prog">Follow the map</button></span>
-  <button type="button" class="btn rt-s" data-rtcalc>Use my Stat Calculator stats</button></div>`}
+  <button type="button" class="btn rt-s" data-rtcalc>Use my setup</button></div>`}
 function bind(root,onChange){
   const sync=()=>{root.querySelectorAll("[data-rt]").forEach(el=>{const k=el.dataset.rt;if(el.type==="checkbox")el.checked=!!st[k];else if(document.activeElement!==el)el.value=st[k]??""});
     root.querySelectorAll("[data-rto]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.rto===st.ord)));

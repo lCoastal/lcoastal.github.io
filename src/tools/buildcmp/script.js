@@ -28,7 +28,7 @@ const oneTxt=p=>{if(!(p>0))return "-";const n=1/p;return "~1 in "+(n<10?fmt(n,1)
 const pansTxt=x=>!isFinite(x)?"-":x<1?"under 1":fmt(x,x<10?1:0);
 const hrs=(pans,pph)=>{if(!(pph>0)||!isFinite(pans))return "";const h=pans/pph;return h*60<1?"under 1 min":h<1?fmt(h*60,0)+" min":h<48?fmt(h,1)+" h":fmt(h/24,1)+" days"};
 // ---- builds ----
-// build sheets (yours and the featured ones) can be loaded into a build: their gear is put through the Stat Calculator with your boosts
+// build sheets (yours and the featured ones) can be loaded into a build: their gear is put through My setup with your boosts
 let BLIST=[];
 const srcOpts=sel=>{const g=(k,l)=>{const it=BLIST.filter(x=>x.kind===k);return it.length?`<optgroup label="${l}">${it.map(x=>`<option value="${esc(x.id)}"${x.id===sel?" selected":""}>${esc(x.name)}</option>`).join("")}</optgroup>`:""};return g("mine","Your builds")+g("feat","Featured")};
 async function loadBList(){try{const bw=await window.parent.ptBuildsWin();BLIST=bw&&bw.ptBuildsList?bw.ptBuildsList():[]}catch(e){BLIST=[]}renderBuilds()}
@@ -41,7 +41,7 @@ function renderBuilds(){$("blds").innerHTML=S.b.map((b,i)=>`<div class="bld" sty
   <div class="bh"><input type="text" class="inp" data-bf="n" data-i="${i}" value="${esc(b.n)}" aria-label="Build name">${S.b.length>1?`<button type="button" class="x" data-rm="${i}" aria-label="Remove ${esc(b.n)}" title="Remove this build">×</button>`:""}</div>
   <div class="row2"><label class="fld"><span class="lab">Luck</span><input type="number" min="1" data-bf="luck" data-i="${i}" value="${esc(b.luck)}"></label><label class="fld"><span class="lab">Capacity</span><input type="number" min="1" data-bf="cap" data-i="${i}" value="${esc(b.cap)}"></label></div>
   <label class="fld"><span class="lab" title="Optional. Bigger pans usually take longer, so this is what makes the time column fair">Pans per hour (optional)</span><input type="number" min="0" data-bf="pph" data-i="${i}" value="${esc(b.pph)}" placeholder="Leave empty for pans only"></label>
-  <div class="srcrow"><select class="inp" data-src="${i}" aria-label="Load a build sheet into ${esc(b.n)}"><option value="">Load a build sheet…</option>${srcOpts(b.src)}</select><button type="button" class="btn sm" data-calc="${i}">Use my Stat Calculator stats</button></div>${b.snap?`<span class="hint">Luck and capacity worked out from ${esc(b.snap.name)} with your boosts</span>`:""}</div>`).join("");
+  <div class="srcrow"><select class="inp" data-src="${i}" aria-label="Load a build sheet into ${esc(b.n)}"><option value="">Load a build sheet…</option>${srcOpts(b.src)}</select><button type="button" class="btn sm" data-calc="${i}">Use my setup</button></div>${b.snap?`<span class="hint">Luck and capacity worked out from ${esc(b.snap.name)} with your boosts</span>`:""}</div>`).join("");
   $("addB").disabled=S.b.length>=8}
 $("addB").onclick=()=>{if(S.b.length>=8)return;const last=S.b[S.b.length-1]||{luck:1000,cap:100};S.b.push({n:"Build "+(S.b.length+1),luck:last.luck,cap:last.cap,pph:""});save();renderBuilds();render()};
 document.addEventListener("change",async e=>{const t=e.target;if(t.dataset.src==null)return;const i=+t.dataset.src,id=t.value;if(!id)return;
@@ -50,7 +50,7 @@ document.addEventListener("change",async e=>{const t=e.target;if(t.dataset.src==
   const b=S.b[i];b.src=id;b.n=nm;b.luck=Math.round(tot.Luck);b.cap=Math.round(tot.Capacity);b.snap=snapOf(st,nm);save();renderBuilds();render()});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.bf==null)return;if(t.dataset.bf!=="n"&&S.b[+t.dataset.i].snap){delete S.b[+t.dataset.i].snap;delete S.b[+t.dataset.i].src}S.b[+t.dataset.i][t.dataset.bf]=t.value;save();render()});
 document.addEventListener("click",async e=>{const r=e.target.closest("[data-rm]");if(r){S.b.splice(+r.dataset.rm,1);save();renderBuilds();render();return}
-  const c=e.target.closest("[data-calc]");if(c){let t=null;try{t=await window.parent.ptGetTotals()}catch(err){}if(!t||!(t.Luck>0)){ptToast("Couldn't read the Stat Calculator. Open it once and set up your gear.");return}
+  const c=e.target.closest("[data-calc]");if(c){let t=null;try{t=await window.parent.ptGetTotals()}catch(err){}if(!t||!(t.Luck>0)){ptToast("Couldn't read My setup. Open it once and set up your gear.");return}
     const b=S.b[+c.dataset.calc];b.luck=Math.round(t.Luck);if(t.Capacity>0)b.cap=Math.round(t.Capacity);save();renderBuilds();render()}});
 // ---- mineral picker ----
 const curMin=()=>MINS.find(m=>m.n.toLowerCase()===String(S.min||"").toLowerCase())||null;

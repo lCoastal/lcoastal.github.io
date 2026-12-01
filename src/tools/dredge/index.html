@@ -10,8 +10,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Dredge Master Planner</h1>
-    <p class="lede">Type in the three things the Dredge Master wants and how many of each.<br>It finds where to pan and what luck cap to use, keeping as much as possible in one place.</p>
+    <h1>Dredge Master</h1>
+    <p class="lede">Type in what the Dredge Master wants. It finds where to pan and what luck cap to use.</p>
   </header>
   <details class="pt-warn"><summary>The luck formula is still an estimate</summary>
     <p>It's fitted on testing, not the game's own formula. It matches most minerals closely, but some can still be off, especially the rarest ones. Treat the numbers here as a guide, not exact odds. Every test is in the Test Log.</p>
@@ -23,7 +23,7 @@
       <label class="fld"><span class="lab">Pan capacity</span><input type="number" id="cap" min="1"></label>
       <label class="fld"><span class="lab">Pans per hour (optional)</span><input type="number" id="pph" min="0" placeholder="Leave empty for pans only"></label>
       <div class="fld"><label class="ck" data-lx="l-3ae5a1" title="Count the time walking to another zone. Off by default."><input type="checkbox" id="walkOn" data-lx="l-34d895"> Count walking between zones</label><label class="ck" data-lx="l-19c613" title="Shows which shovel enchant to use for each mineral: Excavating for Common to Rare, Tempered for Epic and Legendary, Mythical for Mythic and Exotic."><input type="checkbox" id="enchOn" data-lx="l-34d895"> Show best shovel enchant</label><input type="number" id="trav" min="0" aria-label="Moving zones costs (pans)" title="How many pans' worth of time walking to another zone costs you. Higher keeps more in one place." placeholder="Pans per move, e.g. 50"></div>
-      <button type="button" class="btn" id="fromCalc">Use my Stat Calculator stats</button>
+      <button type="button" class="btn" id="fromCalc">Use my setup</button>
     </div>
   </section>
   <section class="card">

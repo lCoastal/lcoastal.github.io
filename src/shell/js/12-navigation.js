@@ -12,7 +12,7 @@ if (false)
     drawer.appendChild(b);
   });
 function show(id) {
-  if (!TOOLS[id]) id = "builds";
+  if (!TOOLS[id]) id = "calc";
   Object.values(pops).forEach((p) => (p.hidden = true));
   const f = frameFor(id);
   Object.entries(frames).forEach(([k, fr]) => (fr.hidden = k !== id));
@@ -24,7 +24,7 @@ function show(id) {
     return e ? HUBSUB[tid] || e[2] : "";
   };
   const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (!x[2] || x[2] === curSub(id)));
-  document.getElementById("curName").textContent = ent ? entryName(ent) : LIST.find((x) => x.id === id).name;
+  document.getElementById("curName").textContent = ptPageTitle(id, ent);
   ptMarkNav(id, curSub(id));
   window.ptToolSeen && ptToolSeen(id, curSub(id));
   const gb = document.getElementById("gBtn");
@@ -48,13 +48,6 @@ function show(id) {
     hb.hidden = true;
     hb.innerHTML = "";
   }
-  if (location.hash !== "#" + id) {
-    try {
-      history.replaceState(null, "", "#" + id);
-    } catch (e) {
-      location.hash = id;
-    }
-  }
   try {
     localStorage.setItem("pt-tool", id);
   } catch (e) {}
@@ -66,6 +59,11 @@ function show(id) {
 let HUBSUB = {};
 // marks the current tool in the menu
 function ptMarkNav(id, sub) {
+  const pg = id === "settings" ? "settings" : pageOf(id, sub);
+  document.querySelectorAll(".nav[data-page]").forEach((n) => {
+    if (n.dataset.page === pg) n.setAttribute("aria-current", "page");
+    else n.removeAttribute("aria-current");
+  });
   document.querySelectorAll(".nav[data-tool]").forEach((n) => {
     if (n.dataset.tool === id && (!n.dataset.sub || n.dataset.sub === sub)) n.setAttribute("aria-current", "page");
     else n.removeAttribute("aria-current");
@@ -76,7 +74,7 @@ window.ptSubChanged = (tid, sub) => {
   ptMarkNav(tid, sub);
   if (frames[tid] && !frames[tid].hidden && window.ptToolSeen) ptToolSeen(tid, sub);
   const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === tid && x[2] === sub);
-  if (ent && frames[tid] && !frames[tid].hidden) document.getElementById("curName").textContent = entryName(ent);
+  if (ent && frames[tid] && !frames[tid].hidden) document.getElementById("curName").textContent = ptPageTitle(tid, ent);
   document
     .querySelectorAll(`#hubbar [data-hub="${tid}"][data-sub]`)
     .forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
@@ -110,7 +108,14 @@ document.getElementById("gBtn").onclick = () => show("settings");
   const br = document.querySelector(".brand small");
   if (br) {
     br.style.cursor = "pointer";
-    br.title = "Build Sheets";
-    br.onclick = () => show("builds");
+    br.title = "Every page";
+    br.onclick = () => show("start");
   }
+}
+// the top bar names the page (My build, Museum…); the tab strip and the tool's title name the tool
+function ptPageTitle(id, ent) {
+  const pg = pageOf(id, ent && ent[2]);
+  const g = GROUPS.find((x) => x[0] === pg);
+  if (g && (g[3] || pg === "g-db")) return g[1];
+  return ent ? entryName(ent) : (LIST.find((x) => x.id === id) || {}).name || "";
 }

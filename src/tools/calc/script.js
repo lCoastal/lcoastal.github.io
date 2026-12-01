@@ -488,10 +488,16 @@ function toastUp(msg){let d=document.querySelector(".uptoast");if(!d){d=document
 
 // stats spread: the four "Your stats" numbers this build gives, in the same rounding Settings uses
 function spreadVals(){const t=compute(S).tot;return {luck:String(Math.round(t.Luck||0)),cap:String(Math.round(t.Capacity||0)),sb:String(Math.round((t["Size Boost"]||0)*10)/10),mb:String(Math.round(t["Modifier Boost"]||0))}}
-function renderSpread(){const v=spreadVals();let y={};try{y=window.parent.ptYou.get("settings")||{}}catch(e){}
+function renderSpread(){renderSpread0();setupSync()}
+function renderSpread0(){const v=spreadVals();let y={};try{y=window.parent.ptYou.get("settings")||{}}catch(e){}
   const F=[["luck","Luck",""],["cap","Pan capacity",""],["sb","Size Boost %","%"],["mb","Modifier Boost %","%"]];
   $("spread").innerHTML=F.map(([k,n])=>{const same=String(y[k]??"")===v[k];return `<div class="sp1${same?" ok":""}"><small>${n}</small><b>${fmt(+v[k],k==="sb"?1:0)}</b><small class="now">${same?"Matches Your stats":y[k]?"Your stats: "+esc(fmt(+y[k],k==="sb"?1:0)):"Not set in Your stats"}</small></div>`}).join("")}
 
+// My setup: once you change anything here, every page gets these stats
+let setupTouched=false,setupT=0;
+document.addEventListener("input",()=>{setupTouched=true},true);document.addEventListener("change",()=>{setupTouched=true},true);
+function setupSync(){if(!setupTouched)return;clearTimeout(setupT);setupT=setTimeout(()=>{try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread0()},300)}
+document.getElementById("skipSetup").onclick=()=>{try{window.parent.show("start")}catch(e){}};
 document.addEventListener("click",e=>{if(!e.target.closest("#spSet"))return;try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread();toast("Your stats updated")});
 function render(){
   document.querySelectorAll("[data-source]").forEach(label=>{
@@ -629,18 +635,18 @@ function toBuildSheet(){
   MORDER.forEach(r=>{museum[r]=Array.from({length:MSLOTS[r]},(_,i)=>{const sl=mb&&mb[r]&&mb[r][i];if(sl&&sl.m){mods[sl.u||"None"]=(mods[sl.u||"None"]||0)+1}return {m:sl&&sl.m?[sl.m]:[],pick:1,join:"|",mark:"",span:1}})});
   const modList=Object.entries(mods).sort((a,b)=>b[1]-a[1]);const mod=modList.length?modList[0][0]:"Any";
   const notes=[];if(modList.length>1)notes.push("Museum modifiers in the calculator were mixed: "+modList.map(([m,c])=>`${c}× ${m}`).join(", "));
-  const r=compute(S);notes.push(`Calculated luck: ${fmt(r.tot.Luck,0)} with the boosts set in the Stat Calculator`);
-  return {name:"",subtitle:"From the Stat Calculator",notes:notes.join("\n"),mod:mod==="None"?"Any":mod,museum,
+  const r=compute(S);notes.push(`Calculated luck: ${fmt(r.tot.Luck,0)} with the boosts set in My setup`);
+  return {name:"",subtitle:"From My setup",notes:notes.join("\n"),mod:mod==="None"?"Any":mod,museum,
     neck:eqOut(S.slots.neck),charm:eqOut(S.slots.charm),rings:groups.length?groups.map(g=>({count:g.c+"×",name:g.v.n,mut:g.v.m&&g.v.m!=="None"?g.v.m:"",note:extra(g.v)})):[{count:"",mut:"",name:"",note:""}],
     split6:false,rings6:[],pan:{name:S.pan||"",enchant:S.panEn||"",trinket:S.trinket||"",note:""},shovel:{name:S.shovel||"",enchant:S.shEn||"",note:""}}}
 $("toBuild").onclick=()=>{try{window.parent.ptSendBuild(toBuildSheet())}catch(e){}};
 // ---- the build as Build Sheets text (paste it in Build Sheets > Edit as text > Paste as new build) ----
 function buildSheetText(){const L=[];const r=compute(S);const tv=(s,v)=>PCT.has(s)?fmt(v,1)+"%":fmt(v,0);
   const eqT=v=>{const t=[];if(v.l==="5")t.push("5★");else if(v.l==="0")t.push("0★");if((v.q??100)!==100)t.push((v.q??100)+"% quality");return `${v.n}${v.m&&v.m!=="None"?` (${v.m})`:""}${t.length?" // "+t.join(", "):""}`};
-  L.push("Title: "+((S.bname||"").trim()||"Stat Calculator build"),"Subtitle: GRAY From the Stat Calculator","Notes:");
+  L.push("Title: "+((S.bname||"").trim()||"My setup"),"Subtitle: GRAY From My setup","Notes:");
   // totals, each in its stat's colour
   [["Luck","GREEN BOLD"],["Capacity","GOLD"],["Size Boost","RED"],["Modifier Boost","LIME"],["Sell Boost","YELLOW"]].forEach(([st,c])=>{const v=r.tot[st]||0;if(v>0)L.push(`- ${c} ${st}: ${tv(st,v)}`)});
-  L.push("- FADED Totals with every boost ticked in the Stat Calculator");
+  L.push("- FADED Totals with every boost ticked in My setup");
   if(sunOn(S))L.push("- FADED Sun Blessing counted as fully charged");
   if(rhyOn(S))L.push(`- FADED ${S.shEn} counted at a full perfect-dig streak`);
   if(S.trinket==="Nomad's Compass")L.push("- FADED Nomad's Compass counted fully stacked");

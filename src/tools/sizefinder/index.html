@@ -9,8 +9,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Size Boost Finder</h1>
-    <p class="lede">Pick a mineral and the weight you want, and it tells you the Size Boost you need: the least that makes it possible at all, and a recommended one where your chances are actually decent.</p>
+    <h1>Size Boost needed</h1>
+    <p class="lede">Pick a mineral and a weight. See the Size Boost you need.</p>
   </header>
   <details class="pt-warn"><summary>Heads up</summary><p>The minimum is a best guess: it assumes the heaviest roll is 17 × base weight, the highest seen in our test logs, which isn't confirmed. The chances come from a fitted model, so they're an estimate, especially at very low or very high capacity.</p></details>
   <section class="card">
@@ -20,7 +20,7 @@
       <label class="fld"><span class="lab">Pan capacity</span><input type="number" id="cap" min="1" inputmode="numeric"></label>
       <label class="fld"><span class="lab">Size Boost (%)</span><input type="number" id="sb" min="0" inputmode="decimal" aria-describedby="sbHint"><small id="sbHint">Enter 1476 for 1,476%. Optional.</small></label>
       <label class="fld"><span class="lab">Recommended means at least</span><select id="good"><option value="0.01">1 in 100 of them</option><option value="0.05">1 in 20 of them</option><option value="0.1">1 in 10 of them</option><option value="0.25">1 in 4 of them</option><option value="0.5">Half of them</option></select></label>
-      <button type="button" class="btn" id="fromCalc">Use my Stat Calculator stats</button>
+      <button type="button" class="btn" id="fromCalc">Use my setup</button>
     </div>
     <div class="tg2"><label class="fld wz"><span class="lab">Zone</span><select id="wz" aria-label="Zone, for its weight factor"></select></label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier (×1.5 weight)</label></div>
   </section>

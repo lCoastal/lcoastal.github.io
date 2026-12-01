@@ -10,19 +10,19 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Build by Stat Priorities</h1>
-    <p class="lede">Set how much each stat matters, from 0 to 5, choose whether the pan must fill in one tap, and it makes a new build from scratch that fits best: every piece and mutation, pan, shovel, enchants, trinket and museum.</p>
+    <h1>Build from priorities</h1>
+    <p class="lede">Say how much each stat matters, from 0 to 5. It makes a build that fits.</p>
   </header>
 
   <section class="card">
     <div class="top"><span class="lab">Consumables</span><span class="chips" id="cons" role="group" aria-label="Consumables"></span></div>
     <p class="hint" id="consTxt"></p>
     <div id="consPick" hidden>
-      <div class="acts"><button type="button" class="btn sm" id="pkAll">Tick all</button><button type="button" class="btn sm" id="pkNone">Untick all</button><button type="button" class="btn sm" id="pkMoney">Only money potions</button><button type="button" class="btn sm" id="pkCalc">Copy from Stat Calculator</button><span class="hint" id="pkCount"></span></div>
+      <div class="acts"><button type="button" class="btn sm" id="pkAll">Tick all</button><button type="button" class="btn sm" id="pkNone">Untick all</button><button type="button" class="btn sm" id="pkMoney">Only money potions</button><button type="button" class="btn sm" id="pkCalc">Copy from My setup</button><span class="hint" id="pkCount"></span></div>
       <div class="pkgrid" id="pkList"></div>
     </div>
     <div class="top"><span class="lab">Events</span><label class="ck"><input type="checkbox" id="evMeteor"> Meteor Shower (2× luck)</label><label class="ck"><input type="checkbox" id="evWeather"> Weather (1.5× luck)</label></div>
-    <p class="hint">Both on counts as 3× luck. Off means no event, whatever the Stat Calculator has set.</p>
+    <p class="hint">Both on counts as 3× luck. Off means no event, whatever My setup has set.</p>
   </section>
 
   <section class="card">
@@ -37,7 +37,7 @@
     <div class="row" data-lx="l-2e000f">
       <div class="fld"><span class="lab">Your Dig Speed (%)</span><input type="number" id="digSp" min="1" step="1" inputmode="decimal"></div>
       <div class="fld"><span class="lab">Your Shake Speed (%)</span><input type="number" id="shSp" min="1" step="1" inputmode="decimal"></div>
-      <button type="button" class="btn" id="spCalc">Use my Stat Calculator speeds</button>
+      <button type="button" class="btn" id="spCalc">Use my setup's speeds</button>
     </div>
     <p class="hint"><b id="ratio"></b>. Times come from the community dig and shake tests, plus about 1.15s between pans. Those tests only go up to about 600% Dig Speed, so above that the times are an estimate.</p>
     <div class="top"><span class="lab">Filling the pan</span><span class="chips" id="tap" role="group" aria-label="Filling the pan"></span></div>
@@ -60,7 +60,7 @@
         <label class="ck"><input type="checkbox" id="night"> <span><b>It's night</b><small>Counts Night Luck, like Dullahan's Curse</small></span></label>
       </div>
     </details>
-    <p class="hint">Totems, runes, mastery and events come from the Stat Calculator, so every build is compared with the same ones. <button type="button" class="lnk" id="openCalc">Open the Stat Calculator</button></p>
+    <p class="hint">Totems, runes, mastery and events come from My setup, so every build is compared with the same ones. <button type="button" class="lnk" id="openCalc">Open My setup</button></p>
     <div class="acts"><button type="button" class="btn pri" id="run">Find the best build</button><span class="hint" id="prog" aria-live="polite"></span></div>
     <div id="skipBar"></div>
     <p class="hint">Can't get something in a build? Press Skip on it and the build is found again without it.</p>
@@ -70,7 +70,7 @@
     <h2>Your build</h2>
     <div id="res"></div>
   </section>
-  <p class="foot">Stats are worked out like the Stat Calculator, with formulas that are estimates. Made by @__coastal</p>
+  <p class="foot">Stats are worked out like My setup, with formulas that are estimates. Made by @__coastal</p>
 </div>
 <script data-file="script.js"></script>
 </body>
