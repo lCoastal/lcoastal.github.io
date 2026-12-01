@@ -1,12 +1,3 @@
-<style>
-#equipment-entry{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-radius:10px}
-#equipment-entry [hidden]{display:none!important}
-#equipment-entry summary{cursor:pointer;font-weight:600}
-#equipment-entry .bar,#equipment-entry fieldset{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:10px 0}
-#equipment-entry fieldset{border:1px solid var(--line);border-radius:8px;padding:8px}
-#equipment-entry .fld{display:grid;gap:3px;font-size:12px}
-#equipment-entry input[type=number]{width:9em}
-</style>
 <script>
 function ptRollKey(item, mutation, stars) {
   return JSON.stringify([item.n, mutation || "None", stars || "6"]);

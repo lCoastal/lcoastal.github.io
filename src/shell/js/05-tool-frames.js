@@ -6,12 +6,7 @@ function ptFrameInit() {
     P.ptInstallImgTheme && P.ptInstallImgTheme(window);
   } catch (e) {}
   try {
-    if (P.ptAccentCSS) {
-      var acs = document.createElement("style");
-      acs.id = "pt-acc";
-      acs.textContent = P.ptAccentCSS();
-      (document.head || document.documentElement).appendChild(acs);
-    }
+    if (P.ptAccentInto) P.ptAccentInto(document);
   } catch (e) {}
   try {
     var th = P.document.documentElement.getAttribute("data-theme");
@@ -186,38 +181,6 @@ function ptFrameInit() {
       P.ptRecent(k, n);
     } catch (e) {}
   };
-  var css =
-    ".pti{width:1.4em;height:1.4em;object-fit:contain;vertical-align:-.38em;margin-right:.3em;flex:none}" +
-    ".pt-acts{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;margin-left:auto;max-width:100%}" +
-    "[data-pta]{display:inline-flex!important;align-items:center;gap:6px;height:32px;box-sizing:border-box;margin:0!important;padding:0 12px!important;border-radius:8px!important;font-size:13px!important;font-weight:600!important;line-height:1!important;white-space:nowrap;border:1px solid var(--line,rgba(127,127,127,.4))!important;background:var(--panel,transparent)!important;color:var(--fg,inherit)!important;cursor:pointer;width:auto!important;box-shadow:none!important}" +
-    '[data-pta]::before{content:"";width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:var(--pti) center/contain no-repeat;mask:var(--pti) center/contain no-repeat}' +
-    "[data-pta=img]{color:var(--accent,inherit)!important;border-color:var(--accent,currentColor)!important}[data-pta=tg]{border-radius:999px!important}" +
-    "label[data-pta] input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}label[data-pta]:has(input:checked){background:var(--accent)!important;border-color:var(--accent)!important;color:var(--bg,#fff)!important}label[data-pta]:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}" +
-    "[data-pta=img]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 17l-5-5-8 8'/%3E%3C/svg%3E\")}" +
-    "[data-pta=dl]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M4 20h16'/%3E%3C/svg%3E\")}" +
-    "[data-pta=imp]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4M7 9l5-5 5 5M4 20h16'/%3E%3C/svg%3E\")}" +
-    "[data-pta=open]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E\")}" +
-    "[data-pta=copy]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3'/%3E%3C/svg%3E\")}" +
-    "[data-pta=save]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-6-4-6 4z'/%3E%3C/svg%3E\")}" +
-    "[data-pta=add]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E\")}" +
-    "[data-pta=clr]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'/%3E%3C/svg%3E\")}" +
-    "[data-pta=tg]{--pti:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\")}" +
-    ":root{--k-luck:#2f8f1f;--k-cap:#a8740a;--k-size:#c62828;--k-digstr:#b9532c;--k-digspd:#2a6fb8;--k-sell:#9a7a00;--k-walk:#5d6670;--k-mod:#1f8f3a;--k-shkstr:#b9532c;--k-shkspd:#5d6670;--k-inv:#8a4a26;--k-jump:#b0602a;--kon:#fff}" +
-    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--k-luck:#c3ffb6;--k-cap:#ffe6b6;--k-size:#ff4444;--k-digstr:#ffc3b0;--k-digspd:#aadbff;--k-sell:#ffdb1a;--k-walk:#ffffff;--k-mod:#2cff4a;--k-shkstr:#ffc3b0;--k-shkspd:#ffffff;--k-inv:#da8662;--k-jump:#ffbc8c;--kon:#14181c}}" +
-    ":root[data-theme=dark]{--k-luck:#c3ffb6;--k-cap:#ffe6b6;--k-size:#ff4444;--k-digstr:#ffc3b0;--k-digspd:#aadbff;--k-sell:#ffdb1a;--k-walk:#ffffff;--k-mod:#2cff4a;--k-shkstr:#ffc3b0;--k-shkspd:#ffffff;--k-inv:#da8662;--k-jump:#ffbc8c;--kon:#14181c}" +
-    "select:not([multiple]):not([size]){background-color:var(--panel)!important;color:var(--fg)!important;-webkit-appearance:none!important;appearance:none!important;padding-right:28px!important;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--muted,#888) 50%),linear-gradient(135deg,var(--muted,#888) 50%,transparent 50%)!important;background-position:calc(100% - 15px) 50%,calc(100% - 11px) 50%!important;background-size:4px 4px,4px 4px!important;background-repeat:no-repeat!important}" +
-    "select option{background-color:var(--panel,#fff);color:var(--fg,#000)}" +
-    ".chip.r[aria-pressed=true]{background:var(--rc)!important;border-color:var(--rc)!important;color:var(--bg)!important}" +
-    ".chip.pt-k{font-size:11.5px!important;padding:3px 9px!important;color:var(--kc,var(--fg))!important}.chip.pt-k[aria-pressed=true]{background:var(--kc,var(--accent))!important;border-color:var(--kc,var(--accent))!important;color:var(--kon)!important}" +
-    ".chip.pt-k.pt-any{color:var(--fg)!important;--kc:var(--accent)}.chip.pt-k.pt-any[aria-pressed=true]{color:var(--bg)!important}" +
-    "input[type=text],input[type=search],input[type=number],input:not([type]),textarea{background-color:var(--panel)!important}input[type=checkbox]{accent-color:var(--accent)}" +
-    ":root[data-compact] h2{font-size:1.02rem!important}:root[data-compact] h3{font-size:.95rem!important}:root[data-compact] .chips,:root[data-compact] .frow,:root[data-compact] .cfr{gap:5px!important}:root[data-compact] .chip.sm,:root[data-compact] .chip.pt-k{padding:2px 8px!important;font-size:11px!important}" +
-    ":root[data-compact] .mcards{gap:6px!important;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))!important}:root[data-compact] .mc{padding:6px 9px!important;gap:1px!important}:root[data-compact] .mc b{font-size:.98rem!important}:root[data-compact] .mc .x{font-size:1.1rem!important}:root[data-compact] .mc small{font-size:11px!important}:root[data-compact] .top{gap:6px!important}:root[data-compact] [data-pta]{height:28px;padding:0 10px!important;font-size:12px!important}" +
-    ".pt-num{cursor:help;text-decoration:underline dotted color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}" +
-    ":root[data-compact] body{font-size:14px;line-height:1.35}:root[data-compact] .wrap{gap:10px!important;padding-block:12px 32px!important}:root[data-compact] .card{padding:10px 12px!important;gap:8px!important}:root[data-compact] h1{font-size:1.5rem!important}:root[data-compact] .lede{display:none!important}" +
-    ":root[data-compact] td,:root[data-compact] th{padding-top:4px!important;padding-bottom:4px!important}:root[data-compact] .chip{padding:3px 9px!important}@media (min-width:861px){:root[data-compact] .row[data-n]{height:56px!important}:root[data-compact] .row[data-n] .c.ic img{width:40px!important;height:40px!important;object-fit:contain}}:root[data-compact] .psec{gap:5px!important}" +
-    ".ph .icon{position:relative;overflow:hidden;--glow:var(--rc,var(--gc,var(--accent)));background:var(--sunk)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--glow) 45%,transparent)}" +
-    "@media (prefers-color-scheme:light){:root:not([data-theme=dark]) img[src^='data:image/webp']{filter:drop-shadow(0 0 .7px rgba(15,20,28,.55))}}:root[data-theme=light] img[src^='data:image/webp']{filter:drop-shadow(0 0 .7px rgba(15,20,28,.55))}";
 
   var ACT = [
     ["tg", /^(hide|show|only show)\b(?!.*(more|limited))/i],
@@ -305,9 +268,6 @@ function ptFrameInit() {
     ptActs();
     new MutationObserver(ptSoon).observe(document.body, { childList: true, subtree: true });
   });
-  var st = document.createElement("style");
-  st.textContent = css;
-  (document.head || document.documentElement).appendChild(st);
   var skip = "button,a,label,select,input,[role=option],[role=button],[data-i],[data-pick],[data-open]";
   document.addEventListener(
     "mouseover",
@@ -361,23 +321,6 @@ function ptFrameInit() {
     var nf = function (v) {
       return (+v).toLocaleString("en-US", { maximumFractionDigits: 2 });
     };
-    var css = document.createElement("style");
-    css.textContent =
-      ".ptmx{position:fixed;z-index:2147483000;max-width:min(380px,calc(100vw - 16px));background:var(--panel,#fff);color:var(--fg,#1d2228);border:1px solid var(--line,#d6dbe0);border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.28);overflow:hidden;font-size:13px;line-height:1.35;display:flex;flex-direction:column}" +
-      ".ptmx ul{list-style:none;margin:0;padding:4px;max-height:320px;overflow-y:auto}" +
-      ".ptmx li{padding:6px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}" +
-      ".ptmx li.mu{font-weight:600}" +
-      ".ptmx li small{font-weight:400;color:var(--muted,#5d6670);font-family:ui-monospace,Consolas,monospace}" +
-      ".ptmx li.g{cursor:default;padding:8px 10px 3px;font-size:11px;font-weight:700;color:var(--muted,#5d6670)}" +
-      ".ptmx li.on{background:color-mix(in srgb,var(--accent,#0f7c6b) 14%,var(--panel,#fff))}" +
-      ".ptmx li.cur{box-shadow:inset 3px 0 0 var(--accent,#0f7c6b)}" +
-      ".ptmx li.off{opacity:.45;cursor:default}" +
-      ".ptmx .det{border-top:1px solid var(--line,#d6dbe0);padding:8px 12px;background:var(--sunk,#f5f7f8);font-size:12.5px}" +
-      ".ptmx .det b{display:block;margin-bottom:2px}" +
-      ".ptmx .det .l{display:flex;justify-content:space-between;gap:12px}" +
-      ".ptmx .det .l span:last-child{font-family:ui-monospace,Consolas,monospace}" +
-      ".ptmx .det .h{display:block;color:var(--muted,#5d6670);font-size:12px;margin-top:4px}";
-    (document.head || document.documentElement).appendChild(css);
     var box = null,
       sel = null,
       act = -1,
@@ -547,7 +490,7 @@ function ptFrameInit() {
   })();
 }
 const PRE0 =
-  '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){var st=document.createElement("style");st.textContent=".mlink{cursor:pointer}.pt-ft{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;text-align:center;max-width:none!important;white-space:nowrap}.pt-ft i{font-style:normal}.pt-fix{flex-basis:100%;white-space:normal!important;overflow-wrap:break-word;max-width:100%;text-align:center;font-size:12.5px;color:var(--muted,#888);margin:6px 0 0;line-height:1.4}.pt-fix b{color:var(--fg,inherit);font-weight:600}.pt-ver{flex-basis:100%;text-align:center;font-size:12px;font-weight:500;letter-spacing:.02em;margin:2px 0 0;color:color-mix(in srgb,var(--fg,#888) 30%,var(--bg,transparent))}@media (max-width:600px){.pt-ft .lg{display:none}.pt-ft{gap:6px}.pt-ft>span{padding:4px 9px!important}}.pt-ft>span{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1.3;color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,transparent);border:1px solid color-mix(in srgb,var(--pc) 45%,transparent)}.pt-ft a{color:inherit!important;text-decoration:none!important}.pt-ft .p1{--pc:#14b8a6}.pt-ft .p2{--pc:#f59e0b}.pt-ft .p3{--pc:#a78bfa}.pt-ft .p4{--pc:#6b7cff}@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .pt-ft .p1{--pc:#0f8f80}:root:not([data-theme=dark]) .pt-ft .p2{--pc:#b86e00}:root:not([data-theme=dark]) .pt-ft .p3{--pc:#7c5ce0}:root:not([data-theme=dark]) .pt-ft .p4{--pc:#4b5bdc}}:root[data-theme=light] .pt-ft .p1{--pc:#0f8f80}:root[data-theme=light] .pt-ft .p2{--pc:#b86e00}:root[data-theme=light] .pt-ft .p3{--pc:#7c5ce0}:root[data-theme=light] .pt-ft .p4{--pc:#4b5bdc}";document.head.appendChild(st);document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p2\\"><a href=\\"https://prospecting.miraheze.org/wiki/Main_Page\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Prospecting <\/i>Wiki<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version %%PTVER%%<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a2)a2.title="Click to go to the wiki";if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+  '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p2\\"><a href=\\"https://prospecting.miraheze.org/wiki/Main_Page\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Prospecting <\/i>Wiki<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version %%PTVER%%<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a2)a2.title="Click to go to the wiki";if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
 // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
 // and the luck-formula warning is one line you can open
 // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -613,17 +556,8 @@ function ptColorize() {
 }
 
 function ptDeclutter() {
-  var css =
-    ".pt-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pt-clamp.pt-open{display:block;-webkit-line-clamp:unset;overflow:visible}" +
-    ".pt-more{display:block;background:none;border:0;padding:0;margin:4px 0 0;color:var(--accent);font:600 12.5px var(--f-body,inherit);cursor:pointer;align-self:flex-start}" +
-    ".pt-how>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}.pt-how>summary::-webkit-details-marker{display:none}" +
-    ".pt-how>summary{flex-direction:column;align-items:flex-start;gap:0}.pt-how>summary h2{margin:0}.pt-how>summary:after{content:'Read more';margin:4px 0 0;font:600 12.5px var(--f-body,inherit);color:var(--accent)}.pt-how[open]>summary:after{content:'Show less'}.pt-how[open]>summary{margin-bottom:10px}" +
-    ".hintd>summary{list-style:none}.hintd>summary::-webkit-details-marker{display:none}.hintd>summary:after{content:'Read more';display:block;margin:4px 0 0;font:600 12.5px var(--f-body,inherit);color:var(--accent)}.hintd[open]>summary:after{content:'Show less'}" ;
   function go() {
     try {
-      var st = document.createElement("style");
-      st.textContent = css;
-      document.head.appendChild(st);
       // long notes and intros: two lines, then "Read more"
       document.querySelectorAll("p.disc, header .lede").forEach(function (p) {
         if (p.textContent.length < 230) return;
@@ -676,52 +610,9 @@ window.ptCopyShare=function(text){const pr=window.ptPackText(text).then(window.p
   try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)return navigator.clipboard.write([new ClipboardItem({"text/plain":pr.then(u=>new Blob([u],{type:"text/plain"}))})]).then(()=>pr,plain)}catch(e){}
   return plain().catch(()=>null)}
 }
-// one look for every tool: base styles for titles, notes, buttons, chips, toggles, tabs, tables and cards.
-// Wrapped in :where() so they weigh nothing: a tool's own specific rules still win.
-const PT_KIT_CSS =
-  "html:has(.scrim:not([hidden])),html:has(.ov:not([hidden])),html:has(.picker:not([hidden])){overflow:hidden}" +
-  ":where(h1){font-family:var(--f-display);font-size:2rem;line-height:1.1;margin:0;text-wrap:balance}" +
-  "@media (max-width:600px){:where(h1){font-size:1.6rem}}" +
-  ":where(h2){font:700 1.05rem var(--f-display);margin:0}" +
-  ":where(.lede){color:var(--muted);margin:6px 0 0;max-width:72ch}" +
-  ":where(.hint){font-size:12.5px;color:var(--muted);margin:0}" +
-  ":where(.lab){font:600 12px var(--f-body);color:var(--muted)}" +
-  ":where(.card){background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}" +
-  ":where(.btn){font:600 13px var(--f-body);padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}" +
-  ":where(.chip){font:500 12.5px var(--f-body);padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}" +
-  ":where(.chip[aria-pressed=\"true\"]){background:var(--accent);border-color:var(--accent);color:var(--bg)}" +
-  ":where(.seg){display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex:none}" +
-  ":where(.seg button){border:0;background:var(--panel);color:var(--fg);padding:6px 12px;font:500 13px var(--f-body);cursor:pointer}" +
-  ":where(.seg button + button){border-left:1px solid var(--line)}" +
-  ":where(.seg button[aria-pressed=\"true\"]){background:var(--accent);color:var(--bg)}" +
-  ":where(.tabs){display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}" +
-  ":where(.tabs button){background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;font:600 14px var(--f-body);color:var(--muted);cursor:pointer;margin-bottom:-1px}" +
-  ":where(.tabs button[aria-selected=\"true\"]){color:var(--fg);border-bottom-color:var(--accent)}" +
-  ":where(.acts){display:flex;gap:8px;flex-wrap:wrap;align-items:center}" +
-  ":where(.ck){display:inline-flex;align-items:center;gap:7px;cursor:pointer}" +
-  ":where(table){border-collapse:collapse}" +
-  ":where(th){font:600 11px var(--f-body);color:var(--muted);text-align:left}" +
-  ":where(table.t){width:100%;font-size:13.5px}:where(table.t th){text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}" +
-  ":where(table.t td){padding:5px 8px;border-bottom:1px dashed var(--line);text-align:right;font-family:var(--f-mono);white-space:nowrap}" +
-  ":where(table.t th:first-child,table.t td:first-child){text-align:left;font-family:var(--f-body)}:where(table.t tr[data-c]:hover td,table.t tr[data-m]:hover td){background:var(--sunk)}" +
-  ":where(.tw){overflow-x:auto}" +
-  // mutation colours, light and dark (used by ptColorize)
-  ":root{--m-perfect:#0e9c8d;--m-treasured:#a88400;--m-entombed:#24928a;--m-lunar:#8f7a2a;--m-voidtorn:#6a1fd1;--m-mutated:#5b3fc4;--m-cosmic:#c0145a;--m-electrified:#9c8f00;--m-iridescent:#a800b7;--m-irradiated:#3a9e00;--m-crystalline:#0077b7;--m-scorching:#b75500;--m-glowing:#9c8a00;--m-pure:#6b6b6b;--m-shiny:#2f63b0;--m-sunforged:#b77700;--m-prismatic:#7e2394;--m-overclocked:#9f3d17;--m-festive:#952222}@media (prefers-color-scheme:dark){:root:not([data-theme=\"light\"]){--m-perfect:#5ef1e1;--m-treasured:#ffd849;--m-entombed:#40c8be;--m-lunar:#ffe99b;--m-voidtorn:#a35bff;--m-mutated:#a07bff;--m-cosmic:#ff5f9e;--m-electrified:#ffeb0b;--m-iridescent:#f36bff;--m-irradiated:#67ff20;--m-crystalline:#b7e6ff;--m-scorching:#ff861c;--m-glowing:#fff292;--m-pure:#ffffff;--m-shiny:#d4e7ff;--m-sunforged:#ffc457;--m-prismatic:#c05bd8;--m-overclocked:#e0602f;--m-festive:#d23c3c}}:root[data-theme=\"dark\"]{--m-perfect:#5ef1e1;--m-treasured:#ffd849;--m-entombed:#40c8be;--m-lunar:#ffe99b;--m-voidtorn:#a35bff;--m-mutated:#a07bff;--m-cosmic:#ff5f9e;--m-electrified:#ffeb0b;--m-iridescent:#f36bff;--m-irradiated:#67ff20;--m-crystalline:#b7e6ff;--m-scorching:#ff861c;--m-glowing:#fff292;--m-pure:#ffffff;--m-shiny:#d4e7ff;--m-sunforged:#ffc457;--m-prismatic:#c05bd8;--m-overclocked:#e0602f;--m-festive:#d23c3c}.ptc{display:inline!important;font:inherit!important;margin:0!important;padding:0!important;background:none!important;border:0!important;width:auto!important;height:auto!important}" +
-    // the shared museum view (ptMuseumView in common.html)
-  ".pt-mus{display:flex;flex-direction:column;gap:8px}" +
-  ".pt-mband{border:1px solid var(--rc);border-radius:8px;overflow:hidden;background:var(--panel)}" +
-  ".pt-mband h3{margin:0;padding:6px 12px;font:700 12px var(--f-body);color:var(--rc);background:var(--sunk);border-bottom:1px solid var(--rc);display:flex;justify-content:space-between}" +
-  ".pt-mband h3 small{font:500 11px var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}" +
-  ".pt-mslots{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}.pt-mband{box-sizing:border-box;width:calc(100% * var(--n,3) / 3)}@media (max-width:600px){.pt-mband{width:100%!important}.pt-mslots{grid-template-columns:1fr}}" +
-  ".pt-mslot{display:flex;gap:8px;align-items:center;padding:8px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0;margin:0 -1px -1px 0}" +
-  ".pt-mslot img,.pt-many{width:34px;height:34px;object-fit:contain;flex:none}" +
-  ".pt-many{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:var(--sunk);color:var(--muted);font-weight:700}" +
-  ".pt-mslot>div{flex:1;min-width:0}.pt-mslot b{display:block;font-size:14px}.pt-mslot b.muted{color:var(--muted);font-weight:500}" +
-  ".pt-mslot span{font-size:12px;color:var(--muted)}.pt-mslot .pt-ml{display:block;line-height:1.45}.pt-mslot em{font-style:normal;font-family:var(--f-mono);color:var(--fg)}.pt-mslot em.neg{color:var(--neg)}" +
-  ".pt-mls{display:block}.pt-mband.wide{width:100%}.pt-mband.wide .pt-mls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,max-content));column-gap:22px}" +
-  ".pt-mmod{font-style:normal;font-weight:600;color:#d79a1c}" +
-  ".pt-mskip{flex:none;margin-left:auto;font:600 11.5px var(--f-body);padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}";
-const PRE = PRE0 + "<style data-pt-kit>" + PT_KIT_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+// every tool page gets the site stylesheet (the same text as the <style id="site-css"> in this page)
+const SITE_CSS = (document.getElementById("site-css") || {}).textContent || "";
+const PRE = PRE0 + "<style data-site>" + SITE_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
 
 function syncTheme(f) {
   try {

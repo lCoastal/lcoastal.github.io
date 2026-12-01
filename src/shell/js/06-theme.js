@@ -73,28 +73,22 @@ const PT_COLOR_GROUPS = {
     "--pt-no-tier"
   ]
 };
-window.ptAccentCSS = () => {
-  const a = PT_ACCENTS[SET.accent] || PT_ACCENTS.teal;
+// the accent colour and the colour switches are attributes on each page's <html>; the stylesheet does the rest
+function ptThemeAttrs() {
+  const a = PT_ACCENTS[SET.accent] ? SET.accent : "teal";
   const plain = SET.color_all === false;
-  const L = `--accent:${a[1]};--accent-fg:#ffffff`,
-    D = `--accent:${a[2]};--accent-fg:#101418`;
-  const neutral = Object.entries(PT_COLOR_GROUPS).flatMap(([key, properties]) =>
-    plain || SET["color_" + key] === false ? properties.map(name => name + (name === "--pt-tier-ink" ? ":var(--panel)" : ":var(--muted)")) : []
-  ).join(";");
-  return `:root:root{${neutral}}` + `:root:root{${L}}@media (prefers-color-scheme:dark){:root:root:not([data-theme="light"]){${D}}}:root:root[data-theme="dark"]{${D}}` + (plain ? `:root:root{--grp:var(--muted);--pos:var(--fg);--neg:var(--fg);--warn:var(--fg)}:root:root,:root:root[data-theme]{--accent:var(--fg);--accent-fg:var(--bg)}` : "");
-};
+  const off = Object.keys(PT_COLOR_GROUPS).filter((key) => plain || SET["color_" + key] === false);
+  return { "data-accent": a, "data-coloroff": off.length ? off.join(" ") : null, "data-plain": plain ? "" : null };
+}
+window.ptThemeAttrs = ptThemeAttrs;
 function ptAccentInto(doc) {
   try {
     if (!doc) return;
-    let st = doc.getElementById("pt-acc");
-    if (!st) {
-      st = doc.createElement("style");
-      st.id = "pt-acc";
-      (doc.head || doc.documentElement).appendChild(st);
-    }
-    st.textContent = ptAccentCSS();
+    const r = doc.documentElement;
+    Object.entries(ptThemeAttrs()).forEach(([k, v]) => (v === null ? r.removeAttribute(k) : r.setAttribute(k, v)));
   } catch (e) {}
 }
+window.ptAccentInto = ptAccentInto;
 let hostTheme = document.documentElement.getAttribute("data-theme");
 let ownTheme = undefined;
 function applyTheme() {

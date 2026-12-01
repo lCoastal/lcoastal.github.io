@@ -70,6 +70,8 @@ function tools() {
         /<(style|script) data-file="([^"]+)"><\/\1>/g,
         (_, tag, file) => `<${tag}>${read(dir + file)}</${tag}>`,
       );
+      // the page's <html> says which tool it is; the stylesheet's rules for this tool hang off it
+      html = html.replace(/<html([^>]*)>/i, `<html$1 data-tool="${id}">`);
       return entry(id, jsString(html));
     })
     .join("\n");

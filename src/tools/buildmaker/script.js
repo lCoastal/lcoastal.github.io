@@ -117,7 +117,6 @@ document.addEventListener("click",async e=>{if(!LAST)return;
   if(e.target.closest("#saveImg")){const L=LAST;if(!L.cw.ptBuildImage){ptToast("Couldn't draw the image");return}ptSaveImg("Build Maker build",()=>L.cw.ptBuildImage(L.R.st,"Build Maker build",{hide:S.imgHide||[]}));return}
   if(e.target.closest("#use")){LAST.cw.ptUseBuild(LAST.R.st,LAST.R.museum);ptToast("Loaded into the Stat Calculator")}});
 drawW();drawForm();
-(async()=>{try{const cw=await window.parent.ptCalcWin();if(cw&&cw.ptWhyCSS)document.head.insertAdjacentHTML("beforeend",`<style>${cw.ptWhyCSS}</style>`)}catch(e){}})();
 document.addEventListener("click",e=>{const o=e.target.closest("[data-opentool]");if(o){try{window.parent.ptOpenTool(o.dataset.opentool)}catch(err){}}});
 
 // skipped parts: the bar under the search button, and a rerun when you skip something from the build

@@ -138,7 +138,6 @@ window.ptStoreChanged=()=>{if(!$("ownBox").open)return;drawOwn()};
 $("ownBox").addEventListener("toggle",()=>{if($("ownBox").open)drawOwn()});
 drawOwn();
 drawForm();
-(async()=>{try{const cw=await window.parent.ptCalcWin();if(cw&&cw.ptWhyCSS)document.head.insertAdjacentHTML("beforeend",`<style>${cw.ptWhyCSS}</style>`)}catch(e){}})();
 document.addEventListener("click",e=>{const o=e.target.closest("[data-opentool]");if(o){try{window.parent.ptOpenTool(o.dataset.opentool)}catch(err){}}});
 
 // skipped parts: the bar under the search button, and a rerun when you skip something from the build
