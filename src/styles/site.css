@@ -18877,6 +18877,12 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="settings"]) .sw[aria-checked="true"]::after {
   transform:translateX(18px);
 }
+:where(:root[data-tool="settings"]) .sw[aria-checked="mixed"] {
+  background:color-mix(in srgb,var(--accent) 45%,var(--line));
+}
+:where(:root[data-tool="settings"]) .sw[aria-checked="mixed"]::after {
+  transform:translateX(9px);
+}
 :where(:root[data-tool="settings"]) .sw:focus-visible {
   outline:2px solid var(--accent);
   outline-offset:2px;
@@ -19033,6 +19039,59 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="settings"]) #colorSettings[open]>summary {
   margin-bottom:8px;
 }
+
+/* Settings › Colors: what each switch changes, with examples */
+:where(:root[data-tool="settings"]) .cintro {
+  max-width:72ch;
+  margin:4px 0 6px;
+}
+:where(:root[data-tool="settings"]) .call {
+  border-bottom:1px solid var(--line);
+  padding-bottom:12px;
+}
+:where(:root[data-tool="settings"]) .cwhere {
+  font-size:12px;
+  color:var(--muted);
+}
+:where(:root[data-tool="settings"]) .csmp {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:4px;
+}
+:where(:root[data-tool="settings"]) .csmp i {
+  font-style:normal;
+  font-weight:700;
+  font-size:12.5px;
+  padding:2px 9px;
+  border:1px solid currentColor;
+  border-radius:999px;
+}
+:where(:root[data-tool="settings"]) .csmp .r-com { color:var(--c-common); }
+:where(:root[data-tool="settings"]) .csmp .r-rare { color:var(--c-rare); }
+:where(:root[data-tool="settings"]) .csmp .r-leg { color:var(--c-legendary); }
+:where(:root[data-tool="settings"]) .csmp .r-myth { color:var(--c-mythic); }
+:where(:root[data-tool="settings"]) .csmp .r-exo { color:var(--c-exotic); }
+:where(:root[data-tool="settings"]) .csmp .mu-g { color:var(--pt-no-mutation,#d9a520); }
+:where(:root[data-tool="settings"]) .csmp .mu-d { color:var(--pt-no-mutation,#5fc8e8); }
+:where(:root[data-tool="settings"]) .csmp .mu-o { color:var(--pt-no-mutation,#6b8cff); }
+:where(:root[data-tool="settings"]) .csmp .mu-p { color:var(--pt-no-mutation,#c05bd8); }
+:where(:root[data-tool="settings"]) .csmp .mo-t { color:var(--m-treasured); }
+:where(:root[data-tool="settings"]) .csmp .mo-l { color:var(--m-lunar); }
+:where(:root[data-tool="settings"]) .csmp .mo-c { color:var(--m-cosmic); }
+:where(:root[data-tool="settings"]) .csmp .mo-p { color:var(--m-prismatic); }
+:where(:root[data-tool="settings"]) .csmp .k-l { color:var(--k-luck); }
+:where(:root[data-tool="settings"]) .csmp .k-c { color:var(--k-cap); }
+:where(:root[data-tool="settings"]) .csmp .k-s { color:var(--k-size); }
+:where(:root[data-tool="settings"]) .csmp .k-d { color:var(--k-digspd); }
+:where(:root[data-tool="settings"]) .csmp .ev { color:var(--pt-no-event,var(--ev)); }
+:where(:root[data-tool="settings"]) .csmp .cb1 { color:var(--pt-no-comparison,#3cc2a8); }
+:where(:root[data-tool="settings"]) .csmp .cb2 { color:var(--pt-no-comparison,#f2b53a); }
+:where(:root[data-tool="settings"]) .csmp .cb3 { color:var(--pt-no-comparison,#b880ee); }
+:where(:root[data-tool="settings"]) .csmp :is(.tr-s,.tr-a,.tr-b) { color:var(--pt-tier-ink,#111); border-color:transparent; }
+:where(:root[data-tool="settings"]) .csmp .tr-s { background:var(--pt-no-tier,#ff7f7f); }
+:where(:root[data-tool="settings"]) .csmp .tr-a { background:var(--pt-no-tier,#ffbf7f); }
+:where(:root[data-tool="settings"]) .csmp .tr-b { background:var(--pt-no-tier,#ffdf7f); }
 
 /* ==== Tool: checklist =============================================
     */

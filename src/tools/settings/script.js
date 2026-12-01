@@ -16,7 +16,8 @@ function draw(){const c=get();
   document.querySelectorAll("#thm [data-t]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===(c.theme||"auto"))));
   document.querySelectorAll("#acc [data-a]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.a===(c.accent||"teal"))));
   document.getElementById("accN").textContent=(ACC[c.accent||"teal"]||ACC.teal)[0];
-  document.querySelectorAll(".sw[data-k]").forEach(b=>b.setAttribute("aria-checked",String(c[b.dataset.k]!==false&&!!c[b.dataset.k])));
+  document.querySelectorAll(".sw[data-k]").forEach(b=>b.setAttribute("aria-checked",String(c[b.dataset.k]!==false&&!!c[b.dataset.k]&&!(/^color_/.test(b.dataset.k)&&c.color_all===false))));
+  document.getElementById("colAll").setAttribute("aria-checked",colAllState(c));
   document.querySelectorAll("#dec [data-d]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.d===+c.dec)));
   document.getElementById("dec").setAttribute("aria-disabled",String(!c.short));
   document.getElementById("ex1").textContent=c.short?`$1,000,000,000 → $${sh(1e9,c.dec)}`:"$1,000,000,000 stays as it is";
@@ -43,7 +44,11 @@ document.addEventListener("keydown",e=>{if(!REC)return;e.preventDefault();e.stop
   if(n>2){k.textContent=lab(h);msg("That's "+n+" keys. Use one key, or two pressed together.",true);return}
   if(n===1&&["Tab","Enter","Backspace"," "].includes(e.key)){msg("That key is needed for typing. Pick another, or add Ctrl or Alt.",true);return}
   set("hk",h);stopRec();msg("Search now opens with "+lab(h)+".")},true);
-document.addEventListener("click",e=>{const s=e.target.closest(".sw[data-k]");if(s){set(s.dataset.k,s.getAttribute("aria-checked")!=="true");return}
+// colours: "All colors" sets every group at once; turning one group on also turns colours back on
+const CG=["rarity","mutation","modifier","stat","event","comparison","tier"];
+function colAllState(c){const on=CG.filter(k=>c["color_"+k]!==false).length;return c.color_all===false||on===0?"false":on===CG.length?"true":"mixed"}
+document.getElementById("colAll").onclick=()=>{const v=colAllState(get())!=="true";CG.forEach(k=>{try{PW.ptSetSetting("color_"+k,v)}catch(e){}});set("color_all",v)};
+document.addEventListener("click",e=>{const s=e.target.closest(".sw[data-k]");if(s){const v=s.getAttribute("aria-checked")!=="true";if(v&&/^color_/.test(s.dataset.k)&&get().color_all===false)try{PW.ptSetSetting("color_all",true)}catch(err){}set(s.dataset.k,v);return}
   const d=e.target.closest("#dec [data-d]");if(d){set("dec",+d.dataset.d);return}
   const rt=e.target.closest("#rtl [data-t]");if(rt){set("rtools",+rt.dataset.t);return}const r=e.target.closest("#rec [data-r]");if(r){set("recent",+r.dataset.r);return}
   const im=e.target.closest("#imgm [data-m]");if(im){set("img",im.dataset.m);return}
