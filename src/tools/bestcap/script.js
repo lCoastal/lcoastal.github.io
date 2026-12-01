@@ -142,7 +142,7 @@ function imgName(){const q=S.q.trim();if(!q)return S.bestOnly?"Best zone for eac
   const zs=[...new Set([...VIEW.by.values()].flat().map(z=>z.r.loc))].filter(l=>l.toLowerCase().includes(ql));
   const bz=[...new Set(zs.map(baseLoc))];if(bz.length===1)return bz[0];
   return q.replace(/\b\w/g,ch=>ch.toUpperCase())}
-async function capImage(){const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';try{await document.fonts.ready}catch(e){}
+async function capImage(){const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
   const L=Math.max(1,effLuck());const list=[];let total=0;
   VIEW.mins.forEach(m=>VIEW.by.get(m).forEach((z,i)=>{total++;if(list.length<MAXROWS)list.push({m,first:i===0,...z})}));
   if(!list.length)return null;

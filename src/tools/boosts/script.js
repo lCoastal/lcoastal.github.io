@@ -103,7 +103,7 @@ function toast(t){const d=document.createElement("div");d.className="toast";d.se
 const IMGC={Common:"#a3adb8",Uncommon:"#6cc46e",Rare:"#68a6f0",Epic:"#b880ee",Legendary:"#f2b53a",Mythic:"#f0687f",Exotic:"#f17ad6"};
 const autoTitle=()=>(stat==="All"?(rar?rar+" mineral max boosts":"Mineral max boosts"):"Max "+stat+" boosts"+(rar?", "+rar:""))+(zone?", "+zone:"")+(pickOn?", my picks":"");
 const imgTitle=()=>nameCustom||autoTitle();
-async function boostsImage(){const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';try{await document.fonts.ready}catch(e){}
+async function boostsImage(){const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
   const W=1700,PAD=40,GAP=30,CW=(W-PAD*2-GAP)/2;
   const meas=document.createElement("canvas").getContext("2d");
   // lay out each mineral's boosts into lines that fit the boost column

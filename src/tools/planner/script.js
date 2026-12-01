@@ -253,7 +253,7 @@ function loadoutHTML(name,b){
   const t=totals(b),when=new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
   const bands=ORDER.map(r=>`<section class="band" style="--rc:var(--c-${r.toLowerCase()})"><div class="bh"><h2>${r}</h2><span>${SLOTS[r]} display${SLOTS[r]>1?"s":""}</span></div><div class="slots">${b[r].map(s=>`<div class="slot"><div class="mn">${s.m?esc(s.m):'<i>Empty</i>'}</div><div class="mu">${s.u&&s.u!=="None"?esc(s.u):"No mutation"}</div><div class="gives">${s.m||s.u!=="None"?gainHTML(slotGain(r,s)):""}</div></div>`).join("")}</div></section>`).join("");
   const trows=STATS.map(s=>`<div class="trow ${Math.abs(t[s])<1e-9?"zero":""}"><span>${s}</span><span class="v">${Math.abs(t[s])<1e-9?"-":fxT(t[s])}</span></div>`).join("");
-  const css=`:root{--bg:#eef0f2;--panel:#fff;--fg:#1d2228;--muted:#5d6670;--line:#d6dbe0;--pos:#0f7c6b;--neg:#b3402f;--c-common:#7a8591;--c-uncommon:#3d8a3f;--c-rare:#2d6fc0;--c-epic:#8a3fc0;--c-legendary:#c98a10;--c-mythic:#c2304a;--c-exotic:#d24ab8;--fd:"Chakra Petch","Segoe UI",system-ui,sans-serif;--fb:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--fm:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  const css=`:root{--bg:#eef0f2;--panel:#fff;--fg:#1d2228;--muted:#5d6670;--line:#d6dbe0;--pos:#0f7c6b;--neg:#b3402f;--c-common:#7a8591;--c-uncommon:#3d8a3f;--c-rare:#2d6fc0;--c-epic:#8a3fc0;--c-legendary:#c98a10;--c-mythic:#c2304a;--c-exotic:#d24ab8;--fd:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;--fb:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;--fm:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#14181c;--panel:#1c2126;--fg:#e6e9ec;--muted:#98a2ad;--line:#2d343b;--pos:#3cc2a8;--neg:#ef7a66;--c-common:#a3adb8;--c-uncommon:#6cc46e;--c-rare:#68a6f0;--c-epic:#b880ee;--c-legendary:#f2b53a;--c-mythic:#f0687f;--c-exotic:#f17ad6;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--fb)}
 .wrap{max-width:1100px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:18px}
@@ -273,7 +273,6 @@ h1{font:700 2.1rem/1.1 var(--fd);margin:4px 0 0}.sub{color:var(--muted);margin:6
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(name)}, Museum Loadout</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>${css}</style></head><body><div class="wrap">
 <header><div class="eyebrow">Prospecting museum loadout</div><h1>${esc(name)}</h1><p class="sub">${filledCount(b)} of 18 displays filled, saved ${esc(when)}</p></header>
 <div class="grid"><div class="board">${bands}</div><aside class="tot"><h2>Museum total</h2>${trows}</aside></div>
@@ -305,7 +304,7 @@ async function boardImage(name,b){
   const W=1200,PAD=36,ROWH=92,HEAD=108,COLW=(W-PAD*2-150)/3;const tot=totals(b);const tl=STATS.filter(k=>tot[k]);
   const totRows=Math.ceil(tl.length/4)||1;const H=HEAD+ORDER.length*(ROWH+10)+40+totRows*44+30;
   const cv=document.createElement("canvas");const sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';
+  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
   c.fillStyle="#14181c";c.fillRect(0,0,W,H);
   c.fillStyle="#e6e9ec";c.font=`700 34px ${FD}`;c.fillText(fitText(c,name,W-PAD*2-200),PAD,PAD+30);
   c.fillStyle="#98a2ad";c.font=`14px ${F}`;c.fillText(`${filledCount(b)} of 18 displays filled, values at max-boost weight`,PAD,PAD+58);
@@ -345,7 +344,7 @@ async function compareImage(nA,nB){
   const HEAD=134,DIFFH=34+DROWS*(DH+8)+30,COLH=54,BAND=26+SH+14;
   const H=HEAD+DIFFH+COLH+Math.max(1,RS.length)*BAND+34;
   const cv=document.createElement("canvas");const sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';
+  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
   try{await document.fonts.ready}catch(e){}
   c.fillStyle="#14181c";c.fillRect(0,0,W,H);
   // title

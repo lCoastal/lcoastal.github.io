@@ -17,8 +17,8 @@
   --accent: #0f7c6b;
   --accent-fg: #ffffff;
   --scrim: rgba(20, 24, 28, 0.4);
-  --f-ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --f-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --f-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:where([data-shell]):not([data-theme="light"]) {
@@ -1681,9 +1681,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --c-mythic:#c2304a;
   --c-exotic:#c03aa6;
   --c-ascended:#b8860b;
-  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:is([data-tool="loadcompare"],[data-tool="bestbuild"],[data-tool="buildmaker"],[data-tool="rpm"],[data-tool="mododds"],[data-tool="farmroute"],[data-tool="minmuts"],[data-tool="runes"],[data-tool="odds"],[data-tool="bestcap"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"],[data-tool="buildcmp"],[data-tool="dredge"],[data-tool="eqload"],[data-tool="craftquality"],[data-tool="reforge"],[data-tool="eqcompare"],[data-tool="museumfind"],[data-tool="museumopt"],[data-tool="sluiceplan"],[data-tool="quests"],[data-tool="items"],[data-tool="events"],[data-tool="npcs"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="calc"],[data-tool="tierlist"],[data-tool="mechanics"],[data-tool="formulas"],[data-tool="testdata"],[data-tool="testlog"],[data-tool="settings"],[data-tool="checklist"],[data-tool="codes"])):not([data-theme="light"]) {
@@ -2574,8 +2574,8 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --accent-fg:#ffffff;
   --neg:#b3402f;
   --pos:#1f7a4d;
-  --f-ui:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --f-ui:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --s-page:#3b3b3b;
   --s-cell:#2a2a2a;
   --s-gold:#c9a227;
@@ -2851,7 +2851,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   transition:transform .15s;
 }
 :where(:root[data-tool="builds"]) .card h2.fold .fh {
-  font:600 12px "IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  font:600 12px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color:var(--muted);
   margin-left:auto;
   letter-spacing:0;
@@ -3785,7 +3785,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --bad:#ef7a66;
   background:var(--bg);
   color:var(--tx);
-  font-family:"IBM Plex Sans","Segoe UI",system-ui,Arial,sans-serif;
+  font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size:14px;
   line-height:1.45;
   padding:26px 24px 20px;
@@ -3829,7 +3829,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--acc);
 }
 :where(:root[data-tool="builds"]) .sheet h1 {
-  font:700 28px/1.15 "Chakra Petch","Segoe UI",system-ui,sans-serif;
+  font:700 28px/1.15 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   margin:0;
   color:var(--ink);
 }
@@ -6062,9 +6062,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --c-legendary:#b07a0c;
   --c-mythic:#c2304a;
   --c-exotic:#c03aa6;
-  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where([data-tool="planner"]):not([data-theme="light"]) {
@@ -6786,9 +6786,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --c-legendary:#b07a0c;
   --c-mythic:#c2304a;
   --c-exotic:#c03aa6;
-  --f-display:"Chakra Petch", "Segoe UI", system-ui, sans-serif;
-  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where([data-tool="boosts"]):not([data-theme="light"]) {
@@ -7176,9 +7176,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --c-mythic:#c2304a;
   --c-exotic:#c03aa6;
   --c-ascended:#b8860b;
-  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where([data-tool="minerals"]):not([data-theme="light"]) {
@@ -7888,9 +7888,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --c-legendary:#b07a0c;
   --c-mythic:#c2304a;
   --c-exotic:#c03aa6;
-  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where([data-tool="locations"]):not([data-theme="light"]) {
@@ -8286,9 +8286,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --c-legendary:#b07a0c;
   --c-mythic:#c2304a;
   --c-exotic:#c03aa6;
-  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where([data-tool="pans"]):not([data-theme="light"]) {
@@ -8995,9 +8995,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --c-legendary:#b07a0c;
   --c-mythic:#c2304a;
   --c-exotic:#c03aa6;
-  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where([data-tool="shovels"]):not([data-theme="light"]) {
@@ -9704,9 +9704,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --c-legendary:#b07a0c;
   --c-mythic:#c2304a;
   --c-exotic:#c03aa6;
-  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-display:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono:ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where([data-tool="sluices"]):not([data-theme="light"]) {

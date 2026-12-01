@@ -526,7 +526,7 @@ $("toImg").onclick=()=>{const st=effState();const r=compute(st);
   ptSaveImg(bTitle(),()=>buildImage(st,r))};
 // ---- the saved build card: pan, shovel and museum up top, then stats, equipment and boosts ----
 async function buildImage(st,r){
-  const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';
+  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
   try{await document.fonts.ready}catch(e){}
   const W=1300,PAD=40,GAP=16,IW=W-PAD*2,BG="#14181c",CARD="#1b2026",LINE="#2a3139",TX="#e6e9ec",MU="#98a2ad",GOLD="#f2b53a";
   // ---- gather ----

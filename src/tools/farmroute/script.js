@@ -87,7 +87,7 @@ $("fromPlanner").onclick=()=>{let bd=null;try{bd=JSON.parse(localStorage.getItem
   S.txt=RT.RARS.map(r=>r+": "+((bd[r]||[]).map(x=>x&&x.m?x.m+(x.u&&x.u!=="None"?" ("+x.u+")":""):"empty").join(", "))).join("\n");S.got={};delete S.lock;save();render()};
 $("lockBtn").onclick=()=>{const o=S.mode==="custom"?curList():S;if(o.lock)delete o.lock;else if(LAST)o.lock=RT.lockOf(LAST);save();render()};
 // ---- save the route as an image (same dark style as the museum images) ----
-async function routeImage(R){const W=1200,PAD=40,F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';
+async function routeImage(R){const W=1200,PAD=40,F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
   try{await document.fonts.ready}catch(e){}
   const zs=R.zones;const where=t=>zs.filter(o=>t.cands[o.z]);
   const rows=zs.map((Z,idx)=>{const req=Z.ts.map(t=>({t,req:true}));const ex=Z.open?zs.slice(idx+1).flatMap(o=>o.ts.filter(t=>t.c>0&&t.cands[Z.z])).map(t=>({t,req:false})):[];return {Z,items:[...req,...ex]}});

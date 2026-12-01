@@ -83,7 +83,7 @@ $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals
 // ---- save the results as an image (just the numbers, no page controls) ----
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 async function modImage(){const {mb,effAny,effWhich,q,sh,n}=calcAll();
-  const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';try{await document.fonts.ready}catch(e){}
+  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
   const rows=ORDER.filter(k=>k!=="Lunar"||S.night).map(k=>{const s=sh[k]||0,po=q*s/100;return {k,s,po,pp:1-Math.pow(1-po,n)}});
   // same arrows as the table: which way each share goes with more Modifier Boost
   const more=modShares(Math.max(1,effWhich*1.25),S.night,S.luck);const trend=k=>{const a=sh[k]||0,b=more[k]||0;if(!(a>0))return "";const r=b/a;return r>1.01?"up":r<0.99?"dn":"fl"};

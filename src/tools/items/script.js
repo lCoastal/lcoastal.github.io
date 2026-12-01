@@ -28,7 +28,7 @@ pots();
 // ---- save the potions currently shown as an image, grouped by shop like the page ----
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 async function potImage(){const list=shownPots();if(!list.length)return null;
-  const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';try{await document.fonts.ready}catch(e){}
+  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
   const W=1300,PAD=40,GAP=14,COLS=3,CW=(W-PAD*2-GAP*(COLS-1))/COLS,IN=16;
   const m=document.createElement("canvas").getContext("2d");
   const wrap=(t,w,font)=>{m.font=font;const ws=String(t).split(" ");const o=[];let l="";ws.forEach(x=>{const tt=l?l+" "+x:x;if(m.measureText(tt).width>w&&l){o.push(l);l=x}else l=tt});if(l)o.push(l);return o};

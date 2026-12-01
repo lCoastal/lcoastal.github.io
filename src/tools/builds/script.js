@@ -653,7 +653,7 @@ document.getElementById("bDel").onclick=()=>{if(!armDel){armDel=true;delBtn();re
 const SHEET_CSS=(([...document.querySelectorAll("style")].map(s=>s.textContent).join("\n").split("/* ===== the build sheet")[1]||"").split("/* ===== end of the build sheet")[0]).replace(/^[^\n]*\n/,"");
 function fileHTML(b){
   const data=JSON.stringify({app:"prospecting-build-sheets",v:1,build:b}).replace(/</g,"\\u003c");
-  return `<!doctype html><html lang="en" data-tool="builds"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(b.name||"Build")}, Prospecting build</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Chakra+Petch:wght@700&display=swap"><style>:root{--s-page:#3b3b3b;--s-cell:#2a2a2a;--s-gold:#c9a227;--s-fill:#7a5a0a;--s-text:#f2f2f2;--s-dim:#bdbdbd;--r-exotic:#ff3b3b;--r-mythic:#ff3fd8;--r-legendary:#ffd21f;--r-epic:#b36bff;--r-rare:#4d8dff;--r-uncommon:#86f34a;--r-common:#ffffff;color-scheme:dark}body{margin:0;background:#0d1014;padding:24px 12px}.sheet{max-width:900px;margin:0 auto}${SHEET_CSS}</style></head><body>${sheetHTML(b)}<script type="application/json" id="build-data">${data}<\/script><script>document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".rtoggle button");if(!t)return;var s=t.closest(".sheet");s.setAttribute("data-rings",t.getAttribute("data-rings"));s.querySelectorAll(".rtoggle button").forEach(function(x){x.setAttribute("aria-pressed",String(x===t))})});<\/script></body></html>`;
+  return `<!doctype html><html lang="en" data-tool="builds"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(b.name||"Build")}, Prospecting build</title><style>:root{--s-page:#3b3b3b;--s-cell:#2a2a2a;--s-gold:#c9a227;--s-fill:#7a5a0a;--s-text:#f2f2f2;--s-dim:#bdbdbd;--r-exotic:#ff3b3b;--r-mythic:#ff3fd8;--r-legendary:#ffd21f;--r-epic:#b36bff;--r-rare:#4d8dff;--r-uncommon:#86f34a;--r-common:#ffffff;color-scheme:dark}body{margin:0;background:#0d1014;padding:24px 12px}.sheet{max-width:900px;margin:0 auto}${SHEET_CSS}</style></head><body>${sheetHTML(b)}<script type="application/json" id="build-data">${data}<\/script><script>document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".rtoggle button");if(!t)return;var s=t.closest(".sheet");s.setAttribute("data-rings",t.getAttribute("data-rings"));s.querySelectorAll(".rtoggle button").forEach(function(x){x.setAttribute("aria-pressed",String(x===t))})});<\/script></body></html>`;
 }
 const parentSave=(()=>{try{return window.parent!==window&&typeof window.parent.ptSave==="function"?window.parent.ptSave:null}catch(e){return null}})();
 async function saveFile(filename,data){
@@ -681,13 +681,13 @@ document.getElementById("bImg").onclick=async()=>{
   const cs=getComputedStyle(sh),page=cs.getPropertyValue("--bg").trim()||"#12161b",
     line=cs.getPropertyValue("--line").trim(),dim=cs.getPropertyValue("--dim").trim();
   const frame=document.createElement("div");
-  frame.style.cssText=`width:980px;box-sizing:border-box;padding:26px;background:${page};font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif`;
+  frame.style.cssText=`width:980px;box-sizing:border-box;padding:26px;background:${page};font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
   box.appendChild(frame);frame.appendChild(sh);
   sh.style.border="1px solid "+line;sh.style.borderRadius="16px";
   const by=document.createElement("div");
   by.style.cssText="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 2px 0;font-size:12.5px;color:"+dim;
   const pill=document.createElement("span");pill.textContent="Made by @__coastal";
-  pill.style.cssText=`font:600 12.5px "IBM Plex Sans","Segoe UI",system-ui,sans-serif`;
+  pill.style.cssText=`font:600 12.5px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
   const site=document.createElement("span");site.textContent="Prospecting Toolkit";
   by.appendChild(site);by.appendChild(pill);frame.appendChild(by);
   try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;

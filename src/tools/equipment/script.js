@@ -185,7 +185,7 @@ const KHX={Luck:"#c3ffb6",Capacity:"#ffe6b6","Size Boost":"#ff4444","Dig Strengt
 async function equipImage(){
   const groups=LAST.filter(g=>g[1].length);if(!groups.length)return null;
   try{await document.fonts.ready}catch(e){}
-  const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';
+  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
   const NL=st.lvls.length,STW=NL===1?300:150+105*NL;
   const W=1300+(NL===1?0:STW-300),PAD=32,IW=W-PAD*2;
   // one shared grid: icon | name | stats | recipe | price (the picture gets wider for each extra value level)

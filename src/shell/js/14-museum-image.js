@@ -101,9 +101,9 @@ window.ptMuseumImage = (() => {
     cv.height = H * sc;
     const c = cv.getContext("2d");
     c.scale(sc, sc);
-    const F = '"IBM Plex Sans","Segoe UI",system-ui,sans-serif',
-      FD = '"Chakra Petch","Segoe UI",system-ui,sans-serif',
-      FM = '"IBM Plex Mono",Consolas,monospace';
+    const F = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      FD = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      FM = 'ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
     c.fillStyle = "#14181c";
     c.fillRect(0, 0, W, H);
     c.fillStyle = "#e6e9ec";

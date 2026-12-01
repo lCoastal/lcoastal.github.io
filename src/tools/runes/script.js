@@ -35,7 +35,7 @@ $("q").oninput=render;$("fFav").onclick=()=>{S.fav=!S.fav;save();render()};$("fO
 $("clr").onclick=()=>{S.sel=[];save();render()};
 // ---- save the loadout as an image ----
 const KHEX={"Luck":"#f2b53a","Movement & speed":"#68a6f0","Digging":"#f0687f","Utility":"#b880ee","Auto-destroy":"#ef7a66"};
-async function runeImage(){const W=1100,PAD=40,F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif';try{await document.fonts.ready}catch(e){}
+async function runeImage(){const W=1100,PAD=40,F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';try{await document.fonts.ready}catch(e){}
   const max=slotsFor(+S.lvl||1);const picks=S.sel.map(n=>R.find(x=>x.n===n)).filter(Boolean);const sm=summary(S.sel);
   const cv=document.createElement("canvas");const c=cv.getContext("2d");
   const wrap=(t,w,font)=>{c.font=font;const words=String(t).split(" ");const lines=[];let l="";words.forEach(x=>{const tt=l?l+" "+x:x;if(c.measureText(tt).width>w&&l){lines.push(l);l=x}else l=tt});if(l)lines.push(l);return lines};

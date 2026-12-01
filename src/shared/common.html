@@ -1,4 +1,3 @@
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <script>
 const P=(()=>{try{return window.parent.PTDATA||null}catch(e){return null}})()||{mins:[],gear:{pans:[],shovels:[],sluices:[],img:{},upg:{}},equip:[],eimg:{},codes:{},locs:[],reqs:{},mods:[]};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -44,7 +43,7 @@ function makeAC(o){const inp=o.inp,wrap=document.createElement("span");wrap.clas
 // ---- saved images made of one or more tables (Mutations & Enchants, Mineral Modifiers) ----
 // o={title,tcol,sub:[..],sections:[{h,cols:[{h,w(fraction),al:"r"}],rows:[{cells:[..]}|{group:"text"}]}],note}
 // a cell is a string or {t,col,b,mono,fs,sub,subcol,chips:[{t,col}],ic,dot,bg,wrap}
-async function ptTableImage(o){const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';try{await document.fonts.ready}catch(e){}
+async function ptTableImage(o){const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
   const W=o.W||1300,PAD=40,IN=W-PAD*2-24,m=document.createElement("canvas").getContext("2d");
   const N=c=>c==null?{t:""}:typeof c==="object"?c:{t:String(c)};
   const fontOf=c=>c.b?`600 ${c.fs||15}px ${F}`:c.mono?`${c.fs||14}px ${FM}`:`${c.fs||13.5}px ${F}`;

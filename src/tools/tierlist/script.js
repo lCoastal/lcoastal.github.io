@@ -127,7 +127,7 @@ $("impGo").onclick=()=>{const raw=$("impTx").value;const lines=raw.split(/\r?\n/
   ptToast(`Loaded ${used.size} ${KIND[k]} into ${tiers.length} rows`+(miss.length?`. Not found: ${miss.slice(0,4).join(", ")}${miss.length>4?` and ${miss.length-4} more`:""}`:""))};
 // picture of the list: one band per row with the item pictures and names
 function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
-async function tierImage(){const l=L(),N=byN();const LW=150,SZ=112,TH=SZ,G=8,PAD=10;const F='"IBM Plex Sans",system-ui,sans-serif';
+async function tierImage(){const l=L(),N=byN();const LW=150,SZ=112,TH=SZ,G=8,PAD=10;const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   const rows=T(l).map(t=>({t:t.label,c:t.c,items:(l.rows[t.id]||[]).map(n=>N[n]).filter(Boolean)}));
   // square tiles; the column count is picked so the whole picture comes out about as wide as it is tall (6 to 16 columns)
   const most=Math.max(1,...rows.map(r=>r.items.length)),hAt=c=>rows.reduce((a,r)=>a+Math.max(1,Math.ceil(r.items.length/c))*(TH+G)-G+PAD*2,0)+(l.t?80:0);

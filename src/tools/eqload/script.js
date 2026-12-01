@@ -136,7 +136,7 @@ function copyText(txt){const done=()=>toast("Copied");const fb=()=>{const ta=doc
   try{navigator.clipboard.writeText(txt).then(done,fb)}catch(e){fb()}}
 $("bCopy").onclick=()=>copyText(asText(L()));
 // ---- save as image: the equipment panel, the totals and the notes ----
-async function loadImage(){const l=L();const F='"IBM Plex Sans","Segoe UI",system-ui,sans-serif',FD='"Chakra Petch","Segoe UI",system-ui,sans-serif',FM='"IBM Plex Mono",Consolas,monospace';try{await document.fonts.ready}catch(e){}
+async function loadImage(){const l=L();const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
   const W=1200,PAD=40,LW=760,GAP=14,TS=(LW-GAP*3)/4;const t=totals(l);const ks=sortStats(t);
   const m=document.createElement("canvas").getContext("2d");const wrap=(s,w,font)=>{m.font=font;const out=[];String(s).split("\n").forEach(par=>{const ws=par.split(" ");let ln="";ws.forEach(x=>{const tt=ln?ln+" "+x:x;if(m.measureText(tt).width>w&&ln){out.push(ln);ln=x}else ln=tt});out.push(ln)});return out};
   const notes=(l.notes||"").trim()?wrap(l.notes.trim(),W-PAD*2-28,`14px ${F}`):[];
