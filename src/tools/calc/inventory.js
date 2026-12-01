@@ -10,6 +10,12 @@
   const panLine = (x) => [`Luck ${x.luck}`, `Capacity ${x.capacity}`, x.strength && `Shake ${x.strength}`, x.speed && `Speed ${pct(x.speed)}`, x.passive].filter(Boolean).join(" · ");
   const shovelLine = (x) => [`Strength ${x.strength}`, x.speed && `Speed ${pct(x.speed)}`, `Toughness ${x.toughness}`, x.passive].filter(Boolean).join(" · ");
   const enLine = (x) => x.d || [...Object.entries(x.a || {}).map(([k, v]) => `+${v}${/Speed|Boost/.test(k) ? "%" : ""} ${k}`), ...Object.entries(x.m || {}).map(([k, v]) => `×${v} ${k}`)].join(", ");
+  // museum minerals: the full boost and the weight it needs (every mineral maxes at 200× its base weight, Sandsteel at 150×)
+  const maxKg = (m) => (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0);
+  const kgFmt = (v) => fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0);
+  const sgn = (v) => (v < 0 ? "−" + Math.abs(v) : "+" + v);
+  const musTxt = (m) => "Max boost " + m.mu.b.map(([st, v]) => `${sgn(v)}× ${st}`).join(", ") + ` at ${kgFmt(maxKg(m))} kg`;
+  const musLine = (m) => `<span class="imus pt-noc">Max boost ${m.mu.b.map(([st, v]) => `<b>${sgn(v)}×</b> ${esc(st)}`).join(", ")} at <b>${kgFmt(maxKg(m))}</b> kg</span>`;
   const eqRow = (e) => ({ k: "item", n: e.n, tag: e.r + " " + e.slot, col: rc(e.r), eq: true, bp: false });
   // the lists, one tab each
   const TABS = [
@@ -38,7 +44,7 @@
       ["Other potions", (X2.potions || []).filter((p) => !/^\$/.test(String(p.cost || "").trim())).map((p) => ({ k: "item", n: p.n, tag: p.fx + ", " + p.cost }))],
       ["Relics and other consumables", CONS.map((c) => ({ k: "item", n: c.n, tag: c.fx }))],
     ]],
-    ["mus", "Museum minerals", () => MORDER.map((r) => [r, P.mins.filter((m) => m.r === r && m.mu && m.mu.b && m.mu.b.length).map((m) => ({ k: "min", n: m.n, tag: m.mu.b.map(([s, v]) => s).join(", "), col: rc(r), mn: m }))])],
+    ["mus", "Museum minerals", () => MORDER.map((r) => [r, P.mins.filter((m) => m.r === r && m.mu && m.mu.b && m.mu.b.length).map((m) => ({ k: "min", n: m.n, tag: musTxt(m), html: musLine(m), col: rc(r), mn: m }))])],
   ];
   let tab = "eq";
   try { tab = localStorage.getItem("pt-inv-tab") || "eq"; } catch (e) {}
@@ -56,7 +62,7 @@
       const d = ptInv.min(x.n, o) || {};
       extra += `<span class="idet"><select data-imu="${esc(x.n)}" aria-label="${esc(x.n)} modifier"><option value="">Modifier?</option>${Object.keys(MODS).map((u) => `<option${d.u === u ? " selected" : ""}>${u}</option>`).join("")}</select><input type="number" min="0" step="0.01" data-imk="${esc(x.n)}" value="${d.kg ?? ""}" placeholder="kg" aria-label="${esc(x.n)} weight in kg" title="Weight in kg, if you know it"></span>`;
     }
-    return `<div class="irow" data-st="${s}"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b><small title="${esc(x.tag || "")}">${esc(x.tag || "")}</small></span>${segHTML(x.k, x.n, s)}${extra}</div>`;
+    return `<div class="irow" data-st="${s}"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b><small title="${esc(x.tag || "")}">${x.html || esc(x.tag || "")}</small></span>${segHTML(x.k, x.n, s)}${extra}</div>`;
   }
   function progHTML() {
     const p = ptInv.prog();
