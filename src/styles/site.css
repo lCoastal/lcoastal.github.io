@@ -1654,6 +1654,35 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   display:none!important;
 }
 
+/* where a tool's numbers come from (ptEvidence) */
+[data-tool] .pt-ev {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:8px 0 0;
+}
+[data-tool] .pt-evc {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 9px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  font-size:12px;
+  line-height:1.4;
+  color:var(--muted);
+  cursor:help;
+}
+[data-tool] .pt-evc b {
+  font-weight:700;
+  color:var(--fg);
+}
+[data-tool] .pt-evc[data-ev="fitted"] { border-color:color-mix(in srgb,#d9a400 55%,var(--line)); }
+[data-tool] .pt-evc[data-ev="fitted"] b { color:#b88a00; }
+[data-tool] .pt-evc:is([data-ev="wiki"],[data-ev="unverified"],[data-ev="community"]) { border-style:dashed; }
+[data-tool] .pt-evc[data-ev="unverified"] b { color:var(--neg); }
+[data-tool] .pt-evc[data-ev="measured"] b,[data-tool] .pt-evc[data-ev="game"] b { color:var(--pos,var(--fg)); }
+
 /* ==== Shared parts: common ========================================
    Used by: loadcompare, bestbuild, buildmaker, rpm, mododds, farmroute, minmuts, runes, odds, bestcap, weightrange, sizefinder, pansize, buildcmp, dredge, eqload, craftquality, reforge, eqcompare, museumfind, museumopt, sluiceplan, quests, items, events, npcs, mutations, equipment, calc, tierlist, mechanics, formulas, testdata, testlog, settings, checklist, codes. */
 :where(:root:is([data-tool="loadcompare"],[data-tool="bestbuild"],[data-tool="buildmaker"],[data-tool="rpm"],[data-tool="mododds"],[data-tool="farmroute"],[data-tool="minmuts"],[data-tool="runes"],[data-tool="odds"],[data-tool="bestcap"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"],[data-tool="buildcmp"],[data-tool="dredge"],[data-tool="eqload"],[data-tool="craftquality"],[data-tool="reforge"],[data-tool="eqcompare"],[data-tool="museumfind"],[data-tool="museumopt"],[data-tool="sluiceplan"],[data-tool="quests"],[data-tool="items"],[data-tool="events"],[data-tool="npcs"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="calc"],[data-tool="tierlist"],[data-tool="mechanics"],[data-tool="formulas"],[data-tool="testdata"],[data-tool="testlog"],[data-tool="settings"],[data-tool="checklist"],[data-tool="codes"])) [hidden] {

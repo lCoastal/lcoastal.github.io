@@ -554,6 +554,33 @@ function ptColorize() {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 }
 
+// where a tool's numbers come from: a row of labels under the tool's title (src/data/sources.js)
+function ptEvidence() {
+  function go() {
+    try {
+      var S = (parent.PTDATA || {}).sources, id = document.documentElement.getAttribute("data-tool");
+      var L = S && S.tools[id], h = document.querySelector("header");
+      if (!L || !h || h.querySelector(".pt-ev")) return;
+      var p = document.createElement("p");
+      p.className = "pt-ev";
+      p.setAttribute("data-noexport", "");
+      L.forEach(function (x) {
+        var k = S.kinds[x[0]], c = document.createElement("span");
+        c.className = "pt-evc";
+        c.setAttribute("data-ev", x[0]);
+        c.title = k[1];
+        var b = document.createElement("b");
+        b.textContent = k[0];
+        c.appendChild(b);
+        c.appendChild(document.createTextNode(" " + x[1]));
+        p.appendChild(c);
+      });
+      h.appendChild(p);
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go);
+  else go();
+}
 function ptDeclutter() {
   function go() {
     try {
@@ -611,7 +638,7 @@ window.ptCopyShare=function(text){const pr=window.ptPackText(text).then(window.p
 }
 // every tool page gets the site stylesheet (the same text as the <style id="site-css"> in this page)
 const SITE_CSS = (document.getElementById("site-css") || {}).textContent || "";
-const PRE = PRE0 + "<style data-site>" + SITE_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+const PRE = PRE0 + "<style data-site>" + SITE_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
 
 function syncTheme(f) {
   try {

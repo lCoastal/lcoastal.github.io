@@ -1675,6 +1675,35 @@
     display:none!important;
   }
 
+  /* where a tool's numbers come from (ptEvidence) */
+  [data-tool] .pt-ev {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:8px 0 0;
+  }
+  [data-tool] .pt-evc {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:3px 9px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    font-size:12px;
+    line-height:1.4;
+    color:var(--muted);
+    cursor:help;
+  }
+  [data-tool] .pt-evc b {
+    font-weight:700;
+    color:var(--fg);
+  }
+  [data-tool] .pt-evc[data-ev="fitted"] { border-color:color-mix(in srgb,#d9a400 55%,var(--line)); }
+  [data-tool] .pt-evc[data-ev="fitted"] b { color:#b88a00; }
+  [data-tool] .pt-evc:is([data-ev="wiki"],[data-ev="unverified"],[data-ev="community"]) { border-style:dashed; }
+  [data-tool] .pt-evc[data-ev="unverified"] b { color:var(--neg); }
+  [data-tool] .pt-evc[data-ev="measured"] b,[data-tool] .pt-evc[data-ev="game"] b { color:var(--pos,var(--fg)); }
+
   /* ==== Shared parts: common ========================================
      Used by: loadcompare, bestbuild, buildmaker, rpm, mododds, farmroute, minmuts, runes, odds, bestcap, weightrange, sizefinder, pansize, buildcmp, dredge, eqload, craftquality, reforge, eqcompare, museumfind, museumopt, sluiceplan, quests, items, events, npcs, mutations, equipment, calc, tierlist, mechanics, formulas, testdata, testlog, settings, checklist, codes. */
   :where(:root:is([data-tool="loadcompare"],[data-tool="bestbuild"],[data-tool="buildmaker"],[data-tool="rpm"],[data-tool="mododds"],[data-tool="farmroute"],[data-tool="minmuts"],[data-tool="runes"],[data-tool="odds"],[data-tool="bestcap"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"],[data-tool="buildcmp"],[data-tool="dredge"],[data-tool="eqload"],[data-tool="craftquality"],[data-tool="reforge"],[data-tool="eqcompare"],[data-tool="museumfind"],[data-tool="museumopt"],[data-tool="sluiceplan"],[data-tool="quests"],[data-tool="items"],[data-tool="events"],[data-tool="npcs"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="calc"],[data-tool="tierlist"],[data-tool="mechanics"],[data-tool="formulas"],[data-tool="testdata"],[data-tool="testlog"],[data-tool="settings"],[data-tool="checklist"],[data-tool="codes"])) [hidden] {
@@ -30243,6 +30272,56 @@
       ["Summer", 1, 0, [], 0, "Summer event", "", "#f5b942", "Event"],
       ["Tidal", 1, 0, [], 0, "Summer event, panning at a beach inside Shifting Tides circles", "", "#3aa0d8", "Event"]
     ],
+    sources: {
+      kinds: {
+        game: ["From the game", "Values the game shows, or the game's own code shared by the developer."],
+        wiki: ["From the wiki", "Taken from the Prospecting Wiki and not checked against test logs."],
+        measured: ["Measured", "Measured in test logs. The Test Log has every test."],
+        fitted: ["Estimate", "A curve fitted to test logs, not the game's own formula. Treat results as a close guess."],
+        community: ["Community test", "From tests other players shared. Not repeated in our own logs yet."],
+        unverified: ["Unverified", "No test or source confirms this yet."]
+      },
+      tools: {
+        loadcompare: [["wiki", "gear and equipment stats"], ["wiki", "how stats stack"], ["fitted", "museum boost below max weight"]],
+        bestbuild: [["wiki", "gear and equipment stats"], ["fitted", "luck model"], ["fitted", "dig and shake times"]],
+        buildmaker: [["wiki", "gear and equipment stats"], ["fitted", "dig and shake times"], ["game", "minerals per pan"]],
+        rpm: [["fitted", "dig and shake times"], ["game", "minerals per pan"], ["fitted", "LuckyRandom in the pan formula"]],
+        planner: [["wiki", "museum max boosts"], ["fitted", "museum boost below max weight"]],
+        boosts: [["wiki", "museum max boosts"], ["fitted", "museum boost below max weight"]],
+        minerals: [["wiki", "mineral data"], ["game", "zone drop weights"]],
+        locations: [["wiki", "zone data"], ["measured", "zone weight factors"]],
+        pans: [["wiki", "pan stats"]],
+        shovels: [["wiki", "shovel stats"]],
+        sluices: [["wiki", "sluice stats"]],
+        mododds: [["fitted", "chance of any modifier"], ["measured", "which modifier you get"], ["community", "Surge and Solar Magnifier"]],
+        farmroute: [["game", "zone drop weights"], ["fitted", "luck model"], ["fitted", "museum boost below max weight"]],
+        minmuts: [["wiki", "modifier values and how to get them"]],
+        runes: [["wiki", "rune data"]],
+        odds: [["game", "zone drop weights"], ["fitted", "luck model"], ["measured", "luck cap = 0.56 × cap"]],
+        bestcap: [["game", "zone drop weights"], ["fitted", "luck model"], ["measured", "luck cap = 0.56 × cap"]],
+        weightrange: [["measured", "lightest roll and zone factors"], ["fitted", "heaviest roll and spread by capacity"], ["measured", "eruptions ×1.5"]],
+        sizefinder: [["measured", "zone factors"], ["fitted", "heaviest roll and spread by capacity"]],
+        pansize: [["game", "pan formula"], ["fitted", "LuckyRandom in the pan formula"]],
+        buildcmp: [["game", "zone drop weights"], ["fitted", "luck model"], ["game", "minerals per pan"]],
+        dredge: [["game", "zone drop weights"], ["fitted", "luck model"]],
+        eqload: [["wiki", "equipment stats"]],
+        craftquality: [["wiki", "crafting quality"], ["fitted", "weight reach at your Size Boost"]],
+        reforge: [["wiki", "star ranges and prices"], ["unverified", "pity system size"]],
+        eqcompare: [["wiki", "equipment stats"]],
+        museumfind: [["wiki", "museum max boosts"], ["fitted", "museum boost below max weight"]],
+        museumopt: [["wiki", "museum max boosts"], ["fitted", "museum boost below max weight"]],
+        sluiceplan: [["wiki", "upgrade costs and stats"]],
+        quests: [["wiki", "quest data"]],
+        items: [["wiki", "potion and totem data"]],
+        events: [["wiki", "event times"]],
+        npcs: [["wiki", "NPC data"]],
+        mutations: [["game", "mutation odds the game shows"], ["community", "real odds lean better with many ores"]],
+        equipment: [["wiki", "equipment stats, recipes and prices"]],
+        calc: [["wiki", "gear and equipment stats"], ["wiki", "how stats stack"], ["fitted", "museum boost below max weight"]],
+        checklist: [["wiki", "recipes"]],
+        codes: [["wiki", "code list"]]
+      }
+    },
   });
   // equipment everywhere in the same order: normal items first, then event items; each by rarity (Common to Ascended), then A–Z
   (function () {
@@ -31015,6 +31094,33 @@
     if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
   }
 
+  // where a tool's numbers come from: a row of labels under the tool's title (src/data/sources.js)
+  function ptEvidence() {
+    function go() {
+      try {
+        var S = (parent.PTDATA || {}).sources, id = document.documentElement.getAttribute("data-tool");
+        var L = S && S.tools[id], h = document.querySelector("header");
+        if (!L || !h || h.querySelector(".pt-ev")) return;
+        var p = document.createElement("p");
+        p.className = "pt-ev";
+        p.setAttribute("data-noexport", "");
+        L.forEach(function (x) {
+          var k = S.kinds[x[0]], c = document.createElement("span");
+          c.className = "pt-evc";
+          c.setAttribute("data-ev", x[0]);
+          c.title = k[1];
+          var b = document.createElement("b");
+          b.textContent = k[0];
+          c.appendChild(b);
+          c.appendChild(document.createTextNode(" " + x[1]));
+          p.appendChild(c);
+        });
+        h.appendChild(p);
+      } catch (e) {}
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go);
+    else go();
+  }
   function ptDeclutter() {
     function go() {
       try {
@@ -31072,7 +31178,7 @@
   }
   // every tool page gets the site stylesheet (the same text as the <style id="site-css"> in this page)
   const SITE_CSS = (document.getElementById("site-css") || {}).textContent || "";
-  const PRE = PRE0 + "<style data-site>" + SITE_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+  const PRE = PRE0 + "<style data-site>" + SITE_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
 
   function syncTheme(f) {
     try {
