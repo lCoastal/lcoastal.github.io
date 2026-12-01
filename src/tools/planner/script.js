@@ -300,104 +300,15 @@ const IMGC={Common:"#a3adb8",Uncommon:"#6cc46e",Rare:"#68a6f0",Epic:"#b880ee",Le
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function fitText(c,t,max){if(c.measureText(t).width<=max)return t;while(t.length>1&&c.measureText(t+"…").width>max)t=t.slice(0,-1);return t+"…"}
-async function boardImage(name,b){
-  const W=1200,PAD=36,ROWH=92,HEAD=108,COLW=(W-PAD*2-150)/3;const tot=totals(b);const tl=STATS.filter(k=>tot[k]);
-  const totRows=Math.ceil(tl.length/4)||1;const H=HEAD+ORDER.length*(ROWH+10)+40+totRows*44+30;
-  const cv=document.createElement("canvas");const sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
-  c.fillStyle="#14181c";c.fillRect(0,0,W,H);
-  c.fillStyle="#e6e9ec";c.font=`700 34px ${FD}`;c.fillText(fitText(c,name,W-PAD*2-200),PAD,PAD+30);
-  c.fillStyle="#98a2ad";c.font=`14px ${F}`;c.fillText(`${filledCount(b)} of 18 displays filled, values at max-boost weight`,PAD,PAD+58);
-  let y=HEAD;
-  for(const r of ORDER){const col=IMGC[r];
-    c.fillStyle="#1c2126";rr(c,PAD,y,W-PAD*2,ROWH,10);c.fill();c.strokeStyle=col;c.lineWidth=1.5;rr(c,PAD,y,W-PAD*2,ROWH,10);c.stroke();
-    c.fillStyle=col;rr(c,PAD,y,6,ROWH,3);c.fill();
-    c.fillStyle=col;c.font=`700 15px ${F}`;c.fillText(r,PAD+20,y+ROWH/2+5);
-    for(let i=0;i<3;i++){const x=PAD+150+i*COLW;const sl=b[r][i];
-      if(i<b[r].length){c.strokeStyle="#2d343b";c.lineWidth=1;c.beginPath();c.moveTo(x,y+12);c.lineTo(x,y+ROWH-12);c.stroke()}
-      if(!sl){continue}
-      if(!sl.m){c.fillStyle="#5d6670";c.font=`italic 14px ${F}`;c.fillText("Empty",x+16,y+ROWH/2+5);continue}
-      const ic=ICONS[sl.m];let tx=x+16;if(ic){const im=await loadImg(ic);if(im){c.fillStyle="#171b1f";rr(c,x+14,y+19,54,54,8);c.fill();c.drawImage(im,x+17,y+22,48,48)}tx=x+80}
-      c.fillStyle="#e6e9ec";c.font=`700 17px ${FD}`;c.fillText(fitText(c,minLabel(r,sl.m),COLW-(tx-x)-10),tx,y+34);
-      const md=sl.u&&sl.u!=="None"?sl.u:"";const mdg=md?modGain(r,md):{};c.fillStyle=md?"#3cc2a8":"#98a2ad";c.font=`600 11.5px ${F}`;c.fillText(fitText(c,md?md+"  "+(()=>{const SH={"Dig Strength":"Dig Str","Shake Strength":"Shake Str","Modifier Boost":"Mod","Dig Speed":"Dig Spd","Shake Speed":"Shake Spd","Walk Speed":"Walk"};return [...new Set(Object.values(mdg))].map(v=>`+${r4(v)}× `+Object.keys(mdg).filter(k=>mdg[k]===v).map(k=>SH[k]||k).join(", ")).join("; ")})():"NO MODIFIER",COLW-(tx-x)-10),tx,y+53);
-      const g=mineralGain(sl.m);const txt=Object.entries(g).sort((a,b)=>STATS.indexOf(a[0])-STATS.indexOf(b[0])).map(([k,v])=>`${k} ${v<0?"−":"+"}${r4(Math.abs(v))}×`).join("  ");
-      c.fillStyle="#b9c2cb";c.font=`12px ${FM}`;c.fillText(fitText(c,txt,COLW-(tx-x)-10),tx,y+72)}
-    y+=ROWH+10}
-  y+=14;c.fillStyle="#98a2ad";c.font=`600 13px ${F}`;c.fillText("MUSEUM TOTAL",PAD,y);y+=14;
-  const cw=(W-PAD*2-30)/4;tl.forEach((k,i)=>{const x=PAD+(i%4)*(cw+10),yy=y+Math.floor(i/4)*44;c.fillStyle="#1c2126";rr(c,x,yy,cw,36,8);c.fill();c.strokeStyle="#2d343b";rr(c,x,yy,cw,36,8);c.stroke();
-    c.fillStyle="#e6e9ec";c.font=`14px ${F}`;c.fillText(k,x+12,yy+23);const v=tot[k];c.fillStyle=v<0?"#ef7a66":"#3cc2a8";c.font=`600 14px ${FM}`;const t=fxT(v);c.fillText(t,x+cw-12-c.measureText(t).width,yy+23)});
-  if(!tl.length){c.fillStyle="#5d6670";c.font=`14px ${F}`;c.fillText("No boosts yet",PAD,y+22)}
-  c.font=`600 13px ${F}`;const mb="Made by @__coastal";const mw=c.measureText(mb).width+28,mx=W-PAD-mw,my=PAD-6;c.fillStyle="rgba(20,184,166,.14)";rr(c,mx,my,mw,26,13);c.fill();c.strokeStyle="rgba(20,184,166,.6)";c.lineWidth=1;rr(c,mx,my,mw,26,13);c.stroke();c.fillStyle="#2dd4bf";c.fillText(mb,mx+14,my+17.5);
-  return await new Promise(res=>cv.toBlob(res,"image/png"))}
-document.getElementById("imgCur").onclick=async()=>{if(CMP)return saveCompare();if(!filledCount(S)){toast("The board is empty");return}
-  const n=document.getElementById("lname").value.trim()||activeName||PAGE_NAME;const blob=await boardImage(n,S);if(!blob){toast("Couldn't draw the image");return}
-  const filename=(n.replace(/[\\/:*?"<>|]+/g," ").trim().replace(/\.+$/,"")||"Museum")+" - Museum.png";
-  const ps=(()=>{try{return window.parent!==window&&typeof window.parent.ptSave==="function"?window.parent.ptSave:null}catch(e){return null}})();
-  if(ps){try{await ps(filename,blob);toast((()=>{try{return window.parent.ptImgMsg()}catch(e){return "Image saved"}})())}catch(e){const c=e&&e.code;if(c!=="declined")toast(c==="rate_limited"?"A save prompt is already open":"Couldn't save the image here")}return}
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+document.getElementById("imgCur").onclick=()=>{if(CMP)return saveCompare();if(!filledCount(S)){toast("The board is empty");return}
+  const n=document.getElementById("lname").value.trim()||activeName||PAGE_NAME;ptExportSave(n+" - Museum",{toast,els:document.getElementById("grid"),title:n})};
 // ---- comparison of two museums as a PNG: title "A vs B", stat differences, both boards side by side ----
 const SHORT={"Dig Strength":"Dig Str","Shake Strength":"Shake Str","Modifier Boost":"Mod Boost","Dig Speed":"Dig Spd","Shake Speed":"Shake Spd","Size Boost":"Size","Sell Boost":"Sell","Walk Speed":"Walk"};
-async function compareImage(nA,nB){
-  const W=1400,PAD=36,GAP=40,COL=(W-PAD*2-GAP)/2,SW=(COL-16)/3,SH=78;
-  const ta=totals(S),tb=totals(SB),rows=STATS.filter(k=>(Math.abs(ta[k])>1e-9||Math.abs(tb[k])>1e-9)&&!(HIDE&&Math.abs(tb[k]-ta[k])<1e-9));const RS=ORDER.filter(r=>!(HIDE&&sameBand(r)));
-  const DCOLS=3,DROWS=Math.max(1,Math.ceil(rows.length/DCOLS)),DH=46;
-  const HEAD=134,DIFFH=34+DROWS*(DH+8)+30,COLH=54,BAND=26+SH+14;
-  const H=HEAD+DIFFH+COLH+Math.max(1,RS.length)*BAND+34;
-  const cv=document.createElement("canvas");const sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
-  try{await document.fonts.ready}catch(e){}
-  c.fillStyle="#14181c";c.fillRect(0,0,W,H);
-  // title
-  c.font=`700 34px ${FD}`;const tA=fitText(c,nA,(W-PAD*2-260)/2-30),tB=fitText(c,nB,(W-PAD*2-260)/2-30);
-  let x=PAD;c.fillStyle="#e6e9ec";c.fillText(tA,x,PAD+32);x+=c.measureText(tA).width+14;c.fillStyle="#3cc2a8";c.font=`700 24px ${FD}`;c.fillText("vs",x,PAD+30);x+=c.measureText("vs").width+14;c.fillStyle="#e6e9ec";c.font=`700 34px ${FD}`;c.fillText(tB,x,PAD+32);
-  let up=0,dn=0;rows.forEach(k=>{const d=tb[k]-ta[k];if(d>1e-9)up++;else if(d<-1e-9)dn++});
-  let nd=0;ORDER.forEach(r=>S[r].forEach((a,i)=>{const b=SB[r][i];if(a.m!==b.m||(a.u||"None")!==(b.u||"None"))nd++}));
-  c.fillStyle="#98a2ad";c.font=`14px ${F}`;c.fillText(`Museum comparison, ${nB} is better in ${up} stat${up===1?"":"s"}, worse in ${dn}, ${nd} display${nd===1?"":"s"} differ, values at max-boost weight`.slice(0,150),PAD,PAD+60);
-  c.font=`600 13px ${F}`;const mb="Made by @__coastal";const mw=c.measureText(mb).width+28,mx=W-PAD-mw,my=PAD-6;c.fillStyle="rgba(20,184,166,.14)";rr(c,mx,my,mw,26,13);c.fill();c.strokeStyle="rgba(20,184,166,.6)";c.lineWidth=1;rr(c,mx,my,mw,26,13);c.stroke();c.fillStyle="#2dd4bf";c.fillText(mb,mx+14,my+17.5);
-  // stat differences
-  let y=HEAD;c.fillStyle="#98a2ad";c.font=`600 13px ${F}`;c.fillText("STAT DIFFERENCES  ("+nB.slice(0,30)+" − "+nA.slice(0,30)+")",PAD,y);y+=14;
-  const dw=(W-PAD*2-(DCOLS-1)*10)/DCOLS;
-  rows.forEach((k,i)=>{const xx=PAD+(i%DCOLS)*(dw+10),yy=y+Math.floor(i/DCOLS)*(DH+8),d=tb[k]-ta[k],z=Math.abs(d)<1e-9,col=z?"#98a2ad":d>0?"#3cc2a8":"#ef7a66";
-    c.fillStyle="#1c2126";rr(c,xx,yy,dw,DH,9);c.fill();c.strokeStyle=z?"#2d343b":col;c.globalAlpha=z?1:.55;c.lineWidth=1;rr(c,xx,yy,dw,DH,9);c.stroke();c.globalAlpha=1;
-    c.fillStyle="#e6e9ec";c.font=`600 14px ${F}`;c.fillText(k,xx+14,yy+28);
-    const dt=z?"same":(d>0?"+":"−")+r4(Math.abs(d));c.font=`600 15px ${FM}`;c.fillStyle=col;const dwid=c.measureText(dt).width;c.fillText(dt,xx+dw-14-dwid,yy+29);
-    const ab=`${fxT(ta[k])} → ${fxT(tb[k])}`;c.font=`13px ${FM}`;c.fillStyle="#98a2ad";const aw=c.measureText(ab).width;c.fillText(ab,xx+dw-14-dwid-16-aw,yy+28)});
-  if(!rows.length){c.fillStyle="#5d6670";c.font=`14px ${F}`;c.fillText("Both museums are empty",PAD,y+28)}
-  y=HEAD+DIFFH;
-  // column headers
-  const colX=[PAD,PAD+COL+GAP];
-  [[nA,"A"],[nB,"B"]].forEach(([n,t],j)=>{const xx=colX[j];c.fillStyle="#3cc2a8";rr(c,xx,y,30,30,8);c.fill();c.fillStyle="#14181c";c.font=`700 16px ${FD}`;c.fillText(t,xx+15-c.measureText(t).width/2,y+21);
-    c.fillStyle="#e6e9ec";c.font=`700 20px ${FD}`;c.fillText(fitText(c,n,COL-50),xx+42,y+22)});
-  const sepTop=y-4;y+=COLH;
-  // boards, one rarity per row
-  if(!RS.length){c.fillStyle="#5d6670";c.font=`15px ${F}`;c.fillText("Both museums are the same.",PAD,y+30);y+=BAND}
-  for(const r of RS){const col=IMGC[r];const idx=[...Array(SLOTS[r]).keys()].filter(i=>!(HIDE&&sameSlot(r,i)));
-    c.fillStyle=col;c.font=`700 13px ${F}`;
-    for(let j=0;j<2;j++){const xx=colX[j];c.fillText(r,xx,y+14);c.fillStyle=col;c.globalAlpha=.6;c.fillRect(xx,y+20,COL,2);c.globalAlpha=1}
-    for(let j=0;j<2;j++){const st=j?SB:S,ot=j?S:SB,xx=colX[j];
-      for(let n=0;n<idx.length;n++){const i=idx[n],sl=st[r][i],sx=xx+n*(SW+8),sy=y+28;
-        c.fillStyle="#1c2126";rr(c,sx,sy,SW,SH,10);c.fill();c.strokeStyle="#2d343b";c.lineWidth=1;rr(c,sx,sy,SW,SH,10);c.stroke();
-        c.fillStyle=col;rr(c,sx,sy,SW,4,2);c.fill();
-        if(!sl.m){c.fillStyle="#5d6670";c.font=`italic 14px ${F}`;c.fillText(sl.u&&sl.u!=="None"?"Any, "+sl.u:"Empty",sx+14,sy+SH/2+5);continue}
-        let tx=sx+12;const ic=ICONS[sl.m];if(ic){const im=await loadImg(ic);if(im){c.drawImage(im,sx+10,sy+15,48,48)}tx=sx+66}
-        c.fillStyle="#e6e9ec";c.font=`700 15px ${FD}`;c.fillText(fitText(c,minLabel(r,sl.m),SW-(tx-sx)-8),tx,sy+28);
-        const md=sl.u&&sl.u!=="None"?sl.u:"None";c.fillStyle=md!=="None"?"#3cc2a8":"#98a2ad";c.font=`600 11.5px ${F}`;c.fillText(md,tx,sy+46);
-        const g=mineralGain(sl.m),gt=Object.entries(g).sort((a,b)=>STATS.indexOf(a[0])-STATS.indexOf(b[0])).map(([k,v])=>`${SHORT[k]||k} ${v<0?"−":"+"}${r4(Math.abs(v))}`).join(", ");
-        c.fillStyle="#b9c2cb";c.font=`11.5px ${FM}`;c.fillText(fitText(c,gt,SW-(tx-sx)-8),tx,sy+64)}}
-    y+=BAND}
-  // separator between the two museums
-  const sx=PAD+COL+GAP/2;c.strokeStyle="#3cc2a8";c.globalAlpha=.45;c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();c.moveTo(sx,sepTop);c.lineTo(sx,y-6);c.stroke();c.setLineDash([]);c.globalAlpha=1;
-  return await new Promise(res=>cv.toBlob(res,"image/png"))}
-async function saveCompare(){
+function saveCompare(){
   if(!filledCount(S)&&!filledCount(SB)){toast("Both museums are empty");return}
-  const nA=sideName("A"),nB=sideName("B"),blob=await compareImage(nA,nB);if(!blob){toast("Couldn't draw the image");return}
-  const filename=(`${nA} vs ${nB}`+(HIDE?" (differences)":"").replace(/[\\/:*?"<>|]+/g," ").trim().replace(/\.+$/,"")||"Museums")+" - Museum comparison.png";
-  const ps=(()=>{try{return window.parent!==window&&typeof window.parent.ptSave==="function"?window.parent.ptSave:null}catch(e){return null}})();
-  if(ps){try{await ps(filename,blob);toast((()=>{try{return window.parent.ptImgMsg()}catch(e){return "Image saved"}})())}catch(e){const c=e&&e.code;if(c!=="declined")toast(c==="rate_limited"?"A save prompt is already open":"Couldn't save the image here")}return}
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+  const nA=sideName("A"),nB=sideName("B");ptExportSave(`${nA} vs ${nB}`+(HIDE?" (differences)":"")+" - Museum comparison",{toast,els:document.getElementById("grid"),title:`${nA} vs ${nB}`})}
 document.getElementById("cmpImg").onclick=saveCompare;
 document.getElementById("hideSame").onchange=e=>{HIDE=e.target.checked;save();renderBoard()};
-window.ptBoardImage=()=>boardImage(document.getElementById("lname").value.trim()||PAGE_NAME,S);
 document.getElementById("dlCur").onclick=()=>{const n=document.getElementById("lname").value.trim()||activeName||PAGE_NAME;if(!filledCount(S)){toast("The board is empty");return}downloadLoadout(n,S)};
 
 // ---------- import a downloaded loadout ----------

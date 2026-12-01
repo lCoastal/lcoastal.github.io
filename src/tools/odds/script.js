@@ -97,54 +97,7 @@ $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals
 // ---- save the current table as an image (no page controls, just the results) ----
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 const HEX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
-async function oddsImage(){const L=Math.max(1,effLuck()),pp=perPan(),pph=+S.pph>0,mode=S.fmt||"one";
-  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
-  const oneS=p=>{const n=1/p;return "~1 in "+(n<10?fmt(n,1):fmt(Math.round(n),0))};
-  const cell=p=>!(p>0)?["-",""]:mode==="pct"?[pctTxt(p),""]:mode==="both"?[oneS(p),pctTxt(p)]:[oneS(p),""];
-  const calc=s=>{const p=1-Math.pow(1-s.eff,pp);const pans=p>0?1/p:Infinity;return {s,p,pans}};
-  let title,tcol="#e6e9ec",rows,sums;
-  if(S.by==="loc"){title=S.loc;const all=shares(S.loc,L).filter(s=>!S.hideR.includes(s.m.r)).sort((a,b)=>ORD.indexOf(a.m.r)-ORD.indexOf(b.m.r)||a.p-b.p);
-    rows=all.map(s=>({name:s.m.n,sub:s.m.r,col:HEX[s.m.r],ic:s.m.ic,...calc(s)}));
-    sums=["Exotic","Mythic","Legendary"].filter(r=>!S.hideR.includes(r)&&all.some(x=>x.m.r===r)).map(r=>{const e=all.filter(x=>x.m.r===r).reduce((t,x)=>t+x.eff,0);return {lab:"Any "+r+", per pan",col:HEX[r],v:cell(1-Math.pow(1-e,pp))}})}
-  else{const m=MIN[S.min.toLowerCase()];title=m.n;tcol=HEX[m.r]||tcol;
-    const list=(m.ch||[]).map(c=>c[0]).filter(l=>LOC[l]).map(l=>({l,s:shares(l,L).find(x=>x.m===m)})).filter(x=>x.s).sort((a,b)=>/Void/.test(a.l)-/Void/.test(b.l)||b.s.eff-a.s.eff);
-    rows=list.map(x=>({name:x.l,sub:/Void/.test(x.l)?"Loot pool changes":"",col:"#98a2ad",ic:null,...calc(x.s)}));
-    const best=list.find(x=>!/Void/.test(x.l))||list[0];
-    sums=best?[{lab:"Best place",col:"#98a2ad",v:[best.l,""],txt:true},{lab:"Per pan there",col:"#98a2ad",v:(()=>{const c0=calc(best.s),v=cell(c0.p);return v[1]||!(pph&&isFinite(c0.pans))?v:[v[0],"about "+hrs(c0.pans)]})()}]:[]}
-  const W=1200,PAD=40,RH=mode==="both"?54:46,SUMH=sums.length?78:0;
-  const H=PAD+90+SUMH+(sums.length?18:0)+36+Math.max(1,rows.length)*RH+60;
-  const cv=document.createElement("canvas");const sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
-  const fit=(t,w)=>{if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
-  const img=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
-  c.fillStyle="#14181c";c.fillRect(0,0,W,H);
-  c.font=`600 13px ${F}`;const mb="Made by @__coastal";const mw=c.measureText(mb).width+28,mx=W-PAD-mw,my=PAD-6;c.fillStyle="rgba(20,184,166,.14)";rr(mx,my,mw,26,13);c.fill();c.strokeStyle="rgba(20,184,166,.6)";c.lineWidth=1;rr(mx,my,mw,26,13);c.stroke();c.fillStyle="#2dd4bf";c.fillText(mb,mx+14,my+17.5);
-  c.fillStyle=tcol;c.font=`700 34px ${FD}`;c.fillText(fit(title,W-PAD*2-mw-20),PAD,PAD+30);
-  const sub=[`Luck ${fmt(L,0)}`,`Capacity ${fmt(+S.cap||1,0)}`,`about ${fmt(pp,1)} minerals per pan`];if(pph)sub.push(`${fmt(+S.pph,0)} pans per hour`);
-  c.fillStyle="#98a2ad";c.font=`15px ${F}`;c.fillText(sub.join(", "),PAD,PAD+58);
-  let y=PAD+82;
-  if(sums.length){const bw=(W-PAD*2-12*(sums.length-1))/sums.length;sums.forEach((b,i)=>{const x=PAD+i*(bw+12);c.fillStyle="#1c2126";rr(x,y,bw,SUMH,10);c.fill();c.strokeStyle="#2c333a";c.lineWidth=1;rr(x,y,bw,SUMH,10);c.stroke();
-      c.fillStyle=b.col;c.font=`600 11.5px ${F}`;c.fillText(b.lab,x+14,y+24);c.fillStyle="#e6e9ec";c.font=b.txt?`600 19px ${F}`:`500 21px ${FM}`;c.fillText(fit(b.v[0],bw-28),x+14,y+52);
-      if(b.v[1]){c.fillStyle="#98a2ad";c.font=`12px ${F}`;c.fillText(fit(b.v[1],bw-28),x+14,y+69)}});y+=SUMH+18}
-  const cols=[S.by==="loc"?"Mineral":"Location","Base chance","Per mineral","Per pan"];if(pph)cols.push("Time");
-  const nameW=pph?360:420,nw=(W-PAD*2-nameW-24)/(cols.length-1);const cx=i=>PAD+12+nameW+nw*i;
-  c.font=`600 11px ${F}`;c.fillStyle="#98a2ad";cols.forEach((t,i)=>{const u=t;if(!i)c.fillText(u,PAD+12,y+20);else c.fillText(u,cx(i)-c.measureText(u).width,y+20)});
-  y+=30;c.strokeStyle="#2c333a";c.beginPath();c.moveTo(PAD,y);c.lineTo(W-PAD,y);c.stroke();
-  const icons=await Promise.all(rows.map(r=>img(r.ic)));
-  if(!rows.length){c.fillStyle="#5d6670";c.font=`italic 14px ${F}`;c.fillText("No rarities picked",PAD+12,y+28)}
-  rows.forEach((r,k)=>{const top=y+k*RH,mid=top+RH/2;if(k%2){c.fillStyle="#191d22";c.fillRect(PAD,top,W-PAD*2,RH)}
-    let tx=PAD+12;if(icons[k]){c.drawImage(icons[k],tx,mid-15,30,30);tx+=40}
-    c.fillStyle=S.by==="loc"?r.col:"#e6e9ec";c.font=`600 15px ${F}`;c.fillText(fit(r.name,nameW-(tx-PAD)),tx,r.sub?mid-2:mid+5);
-    if(r.sub){c.fillStyle=S.by==="loc"?r.col:"#98a2ad";c.globalAlpha=.8;c.font=`11.5px ${F}`;c.fillText(r.sub,tx,mid+14);c.globalAlpha=1}
-    const vals=[cell(r.s.base),cell(r.s.eff),cell(r.p)];if(pph)vals.push([isFinite(r.pans)?hrs(r.pans):"-",""]);
-    vals.forEach((v,i)=>{const x=cx(i+1);c.font=`14px ${FM}`;c.fillStyle=i===1&&r.s.eff>r.s.base?"#3cc2a8":"#e6e9ec";c.fillText(v[0],x-c.measureText(v[0]).width,v[1]?mid-3:mid+5);
-      if(v[1]){c.font=`11.5px ${F}`;c.fillStyle="#98a2ad";c.fillText(v[1],x-c.measureText(v[1]).width,mid+14)}})});
-  y+=Math.max(1,rows.length)*RH+28;{const et="Estimates from a fitted luck model: enchants, events and weather aren't counted, so actual odds can differ.";c.font=`600 13px ${F}`;const ew=c.measureText(et).width+28,ex=PAD,ey=y-10;c.fillStyle="rgba(239,122,102,.14)";rr(ex,ey,ew,28,14);c.fill();c.strokeStyle="rgba(239,122,102,.65)";c.lineWidth=1;rr(ex,ey,ew,28,14);c.stroke();c.fillStyle="#ef7a66";c.fillText(et,ex+14,ey+18.5)}
-  return await new Promise(res=>cv.toBlob(res,"image/png"))}
-window.ptOddsImage=oddsImage;
-$("toImg").onclick=async()=>{let blob=null;try{blob=await oddsImage()}catch(e){console.error(e)}if(!blob){toast("Couldn't draw the image");return}
-  const nm=((S.by==="loc"?S.loc:S.min)+" odds").replace(/[\\/:*?"<>|]+/g," ").trim();
-  try{await window.parent.ptSave(nm+".png",blob);toast((()=>{try{return window.parent.ptImgMsg()}catch(e){return "Image saved"}})())}catch(e){const c=e&&e.code;if(c!=="declined")toast(c==="rate_limited"?"A save prompt is already open":"Couldn't save the image here")}};
+$("toImg").onclick=()=>ptExportSave((S.by==="loc"?S.loc:S.min)+" odds",{toast});
 window.ptOpenFor=(kind,name)=>{if(kind==="mineral"){S.by="min";S.min=name}else{S.by="loc";S.loc=name}save();render()};
 window.ptRefresh=()=>{youPull(["luck","cap","pph"]);render()};
 render();

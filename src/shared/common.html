@@ -43,75 +43,6 @@ function makeAC(o){const inp=o.inp,wrap=document.createElement("span");wrap.clas
 // ---- saved images made of one or more tables (Mutations & Enchants, Mineral Modifiers) ----
 // o={title,tcol,sub:[..],sections:[{h,cols:[{h,w(fraction),al:"r"}],rows:[{cells:[..]}|{group:"text"}]}],note}
 // a cell is a string or {t,col,b,mono,fs,sub,subcol,chips:[{t,col}],ic,dot,bg,wrap}
-async function ptTableImage(o){const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
-  const W=o.W||1300,PAD=40,IN=W-PAD*2-24,m=document.createElement("canvas").getContext("2d");
-  const N=c=>c==null?{t:""}:typeof c==="object"?c:{t:String(c)};
-  const fontOf=c=>c.b?`600 ${c.fs||15}px ${F}`:c.mono?`${c.fs||14}px ${FM}`:`${c.fs||13.5}px ${F}`;
-  const wrapT=(t,w,font)=>{m.font=font;const out=[];String(t).split("\n").forEach(par=>{let l="";par.split(" ").forEach(x=>{const tt=l?l+" "+x:x;if(m.measureText(tt).width>w&&l){out.push(l);l=x}else l=tt});out.push(l)});return out};
-  const lay=(c,w)=>{c=N(c);const avail=w-20-(c.ic?34:0)-(c.dot?18:0);
-    if(c.chips){m.font=`12px ${F}`;const rows=[[]];let x=0;c.chips.forEach(ch=>{const cw=m.measureText(ch.t).width+18;if(x+cw>avail&&rows[rows.length-1].length){rows.push([]);x=0}rows[rows.length-1].push({...ch,w:cw});x+=cw+6});return {c,rows,h:rows.length*26-5}}
-    const lines=c.wrap?wrapT(c.t,avail,fontOf(c)):[c.t];const lh=(c.fs||14)+5;return {c,lines,lh,h:lines.length*lh+(c.sub?17:0)}};
-  const srcs0=[];const secs=o.sections.map(s=>{const cw=s.cols.map(k=>k.w*IN);const rows=s.rows.map(r=>{if(r.group)return {group:r.group,h:36};const cells=r.cells.map((c,i)=>lay(c,cw[i]));return {cells,h:Math.max(26,...cells.map(x=>x.h))+20}});return {...s,cw,rows,nh:s.cols.every(k=>!String(k.h||"").trim())}});
-  // optional donut chart with a legend: o.pie={h,center,centerSub,note,parts:[{n,col,v,left,pct,ic}]}
-  const PIE=o.pie&&o.pie.parts&&o.pie.parts.length?o.pie:null;const PR=110,LROW=34,pieH=PIE?(PIE.h?40:0)+Math.max(PR*2+20,PIE.parts.length*LROW+10)+(PIE.note?28:0)+10:0;
-  if(PIE)PIE.parts.forEach(x=>{if(x.ic)srcs0.push(x.ic)});
-  let H=PAD+(o.sub&&o.sub.length?82:52)+pieH;secs.forEach(s=>{H+=(s.h?40:8)+(s.nh?0:30)+s.rows.reduce((a,r)=>a+r.h,0)+20});
-  // optional bar chart after the sections: o.chart={h,kind:"rows"|"cols",bars:[{l,p,t,on}],axis:[left,mid,midPos 0-1,right],note}
-  const CH=o.chart&&o.chart.bars&&o.chart.bars.length?o.chart:null,CHN=CH&&CH.note?wrapT(CH.note,W-PAD*2,`13px ${F}`):[];
-  const chH=CH?(CH.h?40:0)+(CH.kind==="cols"?250:CH.bars.length*28+6)+CHN.length*19+(CHN.length?8:0)+16:0;H+=chH;H+=o.note?48:20;
-  const cv=document.createElement("canvas");const sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
-  const fit=(t,w)=>{t=String(t);if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
-  const srcs=srcs0;if(o.tic)srcs.push(o.tic);secs.forEach(s=>s.rows.forEach(r=>(r.cells||[]).forEach(x=>{if(x.c.ic)srcs.push(x.c.ic)})));
-  const IMG={};await Promise.all([...new Set(srcs)].map(s=>new Promise(res=>{const i=new Image();i.onload=()=>{IMG[s]=i;res()};i.onerror=()=>res();i.src=s})));
-  c.fillStyle="#14181c";c.fillRect(0,0,W,H);
-  c.font=`600 13px ${F}`;const mb="Made by @__coastal";const mw=c.measureText(mb).width+28,mx=W-PAD-mw,my=PAD-6;c.fillStyle="rgba(20,184,166,.14)";rr(mx,my,mw,26,13);c.fill();c.strokeStyle="rgba(20,184,166,.6)";c.lineWidth=1;rr(mx,my,mw,26,13);c.stroke();c.fillStyle="#2dd4bf";c.fillText(mb,mx+14,my+17.5);
-  const TX=o.tic&&IMG[o.tic]?PAD+50:PAD;if(TX>PAD)c.drawImage(IMG[o.tic],PAD,PAD-4,42,42);c.fillStyle=o.tcol||"#e6e9ec";c.font=`700 34px ${FD}`;c.fillText(fit(o.title,W-PAD*2-mw-20-(TX-PAD)),TX,PAD+30);
-  let y=PAD+52;if(o.sub&&o.sub.length){c.fillStyle="#98a2ad";c.font=`15px ${F}`;c.fillText(fit(o.sub.join(", "),W-PAD*2),PAD,PAD+58);y=PAD+82}
-  if(PIE){if(PIE.h){c.fillStyle="#e6e9ec";c.font=`700 19px ${FD}`;c.fillText(PIE.h,PAD,y+26);y+=40}
-    const bodyH=Math.max(PR*2+20,PIE.parts.length*LROW+10),cx0=PAD+PR+10,cy0=y+bodyH/2,tot=PIE.parts.reduce((t,x)=>t+x.v,0)||1;let a=-Math.PI/2;
-    PIE.parts.forEach(x=>{const a1=a+x.v/tot*Math.PI*2;c.beginPath();c.arc(cx0,cy0,PR,a,a1);c.arc(cx0,cy0,PR*.58,a1,a,true);c.closePath();c.fillStyle=x.col;c.fill();if(PIE.parts.length>1){c.strokeStyle="#14181c";c.lineWidth=2;c.stroke()}a=a1});
-    c.textAlign="center";c.fillStyle="#e6e9ec";c.font=`600 26px ${FM}`;c.fillText(PIE.center||"",cx0,cy0+4);c.fillStyle="#98a2ad";c.font=`13px ${F}`;c.fillText(PIE.centerSub||"",cx0,cy0+24);c.textAlign="left";
-    const lx=PAD+PR*2+60,lw=W-PAD-lx;let ly=cy0-PIE.parts.length*LROW/2;
-    PIE.parts.forEach((x,i)=>{const my=ly+LROW/2;if(i%2){c.fillStyle="#191d22";c.fillRect(lx-8,ly,lw+8,LROW)}c.fillStyle=x.col;rr(lx,my-8,16,16,4);c.fill();let tx=lx+26;
-      if(x.ic&&IMG[x.ic]){c.drawImage(IMG[x.ic],tx,my-12,24,24);tx+=32}
-      c.fillStyle="#e6e9ec";c.font=`600 15px ${F}`;c.fillText(fit(x.n,lw-330-(tx-lx)),tx,my+5);
-      c.font=`14px ${FM}`;c.fillStyle="#98a2ad";const lt=fmt(x.left,0)+" left";c.fillText(lt,W-PAD-120-c.measureText(lt).width,my+5);
-      c.fillStyle="#e6e9ec";c.font=`600 15px ${FM}`;c.fillText(x.pct,W-PAD-10-c.measureText(x.pct).width,my+5);ly+=LROW});
-    y+=bodyH;if(PIE.note){c.fillStyle="#98a2ad";c.font=`13px ${F}`;c.fillText(PIE.note,PAD,y+18);y+=28}y+=10}
-  secs.forEach(s=>{if(s.h){c.fillStyle="#e6e9ec";c.font=`700 19px ${FD}`;c.fillText(s.h,PAD,y+26);y+=40}else y+=8;
-    const cx=[];let acc=PAD+12;s.cw.forEach(w=>{cx.push(acc);acc+=w});
-    if(!s.nh){c.font=`600 11px ${F}`;c.fillStyle="#98a2ad";s.cols.forEach((k,i)=>{const u=String(k.h);c.fillText(u,k.al==="r"?cx[i]+s.cw[i]-18-c.measureText(u).width:k.al==="c"?cx[i]+(s.cw[i]-c.measureText(u).width)/2:cx[i],y+20)});
-    y+=30;c.strokeStyle="#2c333a";c.lineWidth=1;c.beginPath();c.moveTo(PAD,y);c.lineTo(W-PAD,y);c.stroke()}
-    let k=0;s.rows.forEach(r=>{if(r.group){c.fillStyle="#98a2ad";c.font=`700 12px ${F}`;c.fillText(fit(r.group,W-PAD*2-24),PAD+12,y+24);y+=r.h;k=0;return}
-      if(k++%2){c.fillStyle="#191d22";c.fillRect(PAD,y,W-PAD*2,r.h)}
-      r.cells.forEach((L,i)=>{const C=L.c,al=s.cols[i].al;if(C.bg){c.fillStyle=C.bg;c.fillRect(cx[i]-6,y+3,s.cw[i]-4,r.h-6)}
-        let x=cx[i];const top=y+(r.h-L.h)/2;
-        if(C.chips){L.rows.forEach((rw,j)=>{let xx=x;rw.forEach(ch=>{const col=ch.col||"#e6e9ec";c.strokeStyle=col+"88";rr(xx,top+j*26,ch.w,21,10.5);c.stroke();c.fillStyle=col;c.font=`12px ${F}`;c.fillText(ch.t,xx+9,top+j*26+14.5);xx+=ch.w+6})});return}
-        if(C.dot){c.fillStyle=C.dot;c.beginPath();c.arc(x+6,top+L.lh/2,5,0,Math.PI*2);c.fill();x+=18}
-        if(C.ic&&IMG[C.ic]){c.drawImage(IMG[C.ic],x,y+r.h/2-13,26,26);x+=34}
-        c.font=fontOf(C);const w=s.cw[i]-20-(x-cx[i]);
-        L.lines.forEach((ln,j)=>{const t=fit(ln,w);c.fillStyle=C.col||"#e6e9ec";const tx=al==="r"?cx[i]+s.cw[i]-18-c.measureText(t).width:al==="c"?cx[i]+(s.cw[i]-c.measureText(t).width)/2:x;c.fillText(t,tx,top+j*L.lh+L.lh-5)});
-        if(C.sub){c.font=`11.5px ${F}`;c.fillStyle=C.subcol||"#98a2ad";const t=fit(C.sub,w);c.fillText(t,al==="r"?cx[i]+s.cw[i]-18-c.measureText(t).width:x,top+L.lines.length*L.lh+12)}});
-      y+=r.h});
-    y+=20});
-  if(CH){if(CH.h){c.fillStyle="#e6e9ec";c.font=`700 19px ${FD}`;c.fillText(CH.h,PAD,y+26);y+=40}
-    const mxp=Math.max(...CH.bars.map(b=>b.p))||1;
-    if(CH.kind==="cols"){const top=y+6,bh=210,n=CH.bars.length,gw=(W-PAD*2)/n;
-      CH.bars.forEach((b,i)=>{const h=Math.max(1,b.p/mxp*bh);c.fillStyle=b.on?"#14b8a6":"rgba(20,184,166,.62)";rr(PAD+i*gw+1.5,top+bh-h,gw-3,h,3);c.fill()});
-      c.strokeStyle="#2c333a";c.lineWidth=1;c.beginPath();c.moveTo(PAD,top+bh+.5);c.lineTo(W-PAD,top+bh+.5);c.stroke();
-      const ax=CH.axis||[];c.font=`13px ${FM}`;c.fillStyle="#98a2ad";if(ax[0]!=null)c.fillText(ax[0],PAD,top+bh+22);if(ax[3]!=null)c.fillText(ax[3],W-PAD-c.measureText(ax[3]).width,top+bh+22);
-      if(ax[1]!=null){c.fillStyle="#e6e9ec";const t=String(ax[1]),tw=c.measureText(t).width;c.fillText(t,Math.min(W-PAD-tw,Math.max(PAD,PAD+ax[2]*(W-PAD*2)-tw/2)),top+bh+22)}
-      y+=250}
-    else{const lw=150,vw=90,bx=PAD+lw,bw=W-PAD*2-lw-vw;
-      CH.bars.forEach(b=>{if(b.on){c.fillStyle="rgba(20,184,166,.14)";rr(PAD,y+1,W-PAD*2,26,6);c.fill()}
-        c.font=`14px ${FM}`;c.fillStyle="#98a2ad";c.fillText(fit(b.l,lw-20),bx-16-c.measureText(fit(b.l,lw-20)).width,y+19);
-        c.fillStyle="#232a31";rr(bx,y+7,bw,14,7);c.fill();if(b.p>0){const bw2=Math.max(8,b.p/mxp*bw);c.fillStyle="rgba(20,184,166,.8)";rr(bx,y+7,bw2,14,Math.min(7,bw2/2));c.fill()}
-        c.fillStyle="#e6e9ec";c.fillText(b.t,W-PAD-10-c.measureText(b.t).width,y+19);y+=28});y+=6}
-    if(CHN.length){c.fillStyle="#98a2ad";c.font=`13px ${F}`;CHN.forEach(l=>{c.fillText(l,PAD,y+14);y+=19});y+=8}
-    y+=16}
-  if(o.note){const et=o.note;c.font=`600 13px ${F}`;const ew=Math.min(W-PAD*2,c.measureText(et).width+28),ex=PAD,ey=y;c.fillStyle="rgba(239,122,102,.14)";rr(ex,ey,ew,28,14);c.fill();c.strokeStyle="rgba(239,122,102,.65)";rr(ex,ey,ew,28,14);c.stroke();c.fillStyle="#ef7a66";c.fillText(fit(et,ew-28),ex+14,ey+18.5)}
-  return await new Promise(res=>cv.toBlob(res,"image/png"))}
 function ptToast(t){const d=document.createElement("div");d.className="ptoast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 // Minerals in one full pan, from the game's code: floor(√C × (R + B)), where C = capacity, R is an even roll from 0.5 to 1.5 and
 // B = (1 − LuckyRandom(1, L))^20 with L = 1 + 2 × dig quality + C/1000. What LuckyRandom does isn't in that code; 22,000 full pans
@@ -226,62 +157,12 @@ function ptPageRead(head,parts){const T=e=>(e?e.textContent:"").replace(/\s+/g,"
     const tiles=[...el.children].filter(d=>d.querySelector("b")).map(d=>({l:T(d.querySelector(".lab,span")),v:T(d.querySelector("b")),s:T(d.querySelector("small"))}));
     if(tiles.length)out.secs.push({h,cols:[{h:"",w:.36},{h:"",w:.26,al:"r"},{h:"",w:.38}],rows:tiles.map(t=>({cells:[{t:t.l,b:true},{t:t.v,mono:true},{t:t.s,col:"#98a2ad"}]})),text:tiles.map(t=>`${t.l}: ${t.v}${t.s?" ("+t.s+")":""}`)})});
   return out}
-function ptPageButtons(box,name,read,note,makeImage){const mk=(lab,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=lab;b.onclick=fn;box.appendChild(b)};
+function ptPageButtons(box,name,read,note){box.setAttribute("data-noexport","");const mk=(lab,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=lab;b.onclick=fn;box.appendChild(b)};
   mk("Copy as text",async()=>{const r=read();const t=[`**${r.title}**`+(r.sub.length?" ("+r.sub.join(", ")+")":"")].concat(...r.secs.map(s=>(s.h?["",s.h+":"]:[""]).concat(s.text.map(x=>"• "+x)))).concat(r.chart?["",r.chart.h+":"].concat(r.chart.bars.map(b=>"• "+b.l+": "+b.t)):[]).join("\n");
     let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(_){}}
     ptToast(ok?"Copied":"Couldn't copy")});
-  mk("Save as image",()=>ptSaveImg(typeof name==="function"?name():name,makeImage||(()=>{
-    const r=read();return ptTableImage({title:r.title,tic:r.tic,sub:r.sub,sections:r.secs.map(s=>({h:s.h,cols:s.cols,rows:s.rows})),chart:r.chart,note});
-  })))}
-async function ptCaptureCard(target){
-  if(typeof html2canvas!=="function")throw Error("Image renderer unavailable");
-  const id=target.id;
-  const imageTheme=window.ptNoImgTheme;
-  window.ptNoImgTheme=true;
-  try{
-    const pixel=document.createElement("canvas");
-    pixel.width=pixel.height=1;
-    const ctx=pixel.getContext("2d",{willReadFrequently:true});
-    const colorCache=new Map();
-    function legacyColor(value){
-      if(!/^(?:color|lab|lch|oklab|oklch)\(/.test(value))return value;
-      if(!colorCache.has(value)){
-        ctx.clearRect(0,0,1,1);
-        ctx.fillStyle=value;ctx.fillRect(0,0,1,1);
-        const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;
-        colorCache.set(value,`rgba(${r},${g},${b},${a/255})`);
-      }
-      return colorCache.get(value);
-    }
-    const canvas=await html2canvas(target,{
-      backgroundColor:getComputedStyle(document.body).backgroundColor,
-      scale:2,logging:false,
-      onclone(doc){
-        const card=doc.getElementById(id);
-        card.querySelector(".acts")?.remove();
-        card.querySelector("#tip")?.remove();
-        card.querySelectorAll(".pb.on").forEach(el=>el.classList.remove("on"));
-        const colors=["color","background-color","border-top-color","border-right-color","border-bottom-color","border-left-color","text-decoration-color"];
-        for(const el of [card,...card.querySelectorAll("*")]){
-          const style=doc.defaultView.getComputedStyle(el);
-          for(const prop of colors){
-            const value=style.getPropertyValue(prop),converted=legacyColor(value);
-            if(converted!==value)el.style.setProperty(prop,converted);
-          }
-          if(el instanceof doc.defaultView.SVGElement){
-            for(const prop of ["fill","stroke","stroke-width","stroke-dasharray","opacity","font-family","font-size","font-weight"]){
-              const value=style.getPropertyValue(prop);
-              if(value)el.style.setProperty(prop,legacyColor(value));
-            }
-          }
-        }
-      }
-    });
-    return await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
-  }finally{window.ptNoImgTheme=imageTheme}
-}
-async function ptSaveImg(name,make){let blob=null;try{blob=await make()}catch(e){console.error(e)}if(!blob){ptToast("Couldn't draw the image");return}
-  try{await window.parent.ptSave(name.replace(/[\\/:*?"<>|]+/g," ").trim()+".png",blob);ptToast((()=>{try{return window.parent.ptImgMsg()}catch(e){return "Image saved"}})())}catch(e){const c=e&&e.code;if(c!=="declined")ptToast(c==="rate_limited"?"A save prompt is already open":"Couldn't save the image here")}}
+  mk("Save as image",()=>ptExportSave(typeof name==="function"?name():name,{toast:ptToast,els:box.closest(".card")||box.parentElement,notes:note?[note]:[]}))}
+// a picture of one card, as it looks on the page (the shared exporter; the card's buttons are left out)
 // ---- one museum view for every tool that shows a finished museum (Best Museum Finder, Best Build, Build Maker) ----
 // board: {Exotic:[{m,u}], Mythic:[...], ...}. Each display: picture, name, what it boosts, modifier and max-boost weight.
 // o.skip adds a Skip button per mineral (data-skip), o.empty is the text for an empty display, o.hideEmpty drops empty rarities.

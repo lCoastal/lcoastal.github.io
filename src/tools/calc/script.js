@@ -520,151 +520,11 @@ $("cpStats").onclick=async()=>{const st=effState(),t=compute(st).tot;const gear=
   const txt=discordCompactAnsi(["**"+(String(S.bname||"").trim()||"My Prospecting stats")+"**",gear,...lines].filter(Boolean));let ok=false;
   try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}}
   ptToast(ok?"Stats copied, paste them anywhere":"Couldn't copy, your browser blocked it")};
-$("toImg").onclick=()=>{const st=effState();const r=compute(st);
+$("toImg").onclick=()=>{const st=effState();
   const hasGear=st.pan||st.shovel||SLOTDEF.some(([k])=>((st.slots||{})[k]||{}).n);
   if(!hasGear){ptToast("Pick some gear first");return}
-  ptSaveImg(bTitle(),()=>buildImage(st,r))};
+  ptExportSave(bTitle())};
 // ---- the saved build card: pan, shovel and museum up top, then stats, equipment and boosts ----
-async function buildImage(st,r){
-  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';
-  try{await document.fonts.ready}catch(e){}
-  const W=1300,PAD=40,GAP=16,IW=W-PAD*2,BG="#14181c",CARD="#1b2026",LINE="#2a3139",TX="#e6e9ec",MU="#98a2ad",GOLD="#f2b53a";
-  // ---- gather ----
-  const pan=G.pans.find(x=>x.name===st.pan),sh=G.shovels.find(x=>x.name===st.shovel);
-  const board=st.mus!=="none"?musBoard(st):null,mt=musTotals(st);
-  const musName=st.mus==="board"?"Museum Planner board":st.mus==="custom"?"Custom museum":String(st.mus||"").startsWith("lo:")?st.mus.slice(3):"";
-  const disp=[];if(board)Object.entries(board).forEach(([rar,arr])=>(arr||[]).forEach(sl=>{if(sl&&sl.m){const m=MIN[String(sl.m).toLowerCase()];disp.push({n:sl.m,ic:m&&m.ic,r:m?m.r:rar,any:sl.m==="Any"})}}));
-  const RO=["Ascended","Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];disp.sort((a,b)=>RO.indexOf(a.r)-RO.indexOf(b.r));
-  const musStats=Object.entries(mt.t).filter(([,v])=>Math.abs(v)>1e-9).sort((a,b)=>b[1]-a[1]);
-  const gOf=(k,l)=>{const v=(st.slots||{})[k];if(!v||!v.n)return {slot:l,empty:true};const x=EQB[v.n];return {slot:l,n:v.n,ic:x&&P.eimg[x.img],r:x?x.r:"",st:v.l==="0"?0:v.l==="5"?5:6,mu:v.m||"None",entered:!!ptEnteredStats(v),q:v.q??100}};
-  const top2=[gOf("neck","Necklace"),gOf("charm","Charm")],rings=SLOTDEF.filter(d=>d[2]==="Ring").map(([k,l])=>gOf(k,l)).filter(g=>!g.empty);
-  const gear=[...top2.filter(g=>!g.empty),...rings];
-  const MODCOL={Perfect:"#5ef1e1",Treasured:"#ffd849",Entombed:"#40c8be",Lunar:"#ffe99b",Voidtorn:"#a35bff",Mutated:"#a07bff",Cosmic:"#ff5f9e",Electrified:"#ffeb0b",Iridescent:"#f36bff",Irradiated:"#67ff20",Crystalline:"#b7e6ff",Scorching:"#ff861c",Glowing:"#fff292",Pure:"#ffffff",Shiny:"#d4e7ff"};
-  const MROWS=board?MORDER.map(r=>({r,slots:Array.from({length:MSLOTS[r]},(_,i)=>{const sl=(board[r]||[])[i]||{};const mm=sl.m&&sl.m!=="Any"?MIN[String(sl.m).toLowerCase()]:null;return {m:sl.m||null,any:sl.m==="Any",ic:mm&&mm.ic,u:sl.u||"None",mu:mm&&mm.mu}})})):[];
-  const boosts=[];const lab=k=>{if(BLAB[k])return BLAB[k];const e=document.querySelector(`[data-b="${k}"]`);return e?e.parentElement.textContent.trim():k};
-  Object.entries(st.b||{}).forEach(([k,v])=>{if(v&&!runeCovers(st,k))boosts.push({t:lab(k),col:TX})});
-  (st.pots||[]).forEach(n=>boosts.push({t:n,col:"#b880ee"}));(st.cons||[]).forEach(n=>boosts.push({t:n,col:"#e0a050"}));
-  if(sunOn(st))boosts.push({t:"Sun Blessing (assumed charged)",col:"#ffc800"});if(rhyOn(st))boosts.push({t:st.shEn+" full streak (assumed)",col:TX});(st.runes||[]).forEach(n=>boosts.push({t:n+" rune",col:"#68a6f0"}));
-  const n=st.n||{};if(+n.friendTotem>=0)boosts.push({t:`Friendship Totem (${+n.friendTotem} nearby)`,col:TX});if(+n.friends>0)boosts.push({t:`${+n.friends} friend${+n.friends===1?"":"s"} online`,col:TX});
-  if(+n.mastery>0)boosts.push({t:`Location mastery +${n.mastery}×`,col:TX});if(+n.flatLuck>0)boosts.push({t:`+${fmt(+n.flatLuck,0)} flat luck`,col:statHex("Luck")});if(+n.flatDig>0)boosts.push({t:`+${fmt(+n.flatDig,0)} flat dig strength`,col:statHex("Dig Strength")});
-  const hideS=new Set(S.brkHide||[]),stats=SHOW.filter(x=>(Math.abs(r.tot[x]||0)>1e-9||x==="Luck")&&!hideS.has(x));
-  const LV=brkLvl(),DET=LV===2?brkData(st).stats:null;
-  const sub=[];const ex=[r.ev>1?`events ×${r.ev} luck`:"",r.luckMult>1?`trinket ×${fmt(r.luckMult,2)} luck`:""].filter(Boolean);if(ex.length)sub.push("Includes "+ex.join(" and "));
-  if((S.isoOff||[]).length||S.only)sub.push("Only some parts counted");
-  // ---- measure ----
-  const m=document.createElement("canvas").getContext("2d");
-  const chipRows=(list,w,font)=>{m.font=font;const rows=[[]];let x=0;list.forEach(ch=>{const cw=m.measureText(ch.t).width+22;if(x+cw>w&&rows[rows.length-1].length){rows.push([]);x=0}rows[rows.length-1].push({...ch,w:cw});x+=cw+8});return rows};
-  // pan / shovel lines: base stats, plus the passive when it's a stat (+25% Size Boost, 1.1× additional Luck)
-  const pasL=it=>{if(!it||!it.passive)return [];const ps=passive(it.passive),L2=Object.entries(ps.o).filter(([,v])=>v).map(([k,v])=>[k,(v<0?"−":"+")+fmt(Math.abs(v),0)+"%"]);if(ps.lm&&ps.lm!==1)L2.push(["Luck","+"+fmt(ps.lm-1,2)+"×"]);return L2};
-  const panL=pan?[["Luck",fmt(+pan.luck||0,2)],["Capacity",fmt(+pan.capacity||0,0)],["Shake Strength",fmt(+pan.strength||0,2)],...pasL(pan)]:[];
-  const shL=sh?[["Dig Strength",fmt(+sh.strength||0,2)],["Dig Speed",fmt((+sh.speed||0)*100,0)+"%"],["Toughness",fmt(+sh.toughness||0,0)],...pasL(sh)]:[];
-  const HERO=Math.max(212,122+(Math.max(panL.length,shL.length)-1)*24+(st.trinket?46:24)),SC=4,STH=96,SECH=44,TOPH=104,RC=4,RH=98,MRH=58;
-  const statRowsN=Math.ceil(stats.length/SC),ringRowsN=Math.ceil(rings.length/RC),hasTop=top2.some(g=>!g.empty);
-  // museum rows: each mineral's boosts and the weight for the max boost, wrapped under its name
-  const MLW=120,msw3=(IW-MLW-40-12*2)/3,mtw=msw3-40-14;
-  const musLines=q=>{if(!q.mu||q.any)return [];const seg=[...(q.mu.b||[]).map(([k,v])=>({t:`${k} ${v<0?"−":"+"}${fmt(Math.abs(v),2)}×`,col:statHex(k)})),...(q.mu.kg?[{t:`${fmt(q.mu.kg,0)} kg for max`,col:MU}]:[])];
-    m.font=`12.5px ${F}`;const L=[[]];let x=0;seg.forEach(g=>{const w=m.measureText(g.t).width;if(x&&x+w>mtw){L.push([]);x=0}L[L.length-1].push({...g,x});x+=w+m.measureText("   ").width});return L[0].length?L:[]};
-  const MLN=MROWS.map(row=>row.slots.map(musLines)),MRHs=MLN.map(r=>Math.max(MRH,50+Math.max(0,...r.map(l=>l.length))*18+8)),MRT=MRHs.reduce((a,b)=>a+b,0);
-  const bRows=boosts.length?chipRows(boosts,IW-36,`13px ${F}`):[];
-  const DROW=25,DCW=(IW-GAP)/2;
-  const dH=d=>58+30+Math.max(1,d.F.length)*DROW+(d.fo1||!d.M.length?0:30+d.M.length*DROW)+(d.X.length?30+d.X.length*DROW:0)+10;
-  let detH=0,dPos=[];if(DET){const col=[0,0];DET.forEach(d=>{const h=dH(d),c2=col[0]<=col[1]?0:1;dPos.push({c:c2,y:col[c2],h});col[c2]+=h+12});detH=Math.max(col[0],col[1])}
-  let H=PAD+(sub.length?88:62)+HERO+GAP+(stats.length?SECH+(DET?detH:statRowsN*(STH+12)):0)+(hasTop?SECH+TOPH+12:0)+(rings.length?SECH+ringRowsN*(RH+12):0)+(MROWS.length?SECH+MRT+28:0)+(boosts.length?SECH+bRows.length*32+28:0)+PAD-4;
-  // ---- images ----
-  const srcs=[pan&&G.img[pan.image],sh&&G.img[sh.image],...gear.map(g=>g.ic),...MROWS.flatMap(x=>x.slots.map(q=>q.ic))].filter(Boolean);
-  const IMG={};await Promise.all([...new Set(srcs)].map(s=>new Promise(res=>{const i=new Image();i.onload=()=>{IMG[s]=i;res()};i.onerror=()=>res();i.src=s})));
-  // ---- draw ----
-  const cv=document.createElement("canvas"),sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const rr=(x,y,w,h,rad)=>{c.beginPath();c.moveTo(x+rad,y);c.arcTo(x+w,y,x+w,y+h,rad);c.arcTo(x+w,y+h,x,y+h,rad);c.arcTo(x,y+h,x,y,rad);c.arcTo(x,y,x+w,y,rad);c.closePath()};
-  const fit=(t,w)=>{t=String(t);if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
-  const card=(x,y,w,h,edge)=>{c.fillStyle=CARD;rr(x,y,w,h,14);c.fill();c.strokeStyle=LINE;c.lineWidth=1;rr(x+.5,y+.5,w-1,h-1,14);c.stroke();if(edge){c.save();rr(x,y,w,h,14);c.clip();c.fillStyle=edge;c.fillRect(x,y,4,h);c.restore()}};
-  const label=(t,x,y,col)=>{c.fillStyle=col||MU;c.font=`700 11.5px ${F}`;let xx=x;for(const ch of t){c.fillText(ch,xx,y);xx+=c.measureText(ch).width+1.3}};
-  const img=(src,x,y,s,tile)=>{if(tile){c.fillStyle="#12161a";rr(x,y,s,s,10);c.fill()}const i=IMG[src];if(!i)return;const k=Math.min((s-(tile?8:0))/i.width,(s-(tile?8:0))/i.height),w=i.width*k,h=i.height*k;c.drawImage(i,x+(s-w)/2,y+(s-h)/2,w,h)};
-  const sec=(t,y)=>{c.fillStyle=TX;c.font=`700 20px ${FD}`;c.fillText(t,PAD,y+26)};
-  c.fillStyle=BG;c.fillRect(0,0,W,H);
-  // header
-  c.font=`600 13px ${F}`;const mb="Made by @__coastal";const mw=c.measureText(mb).width+28,mx=W-PAD-mw,my=PAD-6;c.fillStyle="rgba(20,184,166,.14)";rr(mx,my,mw,26,13);c.fill();c.strokeStyle="rgba(20,184,166,.6)";c.lineWidth=1;rr(mx,my,mw,26,13);c.stroke();c.fillStyle="#2dd4bf";c.fillText(mb,mx+14,my+17.5);
-  c.fillStyle=TX;c.font=`700 34px ${FD}`;c.fillText(fit(bTitle(),IW-mw-24),PAD,PAD+30);
-  c.font=`600 15px ${F}`;{let xx=PAD;stats.forEach((k,i)=>{const t1=fv(k,r.tot[k]||0)+" ",t2=k.toLowerCase(),sep=i<stats.length-1?"   ":"";const w=c.measureText(t1+t2+sep).width;if(xx+w>PAD+IW){return}
-    c.fillStyle=statHex(k);c.fillText(t1,xx,PAD+54);xx+=c.measureText(t1).width;c.fillStyle=MU;c.fillText(t2+sep,xx,PAD+54);xx+=c.measureText(t2+sep).width})}
-  let y=PAD+62;if(sub.length){c.font=`14px ${F}`;c.fillStyle=MU;c.fillText(fit(sub.join(", "),IW),PAD,PAD+78);y=PAD+88}
-  // hero: pan, shovel, museum
-  const hw=(IW-GAP*2)/3;
-  const tool=(x,kind,it,en,lines,edge)=>{card(x,y,hw,HERO,edge);label(kind,x+20,y+30,edge);
-    if(!it){c.fillStyle=MU;c.font=`15px ${F}`;c.fillText("None picked",x+20,y+64);return}
-    img(G.img[it.image],x+20,y+46,92,true);const tx=x+128,tw=hw-148;
-    c.fillStyle=it["name color"]||TX;c.font=`700 20px ${FD}`;c.fillText(fit(it.name,tw),tx,y+70);
-    c.font=`13px ${F}`;c.fillStyle=en?"#c9a7f5":MU;c.fillText(fit(en?"Enchant: "+en:"No enchant",tw),tx,y+92);
-    lines.forEach(([k,v],i)=>{const yy=y+122+i*24;c.font=`13px ${F}`;c.fillStyle=MU;c.fillText(k,tx,yy);c.font=`600 14px ${FM}`;c.fillStyle=statHex(k);c.textAlign="right";c.fillText(v,x+hw-20,yy);c.textAlign="left"});
-    if(kind==="Pan"&&st.trinket){c.font=`12.5px ${F}`;c.fillStyle=MU;c.fillText(fit("Trinket: "+TRLAB(st.trinket,st.trkMax),hw-40),x+20,y+HERO-16)}};
-  tool(PAD,"Pan",pan,st.panEn,panL,"#e0a95b");
-  tool(PAD+hw+GAP,"Shovel",sh,st.shEn,shL,"#8fb4d9");
-  // museum card
-  {const x=PAD+(hw+GAP)*2;card(x,y,hw,HERO,"#3cc2a8");label("Museum",x+20,y+30,"#3cc2a8");
-    if(!board||!mt.n){c.fillStyle=MU;c.font=`15px ${F}`;c.fillText("No museum counted",x+20,y+64)}
-    else{c.fillStyle=TX;c.font=`700 20px ${FD}`;c.fillText(fit(musName,hw-40),x+20,y+62);c.font=`13px ${F}`;c.fillStyle=MU;c.fillText(`${mt.n} display${mt.n===1?"":"s"}`,x+20,y+84);
-      const ms=musStats.slice(0,4);ms.forEach(([k,v],i)=>{const col=i%2,row=Math.floor(i/2),xx=x+20+col*((hw-40)/2),yy=y+112+row*24;c.font=`13px ${F}`;c.fillStyle=MU;c.fillText(fit(k,(hw-40)/2-80),xx,yy);c.font=`600 14px ${FM}`;c.fillStyle=statHex(k);c.textAlign="right";c.fillText("+"+fmt(v,2)+"×",xx+(hw-40)/2-14,yy);c.textAlign="left"});
-      c.font=`12.5px ${F}`;c.fillStyle=MU;c.fillText("Every slot is listed below",x+20,y+HERO-20)}}
-  y+=HERO+GAP;
-  // equipment: necklace and charm as two big cards, then the rings
-  const stars=(g,x,yy,fs)=>{c.font=`600 ${fs}px ${FM}`;c.fillStyle=GOLD;const t=g.st+"★";c.fillText(t,x,yy);return x+c.measureText(t).width};
-  // mutation names in their colour (Prismatic pink, like everywhere else)
-  const mutTxt=(g,x,yy,fs,w)=>{const none=g.mu==="None";c.font=none?`${fs}px ${F}`:`600 ${fs}px ${F}`;const t=fit(none?"No mutation":g.mu,w);
-    c.fillStyle=none?MU:(MUTHX[g.mu]||TX);c.fillText(t,x,yy)};
-  if(hasTop){sec("Necklace & Charm",y);y+=SECH;const tw2=(IW-GAP)/2;
-    top2.forEach((g,i)=>{const x=PAD+i*(tw2+GAP);card(x,y,tw2,TOPH,g.empty?null:RHX[g.r]);
-      if(g.empty){label(g.slot,x+22,y+32);c.fillStyle=MU;c.font=`15px ${F}`;c.fillText("Empty",x+22,y+62);return}
-      img(g.ic,x+20,y+16,72,true);const tx=x+108,tw=tw2-128;label(g.slot,tx,y+30);
-      c.font=`700 19px ${FD}`;c.fillStyle=RHX[g.r]||TX;c.fillText(fit(g.n,tw),tx,y+56);
-      c.font=`13px ${F}`;c.fillStyle=MU;c.fillText(g.r,tx,y+82);let xx=tx+c.measureText(g.r+"   ").width;xx=stars(g,xx,y+82,13);
-      c.font=`13px ${F}`;c.fillStyle=MU;c.fillText("   ",xx,y+82);xx+=c.measureText("   ").width;mutTxt(g,xx,y+82,13,x+tw2-20-xx-60);
-      c.textAlign="right";c.font=`600 13px ${FM}`;c.fillStyle=g.q>=100?TX:MU;c.fillText(g.entered?"Entered stats":g.q+"% quality",x+tw2-20,y+82);c.textAlign="left"});
-    y+=TOPH+12}
-  if(rings.length){sec(`Rings (${rings.length} of 8)`,y);y+=SECH;const rw=(IW-12*(RC-1))/RC;
-    rings.forEach((g,i)=>{const x=PAD+(i%RC)*(rw+12),yy=y+Math.floor(i/RC)*(RH+12);card(x,yy,rw,RH,RHX[g.r]);
-      img(g.ic,x+18,yy+18,60,true);label(g.slot,x+86,yy+30);c.textAlign="right";c.font=`600 12.5px ${FM}`;c.fillStyle=g.q>=100?TX:MU;c.fillText(g.q+"%",x+rw-16,yy+30);c.textAlign="left";
-      c.font=`700 16px ${FD}`;c.fillStyle=RHX[g.r]||TX;c.fillText(fit(g.n,rw-104),x+86,yy+56);
-      const xx=stars(g,x+86,yy+80,13);c.font=`13px ${F}`;c.fillStyle=MU;c.fillText("   ",xx,yy+80);mutTxt(g,xx+c.measureText("   ").width,yy+80,13,x+rw-16-xx-30)});
-    y+=ringRowsN*(RH+12)}
-  // museum: all 18 slots, by rarity. "ANY" = no mineral bonus, only the modifier counts
-  if(MROWS.length){sec(`Museum (${mt.n} of 18 filled)`,y);y+=SECH;card(PAD,y,IW,MRT+8);
-    const LW=120,sw3=(IW-LW-40-12*2)/3;
-    let oy=y+4;MROWS.forEach((row,j)=>{const yy=oy;oy+=MRHs[j];if(j){c.strokeStyle=LINE;c.beginPath();c.moveTo(PAD+16,yy+.5);c.lineTo(PAD+IW-16,yy+.5);c.stroke()}
-      c.fillStyle=RHX[row.r]||TX;c.font=`700 14px ${F}`;c.fillText(row.r,PAD+20,yy+34);
-      row.slots.forEach((q,i)=>{const x=PAD+20+LW+i*(sw3+12),ic=40,iy=yy+9;
-        c.fillStyle=(RHX[row.r]||MU)+(q.m?"22":"0d");rr(x,iy,ic,ic,9);c.fill();
-        if(q.any){c.fillStyle=RHX[row.r]||TX;c.font=`700 11px ${F}`;c.textAlign="center";c.fillText("ANY",x+ic/2,iy+ic/2+4);c.textAlign="left"}
-        else if(q.ic&&IMG[q.ic]){const im=IMG[q.ic],k=Math.min((ic-6)/im.width,(ic-6)/im.height);c.drawImage(im,x+(ic-im.width*k)/2,iy+(ic-im.height*k)/2,im.width*k,im.height*k)}
-        const tx=x+ic+12,tw=sw3-ic-14;
-        if(!q.m){c.fillStyle=MU;c.font=`13px ${F}`;c.fillText("Empty",tx,yy+34);return}
-        c.fillStyle=q.any?MU:TX;c.font=`600 14px ${F}`;c.fillText(fit(q.any?`Any ${row.r}`:q.m,tw),tx,yy+25);
-        const u=q.u,ul=u==="None"?"No modifier":u==="Any"?"Any modifier":String(u).startsWith("Any of: ")?String(u).slice(8).split("/").join(" or "):u;
-        c.fillStyle=MODCOL[u]||MU;c.font=MODCOL[u]?`600 12.5px ${F}`:`12.5px ${F}`;c.fillText(fit(ul+(q.any&&u!=="None"&&u!=="Any"?" (modifier only)":""),tw),tx,yy+44);
-        c.font=`12.5px ${F}`;MLN[j][i].forEach((ln,li)=>ln.forEach(g=>{c.fillStyle=g.col;c.fillText(g.t,tx+g.x,yy+64+li*18)}))})});
-    y+=MRT+20}
-  // boosts
-  if(boosts.length){sec("Boosts",y);y+=SECH;card(PAD,y,IW,bRows.length*32+16);
-    bRows.forEach((row,j)=>{let xx=PAD+18;row.forEach(ch=>{const yy=y+12+j*32;c.strokeStyle=ch.col+"88";c.lineWidth=1;rr(xx,yy,ch.w,24,12);c.stroke();c.fillStyle=ch.col+"14";rr(xx,yy,ch.w,24,12);c.fill();c.fillStyle=ch.col;c.font=`13px ${F}`;c.fillText(ch.t,xx+11,yy+16.5);xx+=ch.w+8})})}
-  // stats, at the bottom: only the stats switched on; the full breakdown when "Show breakdown" is on
-  if(boosts.length)y+=bRows.length*32+28;
-  if(stats.length&&!DET){sec("Stats",y);y+=SECH;const sw=(IW-12*(SC-1))/SC;
-    stats.forEach((k,i)=>{const x=PAD+(i%SC)*(sw+12),yy=y+Math.floor(i/SC)*(STH+12),col=statHex(k);card(x,yy,sw,STH);
-      c.font=`600 13px ${F}`;c.fillStyle=MU;c.fillText(fit(k,sw-36),x+18,yy+30.5);
-      c.font=`600 28px ${FM}`;c.fillStyle=col;c.fillText(fit(fv(k,r.tot[k]||0),sw-40),x+18,yy+66);
-      const flat=["Toughness","Inventory Size"].includes(k);c.font=`12px ${F}`;c.fillStyle=MU;if(LV===1)c.fillText(fit(flat?"from gear":`${fv(k,(r.base[k]||0)+(r.flat[k]||0))} × ${fmt(1+(r.pile[k]||0),2)}${k==="Luck"&&(r.ev||1)*(r.luckMult||1)!==1?` × ${fmt((r.ev||1)*(r.luckMult||1),2)}`:""}`,sw-36),x+18,yy+86)})}
-  if(DET&&DET.length){sec("Stats",y);y+=SECH;const tv=(s2,v)=>PCT.has(s2)?fmt(v,1)+"%":fmt(v,s2==="Luck"||s2==="Capacity"?0:1);
-    DET.forEach((d,i)=>{const p=dPos[i],x=PAD+p.c*(DCW+GAP),y0=y+p.y,col=statHex(d.s);card(x,y0,DCW,p.h,col);
-      c.font=`700 19px ${FD}`;c.fillStyle=col;c.fillText(d.s,x+20,y0+32);
-      c.textAlign="right";c.font=`600 22px ${FM}`;c.fillStyle=TX;c.fillText(tv(d.s,d.total),x+DCW-20,y0+33);
-      const fm=d.fo1||(d.mult===1&&d.xm===1)?"":`${tv(d.s,d.flatT)} × ${mxf(d.mult)}${d.xm!==1?` × ${fmt(d.xm,2)}`:""}`;c.font=`12.5px ${FM}`;c.fillStyle=MU;c.fillText(fm,x+DCW-20,y0+50);c.textAlign="left";
-      let yy=y0+58;const head=(t,v)=>{c.strokeStyle=LINE;c.beginPath();c.moveTo(x+16,yy+.5);c.lineTo(x+DCW-16,yy+.5);c.stroke();label(t,x+20,yy+20);c.textAlign="right";c.font=`600 13px ${FM}`;c.fillStyle=TX;c.fillText(v,x+DCW-20,yy+20);c.textAlign="left";yy+=30};
-      const line=(o,txt)=>{const neg=o.v<0||(txt.startsWith("×")&&o.v<1);c.font=`600 13.5px ${F}`;c.fillStyle=TX;const lb=o.x.label;const lw=Math.min(c.measureText(lb).width,DCW-150);c.fillText(fit(lb,DCW-150),x+20,yy+16);
-        if(o.x.sub){c.font=`12px ${F}`;c.fillStyle=MU;c.fillText(fit(o.x.sub,DCW-150-lw-8),x+20+lw+8,yy+16)}
-        c.textAlign="right";c.font=`600 13px ${FM}`;c.fillStyle=neg?"#f0687f":"#3cc2a8";c.fillText(txt,x+DCW-20,yy+16);c.textAlign="left";yy+=DROW};
-      head("Flat points",tv(d.s,d.flatT));if(d.F.length)d.F.forEach(o=>line(o,(o.v<0?"−":"+")+tv(d.s,Math.abs(o.v))));else{c.font=`12.5px ${F}`;c.fillStyle=MU;c.fillText("None",x+20,yy+16);yy+=DROW}
-      if(!d.fo1&&d.M.length){head("Multiplier (from ×1)","×"+mxf(d.mult));d.M.forEach(o=>line(o,(o.v<0?"−":"+")+mxf(Math.abs(o.v))+"×"))}
-      if(d.X.length){head("Multiplies the total","×"+fmt(d.xm,2));d.X.forEach(o=>line(o,"×"+fmt(o.v,2)))}})}
-  return await new Promise(res=>cv.toBlob(res,"image/png"))}
 // ---- gear picker with hover preview ----
 const clone=o=>JSON.parse(JSON.stringify(o));
 // rings the game only lets you wear one of at a time
@@ -1060,8 +920,6 @@ window.ptFindBuild=(c,sf,onProg)=>bfEngine(c,sf,onProg);
 window.ptConsumables=()=>CONS.map(c=>({n:c.n,fx:c.fx}));
 // the saved build card for any build (Build Maker shows it on the page)
 window.ptImgStats=()=>SHOW.slice();
-window.ptBuildImage=async(st,title,o)=>{const keep={bname:S.bname,isoOff:S.isoOff,only:S.only,brkLevel:S.brkLevel,brkHide:S.brkHide};
-  Object.assign(S,{bname:title||"",isoOff:[],only:null,brkLevel:0,brkHide:(o&&o.hide)||[]});try{return await buildImage(st,compute(st))}finally{Object.assign(S,keep)}};
 window.ptBuildTextOf=st=>{const keep=S;S=Object.assign(clone(keep),st);window.S=S;try{return buildSheetText()}finally{S=keep;window.S=keep}};
 window.ptUseBuild=(st,museum)=>{Object.assign(S,{pan:st.pan,panEn:st.panEn,shovel:st.shovel,shEn:st.shEn,trinket:st.trinket,slots:clone(st.slots)});if(museum){S.mus="custom";S.museumBoard=clone(st.museumBoard)}if(st.b&&"night" in st.b)S.b.night=st.b.night;if(st.rhy===false)S.rhy=false;save();all()};
 // a build's gear with your own boosts (for comparing builds fairly)

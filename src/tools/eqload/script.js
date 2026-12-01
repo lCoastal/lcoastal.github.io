@@ -136,50 +136,7 @@ function copyText(txt){const done=()=>toast("Copied");const fb=()=>{const ta=doc
   try{navigator.clipboard.writeText(txt).then(done,fb)}catch(e){fb()}}
 $("bCopy").onclick=()=>copyText(asText(L()));
 // ---- save as image: the equipment panel, the totals and the notes ----
-async function loadImage(){const l=L();const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
-  const W=1200,PAD=40,LW=760,GAP=14,TS=(LW-GAP*3)/4;const t=totals(l);const ks=sortStats(t);
-  const m=document.createElement("canvas").getContext("2d");const wrap=(s,w,font)=>{m.font=font;const out=[];String(s).split("\n").forEach(par=>{const ws=par.split(" ");let ln="";ws.forEach(x=>{const tt=ln?ln+" "+x:x;if(m.measureText(tt).width>w&&ln){out.push(ln);ln=x}else ln=tt});out.push(ln)});return out};
-  const notes=(l.notes||"").trim()?wrap(l.notes.trim(),W-PAD*2-28,`14px ${F}`):[];
-  const ringRows=2;const panelH=24+150+40+ringRows*TS+GAP*(ringRows-1)+20;const sumH=60+Math.max(1,ks.length)*34;
-  const H=PAD+92+Math.max(panelH,sumH)+(notes.length?40+notes.length*20+20:0)+PAD;
-  const cv=document.createElement("canvas");const sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
-  const fit=(s,w)=>{if(c.measureText(s).width<=w)return s;while(s.length>1&&c.measureText(s+"…").width>w)s=s.slice(0,-1);return s+"…"};
-  const img=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
-  c.fillStyle="#14181c";c.fillRect(0,0,W,H);
-  c.font=`600 13px ${F}`;const mb="Made by @__coastal";const mw=c.measureText(mb).width+28,mx=W-PAD-mw,my=PAD-6;c.fillStyle="rgba(20,184,166,.14)";rr(mx,my,mw,26,13);c.fill();c.strokeStyle="rgba(20,184,166,.6)";c.lineWidth=1;rr(mx,my,mw,26,13);c.stroke();c.fillStyle="#2dd4bf";c.fillText(mb,mx+14,my+17.5);
-  c.fillStyle="#e6e9ec";c.font=`700 34px ${FD}`;c.fillText(fit(l.name||"Loadout",W-PAD*2-mw-20),PAD,PAD+30);
-  const cnt=SLOTS.filter(([k])=>owned(l,k)&&l.slots[k]&&l.slots[k].n).length,tot=SLOTS.filter(([k])=>owned(l,k)).length;
-  c.fillStyle="#98a2ad";c.font=`15px ${F}`;c.fillText(`${cnt} of ${tot} slots filled`,PAD,PAD+58);
-  const y0=PAD+82;c.fillStyle="#1a2026";rr(PAD,y0,LW+28,panelH,14);c.fill();c.strokeStyle="#2f3942";rr(PAD,y0,LW+28,panelH,14);c.stroke();
-  const icons={};await Promise.all(SLOTS.map(([k])=>{const v=l.slots[k];return v&&v.n?img(IMG(v.n)).then(i=>icons[k]=i):null}));
-  const drawTile=(k,label,x,y,w,h,big)=>{const own=owned(l,k);const v=l.slots[k];const it=v&&v.n?EB[v.n]:null;const col=it?RHEX[it.r]:"#3a444d";
-    c.fillStyle=own&&it?"#1d242b":"#12171b";rr(x,y,w,h,12);c.fill();c.lineWidth=2;c.strokeStyle=col;if(!it)c.setLineDash([5,4]);rr(x,y,w,h,12);c.stroke();c.setLineDash([]);c.lineWidth=1;
-    c.fillStyle="#98a2ad";c.font=`700 10px ${F}`;c.fillText(label,x+9,y+16);
-    if(!own){c.fillStyle="#5d6670";c.font=`12px ${F}`;c.fillText("Not unlocked",x+9,y+h-12);return}
-    if(!it){c.fillStyle="#5d6670";c.font=`12px ${F}`;c.fillText("Empty",x+9,y+h-12);return}
-    c.fillStyle="#ffd36b";c.font=`700 11px ${F}`;const stt=ptEnteredStats(v)?"Entered stats":(v.l==="5"?"5★":"6★")+", "+(v.q??100)+"%";c.fillText(stt,x+w-9-c.measureText(stt).width,y+16);
-    const mu=v.m&&v.m!=="None"?v.m:"";const ic=icons[k];
-    if(big){if(ic)c.drawImage(ic,x+12,y+(h-84)/2+6,84,84);const tx=x+(ic?108:12);let ty=y+h/2-6;
-      if(mu){c.fillStyle=MCOL[mu];c.font=`700 11px ${F}`;c.fillText(mu,tx,ty-16)}
-      c.fillStyle="#e6e9ec";c.font=`600 16px ${F}`;c.fillText(fit(it.n,x+w-tx-10),tx,ty+4);c.fillStyle=col;c.font=`600 12px ${F}`;c.fillText(it.r,tx,ty+24)}
-    else{const s=Math.min(w*.55,90);if(ic)c.drawImage(ic,x+(w-s)/2,y+22,s,s);let ty=y+h-26;c.fillStyle="#e6e9ec";c.font=`600 12px ${F}`;const nm=fit(it.n,w-14);c.fillText(nm,x+(w-c.measureText(nm).width)/2,ty);
-      c.fillStyle=col;c.font=`600 11px ${F}`;c.fillText(it.r,x+(w-c.measureText(it.r).width)/2,ty+15);
-      if(mu){c.fillStyle=MCOL[mu];c.font=`700 10px ${F}`;const mt=mu;c.fillText(mt,x+(w-c.measureText(mt).width)/2,ty-15)}}};
-  const px=PAD+14,BW=(LW-GAP)/2;drawTile("neck","Necklace",px,y0+14,BW,150,true);drawTile("charm","Charm",px+BW+GAP,y0+14,BW,150,true);
-  c.fillStyle="#98a2ad";c.font=`700 12px ${F}`;c.fillText("Rings",px,y0+14+150+26);
-  SLOTS.slice(2).forEach(([k,lab],i)=>{const cx=px+(i%4)*(TS+GAP),cy=y0+14+150+40+Math.floor(i/4)*(TS+GAP);drawTile(k,lab,cx,cy,TS,TS,false)});
-  const sx=PAD+LW+28+GAP,SW=W-PAD-sx;c.fillStyle="#1c2126";rr(sx,y0,SW,Math.max(panelH,sumH),14);c.fill();c.strokeStyle="#2d343b";rr(sx,y0,SW,Math.max(panelH,sumH),14);c.stroke();
-  c.fillStyle="#98a2ad";c.font=`700 12px ${F}`;c.fillText("Total stats",sx+16,y0+28);
-  if(!ks.length){c.fillStyle="#5d6670";c.font=`italic 14px ${F}`;c.fillText("Nothing equipped",sx+16,y0+60)}
-  ks.forEach((n,i)=>{const yy=y0+52+i*34;c.fillStyle=statHex(n);c.font=`600 14px ${F}`;c.fillText(n,sx+16,yy+14);const vt=valT(t[n].v,t[n].p);c.fillStyle="#e6e9ec";c.font=`500 14px ${FM}`;c.fillText(vt,sx+SW-16-c.measureText(vt).width,yy+14);if(i<ks.length-1){c.strokeStyle="#262d34";c.beginPath();c.moveTo(sx+16,yy+26);c.lineTo(sx+SW-16,yy+26);c.stroke()}});
-  if(notes.length){let y=y0+Math.max(panelH,sumH)+20;c.fillStyle="#1c2126";rr(PAD,y,W-PAD*2,notes.length*20+44,12);c.fill();c.strokeStyle="#2d343b";rr(PAD,y,W-PAD*2,notes.length*20+44,12);c.stroke();
-    c.fillStyle="#98a2ad";c.font=`700 12px ${F}`;c.fillText("Notes",PAD+14,y+22);c.fillStyle="#e6e9ec";c.font=`14px ${F}`;notes.forEach((ln,i)=>c.fillText(ln,PAD+14,y+44+i*20))}
-  return await new Promise(res=>cv.toBlob(res,"image/png"))}
-window.ptLoadoutImage=loadImage;
-$("bImg").onclick=async()=>{let blob=null;try{blob=await loadImage()}catch(e){console.error(e)}if(!blob){toast("Couldn't draw the image");return}
-  const nm=(L().name||"Loadout").replace(/[\\/:*?"<>|]+/g," ").trim()||"Loadout";
-  try{await window.parent.ptSave(nm+".png",blob);toast((()=>{try{return window.parent.ptImgMsg()}catch(e){return "Image saved"}})())}catch(e){const c=e&&e.code;if(c!=="declined")toast(c==="rate_limited"?"A save prompt is already open":"Couldn't save the image here")}};
+$("bImg").onclick=()=>ptExportSave((L().name||"Loadout").trim()||"Loadout",{toast});
 window.ptOpenFor=(kind,name)=>{const x=EB[name];if(!x)return;const l=L();const k=x.slot==="Necklace"?"neck":x.slot==="Charm"?"charm":(SLOTS.slice(2).find(([k])=>owned(l,k)&&!(l.slots[k]&&l.slots[k].n))||["r0"])[0];openPick(k)};
 render();
 

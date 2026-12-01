@@ -52,12 +52,7 @@ $("catQ").oninput=e=>{CF.q=e.target.value;cats()};$("catM").onchange=e=>{CF.m=e.
 $("catClr").onclick=()=>{Object.assign(CF,{q:"",m:"",slot:"",er:[]});cats()};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-cf]");if(!b)return;const k=b.dataset.cf,v=b.dataset.v;if(k==="slot")CF.slot=v;else if(k==="erall")CF.er=[];else CF[k]=CF[k].includes(v)?CF[k].filter(x=>x!==v):CF[k].concat(v);if(CF.er.length===ers.length)CF.er=[];cats()});
 cats();
-$("imgCat").onclick=()=>{const rows=catRows();if(!rows.length){ptToast("Nothing to save, no items match");return}
-  const f=[CF.slot&&CF.slot+"s",CF.er.length&&CF.er.join("/")+" items",CF.m&&"needs "+CF.m,CF.q&&`"${CF.q}"`].filter(Boolean);
-  return ptSaveImg("Equipment catalysts",()=>ptTableImage({title:"Which catalyst each item needs",tic:"",sub:[f.length?f.join(", "):"All equipment",rows.length+" items"],
-    sections:[{cols:[{h:"Equipment",w:.42},{h:"Rarity",w:.26},{h:"Catalyst",w:.32}],
-      rows:rows.map(x=>({cells:[{t:x.e,b:true},{t:(x.er+" "+x.slot).trim(),col:RDK[x.er]||"#98a2ad"},{t:x.c,b:true}]}))}],
-    note:"Put the catalyst into the Mutation Forge at Frozen Peak to reroll the item's mutation."}))};
+$("imgCat").onclick=()=>{if(!catRows().length){ptToast("Nothing to save, no items match");return}ptExportSave("Equipment catalysts",{els:$("cats")})};
 // odds shown as % (as in game) or "1 in N"; one setting for both enchant tabs, kept per browser
 let OF="pct";try{OF=localStorage.getItem("pmu-ofmt")||"pct"}catch(e){}
 const od=v=>{const p=parseFloat(v);if(!(p>0))return "-";if(OF==="pct")return v;const n=100/p;return "1 in "+(n<10?fmt(n,1):fmt(Math.round(n),0))};
@@ -96,19 +91,7 @@ document.addEventListener("click",e=>{const o=e.target.closest("[data-ofmt]");if
 // ---- save each tab as an image ----
 const MUTHEX={...MC,None:"#98a2ad"};
 const chipsOf=e=>{const out=[];Object.entries(e.m).forEach(([k,v])=>out.push({t:`${v}× Pan ${k}`,col:"#e6e9ec"}));Object.entries(e.a).forEach(([k,v])=>out.push({t:`${v>0?"+":"−"}${Math.abs(v)}${PCTS.has(k)?"%":""} ${k}`,col:v>0?statHex(k):"#ef7a66"}));return out};
-$("imgMut").onclick=()=>ptSaveImg("Equipment mutations",()=>ptTableImage({title:"Equipment mutations",sub:["Multiplies every stat on the item","one mutation per item, kept when you reforge or merge"],
-  sections:[{h:"What each mutation does",cols:[{h:"Mutation",w:.22},{h:"Stats",w:.1,al:"c"},{h:"Extra bonus",w:.48},{h:"Note",w:.2}],
-    rows:X.muts.map(m=>({cells:[{t:m.n,b:true,col:MC[m.n]||"#e6e9ec",dot:MC[m.n]||"#3cc2a8"},{t:"×"+m.x,mono:true,al:"r"},Object.keys(m.a).length?{chips:Object.entries(m.a).map(([k,v])=>({t:`+${v}${PCTS.has(k)?"%":""} ${k}`,col:statHex(k)}))}:{t:"All stats",col:"#98a2ad"},{t:m.ev||"",col:"#98a2ad",wrap:true}]}))}],
-  note:"A Prismatic Catalyst applies Prismatic directly, and a Festive Catalyst applies Festive."}));
-$("imgPan").onclick=()=>{const {p,base,only,rows,bestLuck}=panRows();if(!rows.length){ptToast("Nothing to save, every enchant is hidden");return}
-  const cols=base?[{h:"Enchant",w:.14},{h:"Effect",w:.29},{h:"Pan Luck",w:.09,al:"r"},{h:"Pan Capacity",w:.11,al:"r"},{h:"Aurorite",w:.08,al:"r"},{h:"Aetherite",w:.08,al:"r"},{h:"Aetherium",w:.09,al:"r"},{h:"Book",w:.12}]
-    :[{h:"Enchant",w:.16},{h:"Effect",w:.4},{h:"Aurorite",w:.1,al:"r"},{h:"Aetherite",w:.1,al:"r"},{h:"Aetherium",w:.1,al:"r"},{h:"Book",w:.14}];
-  const sub=[`${rows.length} enchant${rows.length===1?"":"s"}`];if(p)sub.push("on the "+p.name);if(only)sub.push("Aetherium only");if(HID.pan.length)sub.push(`${HID.pan.length} hidden`);
-  return ptSaveImg(p?`Pan enchants on ${p.name}`:"Pan enchants",()=>ptTableImage({title:p?`Pan enchants on the ${p.name}`:"Pan enchants",sub,
-    sections:[{cols,rows:rows.map(({e,res})=>({cells:[{t:e.n,b:true,col:res&&res.Luck===bestLuck?"#3cc2a8":"#e6e9ec"},{chips:chipsOf(e)}].concat(res?[{t:fmt(res.Luck,1),sub:"from "+fmt(base.Luck,2),mono:true},{t:fmt(res.Capacity,1),sub:"from "+fmt(base.Capacity,2),mono:true}]:[]).concat([{t:od(e.ch[0]),mono:true},{t:od(e.ch[1]),mono:true},{t:od(e.ch[2]),mono:true},{t:e.src||"-",col:"#98a2ad",fs:12.5,wrap:true}])}))}]}))};
-$("imgSh").onclick=()=>{const rows=X.shovel.filter(e=>!HID.sh.includes(e.n));if(!rows.length){ptToast("Nothing to save, every enchant is hidden");return}
-  const sub=[`${rows.length} enchant${rows.length===1?"":"s"}`,"enchant at the altar in the Azuralite Oasis"];if(HID.sh.length)sub.push(`${HID.sh.length} hidden`);
-  return ptSaveImg("Shovel enchants",()=>ptTableImage({title:"Shovel enchants",sub,
-    sections:[{cols:[{h:"Enchant",w:.16},{h:"Effect",w:.48},{h:"Aetherite",w:.1,al:"r"},{h:"Aetherium",w:.1,al:"r"},{h:"Unlock",w:.16}],
-      rows:rows.map(e=>({cells:[{t:e.n,b:true},{t:e.d,wrap:true},{t:od(e.ch[0]),mono:true},{t:od(e.ch[1]),mono:true},{t:e.lock?"Seed of Light quest":"Always available",col:e.lock?"#f2b53a":"#3cc2a8",fs:12.5,b:true}]}))}]}))};
+$("imgMut").onclick=()=>ptExportSave("Equipment mutations",{els:$("mcards")});
+$("imgPan").onclick=()=>{const {p,rows}=panRows();if(!rows.length){ptToast("Nothing to save, every enchant is hidden");return}ptExportSave(p?`Pan enchants on ${p.name}`:"Pan enchants",{els:$("pans")})};
+$("imgSh").onclick=()=>{if(!X.shovel.some(e=>!HID.sh.includes(e.n))){ptToast("Nothing to save, every enchant is hidden");return}ptExportSave("Shovel enchants",{els:$("shovels")})};
 segSync();setTab(TABS.some(t=>t[0]===tab)?tab:"mut");

@@ -3,7 +3,6 @@ function ptFrameInit() {
   var P = window.parent;
   try {
     P.ptInstallMeta && P.ptInstallMeta(window);
-    P.ptInstallImgTheme && P.ptInstallImgTheme(window);
   } catch (e) {}
   try {
     if (P.ptAccentInto) P.ptAccentInto(document);
@@ -612,7 +611,7 @@ window.ptCopyShare=function(text){const pr=window.ptPackText(text).then(window.p
 }
 // every tool page gets the site stylesheet (the same text as the <style id="site-css"> in this page)
 const SITE_CSS = (document.getElementById("site-css") || {}).textContent || "";
-const PRE = PRE0 + "<style data-site>" + SITE_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+const PRE = PRE0 + "<style data-site>" + SITE_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
 
 function syncTheme(f) {
   try {

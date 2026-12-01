@@ -127,30 +127,6 @@ $("impGo").onclick=()=>{const raw=$("impTx").value;const lines=raw.split(/\r?\n/
   ptToast(`Loaded ${used.size} ${KIND[k]} into ${tiers.length} rows`+(miss.length?`. Not found: ${miss.slice(0,4).join(", ")}${miss.length>4?` and ${miss.length-4} more`:""}`:""))};
 // picture of the list: one band per row with the item pictures and names
 function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
-async function tierImage(){const l=L(),N=byN();const LW=150,SZ=112,TH=SZ,G=8,PAD=10;const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-  const rows=T(l).map(t=>({t:t.label,c:t.c,items:(l.rows[t.id]||[]).map(n=>N[n]).filter(Boolean)}));
-  // square tiles; the column count is picked so the whole picture comes out about as wide as it is tall (6 to 16 columns)
-  const most=Math.max(1,...rows.map(r=>r.items.length)),hAt=c=>rows.reduce((a,r)=>a+Math.max(1,Math.ceil(r.items.length/c))*(TH+G)-G+PAD*2,0)+(l.t?80:0);
-  let per=Math.min(most,6);for(let c=6;c<=Math.min(16,Math.max(6,most));c++){const w=LW+PAD*2+c*(SZ+G)-G,wb=LW+PAD*2+per*(SZ+G)-G;if(Math.abs(Math.log(w/hAt(c)))<Math.abs(Math.log(wb/hAt(per))))per=c}
-  per=Math.max(per,Math.min(most,6));const bodyW=per*(SZ+G)-G;
-  const W=LW+PAD*2+bodyW;
-  // long titles shrink to fit the width instead of widening the picture
-  const mg=document.createElement("canvas").getContext("2d");let tz=44;mg.font=`800 ${tz}px ${F}`;while(l.t&&mg.measureText(l.t).width>W-48&&tz>20){tz-=2;mg.font=`800 ${tz}px ${F}`}
-  const hs=rows.map(r=>Math.max(1,Math.ceil(r.items.length/per))*(TH+G)-G+PAD*2);
-  const top=l.t?80:0,H=top+hs.reduce((a,b)=>a+b,0);const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
-  g.fillStyle="#12161b";g.fillRect(0,0,W,H);if(l.t){g.fillStyle="#f2f5f7";g.font=`800 ${tz}px ${F}`;g.fillText(l.t,24,56)}
-  const pics=await Promise.all(rows.flatMap(r=>r.items).map(x=>loadImg(x.ic).then(i=>[x.n,i])));const PI=Object.fromEntries(pics);
-  // row labels: big for one or two letters, smaller and wrapped onto lines for words
-  let cur="";const label=(txt,cx,cy,h)=>{let z=txt.length<=2?48:txt.length<=4?36:26;const ex=!PAL.includes(cur)&&g.ptFillExact;if(ex)g.ptFillExact(ink(cur));else g.fillStyle=ink(cur);g.textAlign="center";const words=String(txt).split(/\s+/);let lines;
-    for(;z>=13;z-=2){g.font=`800 ${z}px ${F}`;lines=[];let cur="";words.forEach(w=>{const t=cur?cur+" "+w:w;if(g.measureText(t).width>LW-16&&cur){lines.push(cur);cur=w}else cur=t});if(cur)lines.push(cur);if(lines.every(x=>g.measureText(x).width<=LW-16)&&lines.length*z*1.15<=h-10)break}
-    const lh=z*1.15,y0=cy-(lines.length-1)*lh/2+z*.36;lines.forEach((x,i)=>g.fillText(x,cx,y0+i*lh));g.textAlign="left"};
-  let y=top;rows.forEach((r,i)=>{const h=hs[i];if(!PAL.includes(r.c)&&g.ptFillExact)g.ptFillExact(r.c);else g.fillStyle=r.c;g.fillRect(0,y,LW,h);cur=r.c;label(r.t,LW/2,y+h/2,h);
-    g.fillStyle=i%2?"#1a2027":"#171c22";g.fillRect(LW,y,W-LW,h);
-    // items left-aligned, wrapping onto a new line after COLS
-    r.items.forEach((x,j)=>{const cx=LW+PAD+(j%per)*(SZ+G),cy=y+PAD+Math.floor(j/per)*(TH+G);g.fillStyle="#222a33";g.fillRect(cx,cy,SZ,TH);g.strokeStyle=RHX[x.r]||"#3cc2a8";g.lineWidth=3;g.strokeRect(cx+1.5,cy+1.5,SZ-3,TH-3);const im=PI[x.n];if(im)g.drawImage(im,cx+(SZ-74)/2,cy+8,74,74);
-      let nm=x.n,z=14;g.font=`600 ${z}px ${F}`;while(g.measureText(nm).width>SZ-10&&z>10){z--;g.font=`600 ${z}px ${F}`}while(g.measureText(nm).width>SZ-10&&nm.length>3)nm=nm.slice(0,-2)+"…";g.fillStyle="#e6e9ec";g.textAlign="center";g.fillText(nm,cx+SZ/2,cy+TH-12);g.textAlign="left"});
-    g.fillStyle="rgba(0,0,0,.35)";g.fillRect(0,y+h-1,W,1);y+=h});
-  return new Promise(res=>cv.toBlob(res,"image/png"))}
 const RHX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
-$("toImg").onclick=()=>{if(!anyRanked()){ptToast("Rank something first");return}ptSaveImg((L().t||"Tier list").trim(),tierImage)};
+$("toImg").onclick=()=>{if(!anyRanked()){ptToast("Rank something first");return}ptExportSave((L().t||"Tier list").trim())};
 render();

@@ -194,7 +194,7 @@ function show(){const {b,cur,res,W,opts}=LAST;const o=$("out");
       <h3 class="sec">Swaps</h3><div class="swaps">${ch.map(c=>`<div class="sw" style="--rc:${rc(c.r)}"><span class="rr">${c.r}</span><span class="old">${mineHTML(c.was.m,c.was.u)}</span><span class="ar">→</span>${mineHTML(c.s.m,c.s.u)}</div>`).join("")}</div>
       <h3 class="sec">What it does</h3>${statTable(cur,nt)}
       <div class="acts"><button type="button" class="btn pri" id="toCmp">Compare in the Museum Planner</button><button type="button" class="btn" id="toPl">Open in the Museum Planner</button><button type="button" class="btn" id="cpTxt">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button></div>`;
-    $("toImg").onclick=()=>ptSaveImg("Museum improvement",()=>resultImage({ok:true,ch,cur,nt,proof,before:b,after:NEWB}));
+    $("toImg").onclick=()=>ptExportSave("Museum improvement",{els:o});
     $("toCmp").onclick=()=>{try{window.parent.ptSendMuseum("compare",NEWB,"Improved")}catch(e){}};
     $("toPl").onclick=()=>{try{window.parent.ptSendMuseum("planner",NEWB,"Improved museum")}catch(e){}};
     $("cpTxt").onclick=()=>{const t=totalsOf(NEWB);const txt=ORDER.map(r=>r+": "+NEWB[r].map(x=>x.m?x.m+(x.u&&x.u!=="None"?" ("+x.u+")":""):"empty").join(", ")).join("\n")+"\n\nTotal: "+STATS.map((s,i)=>Math.abs(t[i])>1e-9?s+" "+fxT(t[i]):"").filter(Boolean).join(", ");
@@ -210,63 +210,11 @@ function show(){const {b,cur,res,W,opts}=LAST;const o=$("out");
   const fxl=d=>STATS.map((s,i)=>Math.abs(d[i])>1e-9?`<span class="${d[i]>0?"up":"down"}">${s} ${arr(d[i])}</span>`:"").filter(Boolean).join(", ");
   o.innerHTML=`<div class="verdict"><div><b>${res.done?"Your museum can't be improved":"No improvement found"}</b><span>${res.done?"Nothing beats it without lowering at least one stat, with the modifiers and minerals you allowed.":proof}</span></div></div>
     ${top.length?`<h3 class="sec">Best trades if you're happy to lose a little</h3><p class="hint">One display changed at a time, and each adds more stats in total than it takes away. Ranked by ${S.priority.length?"your priorities (top: "+esc(S.priority[0])+")":"total gain in the stats your museum boosts"}.</p><div class="acts" style="margin-top:0"><button type="button" class="btn" id="toImg">Save as image</button></div><div class="swaps" style="margin-top:6px">${top.map(t=>`<div class="trade" style="--rc:${rc(t.r)}"><div class="top"><span class="rr">${t.r}</span>${mineHTML(t.s.m,t.s.u)}<span class="ar">→</span>${mineHTML(t.op.n,t.op.u)}</div><div class="fx">${fxl(t.d)}</div></div>`).join("")}</div>`:'<p class="hint" style="margin-top:10px">No single swap gains more than it loses either.</p>'}`;
-  const ib=document.getElementById("toImg");if(ib)ib.onclick=()=>ptSaveImg("Museum trades",()=>resultImage({ok:false,top}))}
-// ---- the result as a picture (drawn in the dark style; the toolkit maps colours to your theme) ----
+  const ib=document.getElementById("toImg");if(ib)ib.onclick=()=>ptExportSave("Museum trades",{els:o})}
 const IMGC={Common:"#a3adb8",Uncommon:"#6cc46e",Rare:"#68a6f0",Epic:"#b880ee",Legendary:"#f2b53a",Mythic:"#f0687f",Exotic:"#f17ad6"};
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function fit(c,t,max){t=String(t);if(c.measureText(t).width<=max)return t;while(t.length>1&&c.measureText(t+"…").width>max)t=t.slice(0,-1);return t+"…"}
-async function resultImage(o){try{await document.fonts.ready}catch(e){}
-  const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace',GRN="#46d67f";
-  const W=1100,PAD=36,RH=64,rows=o.ok?o.ch:o.top;const stats=o.ok?STATS.map((s,i)=>[s,o.cur[i],o.nt[i]]).filter(([,a,b])=>Math.abs(a)>1e-9||Math.abs(b)>1e-9):[];
-  const CW=(W-PAD*2-16)/3,CH=78,BAND=24+CH+14,BOARDS=o.ok&&o.before&&o.after?36+34+ORDER.length*BAND:0;
-  const H=PAD+110+28+Math.max(1,rows.length)*(RH+(o.ok?8:26))+(o.ok?52+stats.length*34:0)+BOARDS+40;
-  const cv=document.createElement("canvas"),sc=2;cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  c.fillStyle="#14181c";c.fillRect(0,0,W,H);
-  c.fillStyle="#98a2ad";c.font=`600 12px ${F}`;c.fillText("Museum improver",PAD,PAD+8);
-  c.fillStyle=o.ok?"#3cc2a8":"#e6e9ec";c.font=`700 32px ${FD}`;c.fillText(o.ok?"Yes, it can be improved":"Can't be improved",PAD,PAD+44);
-  c.fillStyle="#98a2ad";c.font=`14px ${F}`;
-  const upN=o.ok?STATS.filter((s,i)=>o.nt[i]>o.cur[i]+1e-9).length:0,dnN=o.ok?STATS.filter((s,i)=>o.nt[i]<o.cur[i]-1e-9).length:0;
-  const sub=o.ok?`${o.ch.length} swap${o.ch.length===1?"":"s"} raise ${upN} stat${upN===1?"":"s"}${dnN?` and lower ${dnN} you allowed`:" without lowering any"}`:"Nothing beats it without lowering a stat. Best trades if you're happy to lose a little:";
-  c.fillText(fit(c,sub,W-PAD*2-200),PAD,PAD+72);
-  c.font=`600 13px ${F}`;const mb="Made by @__coastal";const mw=c.measureText(mb).width+28,mx=W-PAD-mw,my=PAD-6;c.fillStyle="rgba(20,184,166,.14)";rr(c,mx,my,mw,26,13);c.fill();c.strokeStyle="rgba(20,184,166,.6)";c.lineWidth=1;rr(c,mx,my,mw,26,13);c.stroke();c.fillStyle="#2dd4bf";c.fillText(mb,mx+14,my+17.5);
-  let y=PAD+110;c.fillStyle="#98a2ad";c.font=`600 12px ${F}`;c.fillText(o.ok?"Swaps":"Best trades",PAD,y);y+=14;
-  const half=(W-PAD*2-150-40)/2;
-  const mineral=async(n,u,x,yy,dim)=>{if(!n){c.fillStyle="#5d6670";c.font=`italic 14px ${F}`;c.fillText("Empty",x,yy+RH/2+5);return}const m=MIN[String(n).toLowerCase()];let tx=x;
-    if(m&&m.ic){const im=await loadImg(m.ic);if(im){c.globalAlpha=dim?.6:1;c.drawImage(im,x,yy+10,44,44);c.globalAlpha=1}tx=x+54}
-    c.fillStyle=dim?"#b9c2cb":"#e6e9ec";c.font=`700 16px ${FD}`;c.fillText(fit(c,n,half-60),tx,yy+30);c.fillStyle=u&&u!=="None"?"#3cc2a8":"#98a2ad";c.font=`600 11.5px ${F}`;c.fillText((u||"None"),tx,yy+48)};
-  for(const t of rows){const r=t.r,col=IMGC[r],was=o.ok?t.was:t.s,now=o.ok?t.s:{m:t.op.n,u:t.op.u},h=RH+(o.ok?0:18);
-    c.fillStyle="#1c2126";rr(c,PAD,y,W-PAD*2,h,10);c.fill();c.strokeStyle="#2d343b";c.lineWidth=1;rr(c,PAD,y,W-PAD*2,h,10);c.stroke();c.fillStyle=col;rr(c,PAD,y,5,h,3);c.fill();
-    c.fillStyle=col;c.font=`700 12px ${F}`;c.fillText(r,PAD+18,y+RH/2+4);
-    await mineral(was.m,was.u,PAD+150,y,true);c.fillStyle="#98a2ad";c.font=`20px ${F}`;c.fillText("→",PAD+150+half+4,y+RH/2+7);await mineral(now.m,now.u,PAD+150+half+40,y,false);
-    if(!o.ok){let x=PAD+150;c.font=`12.5px ${FM}`;STATS.forEach((s,i)=>{const d=t.d[i];if(Math.abs(d)<1e-9)return;const txt=`${s} ${arr(d)}`;c.fillStyle=d>0?GRN:"#ef7a66";c.fillText(txt,x,y+RH+8);x+=c.measureText(txt).width+18})}
-    y+=h+8}
-  if(o.ok){y+=18;c.fillStyle="#98a2ad";c.font=`600 12px ${F}`;c.fillText("What it does",PAD,y);y+=10;
-    const cx=[PAD+14,W-PAD-330,W-PAD-200,W-PAD-14];
-    c.fillStyle="#98a2ad";c.font=`600 11px ${F}`;[["Now",1],["After",2],["Change",3]].forEach(([t,i])=>c.fillText(t,cx[i]-c.measureText(t).width,y+2));y+=12;
-    stats.forEach(([s,a,b],k)=>{const yy=y+k*34;c.fillStyle=k%2?"#171b1f":"#1c2126";rr(c,PAD,yy,W-PAD*2,30,6);c.fill();
-      c.fillStyle="#e6e9ec";c.font=`14px ${F}`;c.fillText(s,cx[0],yy+20);c.font=`14px ${FM}`;c.fillStyle="#b9c2cb";
-      const ra=(t,x)=>c.fillText(t,x-c.measureText(t).width,yy+20);ra(fxT(a),cx[1]);ra(fxT(b),cx[2]);const d=b-a,z=Math.abs(d)<1e-9;c.fillStyle=z?"#e6e9ec":d>0?GRN:"#ef7a66";c.font=`600 14px ${FM}`;ra(z?"=":arr(d),cx[3])});
-    y+=stats.length*34}
-  // both museums side by side, one row per rarity, so the same displays line up
-  // one result board: kept ore in white, a replacement in green with the ore it replaced small and red beneath
-  if(BOARDS){y+=36;
-    c.font=`700 19px ${FD}`;const tw=c.measureText("Improved museum").width;c.fillStyle="#e6e9ec";c.fillText("Improved museum",PAD,y+16);
-    let lx=PAD+tw+26;c.font=`600 12px ${F}`;[["#e6e9ec","kept"],[GRN,"new"],["#ef7a66","replaced"]].forEach(([cl,lab])=>{c.fillStyle=cl;c.beginPath();c.arc(lx+4,y+11,4,0,Math.PI*2);c.fill();c.fillStyle="#98a2ad";c.fillText(lab,lx+13,y+15);lx+=13+c.measureText(lab).width+18});
-    y+=34;
-    for(const r of ORDER){const col=IMGC[r];
-      c.fillStyle=col;c.font=`700 11.5px ${F}`;c.fillText(r,PAD,y+12);c.globalAlpha=.55;c.fillRect(PAD,y+17,W-PAD*2,2);c.globalAlpha=1;
-      for(let i=0;i<SLOTS[r];i++){const af=(o.after[r]||[])[i]||{m:null,u:"None"},bf=(o.before[r]||[])[i]||{m:null,u:"None"},
-          changed=(bf.m||null)!==(af.m||null)||((bf.u||"None")!==(af.u||"None")),sx=PAD+i*(CW+8),sy=y+24;
-        c.fillStyle="#1c2126";rr(c,sx,sy,CW,CH,10);c.fill();c.strokeStyle=changed?"rgba(60,194,168,.5)":"#2d343b";c.lineWidth=changed?1.5:1;rr(c,sx,sy,CW,CH,10);c.stroke();c.fillStyle=col;rr(c,sx,sy,CW,3,2);c.fill();
-        if(!af.m){c.fillStyle="#5d6670";c.font=`italic 14px ${F}`;c.fillText("Empty",sx+14,sy+CH/2+5);continue}
-        const m=MIN[String(af.m).toLowerCase()];let tx=sx+12;if(m&&m.ic){const im=await loadImg(m.ic);if(im)c.drawImage(im,sx+10,sy+(changed?12:18),42,42);tx=sx+60}
-        const ny=changed?sy+26:sy+30;
-        c.fillStyle=changed?GRN:"#e6e9ec";let fs=15;c.font=`700 ${fs}px ${FD}`;while(fs>11&&c.measureText(af.m).width>CW-(tx-sx)-12){fs-=.5;c.font=`700 ${fs}px ${FD}`}c.fillText(fit(c,af.m,CW-(tx-sx)-12),tx,ny);
-        const u=af.u||"None";c.fillStyle=u!=="None"?(changed?"#7fb0a6":"#3cc2a8"):"#98a2ad";c.font=`600 11px ${F}`;c.fillText(fit(c,u,CW-(tx-sx)-12),tx,ny+16);
-        if(changed){c.fillStyle="#ef7a66";c.font=`600 11.5px ${F}`;const ow="was "+(bf.m?bf.m+(bf.u&&bf.u!=="None"?" ("+bf.u+")":""):"empty");c.fillText(fit(c,ow,CW-(tx-sx)-12),tx,ny+34)}}
-      y+=BAND}}
-  return await new Promise(res=>cv.toBlob(res,"image/png"))}
 drawInputs();
 window.addEventListener("storage",()=>drawInputs());window.ptStoreChanged=()=>{};
 })();

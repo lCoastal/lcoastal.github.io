@@ -93,12 +93,7 @@ function render(){renderDiff();$("useCap").checked=!!S.useCap;const R=rows();con
     <td data-l="Per pan">${oneTxt(x.pp)}</td><td data-l="Pans">${pansTxt(x.pans)}</td>${anyT?`<td data-l="Time">${x.hours!=null?hrs(x.pans,x.pph):"-"}</td>`:""}<td data-l="Compared" style="font-family:var(--f-body)">${rel(x)}</td></tr>`).join("")}</tbody></table>
     <p class="hint" style="margin-top:8px">For rare minerals, more capacity helps less than the same boost in luck: 1.8× the capacity is worth about 1.39× the luck per pan.</p>`}
 // ---- save as image ----
-$("toImg").onclick=()=>{const R=rows();if(!R||!R.list.length){ptToast("Pick a mineral first");return}const L=R.list,anyT=L.some(x=>x.hours!=null),allT=L.every(x=>x.hours!=null);const key=allT?"hours":"pans";const best=L.reduce((a,x)=>x[key]<a[key]?x:a,L[0]);
-  const HX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
-  const oneZ=L.every(x=>x.z===L[0].z);
-  const cols=[{h:"Build",w:(anyT?.28:.32)+(oneZ?.22:0)}].concat(oneZ?[]:[{h:"Zone",w:.22}]).concat([{h:"Per pan",w:.16,al:"r"},{h:"Pans on average",w:.14,al:"r"}]).concat(anyT?[{h:"Time",w:.1,al:"r"}]:[]).concat([{h:"Compared",w:anyT?.1:.16,al:"r"}]);
-  const rows2=L.map(x=>{const r=x[key]/best[key];return {cells:[{t:x.b.n,b:true,dot:COLS[x.i%COLS.length],sub:`${fmt(x.L,0)} luck, ${fmt(x.C,0)} capacity${x.cap!=null?", cap "+fmt(x.cap,0):""}`},...(oneZ?[]:[{t:x.z,wrap:true,fs:13}]),{t:oneTxt(x.pp),mono:true},{t:pansTxt(x.pans),mono:true}].concat(anyT?[{t:x.hours!=null?hrs(x.pans,x.pph):"-",mono:true}]:[]).concat([x===best?{t:"Best",b:true,col:"#3cc2a8"}:{t:isFinite(r)?fmt(r,r<10?2:1)+"×":"-",mono:true,col:"#98a2ad"}])}});
-  ptSaveImg(R.m.n+" build comparison",()=>ptTableImage({title:R.m.n,tic:R.m.ic,tcol:HX[R.m.r],sub:[R.m.r,oneZ?L[0].z:"best zone for each build",S.useCap?"best luck cap":"own luck",`${L.length} builds`],sections:[{cols,rows:rows2}],note:"Estimates only: modifiers, Size Boost, enchants, events and weather aren't counted."}))};
+$("toImg").onclick=()=>{const R=rows();if(!R||!R.list.length){ptToast("Pick a mineral first");return}ptExportSave(R.m.n+" build comparison")};
 window.ptOpenFor=(kind,name)=>{if(kind==="mineral"){S.min=name;S.zone="";save();render()}};
 // what's different between the loaded build sheets, highlighted against the first one
 function renderDiff(){const el=$("diff");if(!el)return;const L=S.b.map((b,i)=>({b,i})).filter(x=>x.b.snap);if(L.length<2){el.innerHTML="";return}

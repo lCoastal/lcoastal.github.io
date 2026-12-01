@@ -119,22 +119,7 @@ document.addEventListener("change",e=>{const t=e.target;
     const r=summary().find(r=>r.n===t.dataset.have);const tr=t.closest("tr");if(r&&tr){tr.classList.toggle("done",!r.left);const c=tr.querySelector("td.st");c.className="n st "+(r.left?"no":"ok");c.textContent=r.left?fmt(r.left,0):"✓ done"}return}
   else return;save();render()});
 // ---- save the checklist as an image: what you're crafting, then the materials (follows Hide finished) ----
-$("toImg").onclick=()=>{const {rows,tot,got,done,cost}=calc();if(!S.goals.length&&!S.extra.length){ptToast("Add something to craft first");return}
-  const mode=S.pm||"effort";const pr=rows.filter(r=>!noPan(r));const wt=pr.reduce((s,r)=>s+r.q*effort(r.n),0),wg=pr.reduce((s,r)=>s+Math.min(r.q,r.have)*effort(r.n),0);const pct=mode==="effort"?(wt?wg/wt*100:0):(tot?got/tot*100:0);
-  const sub=[`Progress ${pctTxt(pct)}% ${mode==="effort"?"by effort":"by item count"}`,`${done} / ${rows.length} materials ready`,`${fmt(got,0)} / ${fmt(tot,0)} items collected`];if(cost)sub.push(`$${fmt(cost,0)} in crafting fees`);
-  const goals=S.goals.map(g=>{const x=EQ[g.n.toLowerCase()];const cr=g.c*(g.star===6?2:1);return {cells:[{t:g.n,b:true,ic:x&&P.eimg[x.img],sub:x?x.r+" "+x.slot:"",subcol:x?(RHEX[x.r]||"#98a2ad"):"#98a2ad"},{t:"×"+g.c,mono:true},{t:g.star+"★",mono:true,col:"#f2b53a"},{t:cr+" craft"+(cr===1?"":"s"),col:"#98a2ad"}]}})
-    .concat(S.extra.map(e=>{const m=MIN[e.n.toLowerCase()];return {cells:[{t:e.n,b:true,ic:m&&m.ic,sub:(m?m.r+", ":"")+"extra material",subcol:m?(RHEX[m.r]||"#98a2ad"):"#98a2ad"},{t:"×"+e.q,mono:true},{t:"-",col:"#98a2ad"},{t:"",col:"#98a2ad"}]}}));
-  const visAll=rows.filter(r=>!S.hide||r.left),vis=visAll.filter(r=>!noPan(r)),npv=visAll.filter(noPan);
-  const mats=vis.map(r=>{const w=whereInfo(r.n);const o=w?oneIn(w.best[2]):NaN;const place=!w?"-":(w.voidOnly?"Only in The Void":w.best[0]);
-    return {cells:[{t:r.n,b:true,ic:r.m&&r.m.ic,sub:r.m?r.m.r:"",subcol:r.m?(RHEX[r.m.r]||"#98a2ad"):"#98a2ad"},{t:fmt(r.q,0),mono:true},{t:fmt(r.have,0),mono:true},{t:r.left?fmt(r.left,0):"✓ done",mono:!!r.left,b:!r.left,fs:r.left?14:13.5,col:r.left?"#e6e9ec":"#3cc2a8"},{t:place,wrap:true,sub:w&&isFinite(o)?"~1 in "+o.toLocaleString("en-US"):"",col:w?"#e6e9ec":"#98a2ad"}]}});
-  const secs=[{h:"What you're crafting",cols:[{h:"Item",w:.5},{h:"How many",w:.15,al:"r"},{h:"Stars",w:.15,al:"r"},{h:"Crafts",w:.2,al:"r"}],rows:goals}];
-  if(mats.length)secs.push({h:"Materials"+(visAll.length<rows.length?` (${rows.length-visAll.length} finished hidden)`:""),cols:[{h:"Material",w:.32},{h:"Need",w:.1,al:"r"},{h:"Have",w:.1,al:"r"},{h:"Left",w:.12,al:"r"},{h:"Best place to farm",w:.36}],rows:mats});
-  if(npv.length)secs.push({h:"Can't be panned",cols:[{h:"Material",w:.32},{h:"Need",w:.1,al:"r"},{h:"Have",w:.1,al:"r"},{h:"Left",w:.12,al:"r"},{h:"How to get",w:.36}],rows:npv.map(r=>({cells:[{t:r.n,b:true,ic:r.m&&r.m.ic,sub:r.m.r,subcol:RHEX[r.m.r]||"#98a2ad"},{t:fmt(r.q,0),mono:true},{t:fmt(r.have,0),mono:true},{t:r.left?fmt(r.left,0):"✓ done",mono:!!r.left,b:!r.left,col:r.left?"#e6e9ec":"#3cc2a8"},{t:r.m.how||r.m.src||"Not from panning",col:"#98a2ad"}]}))});
-  // the "What's left" chart, same slices and colours as on the page, with a legend naming each colour
-  const pp=pieParts(rows,mode),ptot=pp.reduce((t,x)=>t+x.v,0);
-  const pieO=pp.length?{h:"What's left",center:fmt(pp.reduce((t,x)=>t+x.left,0),0),centerSub:"items left",note:mode==="effort"?"Slices show how much of the remaining effort each material is.":"Slices show how many of each material are left.",
-    parts:pp.map(x=>({n:x.n,col:PAL[x.ci%PAL.length],v:x.v,left:x.left,pct:pctTxt(x.v/ptot*100)+"%",ic:x.other?null:(MIN[x.n.toLowerCase()]||{}).ic}))}:null;
-  ptSaveImg("Crafting checklist",()=>ptTableImage({title:"Crafting list",sub,pie:pieO,sections:secs}))};
+$("toImg").onclick=()=>{if(!S.goals.length&&!S.extra.length){ptToast("Add something to craft first");return}ptExportSave("Crafting checklist")};
 const RHEX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
 // ---- farming route for what's left ----
 let ROUTE=null;

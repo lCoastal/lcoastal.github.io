@@ -89,17 +89,17 @@ async function showRes(){const L=LAST;if(!L){$("resCard").hidden=true;return}$("
   const wOf=s=>(W.find(x=>x[0]===s)||[,0])[1];
   const ws=STATS.filter(s=>wOf(s)>0),rest=STATS.filter(s=>!(wOf(s)>0)&&Math.abs(+t[s]||0)>1e-9);
   const d=derived(t),pt=panTime(t),nt=Math.max(1,Math.ceil(t.Capacity/Math.max(1e-9,(L.totem?1.5:1)*t["Dig Strength"])));
-  const tile=s=>`<div><span class="lab">${s}${wOf(s)>0?`, ${wOf(s).toFixed(1)}`:""}</span><b style="color:${DER.includes(s)?"var(--fg)":statVar(s)}">${DER.includes(s)?fmt(d[s],d[s]<10?2:0):fv(s,+t[s]||0)}</b></div>`;
+  const tile=s=>`<div data-stat="${s}"><span class="lab">${s}${wOf(s)>0?`, ${wOf(s).toFixed(1)}`:""}</span><b style="color:${DER.includes(s)?"var(--fg)":statVar(s)}">${DER.includes(s)?fmt(d[s],d[s]<10?2:0):fv(s,+t[s]||0)}</b></div>`;
   const panLine=`<p class="hint">Each pan takes <b>${pt.digs} tap${pt.digs===1?"":"s"}</b>${L.totem?" (with the Strength Totem)":""} and <b>${pt.shakes} shake${pt.shakes===1?"":"s"}</b>: about ${fmt(pt.s,2)} s at ${fmt(S.digSp,0)}% dig and ${fmt(S.shSp,0)}% shake speed, so about ${fmt(d["Minerals per minute"],0)} minerals per minute.</p>`;
   $("res").innerHTML=`<p class="hint">Consumables: ${esc(consTxt(L))}, Events: ${esc([L.ev.meteor&&"Meteor Shower 2×",L.ev.weather&&"weather 1.5×"].filter(Boolean).join(", ")||"none")}</p>
-    <div class="sum">${WROWS.filter(s=>wOf(s)>0).map(tile).join("")}</div>
-    ${buildHTML(R.st,cw,{skip:true})}
-    ${rest.length?`<details class="own"><summary><b>Every other stat</b></summary><div class="sum">${rest.map(tile).join("")}</div></details>`:""}
+    <div class="sum" data-bmx>${WROWS.filter(s=>wOf(s)>0).map(tile).join("")}</div>
+    <div data-bmx>${buildHTML(R.st,cw,{skip:true})}</div>
+    ${rest.length?`<details class="own" data-bmx data-export-open><summary><b>Every other stat</b></summary><div class="sum">${rest.map(tile).join("")}</div></details>`:""}
     ${cw.ptWhyHTML?cw.ptWhyHTML(R):""}
     ${imgStatsHTML(cw)}<div class="acts" style="margin-top:12px"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="saveImg">Save as image</button><button type="button" class="btn" id="share">Share link</button><button type="button" class="btn" id="use">Use in Stat Calculator</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
 // which stats the saved image shows (tap to hide or show)
 function imgStatsHTML(cw){if(!cw.ptImgStats)return "";const hide=S.imgHide||[];
-  return `<div class="imgst"><span class="lab">Stats in the image</span><div class="chips" id="imgSt" role="group" aria-label="Stats in the image">${cw.ptImgStats().map(s=>`<button type="button" class="chip pt-k" style="--kc:${statVar(s)}" data-ist="${s}" aria-pressed="${!hide.includes(s)}">${s}</button>`).join("")}</div></div>`}
+  return `<div class="imgst"><span class="lab">Stats in the saved image</span><div class="chips" id="imgSt" role="group" aria-label="Stats in the image">${cw.ptImgStats().map(s=>`<button type="button" class="chip pt-k" style="--kc:${statVar(s)}" data-ist="${s}" aria-pressed="${!hide.includes(s)}">${s}</button>`).join("")}</div></div>`}
 const consTxt=L=>L.cons==="pick"?(L.picked.length?L.picked.join(", "):"none ticked"):(CONSOPT.find(x=>x[0]===L.cons)||[,""])[1];
 const wTxt=()=>LAST.W.map(([s,w])=>`${s} ${w.toFixed(1)}`).join(", ")+(LAST.tap==="must"?", one tap only":LAST.tap==="prefer"?", one tap preferred":"");
 function sheetText(){return LAST.cw.ptBuildTextOf(LAST.R.st).replace(/^(Title:[^\n]*\n)/,`$1Subtitle: Build Maker: ${wTxt()}\n`)}
@@ -114,7 +114,12 @@ document.addEventListener("click",async e=>{if(!LAST)return;
     if(L.R.museum){head.push([],["Museum","Mineral","Modifier"]);L.cw.ptMusRows().forEach(([r])=>((st.museumBoard||{})[r]||[]).forEach((x,i)=>{if(x&&x.m)head.push([`${r} ${i+1}`,x.m,x.u||""])}))}
     if(L.R.assume){head.push([],["Assumes"]);L.R.assume.forEach(a=>head.push([a]))}
     if(await ptDownloadCSV("Build Maker",head))ptToast("Download started");return}
-  if(e.target.closest("#saveImg")){const L=LAST;if(!L.cw.ptBuildImage){ptToast("Couldn't draw the image");return}ptSaveImg("Build Maker build",()=>L.cw.ptBuildImage(L.R.st,"Build Maker build",{hide:S.imgHide||[]}));return}
+  if(e.target.closest("#saveImg")){
+    // the result as shown: weighted stats, the build and every other stat (minus the stats you switched off)
+    const hid=[...document.querySelectorAll("#res [data-stat]")].filter(x=>(S.imgHide||[]).includes(x.dataset.stat));
+    hid.forEach(x=>x.setAttribute("data-noexport",""));
+    try{await ptExportSave("Build Maker build",{els:[...document.querySelectorAll("#res [data-bmx]")],subtitle:wTxt()})}finally{hid.forEach(x=>x.removeAttribute("data-noexport"))}
+    return}
   if(e.target.closest("#use")){LAST.cw.ptUseBuild(LAST.R.st,LAST.R.museum);ptToast("Loaded into the Stat Calculator")}});
 drawW();drawForm();
 document.addEventListener("click",e=>{const o=e.target.closest("[data-opentool]");if(o){try{window.parent.ptOpenTool(o.dataset.opentool)}catch(err){}}});

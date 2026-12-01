@@ -16,7 +16,7 @@
   <section class="card">
     <div class="bar"><span class="seg" role="group" aria-label="What to rank"><button type="button" data-k="m">Minerals</button><button type="button" data-k="e">Equipment</button><button type="button" data-k="r">Runes</button></span><input type="text" id="ttl" placeholder="Name your list, e.g. Best museum minerals" aria-label="List name" maxlength="60"><button type="button" class="btn" id="clr">Clear</button><button type="button" class="btn" id="imp">Import text</button><button type="button" class="btn" id="cpy">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button></div>
     <div class="impbox" id="impBox" hidden><label class="lab" for="impTx">Paste a tier list</label><textarea id="impTx" rows="6" placeholder="Best museum minerals&#10;S: Bloodstone, Astral Spore&#10;A: Celestium&#10;Skip: Gold, Copper"></textarea><p class="hint2">One row per line, written as <b>Row name: item, item</b>. A first line without a colon becomes the list name. It works out minerals, equipment or runes by itself.</p><div class="impb"><button type="button" class="btn pri" id="impGo">Load list</button><button type="button" class="btn" id="impNo">Cancel</button></div></div>
-    <div class="tiers" id="tiers"></div>
+    <div class="tiers" id="tiers" data-export></div>
     <div class="rowbar"><button type="button" class="btn" id="addRow">+ Add row</button><button type="button" class="btn ghost" id="rstRows">Reset rows</button></div>
     <div class="roweditor" id="rowEd" hidden></div>
     <p class="hint2" id="selHint">Tip: tap an item to pick it up, then tap a row to drop it. Hold Ctrl and click, or press and hold on a phone, to pick several at once.</p>

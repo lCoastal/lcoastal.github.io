@@ -142,48 +142,7 @@ function imgName(){const q=S.q.trim();if(!q)return S.bestOnly?"Best zone for eac
   const zs=[...new Set([...VIEW.by.values()].flat().map(z=>z.r.loc))].filter(l=>l.toLowerCase().includes(ql));
   const bz=[...new Set(zs.map(baseLoc))];if(bz.length===1)return bz[0];
   return q.replace(/\b\w/g,ch=>ch.toUpperCase())}
-async function capImage(){const F='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FD='system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',FM='ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace';try{await document.fonts.ready}catch(e){}
-  const L=Math.max(1,effLuck());const list=[];let total=0;
-  VIEW.mins.forEach(m=>VIEW.by.get(m).forEach((z,i)=>{total++;if(list.length<MAXROWS)list.push({m,first:i===0,...z})}));
-  if(!list.length)return null;
-  const W=1360,PAD=40,RH=50,HEAD=PAD+92;const extra=total>list.length?34:0;
-  const H=HEAD+34+list.length*RH+extra+50;const sc=H*2<30000?2:1;
-  const cv=document.createElement("canvas");cv.width=W*sc;cv.height=H*sc;const c=cv.getContext("2d");c.scale(sc,sc);
-  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
-  const fit=(t,w)=>{if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
-  const img=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
-  c.fillStyle="#14181c";c.fillRect(0,0,W,H);
-  c.font=`600 13px ${F}`;const mb="Made by @__coastal";const mw=c.measureText(mb).width+28,mx=W-PAD-mw,my=PAD-6;c.fillStyle="rgba(20,184,166,.14)";rr(mx,my,mw,26,13);c.fill();c.strokeStyle="rgba(20,184,166,.6)";c.lineWidth=1;rr(mx,my,mw,26,13);c.stroke();c.fillStyle="#2dd4bf";c.fillText(mb,mx+14,my+17.5);
-  const title=imgName();
-  c.fillStyle="#e6e9ec";c.font=`700 34px ${FD}`;c.fillText(fit(title,W-PAD*2-mw-20),PAD,PAD+30);
-  const shownR=ORD.filter(r=>!S.hideR.includes(r)&&ROWS.some(x=>x.m.r===r));
-  const sub=[`Your luck ${fmt(L,0)}`,`${fmt(VIEW.mins.length,0)} mineral${VIEW.mins.length===1?"":"s"}`];if(VIEW_BEST&&S.q.trim())sub.push("best zone only");if(S.hideR.length)sub.push(shownR.join(", ")||"no rarities");if(S.desert===false)sub.push("no desert");
-  c.fillStyle="#98a2ad";c.font=`15px ${F}`;c.fillText(fit(sub.join(", "),W-PAD*2),PAD,PAD+58);
-  const cols=[["Mineral",0],["Zone",250],["Best luck cap",520],["Best luck",670],["Chance per mineral",850],["Compared to your luck",1030]];const X=v=>PAD+12+v;
-  let y=HEAD;c.font=`600 11px ${F}`;c.fillStyle="#98a2ad";cols.forEach(([t,x])=>c.fillText(t,X(x),y+20));
-  y+=30;c.strokeStyle="#2c333a";c.lineWidth=1;c.beginPath();c.moveTo(PAD,y);c.lineTo(W-PAD,y);c.stroke();
-  const icons=await Promise.all(list.map(x=>x.first?img(x.m.ic):null));
-  list.forEach((x,k)=>{const top=y+k*RH,mid=top+RH/2;const {m,r,b}=x;
-    if(x.first&&k){c.strokeStyle="#2c333a";c.beginPath();c.moveTo(PAD,top);c.lineTo(W-PAD,top);c.stroke()}
-    else if(k){c.strokeStyle="#20262c";c.setLineDash([3,4]);c.beginPath();c.moveTo(PAD+250,top);c.lineTo(W-PAD,top);c.stroke();c.setLineDash([])}
-    if(x.first){let tx=X(0);if(icons[k]){c.drawImage(icons[k],tx,mid-14,28,28);tx+=36}
-      c.fillStyle="#e6e9ec";c.font=`600 15px ${F}`;c.fillText(fit(m.n,250-(tx-X(0))-10),tx,mid-2);c.fillStyle=HEX[m.r]||"#98a2ad";c.font=`600 10.5px ${F}`;c.fillText(m.r,tx,mid+14)}
-    c.fillStyle="#cfd6dd";c.font=`14px ${F}`;c.fillText(fit(r.loc,260),X(250),mid+5);
-    // cap pill
-    const ct=b.cap==null?"No cap":fmt(b.cap,0);c.font=b.cap==null?`600 13px ${F}`:`600 13px ${FM}`;const pw=c.measureText(ct).width+22;
-    c.fillStyle=b.cap==null?"#1c2126":"rgba(20,184,166,.16)";rr(X(520),mid-13,pw,26,13);c.fill();c.strokeStyle=b.cap==null?"#2c333a":"rgba(20,184,166,.55)";rr(X(520),mid-13,pw,26,13);c.stroke();c.fillStyle="#e6e9ec";c.fillText(ct,X(520)+11,mid+5);
-    const p=peakLuck(r);if(p.top){c.fillStyle="#98a2ad";c.font=`13px ${F}`;c.fillText("Higher is better",X(670),mid+5)}else{c.fillStyle="#e6e9ec";c.font=`14px ${FM}`;c.fillText(fmt(p.L,p.L<10?1:0),X(670),mid-2);c.fillStyle="#98a2ad";c.font=`11.5px ${FM}`;c.fillText(oneInT(p.eff),X(670),mid+14)}
-    c.fillStyle="#e6e9ec";c.font=`14px ${FM}`;c.fillText(oneInT(b.eff),X(850),mid+5);
-    let gt,gc="#98a2ad";if(b.cap==null){const p=peakLuck(r);gt=noCapTxt(r,L)}else if(!(b.yours>0)){gt="Only drops with a cap";gc="#3cc2a8"}else{const v=b.eff/b.yours;if(v>=1.005){gt=times(v)+" more often";gc="#3cc2a8"}else gt="About the same"}
-    c.fillStyle=gc;c.font=`14px ${F}`;c.fillText(fit(gt,W-PAD-X(1030)),X(1030),mid+5)});
-  y+=list.length*RH;
-  if(extra){c.fillStyle="#98a2ad";c.font=`italic 13px ${F}`;c.fillText(`…and ${fmt(total-list.length,0)} more. Search or filter to fit them in one image.`,PAD+12,y+22);y+=extra}
-  {const et="Estimates from a fitted luck model, so actual drops can differ.";c.font=`600 13px ${F}`;const ew=c.measureText(et).width+28,ex=PAD,ey=y+10;c.fillStyle="rgba(239,122,102,.14)";rr(ex,ey,ew,28,14);c.fill();c.strokeStyle="rgba(239,122,102,.65)";c.lineWidth=1;rr(ex,ey,ew,28,14);c.stroke();c.fillStyle="#ef7a66";c.fillText(et,ex+14,ey+18.5)}
-  return await new Promise(res=>cv.toBlob(res,"image/png"))}
-window.ptCapImage=capImage;
-$("toImg").onclick=async()=>{let blob=null;try{blob=await capImage()}catch(e){console.error(e)}if(!blob){toast(VIEW.mins.length?"Couldn't draw the image":"Nothing to save. Change the search or filters.");return}
-  const nm=(S.q.trim()?imgName()+" luck caps":"Luck caps").replace(/[\\/:*?"<>|]+/g," ").trim();
-  try{await window.parent.ptSave(nm+".png",blob);toast((()=>{try{return window.parent.ptImgMsg()}catch(e){return "Image saved"}})())}catch(e){const c=e&&e.code;if(c!=="declined")toast(c==="rate_limited"?"A save prompt is already open":"Couldn't save the image here")}};
+$("toImg").onclick=()=>ptExportSave((S.q.trim()?imgName()+" luck caps":"Luck caps"),{toast,empty:"Nothing to save. Change the search or filters."});
 window.ptOpenFor=(kind,name)=>{S.q=name;$("q").value=name;LIMIT=60;render()};
 window.ptRefresh=()=>{const o=S.luck;youPull(["luck"]);if(+S.luck!==+o){$("luck").value=S.luck;render()}};
 render();

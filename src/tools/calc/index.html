@@ -17,21 +17,21 @@
   </header>
   <div class="split">
     <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-      <section class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>Tools <button type="button" class="rst" data-reset="tools">Reset</button></h2>
+      <section class="card" data-export><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>Tools <button type="button" class="rst" data-reset="tools">Reset</button></h2>
         <label class="ck"><input type="checkbox" id="ownedOnly"> Only show items I own</label></div>
         <div class="grid2 tools2"><div class="tcol"><div class="fld"><span class="lab">Pan</span><button type="button" class="pick" data-pick="pan" aria-haspopup="listbox"></button></div>
           <label class="fld sub"><span class="lab">Pan enchant</span><select id="panEn"></select></label><label class="fld sub"><span class="lab">Trinket</span><select id="trinket"></select></label><label class="fld sub" id="trkRollW" hidden><span class="lab">Count it at</span><select id="trkRoll"><option value="avg">Average roll</option><option value="max">Max roll</option></select></label></div>
           <div class="tcol"><div class="fld"><span class="lab">Shovel</span><button type="button" class="pick" data-pick="shovel" aria-haspopup="listbox"></button></div>
           <label class="fld sub"><span class="lab">Shovel enchant</span><select id="shEn"></select></label><label class="ck" id="rhyWrap" hidden title="Streak enchants build up with each perfect dig in a row"><input type="checkbox" id="rhy"> <span id="rhyTxt">Full perfect-dig streak</span></label></div></div><p class="hint" id="enNote"></p></section>
-      <section class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>Equipment <button type="button" class="rst" data-reset="jewelry">Reset</button></h2>
+      <section class="card" data-export><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>Equipment <button type="button" class="rst" data-reset="jewelry">Reset</button></h2>
         <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="seg" role="group" aria-label="Set every slot's stars"><button type="button" data-all="0">No ★</button><button type="button" data-all="5">All 5★</button><button type="button" data-all="6">All 6★</button></span><select id="allMut" data-ptmut aria-label="Set every slot's mutation"><option value="">Set all mutations…</option></select></span></div>
         <details class="hintd"><summary>How stars, quality and mutations work</summary><p class="hint">Stars set the stat range (0★ uses the same range as 5★), quality is where the roll lands inside it (0% worst, 100% best), and the mutation multiplies the result on top.<br>This is a planner, so quality is spread evenly over every stat. In game a 50% item isn't always 50% on each stat: it could be 100% luck and 0% sell boost, which still averages out to 50%.</p></details>
         <div id="slots"></div>
 <details id="equipment-entry"></details></section>
-      <section class="card"><h2>Museum <button type="button" class="rst" data-reset="museum">Reset</button></h2>
+      <section class="card" data-export><h2>Museum <button type="button" class="rst" data-reset="museum">Reset</button></h2>
         <div class="addrow"><span class="lab">From</span><select id="mus" aria-label="Museum boosts from"></select><button type="button" class="lnk" id="musCopy">Edit a copy here</button></div>
         <p class="hint" id="musTxt"></p><div id="musEd"></div></section>
-      <section class="card"><h2>Boosts <button type="button" class="rst" data-reset="boosts">Reset</button></h2>
+      <section class="card" data-export><h2>Boosts <button type="button" class="rst" data-reset="boosts">Reset</button></h2>
         <details class="prog" id="progBox"><summary><span class="ph"><b>Your progress</b><span class="hint" id="progSum"></span></span><span class="pedit">Edit</span></summary>
           <p class="hint">Permanent luck from quests and masteries. Set it once: resetting boosts keeps it.</p>
           <div class="progg">
@@ -53,7 +53,7 @@
       </section>
     </div>
     <div class="res" style="display:flex;flex-direction:column;gap:14px">
-      <section class="card" aria-live="polite"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Your stats</h2><input id="bName" class="bname" type="text" maxlength="40" placeholder="Name this build" aria-label="Build name" autocomplete="off"><details class="smenu pt-noacts" id="shMenu"><summary class="btn">Share <span aria-hidden="true">▾</span></summary><div class="smpop" role="menu"><button type="button" class="smi" id="shareB" role="menuitem">Share link<small>A link that opens this build as a build sheet</small></button><button type="button" class="smi" id="cpStats" role="menuitem">Copy my stats<small>Your stat panel as text, for Discord</small></button><button type="button" class="smi" id="toImg" role="menuitem">Save as image<small>Your stat panel as a picture</small></button></div></details></div>
+      <section class="card" aria-live="polite" data-export><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Your stats</h2><input id="bName" class="bname" type="text" maxlength="40" placeholder="Name this build" aria-label="Build name" autocomplete="off"><details class="smenu pt-noacts" id="shMenu"><summary class="btn">Share <span aria-hidden="true">▾</span></summary><div class="smpop" role="menu"><button type="button" class="smi" id="shareB" role="menuitem">Share link<small>A link that opens this build as a build sheet</small></button><button type="button" class="smi" id="cpStats" role="menuitem">Copy my stats<small>Your stat panel as text, for Discord</small></button><button type="button" class="smi" id="toImg" role="menuitem">Save as image<small>Your stat panel as a picture</small></button></div></details></div>
         <div class="iso"><span class="lab">Counting</span><span id="isoChips" class="isoc"></span></div><p class="hint" id="isoNote" hidden></p><div id="out"></div></section>
       <section class="card"><div class="bkh"><h2>What to upgrade next</h2><label class="ck bkt"><input type="checkbox" id="showUp"> Show suggestions</label></div>
         <div id="upBody">

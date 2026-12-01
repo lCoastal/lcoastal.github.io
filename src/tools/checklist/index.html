@@ -23,7 +23,7 @@
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="muted" style="font-size:12.5px">6★ = merge two 5★ at the Magma Forge, so it needs 2 crafts.</span><button type="button" class="x" id="clear">Clear all</button></div>
     </section>
     <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-      <section class="card"><div class="sum" id="sum"></div>
+      <section class="card"><div class="sum" id="sum" data-export></div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="lab" id="pLab">Progress</span>
           <span class="seg" role="group" aria-label="Progress measured by"><button type="button" data-pm="effort">By effort</button><button type="button" data-pm="count">By item count</button></span></div>
         <div class="bar" role="progressbar" aria-labelledby="pLab" aria-valuemin="0" aria-valuemax="100" id="pbarW"><i id="pbar" style="width:0"></i></div>
@@ -34,7 +34,7 @@
       <section class="card" aria-labelledby="mh">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 id="mh">Materials</h2>
           <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="chip" id="hideDone" aria-pressed="false">Hide finished</button><button type="button" class="btn" id="toImg">Save as image</button></span></div>
-        <div class="tw" id="mats"></div>
+        <div class="tw" id="mats" data-export></div>
       </section>
     </div>
   </div>

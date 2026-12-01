@@ -19816,3 +19816,57 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   --accent: var(--fg);
   --accent-fg: var(--bg);
 }
+
+/* ==== Image exports ===============================================================
+   The hidden page an export is laid out in (shell/js/20-export.js). */
+.pt-export-frame {
+  position: fixed;
+  left: -30000px;
+  top: 0;
+  height: 400px;
+  border: 0;
+  visibility: hidden;
+}
+:root[data-export] body {
+  margin: 0;
+  background: var(--bg);
+}
+:root[data-export] .pt-export {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+:root[data-export] .pt-export-shell {
+  display: block !important;
+  position: static !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+:root[data-export] .pt-export > * + *,
+:root[data-export] .pt-export-shell > * + * {
+  margin-top: 14px;
+}
+:root[data-export] .pt-export-notes p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* something laid out only to be drawn into a picture */
+.pt-offscreen {
+  position: fixed;
+  left: -30000px;
+  top: 0;
+  width: 980px;
+  pointer-events: none;
+}

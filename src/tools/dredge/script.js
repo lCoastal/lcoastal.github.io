@@ -107,14 +107,7 @@ $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals
 window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;const i=S.w.findIndex(w=>!w.m);S.w[i<0?0:i].m=name;save();renderWant();render()};
 // ---- save the plan as an image: one block per stop, the items to pan there and how long each takes ----
 const RHX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
-$("toImg").onclick=()=>{const r=plan();if(!r||r.none){ptToast(r?"No zone drops these, nothing to save":"Type in a mineral and how many first");return}
-  const p=r.pick,pph=+S.pph>0;const walk=S.walk&&p.stops.length>1?(p.stops.length-1)*walkT():0;
-  const sub=[`Luck ${fmt(Math.max(1,effLuck()),0)}`,`Capacity ${fmt(+S.cap||1,0)}`,`${p.stops.length} stop${p.stops.length===1?"":"s"}`,`${p.total<1?"":"~"}${pansW(p.total)} in total`];if(walk)sub.push(`plus ~${fmt(walk,0)} pans walking`);if(pph&&hrs(p.total))sub.push("about "+hrs(p.total));
-  const cols=[{h:"Mineral",w:pph?.34:.4},{h:"How many",w:.12,al:"r"},{h:"Per mineral",w:.2,al:"r"},{h:"Pans",w:pph?.17:.28,al:"r"}].concat(pph?[{h:"Time",w:.17,al:"r"}]:[]);
-  const rows=[];p.stops.forEach((st,k)=>{rows.push({group:`${p.stops.length>1?"Stop "+(k+1)+", ":""}${st.z}${isVoid(st.z)?" (loot pool changes)":""}, ${st.cap==null?"No cap":"Luck cap "+fmt(st.cap,0)}, ${st.pans<1?"":"about "}${pansW(st.pans)}`});
-    st.its.forEach(x=>rows.push({cells:[{t:x.g.m.n,b:true,ic:x.g.m.ic,sub:x.g.m.r,subcol:RHX[x.g.m.r]||"#98a2ad"},{t:fmt(x.g.n,0)+"×",mono:true},{t:oneInD(x.e),mono:true},{t:(x.pans<1?"":"~")+pansW(x.pans),mono:true}].concat(pph?[{t:hrs(x.pans)||"-",mono:true}]:[])}))});
-  const t=r.want.map(w=>`${fmt(w.n,0)}× ${w.m.n}`).join(", ");
-  ptSaveImg("Dredge Master plan",()=>ptTableImage({title:"What the Dredge Master wants",sub,sections:[{h:t,cols,rows}],note:"Estimates only: modifiers, Size Boost, enchants, events and weather aren't counted."}))};
+$("toImg").onclick=()=>{const r=plan();if(!r||r.none){ptToast(r?"No zone drops these, nothing to save":"Type in a mineral and how many first");return}ptExportSave("Dredge Master plan",{subtitle:`Luck ${fmt(Math.max(1,effLuck()),0)} · Capacity ${fmt(+S.cap||1,0)}`})};
 window.ptRefresh=()=>{youPull(["luck","cap","pph"]);render()};
 renderWant();render();
 
