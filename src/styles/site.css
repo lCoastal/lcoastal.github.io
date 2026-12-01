@@ -20721,13 +20721,20 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--muted);
   font-size:12px;
 }
-/* museum minerals: red text, numbers in the normal text colour */
+/* museum minerals: stat names red, numbers in the normal text colour (red when negative), the rest plain */
 :where(:root[data-tool="calc"]) .imus {
-  color:var(--neg,#e05555);
+  color:var(--muted);
 }
 :where(:root[data-tool="calc"]) .imus b {
   color:var(--fg);
   font-weight:700;
+}
+:where(:root[data-tool="calc"]) .imus b.neg,
+:where(:root[data-tool="calc"]) .imus i {
+  color:var(--neg,#e05555);
+}
+:where(:root[data-tool="calc"]) .imus i {
+  font-style:normal;
 }
 /* the short description stays on one line on a computer */
 @media (min-width:601px) {
