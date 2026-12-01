@@ -42,6 +42,7 @@
   function rowHTML(x, o) {
     const s = ptInv.status(x.k, x.n, o);
     let extra = "";
+    if (x.eq && !x.bp) extra += '<span class="ibp" aria-hidden="true"></span>';
     if (x.eq && x.bp) {
       const bp = ptInv.bp(x.n, o);
       extra += `<label class="ck ibp" title="You have this blueprint, so you could craft it"><input type="checkbox" data-ibp="${esc(x.n)}"${bp ? " checked" : ""}> Blueprint</label>`;
