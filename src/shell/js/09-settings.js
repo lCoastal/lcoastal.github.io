@@ -19,7 +19,7 @@ let SET = {
   color_rarity: true,
   color_mutation: true,
   color_modifier: true,
-  color_stat: true,
+  color_stat: false,
   color_event: true,
   color_comparison: true,
   color_tier: true,
@@ -34,6 +34,14 @@ let SET = {
 };
 try {
   Object.assign(SET, JSON.parse(localStorage.getItem("pt-settings") || "{}"));
+} catch (e) {}
+// stat names in plain text are no longer coloured by default (turn them back on in Settings › Stat colors)
+try {
+  if (!localStorage.getItem("pt-statcol-default")) {
+    SET.color_stat = false;
+    localStorage.setItem("pt-settings", JSON.stringify(SET));
+    localStorage.setItem("pt-statcol-default", "1");
+  }
 } catch (e) {}
 syncResearchMenu();
 window.ptSettings = () => Object.assign({ compact: COMPACT }, SET);

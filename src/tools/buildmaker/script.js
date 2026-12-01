@@ -96,7 +96,7 @@ async function showRes(){const L=LAST;if(!L){$("resCard").hidden=true;return}$("
     <div data-bmx>${buildHTML(R.st,cw,{skip:true})}</div>
     ${rest.length?`<details class="own" data-bmx data-export-open><summary><b>Every other stat</b></summary><div class="sum">${rest.map(tile).join("")}</div></details>`:""}
     ${cw.ptWhyHTML?cw.ptWhyHTML(R):""}
-    ${imgStatsHTML(cw)}<div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="saveImg">Save as image</button><button type="button" class="btn" id="share">Share link</button><button type="button" class="btn" id="use">Use in My setup</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
+    ${imgStatsHTML(cw)}<div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="saveImg">Save as image</button><button type="button" class="btn" id="use">Use in My setup</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
 // which stats the saved image shows (tap to hide or show)
 function imgStatsHTML(cw){if(!cw.ptImgStats)return "";const hide=S.imgHide||[];
   return `<div class="imgst"><span class="lab">Stats in the saved image</span><div class="chips" id="imgSt" role="group" aria-label="Stats in the image">${cw.ptImgStats().map(s=>`<button type="button" class="chip pt-k" style="--kc:${statVar(s)}" data-ist="${s}" aria-pressed="${!hide.includes(s)}">${s}</button>`).join("")}</div></div>`}

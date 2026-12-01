@@ -111,7 +111,7 @@ function showRes(){const L=LAST;if(!L){$("resCard").hidden=true;return}$("resCar
     ${L.goal==="luck"||L.goal==="size"||L.goal==="sell"||L.goal==="items"?"":`<p class="hint">At this build 1 capacity is worth about ${fmt(capL,capL<10?2:0)} luck for the rarest minerals.${L.perfect?"":" Counted as autopan: use Mastered on the shovel for full luck."}</p>`}
     ${ptBuildCards(st,cw,{skip:true})}${L.cmp?`<h3 class="sec">Compared with your current build</h3><table class="bt"><tr><th></th><th>Build</th><th>Now</th></tr>${rows.join("")}</table>`:""}
     ${L.cmp&&cw.ptWhyHTML?cw.ptWhyHTML(R):""}
-    <div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="share">Share link</button><button type="button" class="btn" id="use">Use in My setup</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
+    <div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="use">Use in My setup</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
 function sheetText(){const L=LAST;let txt=L.cw.ptBuildTextOf(L.R.st);
   if(L.goal==="min"){const n=L.info.per(L.R.tot.Luck,L.R.tot.Capacity);txt=txt.replace(/^(Title:[^\n]*\n)/,`$1Subtitle: Best build for ${L.info.m.n} in ${L.zone}: about ${oneInT(n.p)}${n.cap?`, with a luck cap of ${fmt(n.cap,0)}`:""}\n`)}
   else txt=txt.replace(/^(Title:[^\n]*\n)/,`$1Subtitle: ${(GOALS.find(g=>g[0]===L.goal)||["","Luck"])[1]} build\n`);
