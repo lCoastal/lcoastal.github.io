@@ -9,7 +9,7 @@ const GOALS=[["min","A mineral"],["luckeff","Luck Efficiency"],["hybrid","Hybrid
 const lg=v=>Math.log(Math.max(1e-9,v));
 // a tap fills the pan when Dig Strength x 1.5 (Strength Totem) >= Capacity; every extra tap costs about another dig's time
 const taps=t=>Math.max(1,Math.ceil(t.Capacity/Math.max(1e-9,1.5*t["Dig Strength"])));
-// minerals per minute, from the community dig and shake timing tests (same as Rolls per Minute)
+// minerals per minute, from the community dig and shake timing tests (same as Pan speed)
 const panTime=t=>{const C=Math.max(1,t.Capacity),ds=Math.max(1,t["Dig Speed"]),ss=Math.max(1,t["Shake Speed"]);
   const digs=Math.min(Math.ceil(C),Math.ceil(C/Math.max(1e-9,t["Dig Strength"]))),shakes=Math.min(Math.ceil(C),Math.ceil(C/Math.max(1e-9,t["Shake Strength"])));
   return digs*143.9*Math.pow(ds,-0.9324)+shakes/(23.514*ss/(442.88+ss))+1.15};
@@ -23,7 +23,7 @@ const PRESET={
     useful:["Luck","Capacity","Dig Strength","Size Boost","Modifier Boost"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity))-lg(taps(t))+lg(1+t["Size Boost"]/100)+lg(modVal(t["Modifier Boost"])),lab:"Hybrid score"},
   size:{txt:"Highest Size Boost, for big museum and crafting minerals. Luck only breaks ties.",
     useful:["Size Boost","Luck"],sf:t=>lg(1+t["Size Boost"]/100)+.01*lg(t.Luck),lab:"Size Boost"},
-  items:{txt:"Most minerals per minute, for Dredge Master quests: minerals per pan ÷ time per pan, using the dig and shake speed tests (as in Rolls per Minute). Luck doesn't count.",
+  items:{txt:"Most minerals per minute, for Dredge Master quests: minerals per pan ÷ time per pan, using the dig and shake speed tests (as in Pan speed). Luck doesn't count.",
     useful:["Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed"],sf:t=>lg(panItems(t.Capacity))-lg(panTime(t)),lab:"Minerals per minute"},
   money:{txt:"Rough money per minute while autopanning: minerals per minute × Size Boost × what modifiers add × Sell Boost, with a little luck for pricier minerals. An estimate for comparing builds.",
     useful:["Luck","Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed","Size Boost","Modifier Boost","Sell Boost"],
@@ -35,7 +35,7 @@ const PRESET={
   rare:{txt:"Best odds per pan at the rarest minerals: <b>luck × minerals per pan</b>, with no penalty for extra taps. For when pans are limited rather than time, like the Pharaoh's Tomb (six pans per tomb vein).",
     useful:["Luck","Capacity"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity)),lab:"Rare finds per pan"},
   luck:{txt:"Highest total luck. Capacity doesn't count.",useful:["Luck"],sf:t=>lg(t.Luck),lab:"Luck"}};
-// ---- drop model (same as Luck Odds / Best Luck Cap): each mineral's chance per pick at a given luck ----
+// ---- drop model (same as Luck odds / Best luck cap): each mineral's chance per pick at a given luck ----
 const CAP_EFF=0.56,CAPS=[1,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
 const LOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const l=c[0];const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(!(p>0))return;(LOC[l]=LOC[l]||[]).push({m,p})}));
 function fullList(loc){const b=baseLoc(loc);const own=LOC[loc]||[];let out;
@@ -117,7 +117,7 @@ function sheetText(){const L=LAST;let txt=L.cw.ptBuildTextOf(L.R.st);
   else txt=txt.replace(/^(Title:[^\n]*\n)/,`$1Subtitle: ${(GOALS.find(g=>g[0]===L.goal)||["","Luck"])[1]} build\n`);
   return txt}
 document.addEventListener("click",async e=>{if(!LAST)return;
-  if(e.target.closest("#toSheet")){try{window.parent.ptCallTool("builds","ptAddBuildText",sheetText());ptToast("Saved to Build Sheets")}catch(err){ptToast("Couldn't reach Build Sheets")}return}
+  if(e.target.closest("#toSheet")){try{window.parent.ptCallTool("builds","ptAddBuildText",sheetText());ptToast("Saved to Build sheets")}catch(err){ptToast("Couldn't reach Build sheets")}return}
   if(e.target.closest("#share")){const url=await ptCopyShare(sheetText());ptToast(url?"Share link copied":"Couldn't copy, your browser blocked it");return}
   if(e.target.closest("#csv")){const L=LAST;const head=L.goal==="min"?(()=>{const n=L.info.per(L.R.tot.Luck,L.R.tot.Capacity);return [["Goal",`${L.info.m.n} in ${L.zone}`],["Odds per pan",oneInT(n.p)],["Luck cap",n.cap||"none"],[]]})():[["Goal",(GOALS.find(g=>g[0]===L.goal)||["","Luck only"])[1]],[]];
     if(await ptDownloadCSV(L.goal==="min"?`Best build for ${L.info.m.n}`:"Best build",L.cw.ptFinderRows(L.R,head)))ptToast("Download started");return}

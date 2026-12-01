@@ -28,7 +28,7 @@ function buildSlots(){
   SLOTDEF.forEach(([k,,slot])=>{const v=S.slots[k]||{};document.querySelector(`[data-lvl="${k}"]`).value=v.l==="5"||v.l==="0"?v.l:"6";document.querySelector(`[data-mut="${k}"]`).value=v.m||"None"})}
 function fillTools(){}
 // museum sources: the planner's current board plus every saved loadout
-function musSources(){const src=[["none","No museum"],["custom","Custom museum (edit below)"],["board","Museum Planner (current board)"]];try{(JSON.parse(localStorage.getItem("mp-loadouts")||"[]")||[]).forEach(o=>o&&o.name&&src.push(["lo:"+o.name,"Saved loadout: "+o.name]))}catch(e){}return src}
+function musSources(){const src=[["none","No museum"],["custom","Custom museum (edit below)"],["board","Museum planner (current board)"]];try{(JSON.parse(localStorage.getItem("mp-loadouts")||"[]")||[]).forEach(o=>o&&o.name&&src.push(["lo:"+o.name,"Saved loadout: "+o.name]))}catch(e){}return src}
 function musBoard(st){st=st||S;try{if(st.mus==="custom")return st.museumBoard||null;if(st.mus==="board")return JSON.parse(localStorage.getItem("mp-board")||"null");if(st.mus.startsWith("lo:")){const o=(JSON.parse(localStorage.getItem("mp-loadouts")||"[]")||[]).find(o=>o&&o.name===st.mus.slice(3));return o&&o.board}}catch(e){}return null}
 function musTotals(st){const t={};const b=musBoard(st);if(!b)return {t,n:0};let n=0;
   Object.entries(b).forEach(([r,arr])=>(arr||[]).forEach(sl=>{if(!sl||!sl.m)return;n++;const m=MIN[String(sl.m).toLowerCase()];(m&&m.mu?m.mu.b:[]).forEach(([s,v])=>t[s]=(t[s]||0)+v);
@@ -281,11 +281,11 @@ $("resetAll").onclick=()=>{const b=$("resetAll");if(!b.classList.contains("arm")
 // ---- what to upgrade next ----------------------------------------------------
 // Tries every pan, shovel and piece of equipment in your slots, works out what each one would add to the goal you
 // pick, and what it would cost: money from the shop, or the minerals you'd have to farm (turned into pans with the
-// same luck model as Luck Odds). Equipment is compared at 6★ and 100% quality, which is the best it can roll.
+// same luck model as Luck odds). Equipment is compared at 6★ and 100% quality, which is the best it can roll.
 const UGOALS=[["Luck",{Luck:1}],["Capacity",{Capacity:1}],["Modifier Boost",{"Modifier Boost":1}],["Size Boost",{"Size Boost":1}],["Luck + Size",{Luck:1,"Size Boost":1}],
   ["Selling",{"Sell Boost":1,"Size Boost":.5,Luck:.3}],["Speed",{"Dig Speed":1,"Shake Speed":1,"Dig Strength":.5,"Shake Strength":.5}],
   ["Everything",{Luck:1,Capacity:1,"Size Boost":.6,"Modifier Boost":.6,"Sell Boost":.4,"Dig Speed":.3,"Shake Speed":.3}]];
-// drop model, same as Luck Odds: how often each mineral comes up in each zone
+// drop model, same as Luck odds: how often each mineral comes up in each zone
 const ULOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const l=c[0];const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(!(p>0))return;(ULOC[l]=ULOC[l]||[]).push({m,p})}));
 function uList(loc){const b=baseLoc(loc),own=ULOC[loc]||[];let out;
   if(b!==loc&&ULOC[b])out=ULOC[b].filter(x=>!own.some(y=>y.m===x.m)).concat(own);
@@ -324,7 +324,7 @@ function ucHint(){const e=Object.entries(ucW()).sort((a,b)=>b[1]-a[1]);if(e.leng
 document.addEventListener("input",e=>{const r=e.target.closest&&e.target.closest("[data-ucw]");if(!r)return;S.upW=Object.assign({Luck:1},S.upW||{},{[r.dataset.ucw]:+r.value});
   const v=r.parentElement.querySelector(".v");v.textContent=+r.value?String(+r.value):"off";v.classList.toggle("on",+r.value>0);$("ucwH").innerHTML=ucHint();save();clearTimeout(window._ucT);window._ucT=setTimeout(renderUpList,150)});
 // every swap worth trying, with what it gives and what it costs
-// chance an ore gets one particular modifier, at a Modifier Boost (in %) and luck. Same model as Modifier Odds:
+// chance an ore gets one particular modifier, at a Modifier Boost (in %) and luck. Same model as Modifier odds:
 // "any modifier" from the boost, then which one from rolls that keep the rarest.
 const MODW_C=[["Perfect",.0001],["Lunar",.00025],["Mutated",.001],["Cosmic",.005],["Iridescent",.02],["Irradiated",.1],["Scorching",.25],["Glowing",.5],["Pure",.8],["Shiny",1]];
 function modChanceCalc(u,mbPct,luck){const anyMod=ptAnyMod;
@@ -408,7 +408,7 @@ function upCandidates(){
       add({kind:`Museum (${r})`,name:bestM.m.n,replaces:was?(was==="Any"?"Any "+r:was):"",rarity:r,money:0,pans:pn==null?0:pn,unknown:pn==null,limited:false,state:bestM.st,
         apply:()=>{S.mus="custom";S.museumBoard=bestM.b2},where:[pn==null?"not panned":"",base.mus!=="custom"?"Try it copies your museum into a custom one":""].filter(Boolean).join(", ")})})}
   // museum modifiers: for every display, the best modifier for this goal. Effort = pans to find the mineral ÷ the chance it
-  // rolls that modifier at your Modifier Boost and luck (same model as Modifier Odds and the farm routes)
+  // rolls that modifier at your Modifier Boost and luck (same model as Modifier odds and the farm routes)
   if(mb){const T=compute(base).tot,mbx=Math.max(0,T["Modifier Boost"]||0),lk=T.Luck||0;
     MORDER.forEach(r=>(mb[r]||[]).forEach((sl,i)=>{if(!sl||!sl.m)return;const curU=sl.u||"None";let bestU=null;
       Object.keys(MODS).forEach(u=>{if(u===curU||u==="None"||u==="Lunar")return;const b2=JSON.parse(JSON.stringify(mb));b2[r][i]={m:sl.m,u};const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
@@ -512,7 +512,7 @@ function render(){
   $("out").innerHTML=`<table class="out"><tr><th>Stat</th><th>Gear</th><th>Boost pile</th><th>Total</th><th class="bkc" title="Show this stat in the detailed breakdown">Breakdown</th></tr>${STATS.map(s=>{const show=r.base[s]||r.tot[s]||s==="Luck";if(!show)return "";const on=!(S.brkHide||[]).includes(s);
     return `<tr class="${s==="Luck"?"big":""}"><td>${s}</td><td>${f(s,r.base[s]+r.flat[s])}</td><td>${["Toughness","Inventory Size"].includes(s)?"-":"×"+fmt(1+r.pile[s],2)}</td><td class="tot">${f(s,r.tot[s])}</td><td class="bkc"><button type="button" class="sw2" role="switch" data-bstat="${esc(s)}" aria-checked="${on}" aria-label="Show ${esc(s)} in the detailed breakdown" title="${on?"Shown":"Hidden"} in the detailed breakdown"></button></td></tr>`}).join("")}</table>
     <p class="hint" data-lx="l-d43169">${[r.ev>1?`Events multiply final luck by ×${r.ev}.`:"",r.luckMult>1?`Your trinket multiplies final luck by ×${fmt(r.luckMult,2)}.`:"",r.mt.n?`Museum: ${r.mt.n} display${r.mt.n===1?"":"s"} counted.`:"No museum counted.",...r.notes].filter(Boolean).join(" ")}</p>`;
-  const mtS=musTotals(S);$("musTxt").textContent=S.mus==="none"?"":mtS.n?Object.entries(mtS.t).filter(([,v])=>v).map(([k,v])=>`${k} ${v<0?"−":"+"}${fmt(Math.abs(v),3)}×`).join(", "):"That museum board is empty. Fill it in on the Museum Planner page.";
+  const mtS=musTotals(S);$("musTxt").textContent=S.mus==="none"?"":mtS.n?Object.entries(mtS.t).filter(([,v])=>v).map(([k,v])=>`${k} ${v<0?"−":"+"}${fmt(Math.abs(v),3)}×`).join(", "):"That museum board is empty. Fill it in on the Museum planner page.";
 }
 // ---- save the build as an image: gear, boosts, then the stats table (what "Your stats" shows) ----
 // build name: used as the image title and file name, and as the first line of the Discord copies
@@ -640,7 +640,7 @@ function toBuildSheet(){
     neck:eqOut(S.slots.neck),charm:eqOut(S.slots.charm),rings:groups.length?groups.map(g=>({count:g.c+"×",name:g.v.n,mut:g.v.m&&g.v.m!=="None"?g.v.m:"",note:extra(g.v)})):[{count:"",mut:"",name:"",note:""}],
     split6:false,rings6:[],pan:{name:S.pan||"",enchant:S.panEn||"",trinket:S.trinket||"",note:""},shovel:{name:S.shovel||"",enchant:S.shEn||"",note:""}}}
 $("toBuild").onclick=()=>{try{window.parent.ptSendBuild(toBuildSheet())}catch(e){}};
-// ---- the build as Build Sheets text (paste it in Build Sheets > Edit as text > Paste as new build) ----
+// ---- the build as Build sheets text (paste it in Build sheets > Edit as text > Paste as new build) ----
 function buildSheetText(){const L=[];const r=compute(S);const tv=(s,v)=>PCT.has(s)?fmt(v,1)+"%":fmt(v,0);
   const eqT=v=>{const t=[];if(v.l==="5")t.push("5★");else if(v.l==="0")t.push("0★");if((v.q??100)!==100)t.push((v.q??100)+"% quality");return `${v.n}${v.m&&v.m!=="None"?` (${v.m})`:""}${t.length?" // "+t.join(", "):""}`};
   L.push("Title: "+((S.bname||"").trim()||"My setup"),"Subtitle: GRAY From My setup","Notes:");
@@ -673,7 +673,7 @@ function buildSheetText(){const L=[];const r=compute(S);const tv=(s,v)=>PCT.has(
   if(S.pan)L.push("Pan: "+[S.pan,S.panEn?"enchant "+S.panEn:"",S.trinket?"trinket "+S.trinket:""].filter(Boolean).join("; "));
   if(S.shovel)L.push("Shovel: "+[S.shovel,S.shEn?"enchant "+S.shEn:""].filter(Boolean).join("; "));
   return L.join("\n")}
-$("toBuildTxt").onclick=async()=>{const t=buildSheetText();try{await navigator.clipboard.writeText(t);toast("Copied. In Build Sheets: Edit as text, then Paste as new build")}catch(e){toast("Couldn't copy")}};
+$("toBuildTxt").onclick=async()=>{const t=buildSheetText();try{await navigator.clipboard.writeText(t);toast("Copied. In Build sheets: Edit as text, then Paste as new build")}catch(e){toast("Couldn't copy")}};
 $("fromBuild").onclick=()=>{try{window.parent.ptPickBuild()}catch(e){}};
 // called by the shell with a state made from a build sheet: gear + museum are replaced, boosts are kept
 // build sheets are hand-typed, so match names loosely: curly quotes, footnote marks and short names like "Pharaoh's"
@@ -682,7 +682,7 @@ function resolveName(t,names,suffix){const n=normN(t);if(!n)return "";const L=na
   return (L.find(([,y])=>y===n)||L.find(([,y])=>suffix&&y===n+" "+suffix)||L.find(([,y])=>y.startsWith(n+" "))||L.find(([,y])=>y.includes(n))||[""])[0]}
 window.ptLoadMuseum=bd=>{S.museumBoard=JSON.parse(JSON.stringify(bd));S.mus="custom";save();all()};
 window.ptTotals=()=>compute(S).tot;
-// stats for a build from Build Sheets, split by where they come from; never changes the calculator's own setup
+// stats for a build from Build sheets, split by where they come from; never changes the calculator's own setup
 window.ptBreakdown=st=>{const EN=P.ench||{pan:[],shovel:[]};const R=(t,names,suf)=>resolveName(t,names,suf)||"";
   const slots={};Object.entries(st.slots||{}).forEach(([k,v])=>{if(!v||!v.n){slots[k]={};return}const slot=(SLOTDEF.find(d=>d[0]===k)||[])[2];slots[k]=Object.assign({},v,{n:R(v.n,EQ.filter(x=>x.slot===slot).map(x=>x.n),"")})});
   const bd=clone(st.museumBoard||blankBoard());MORDER.forEach(r=>(bd[r]||[]).forEach(sl=>{if(sl&&sl.m)sl.m=sl.m==="Any"?"Any":R(sl.m,P.mins.filter(x=>x.r===r).map(x=>x.n),"")||null}));
@@ -698,7 +698,7 @@ window.ptLoadState=st=>{const missed=[];
   const bd=st.museumBoard||blankBoard();MORDER.forEach(r=>(bd[r]||[]).forEach(sl=>{if(sl&&sl.m){const m=R(sl.m,P.mins.filter(x=>x.r===r).map(x=>x.n),"","mineral");sl.m=m||null}}));
   Object.assign(S,{pan:R(st.pan,G.pans.map(x=>x.name),"pan","pan"),shovel:R(st.shovel,G.shovels.map(x=>x.name),"shovel","shovel"),panEn:R(st.panEn,EN.pan.map(e=>e.n),"","pan enchant"),shEn:R(st.shEn,EN.shovel.map(e=>e.n),"","shovel enchant"),trinket:R(st.trinket,((P.x2||{}).trinkets||[]).map(t=>t.n),"","trinket"),slots,mus:"custom",museumBoard:bd});save();all();
 
-  const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=(st.from?`Loaded “${st.from}” from Build Sheets`:"Loaded from Build Sheets")+(missed.length?`. Couldn't match ${missed.join(", ")}, so ${missed.length===1?"it was":"they were"} left empty.`:"")+(st.extraRings?`. The build lists ${st.extraRings} more ring${st.extraRings===1?"":"s"} than the 8 slots, so only the first 8 were used.`:"");Object.assign(t.style,{position:"fixed",left:"50%",bottom:"20px",transform:"translateX(-50%)",background:"var(--fg)",color:"var(--bg)",padding:"8px 14px",borderRadius:"8px",zIndex:60,fontSize:"13.5px"});document.body.appendChild(t);setTimeout(()=>t.remove(),missed.length||st.extraRings?6000:2400)};
+  const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=(st.from?`Loaded “${st.from}” from Build sheets`:"Loaded from Build sheets")+(missed.length?`. Couldn't match ${missed.join(", ")}, so ${missed.length===1?"it was":"they were"} left empty.`:"")+(st.extraRings?`. The build lists ${st.extraRings} more ring${st.extraRings===1?"":"s"} than the 8 slots, so only the first 8 were used.`:"");Object.assign(t.style,{position:"fixed",left:"50%",bottom:"20px",transform:"translateX(-50%)",background:"var(--fg)",color:"var(--bg)",padding:"8px 14px",borderRadius:"8px",zIndex:60,fontSize:"13.5px"});document.body.appendChild(t);setTimeout(()=>t.remove(),missed.length||st.extraRings?6000:2400)};
 function fillPots(){const PO=((P.x2||{}).potions||[]);S.pots=(S.pots||[]).filter(n=>PO.some(p=>p.n===n));
   const mp=moneyPots().filter(p=>!S.pots.includes(p.n)).length;
   $("potAdd").innerHTML=`<option value="">Add a potion…</option>${mp?`<option value="__money">＋ Every money potion (${mp})</option>`:""}`+PO.filter(p=>!S.pots.includes(p.n)).map(p=>`<option value="${esc(p.n)}">${esc(p.n)}, ${esc(p.fx)}</option>`).join("");
@@ -946,7 +946,7 @@ function showBf(){const R=BF_LAST;if(!R){$("bfOut").innerHTML="";return}const st
   $("bfOut").innerHTML=`<div class="bfsum"><div><span class="lab">Luck</span><b>${fmt(t.Luck,0)}</b> <span class="hint">was ${fmt(R.before.Luck,0)}</span></div><div><span class="lab">Capacity</span><b>${fmt(t.Capacity,0)}</b> <span class="hint">was ${fmt(R.before.Capacity,0)}</span></div><div><span class="lab">${R.goal==="luck"?"Luck":"Rare finds per pan"}</span><b class="${g>0.0005?"pos":""}">${g>0.0005?(g<1?"+"+fmt(g*100,g<.1?1:0)+"%":"×"+fmt(g+1,g+1<10?2:0)):"no better build found"}</b></div></div>
     ${R.goal==="luck"?"":`<p class="hint">At this build 1 capacity is worth about ${fmt(capL,capL<10?2:0)} luck (luck × how much 1 capacity adds to minerals per pan).</p>`}
     <table class="bft"><tr><th></th><th>Best build</th><th>Now</th></tr>${rows.join("")}</table>${mus}
-    ${window.ptWhyHTML(R)}<div class="bfa"><button type="button" class="btn" id="bfUse">Use this build</button><button type="button" class="btn" id="bfCopy">Copy for Build Sheets</button><button type="button" class="btn" id="bfCsv">Download as spreadsheet</button></div>`}
+    ${window.ptWhyHTML(R)}<div class="bfa"><button type="button" class="btn" id="bfUse">Use this build</button><button type="button" class="btn" id="bfCopy">Copy for Build sheets</button><button type="button" class="btn" id="bfCsv">Download as spreadsheet</button></div>`}
 $("showBf").addEventListener("change",()=>{S.showBf=$("showBf").checked;save();renderBf()});
 $("bfRun").addEventListener("click",runBf);
 document.addEventListener("click",async e=>{if(e.target.closest("#bfCsv")&&BF_LAST){if(await ptDownloadCSV("Best build",window.ptFinderRows(Object.assign({base:S},BF_LAST),[["Goal",BF_LAST.goal==="luck"?"Luck only":"Rare finds per pan"],[]])))ptToast("Download started");return}const o=e.target.closest("[data-opentool]");if(o){try{window.parent.ptOpenTool(o.dataset.opentool)}catch(err){}}});
@@ -956,7 +956,7 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-bfg]");if(
   const m=e.target.closest("[data-bfm]");if(m){const c=bfCfg(),n=m.dataset.bfm;c.muts=c.muts.includes(n)?c.muts.filter(x=>x!==n):c.muts.concat([n]);c.muts=MUTS.map(x=>x[0]).filter(x=>c.muts.includes(x));save();renderBf();return}
   if(e.target.closest("#bfUse")&&BF_LAST){window.ptUseBuild(BF_LAST.st,BF_LAST.museum);ptToast("Build loaded into the calculator");BF_LAST=null;showBf();return}
   if(e.target.closest("#bfCopy")&&BF_LAST){const keep=S;S=Object.assign(clone(keep),BF_LAST.st);window.S=S;let txt="";try{txt=buildSheetText()}finally{S=keep;window.S=keep}
-    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>ptToast("Copied, paste it into Build Sheets → Edit as text"),()=>ptToast("Couldn't copy, your browser blocked it"))}});
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>ptToast("Copied, paste it into Build sheets → Edit as text"),()=>ptToast("Couldn't copy, your browser blocked it"))}});
 ["shMenu","bsMenu"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target.closest(".smi"))setTimeout(()=>$(id).open=false,0)}));
 document.addEventListener("click",e=>{["shMenu","bsMenu"].forEach(id=>{const m=$(id);if(m.open&&!e.target.closest("#"+id))m.open=false})});
 $("shareB").addEventListener("click",async()=>{const url=await ptCopyShare(buildSheetText());ptToast(url?"Share link copied: it opens this build as a build sheet":"Couldn't copy, your browser blocked it")});

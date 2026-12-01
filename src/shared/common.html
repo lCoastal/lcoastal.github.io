@@ -40,7 +40,7 @@ function makeAC(o){const inp=o.inp,wrap=document.createElement("span");wrap.clas
   inp.addEventListener("blur",()=>setTimeout(()=>{hide();sync()},150));
   L.addEventListener("mousedown",e=>{const d=e.target.closest("[data-aci]");if(d){e.preventDefault();pick(hits[+d.dataset.aci])}});
   sync();return {sync}}
-// ---- saved images made of one or more tables (Mutations & Enchants, Mineral Modifiers) ----
+// ---- saved images made of one or more tables (Mutations & Enchants, Modifiers) ----
 // o={title,tcol,sub:[..],sections:[{h,cols:[{h,w(fraction),al:"r"}],rows:[{cells:[..]}|{group:"text"}]}],note}
 // a cell is a string or {t,col,b,mono,fs,sub,subcol,chips:[{t,col}],ic,dot,bg,wrap}
 function ptToast(t){const d=document.createElement("div");d.className="ptoast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
@@ -163,7 +163,7 @@ function ptPageButtons(box,name,read,note){box.setAttribute("data-noexport","");
     ptToast(ok?"Copied":"Couldn't copy")});
   mk("Save as image",()=>ptExportSave(typeof name==="function"?name():name,{toast:ptToast,els:box.closest(".card")||box.parentElement,notes:note?[note]:[]}))}
 // a picture of one card, as it looks on the page (the shared exporter; the card's buttons are left out)
-// ---- one museum view for every tool that shows a finished museum (Best Museum Finder, Best Build, Build Maker) ----
+// ---- one museum view for every tool that shows a finished museum (Best museum, Best Build, Build Maker) ----
 // board: {Exotic:[{m,u}], Mythic:[...], ...}. Each display: picture, name, what it boosts, modifier and max-boost weight.
 // o.skip adds a Skip button per mineral (data-skip), o.empty is the text for an empty display, o.hideEmpty drops empty rarities.
 const PT_MUS_ORDER=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"],PT_MUS_SLOTS={Exotic:1,Mythic:2,Legendary:3,Epic:3,Rare:3,Uncommon:3,Common:3};

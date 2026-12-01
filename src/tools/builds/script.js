@@ -444,7 +444,7 @@ function renderEditor(){
   <div class="field"><span>Fallback modifiers <small data-lx="l-52e7b8">in order, if the one above can't be had</small></span>${fbL(b).map((m,k)=>`<div class="row" data-lx="l-d54168"><span class="hint" data-lx="l-f948d1">${k+1}.</span><select class="inp" id="fb-${k}" aria-label="Fallback ${k+1}">${opts(["",...modList.filter(x=>x!=="Any"&&x!=="None")],m)}</select><button type="button" class="x" data-act="rmfb" data-i="${k}" aria-label="Remove fallback ${k+1}">×</button></div>`).join("")}<div class="row"><button class="btn sm" type="button" data-act="addfb">+ Add a fallback</button></div></div>
   <label class="mini" data-lx="l-5d5123"><input type="checkbox" id="f-emptyAny"${b.emptyAny?" checked":""}> Empty slots count as Any <small data-lx="l-87ddc0">(any mineral, the modifier still counts)</small></label>
   <p class="hint">Click a slot’s box to see every mineral with what it gives; hover one to preview the museum total. Add more than one to a slot to list choices; the first one counts in the total.</p>
-  <div class="row" data-lx="l-d51702"><button class="btn sm" type="button" data-act="mymuseum" title="Fill these slots and the modifier from your current board on the Museum Planner page">Use my Museum Planner board</button></div></div>
+  <div class="row" data-lx="l-d51702"><button class="btn sm" type="button" data-act="mymuseum" title="Fill these slots and the modifier from your current board on the Museum planner page">Use my Museum planner board</button></div></div>
   <div class="mtot"><div class="mtoth"><b>Museum total</b><span>first mineral in each slot + main modifier, at max weight</span></div><div class="mtotv" id="mtot"></div></div>`;
   const mname=n=>BY[n.toLowerCase()]?BY[n.toLowerCase()][0]:n;
   ORDER.forEach(r=>{const sl=b.museum[r];
@@ -618,14 +618,14 @@ ed.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
   else if(a==="rmfb"){const L=[...fbL(b)];L.splice(+t.dataset.i,1);setFbs(b,L)}
   else if(a==="mymuseum"){let bd=null;try{bd=JSON.parse(localStorage.getItem("mp-board")||"null")}catch(e){}
     const real=x=>x&&x.m;
-    if(!bd||!ORDER.some(r=>(bd[r]||[]).some(real))){toast("Your Museum Planner board is empty. Fill it on the Museum Planner page first.");return}
+    if(!bd||!ORDER.some(r=>(bd[r]||[]).some(real))){toast("Your Museum planner board is empty. Fill it on the Museum planner page first.");return}
     // the planner has a modifier per slot, a build has one main modifier (+ fallback): use the most common ones
     const cnt={};
     b.museum=Object.fromEntries(ORDER.map(r=>[r,Array.from({length:SLOTS[r]},(_,i)=>{const x=(bd[r]||[])[i];if(!real(x))return {m:[],pick:1,join:"|",mark:"",span:1};
       if(x.u&&x.u!=="None"&&MODS[x.u])cnt[x.u]=(cnt[x.u]||0)+1;const d=BY[String(x.m).toLowerCase()];return {m:[d?d[0]:x.m],pick:1,join:"|",mark:"",span:1}})]));
     const mods=Object.entries(cnt).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);
     if(mods.length){b.mod=mods[0];setFbs(b,mods.slice(1))}
-    toast(mods.length>1?`Museum filled from your Museum Planner board (modifiers: ${mods[0]}, fallback ${mods[1]})`:"Museum filled from your Museum Planner board")}
+    toast(mods.length>1?`Museum filled from your Museum planner board (modifiers: ${mods[0]}, fallback ${mods[1]})`:"Museum filled from your Museum planner board")}
   else if(a==="myrunes"){let sel=[];try{sel=(JSON.parse(localStorage.getItem("pr-s")||"{}").sel)||[]}catch(e){}if(!sel.length){toast("Your Runes loadout is empty. Pick runes on the Runes page first.");return}b.runeSlots=Array.from({length:5},(_,i)=>sel[i]||"");syncRunes(b);toast("Runes filled from your loadout")}
   else if(a==="rmex")b.extras.splice(+t.dataset.i,1);
   else if(a==="rmpic")delete b.pic;
@@ -717,7 +717,7 @@ const SGINFO=(()=>{const D=(()=>{try{return window.parent.PTDATA||{}}catch(e){re
   [["dl-pan",G.pans||[],/ Pan$/,"Pan"],["dl-shovel",G.shovels||[],/ Shovel$/,"Shovel"]].forEach(([l,list,re,kind])=>list.forEach(p=>{const img=(G.img||{})[p.image]||"";
     [p.name,re.test(p.name)?p.name.replace(re,""):null].filter(Boolean).forEach(n=>{const e=I[l][k(n)];if(!e)return;e.img=img;e.rc="var(--line)";
       e.html=`<b>${esc(p.name)}</b><span class="eqh">${kind}${p.section&&!/^(Main|List)/.test(p.section)?", limited":""}</span>${e.sub?`<span class="eqh">${esc(e.sub)}</span>`:""}${e.det?`<span class="eqh" data-lx="l-a18ac8">${esc(e.det)}</span>`:""}`})}));
-  // equipment: picture, rarity and 6★ max stats, the same look as Equipment Loadouts
+  // equipment: picture, rarity and 6★ max stats, the same look as Equipment loadouts
   const RC={Common:"#a3adb8",Uncommon:"#6cc46e",Rare:"#68a6f0",Epic:"#b880ee",Legendary:"#f2b53a",Mythic:"#f0687f",Exotic:"#f17ad6",Ascended:"#ffd36b"};
   const SK={"luck":"luck","capacity":"cap","size boost":"size","dig strength":"digstr","dig speed":"digspd","sell boost":"sell","walk speed":"walk","walkspeed":"walk","modifier boost":"mod","shake strength":"shkstr","shake speed":"shkspd","inventory size":"inv","jump power":"jump"};const SC=n=>{const q=SK[String(n).toLowerCase()];return q?`var(--k-${q})`:""};const nf=v=>(+v).toLocaleString("en-US",{maximumFractionDigits:2});
   const EQL={Charm:"dl-charm",Necklace:"dl-neck",Ring:"dl-ring"};const LST={"dl-charm":[],"dl-neck":[],"dl-ring":[]};const RO=["Ascended","Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];

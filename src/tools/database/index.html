@@ -11,9 +11,19 @@
 <div class="wrap">
   <header>
     <h1>Database</h1>
-    <p class="lede">Every mineral, item, place and code.</p>
+    <p class="lede">Type a name, or pick a kind to see everything of that kind.</p>
   </header>
-  <div id="dbs"></div>
+  <section class="card dbs">
+    <input type="search" id="dq" placeholder="Search minerals, gear, potions, NPCs, quests…" autocomplete="off" aria-label="Search the database">
+    <div class="kinds" id="kinds" role="group" aria-label="Show"></div>
+  </section>
+  <p class="dbn" id="dbn" aria-live="polite"></p>
+  <div id="dbr"></div>
+  <section class="card">
+    <h2>Full tables</h2>
+    <p class="hint">Every list as a sortable table with all its columns.</p>
+    <div class="tbls" id="tbls"></div>
+  </section>
 </div>
 <script data-file="script.js"></script>
 </body>

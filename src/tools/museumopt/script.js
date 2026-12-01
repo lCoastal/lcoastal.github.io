@@ -114,7 +114,7 @@ function parseSetup(txt){const b=blank();let n=0;const fill={};ORDER.forEach(r=>
       if(!SLOTS[r]||fill[r]>=SLOTS[r])return;b[r][fill[r]++]={m:mm.n,u:MOD[(p[2]||"None").trim()]?(p[2]||"None").trim():"None"};n++})});
   return n?b:null}
 function sources(){const L=(getLS("mp-loadouts")||[]).filter(o=>o&&o.name&&validBoard(o.board));
-  const o=[["A","Museum Planner board"]];if(filled(getLS("mp-board-b")))o.push(["B","Museum Planner: Museum B (compare)"]);
+  const o=[["A","Museum planner board"]];if(filled(getLS("mp-board-b")))o.push(["B","Museum planner: Museum B (compare)"]);
   L.forEach((x,i)=>o.push(["L:"+x.name,"Saved: "+x.name]));o.push(["paste","Paste a setup"]);return o}
 function curBoard(){if(S.src==="A")return getLS("mp-board");if(S.src==="B")return getLS("mp-board-b");if(S.src==="paste")return parseSetup(S.paste);
   if(S.src.startsWith("L:")){const x=(getLS("mp-loadouts")||[]).find(o=>o&&o.name===S.src.slice(2));return x&&x.board}return null}
@@ -132,7 +132,7 @@ function drawInputs(){const so=sources();if(!so.some(x=>x[0]===S.src))S.src="A";
   const boosted=STATS.map((s,i)=>[s,i]).filter(([,i])=>t&&Math.abs(t[i])>1e-9);
   $("lose").innerHTML=boosted.length?boosted.map(([s,i])=>{const mx=r4(Math.max(0,t[i])),val=r4(Math.max(0,Math.min(mx,+(S.lose[s]||0))));
     return `<div class="lrow" data-stat="${esc(s)}"><span class="ls">${esc(s)}</span><input type="range" class="lrng" min="0" max="${mx}" step="any" value="${val}" aria-label="${esc(s)} you can lose"><input type="number" class="lnum" min="0" max="${mx}" step="any" value="${val||""}" placeholder="0"><span class="lmax" title="Your museum now, and the lowest you allow">${fxT(t[i])}${val?` → ${fxT(t[i]-val)}`:""}</span></div>`}).join(""):`<p class="hint" data-lx="l-m0">Fill your museum to set loss limits.</p>`;
-  $("curSum").innerHTML=b&&filled(b)?STATS.map((s,i)=>Math.abs(t[i])>1e-9?`<span>${s} <b>${fxT(t[i])}</b></span>`:"").join("")+`<span>${filled(b)} of 18 displays</span>`:`<p class="hint">${S.src==="paste"?"Paste a setup above.":"That museum is empty. Fill it in the Museum Planner first."}</p>`}
+  $("curSum").innerHTML=b&&filled(b)?STATS.map((s,i)=>Math.abs(t[i])>1e-9?`<span>${s} <b>${fxT(t[i])}</b></span>`:"").join("")+`<span>${filled(b)} of 18 displays</span>`:`<p class="hint">${S.src==="paste"?"Paste a setup above.":"That museum is empty. Fill it in the Museum planner first."}</p>`}
 $("src").onchange=e=>{S.src=e.target.value;save();drawInputs()};
 $("paste").oninput=e=>{S.paste=e.target.value;save();drawInputs()};
 $("mods").addEventListener("change",e=>{const m=e.target.dataset.mod;if(!m)return;S.mods=e.target.checked?[...new Set([...S.mods,m])]:S.mods.filter(x=>x!==m);save()});
@@ -153,7 +153,7 @@ function runSearch(J){return new Promise(res=>{try{if(!worker){const src=[lp,mck
     worker.onmessage=e=>res(e.data);worker.onerror=()=>{worker=null;setTimeout(()=>res(solveMuseum(J)),20)};worker.postMessage(J)}catch(e){setTimeout(()=>res(solveMuseum(J)),20)}})}
 
 let LAST=null;
-$("go").onclick=async()=>{const b=curBoard();if(!b||!filled(b)){$("out").innerHTML='<p class="hint">That museum is empty. Fill it in the Museum Planner or paste a setup first.</p>';return}
+$("go").onclick=async()=>{const b=curBoard();if(!b||!filled(b)){$("out").innerHTML='<p class="hint">That museum is empty. Fill it in the Museum planner or paste a setup first.</p>';return}
   const cur=totalsOf(b);const own=(()=>{try{return window.parent.ptStore.all()}catch(e){return {}}})();
   const onBoard=new Set();ORDER.forEach(r=>(b[r]||[]).forEach(s=>s&&s.m&&onBoard.add(s.m)));
   // priority queue -> tiered weights (first pick dominates, then the next…); empty queue improves every boosted stat evenly
@@ -193,7 +193,7 @@ function show(){const {b,cur,res,W,opts}=LAST;const o=$("out");
     o.innerHTML=`<div class="verdict yes"><div><b>Yes, it can be improved</b><span>${ch.length} swap${ch.length===1?"":"s"} ${gist}. ${proof}</span></div></div>
       <h3 class="sec">Swaps</h3><div class="swaps">${ch.map(c=>`<div class="sw" style="--rc:${rc(c.r)}"><span class="rr">${c.r}</span><span class="old">${mineHTML(c.was.m,c.was.u)}</span><span class="ar">→</span>${mineHTML(c.s.m,c.s.u)}</div>`).join("")}</div>
       <h3 class="sec">What it does</h3>${statTable(cur,nt)}
-      <div class="acts"><button type="button" class="btn pri" id="toCmp">Compare in the Museum Planner</button><button type="button" class="btn" id="toPl">Open in the Museum Planner</button><button type="button" class="btn" id="cpTxt">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button></div>`;
+      <div class="acts"><button type="button" class="btn pri" id="toCmp">Compare in the Museum planner</button><button type="button" class="btn" id="toPl">Open in the Museum planner</button><button type="button" class="btn" id="cpTxt">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button></div>`;
     $("toImg").onclick=()=>ptExportSave("Museum improvement",{els:o});
     $("toCmp").onclick=()=>{try{window.parent.ptSendMuseum("compare",NEWB,"Improved")}catch(e){}};
     $("toPl").onclick=()=>{try{window.parent.ptSendMuseum("planner",NEWB,"Improved museum")}catch(e){}};

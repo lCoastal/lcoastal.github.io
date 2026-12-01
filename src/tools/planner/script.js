@@ -22,7 +22,7 @@ let CMP=false,TAB="A",NAMES={A:"",B:""};try{CMP=localStorage.getItem("mp-cmp")==
 const brd=side=>side==="B"?SB:S;
 const setBrd=(side,b)=>{if(side==="B")SB=b;else S=b};
 const save=()=>{try{localStorage.setItem("mp-board",JSON.stringify(S));localStorage.setItem("mp-board-b",JSON.stringify(SB));localStorage.setItem("mp-cmp",CMP?"1":"0");localStorage.setItem("mp-cmp-names",JSON.stringify(NAMES));localStorage.setItem("mp-cmp-hide",HIDE?"1":"0")}catch(e){}};
-// a board sent from the Best Museum Finder
+// a board sent from the Best museum
 window.ptReloadLoadouts=()=>{try{const x=JSON.parse(localStorage.getItem("mp-loadouts")||"[]");if(Array.isArray(x))L=x.filter(o=>o&&o.name&&o.board)}catch(e){}renderSaved()};
 // a board sent to compare: goes into Museum B, compare mode on
 window.ptLoadCompare=(bd,name)=>{const nb=blank();ORDER.forEach(r=>(bd[r]||[]).forEach((sl,i)=>{if(nb[r][i]&&sl&&(BY[sl.m]||sl.m==="Any"))nb[r][i]={m:sl.m,u:modOk(sl.u)?sl.u:"None"}}));SB=nb;NAMES.B=name||"Improved";CMP=true;TAB="B";save();renderBoard();try{toast("Loaded into Museum B")}catch(e){}};
@@ -271,7 +271,7 @@ h1{font:700 2.1rem/1.1 var(--fd);margin:4px 0 0}.sub{color:var(--muted);margin:6
 <style>${css}</style></head><body><div class="wrap">
 <header><div class="eyebrow">Prospecting museum loadout</div><h1>${esc(name)}</h1><p class="sub">${filledCount(b)} of 18 displays filled, saved ${esc(when)}</p></header>
 <div class="grid"><div class="board">${bands}</div><aside class="tot"><h2>Museum total</h2>${trows}</aside></div>
-<p class="foot">Values assume each mineral is at or above its max-boost weight. Import this file back into the Prospecting Museum Planner to edit it.</p>
+<p class="foot">Values assume each mineral is at or above its max-boost weight. Import this file back into the Prospecting Museum planner to edit it.</p>
 </div><script type="application/json" id="loadout-data">${data}<\/script></body></html>`;
 }
 let dl=null;

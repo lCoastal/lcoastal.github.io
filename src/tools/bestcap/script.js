@@ -33,7 +33,7 @@ youPull(["luck"]);
 const save=()=>{try{localStorage.setItem("pt-bestcap",JSON.stringify({sort:S.sort,hideR:S.hideR,luck:S.luck,bestOnly:!!S.bestOnly,desert:S.desert!==false}))}catch(e){}youSet({luck:S.luck})};
 // the cap settings you can pick in game; no cap means you pan at your own luck
 const CAPS=[1,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
-// same drop model as Luck Odds: location -> every mineral's listed share there
+// same drop model as Luck odds: location -> every mineral's listed share there
 const LOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const l=c[0];const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(!(p>0))return;(LOC[l]=LOC[l]||[]).push({m,p})}));
 function fullList(loc){const b=baseLoc(loc);const own=LOC[loc]||[];let out;
   if(b!==loc&&LOC[b])out=LOC[b].filter(x=>!own.some(y=>y.m===x.m)).concat(own);

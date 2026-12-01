@@ -27,8 +27,8 @@ const GROUPS = [
       ["farmroute", "Farm route", "", "Museum farm route", "Which zones to farm, in order, to fill it"],
     ], "Fill and improve your museum"],
   ["g-weight", "Weight", "#f97316", true, [
-      ["weightrange", "How heavy", "", "How heavy can it get", "Lightest, typical and heaviest weight of a mineral"],
-      ["sizefinder", "Size Boost needed", "", "Size Boost needed", "The Size Boost you need for a weight"],
+      ["weightrange", "Weight range", "", "Weight range", "Lightest, typical and heaviest weight of a mineral"],
+      ["sizefinder", "Size Boost finder", "", "Size Boost finder", "The Size Boost you need for a weight"],
     ], "How heavy a mineral can get"],
   ["g-craft", "Gear & crafting", "#fb923c", true, [
       ["checklist", "What to craft", "", "What to craft", "Every material for what you want to make"],

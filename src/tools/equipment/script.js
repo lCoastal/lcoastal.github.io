@@ -74,8 +74,8 @@ const QUESTS=(P.x2&&P.x2.quests)||[];
 function bpQuests(x){const m=String(x.bp||"").match(/[“"]([^”"]+)[”"]/);if(!m)return [];const nz=t=>t.toLowerCase().replace(/[‘’]/g,"'").trim();const n=nz(m[1]);
   return QUESTS.filter(q=>{const qn=nz(q.n);return qn===n||qn.startsWith(n+" [")})}
 function bpSection(x){if(!x.bp)return "";const qs=bpQuests(x);
-  return `<div class="psec" id="bpq"><h3><span>Blueprint</span>${qs.length?`<button type="button" class="btn" data-qopen="${esc(qs[0].n.replace(/\s*\[\d+\]$/,""))}" data-lx="l-433164">Open in Quest Tracker</button>`:""}</h3>
-    <p data-lx="l-11a525">${esc(x.bp)}.</p>${!qs.length&&/^Quest/.test(x.bp)?`<p class="muted" data-lx="l-d34974">The quest's steps aren't in the Quest Tracker yet.</p>`:""}
+  return `<div class="psec" id="bpq"><h3><span>Blueprint</span>${qs.length?`<button type="button" class="btn" data-qopen="${esc(qs[0].n.replace(/\s*\[\d+\]$/,""))}" data-lx="l-433164">Open in Quests</button>`:""}</h3>
+    <p data-lx="l-11a525">${esc(x.bp)}.</p>${!qs.length&&/^Quest/.test(x.bp)?`<p class="muted" data-lx="l-d34974">The quest's steps aren't in the Quests yet.</p>`:""}
     ${qs.map(q=>`<div class="bpq"><div class="bpqh"><b>${esc(q.n)}</b><span>${esc(q.npc||"")}${q.loc?`, <span class="lk" data-location="${esc(q.loc)}">${esc(q.loc)}</span>`:""}</span></div>
       ${q.steps&&q.steps.length?`<ol>${q.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}
       ${q.rw?`<div class="bprw"><span class="lab">Rewards</span> ${esc(q.rw)}</div>`:""}</div>`).join("")}</div>`}

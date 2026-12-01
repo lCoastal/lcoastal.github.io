@@ -13,7 +13,7 @@ function dropShares(loc,L){const list=fullList(loc).sort((a,b)=>a.p-b.p),tot=lis
   list.forEach(x=>{const [lo,hi,sn]=tieSpan(list,x,tot);o[x.m.n]=(.2891*f(lo,hi,1)+.0280*f(lo,hi,Math.max(1,.04317*L))+.1905*f(lo,hi,Math.max(1,.40579*L))+.4924*f(lo,hi,Math.max(1,1.74153*L)))/sn*rareBand(tot/x.p)});return o}
 const ZONES=Object.keys(LOC);
 const zoneOf=z=>{z=String(z||"").trim().toLowerCase();return ZONES.find(k=>k.toLowerCase()===z)||ZONES.find(k=>baseLoc(k).toLowerCase()===z)||null};
-// modifier model, same as Modifier Odds
+// modifier model, same as Modifier odds
 const MODW=[["Perfect",.0001],["Lunar",.00025],["Mutated",.001],["Cosmic",.005],["Iridescent",.02],["Irradiated",.1],["Scorching",.25],["Glowing",.5],["Pure",.8],["Shiny",1]];
 const NORMAL=new Set(MODW.map(x=>x[0])),NAT_MOD=.36,anyMod=ptAnyMod;
 function modShares(mbx,night,luck){const list=MODW.filter(([k])=>night||k!=="Lunar"),tot=list.reduce((a,x)=>a+x[1],0);

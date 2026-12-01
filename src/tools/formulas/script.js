@@ -35,7 +35,7 @@ Z = 1?    Not measured yet: North Pole, Seashell Beach, The Void, Tomb Vein I, I
 "Z = how much a zone multiplies every weight. Measured on 7.9 million minerals in 29 zones: a zone's lightest mineral is exactly 0.75 × its factor. Haunted Creek is from only 580 minerals, so it's the likeliest step rather than a sure one. Zones not listed count as 1. The best place to chase a heavy piece is Timelocked Sanctuary (20% heavier than most zones)."],
 ["Luck","Luck from a luck cap",
 `L = 0.56 × cap`,
-"L = the luck a capped session actually pans at, cap = the cap you set. Measured on 326,000 capped minerals in 17 zones: every cap from 100 to 10,000 landed between 0.54 and 0.60. A cap only helps for minerals that get rarer with more luck; Best Luck Cap works out which."],
+"L = the luck a capped session actually pans at, cap = the cap you set. Measured on 326,000 capped minerals in 17 zones: every cap from 100 to 10,000 landed between 0.54 and 0.60. A cap only helps for minerals that get rarer with more luck; Best luck cap works out which."],
 ["Museum","Museum display boost at a weight",
 `boost = Bmax × min(1, max(0, W ÷ Kmax))^0.42`,
 "boost = the stat boost the display gives, Bmax = its max boost (the mineral page shows \"max boost at X kg\"), Kmax = that X kg, W = the piece's weight (kg). Boost caps at Bmax once W reaches Kmax, and the game shows it rounded down to 2 decimals."],

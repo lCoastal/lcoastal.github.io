@@ -63,7 +63,7 @@ function toast(t){const d=document.createElement("div");d.className="toast";d.se
 let autoName="";
 const loName=()=>$("lname").value.trim()||autoName;
 $("saveLo").onclick=()=>{if(!Object.values(plain()).some(r=>r.some(s=>s.m))){toast("Pick at least one goal first");return}let r=false;try{r=window.parent.ptSaveLoadout(loName(),plain())}catch(e){}
-  toast(r?`${r==="updated"?"Updated":"Saved"} “${loName()}” in the Museum Planner's saved loadouts`:"Couldn't save the loadout")};
+  toast(r?`${r==="updated"?"Updated":"Saved"} “${loName()}” in the Museum planner's saved loadouts`:"Couldn't save the loadout")};
 $("toImg").onclick=()=>ptExportSave(loName()||"Best museum",{toast});
 // the museum as plain text: one line per rarity, then the totals
 $("cpTxt").onclick=async()=>{const b=plain();if(!Object.values(b).some(r=>r.some(x=>x.m))){toast("Pick at least one goal first");return}
@@ -72,7 +72,7 @@ $("cpTxt").onclick=async()=>{const b=plain();if(!Object.values(b).some(r=>r.some
     "\n\nTotal: "+STATS.filter(s=>t[s]).map(s=>s+" "+r4(1+t[s])+"×").join(", ");
   let ok=await ptCopyText(txt);
   toast(ok?"Copied the museum as text":"Couldn't copy here")};
-$("toPlanner").onclick=()=>{try{window.parent.ptSendMuseum("planner",plain(),loName())}catch(e){toast("Couldn't reach the Museum Planner")}};
+$("toPlanner").onclick=()=>{try{window.parent.ptSendMuseum("planner",plain(),loName())}catch(e){toast("Couldn't reach the Museum planner")}};
 $("toCalc").onclick=()=>{try{window.parent.ptSendMuseum("calc",plain())}catch(e){toast("Couldn't reach My setup")}};
 window.onStoreChange=()=>{if(S.own)render()};
 render();

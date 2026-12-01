@@ -23,7 +23,7 @@ function render(){
   else{if(document.activeElement!==$("paste"))$("paste").value=S.txt;
     const p=parse(S.txt);items=p.items;got=S.got;lock=S.lock;
     $("parseInfo").innerHTML=!S.txt.trim()?"":`Found ${items.length} mineral${items.length===1?"":"s"}.`+(p.bad.length?` <span data-lx="l-2067ae">Couldn't match: ${p.bad.map(esc).join(", ")}.</span>`:"")}
-  if(!items.length){$("specials").hidden=true;$("sum").innerHTML="";$("stops").innerHTML=cm?'<div class="empty">Tick some minerals above to build your custom route.</div>':'<div class="empty">Paste your museum above, or press Use my Museum Planner board.</div>';$("issues").hidden=true;LAST=null;drawLock();return}
+  if(!items.length){$("specials").hidden=true;$("sum").innerHTML="";$("stops").innerHTML=cm?'<div class="empty">Tick some minerals above to build your custom route.</div>':'<div class="empty">Paste your museum above, or press Use my Museum planner board.</div>';$("issues").hidden=true;LAST=null;drawLock();return}
   const R=RT.plan(items.map(it=>({...it,c:got[it.key||it.m.n]?0:1})),{lock});LAST=R;
   drawLock();
   const done=R.T.filter(t=>!t.c).length;
@@ -83,7 +83,7 @@ let tm=null;$("paste").addEventListener("input",()=>{S.txt=$("paste").value;clea
 document.addEventListener("change",e=>{const c=e.target.closest("[data-got]");if(!c)return;const g=S.mode==="custom"?curList().got:S.got;if(c.checked)g[c.dataset.got]=1;else delete g[c.dataset.got];save();render()});
 $("example").onclick=()=>{S.txt="Exotic: Vineheart (Iridescent)\nMythic: Inferlume (Iridescent), Chrysoberyl (Iridescent)\nLegendary: Diamond (Iridescent), Catseye (Iridescent), Firefly Stone (Iridescent)\nEpic: Emerald (Iridescent), Osmium (Iridescent), Ammonite Fossil (Iridescent)\nRare: Peridot (Iridescent), Jade (Iridescent), Diopside (Iridescent)\nUncommon: Coral (Iridescent), Malachite (Iridescent), Nickel (Iridescent)\nCommon: Copper (Iridescent), Obsidian (Iridescent), Pyrite (Iridescent)";S.got={};delete S.lock;save();render()};
 $("fromPlanner").onclick=()=>{let bd=null;try{bd=JSON.parse(localStorage.getItem("mp-board")||"null")}catch(e){}
-  if(!bd){$("parseInfo").textContent="Your Museum Planner board is empty. Fill it in on the Museum Planner first.";return}
+  if(!bd){$("parseInfo").textContent="Your Museum planner board is empty. Fill it in on the Museum planner first.";return}
   S.txt=RT.RARS.map(r=>r+": "+((bd[r]||[]).map(x=>x&&x.m?x.m+(x.u&&x.u!=="None"?" ("+x.u+")":""):"empty").join(", "))).join("\n");S.got={};delete S.lock;save();render()};
 $("lockBtn").onclick=()=>{const o=S.mode==="custom"?curList():S;if(o.lock)delete o.lock;else if(LAST)o.lock=RT.lockOf(LAST);save();render()};
 // ---- save the route as an image (same dark style as the museum images) ----

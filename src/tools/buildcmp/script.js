@@ -7,7 +7,7 @@ const COLS=["#3cc2a8","#f2b53a","#b880ee","#68a6f0","#f0687f","#6cc46e","#e0602f
 let S={b:[{n:"Build 1",luck:"",cap:"",pph:""},{n:"Build 2",luck:"",cap:"",pph:""}],min:"",zone:"",useCap:false};
 try{const s=JSON.parse(localStorage.getItem("pt-bcmp")||"null");if(s&&Array.isArray(s.b)&&s.b.length)S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem("pt-bcmp",JSON.stringify(S))}catch(e){}};
-// same drop model as Luck Odds: location -> every mineral's listed share there
+// same drop model as Luck odds: location -> every mineral's listed share there
 const LOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const l=c[0];const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(!(p>0))return;(LOC[l]=LOC[l]||[]).push({m,p})}));
 function fullList(loc){const b=baseLoc(loc);const own=LOC[loc]||[];let out;
   if(b!==loc&&LOC[b])out=LOC[b].filter(x=>!own.some(y=>y.m===x.m)).concat(own);

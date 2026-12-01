@@ -6,7 +6,7 @@ const DER=["Minerals per minute","Rare finds per minute"];
 const panTime=t=>{const C=Math.max(1,t.Capacity);
   const digs=Math.min(Math.ceil(C),Math.ceil(C/Math.max(1e-9,(S.totem?1.5:1)*t["Dig Strength"]))),shakes=Math.min(Math.ceil(C),Math.ceil(C/Math.max(1e-9,t["Shake Strength"])));
   return {digs,shakes,s:digs*digSec()+shakes*shSec()+1.15}};
-// seconds per dig and per shake at the speeds you enter, from the community timing tests (as in Rolls per Minute)
+// seconds per dig and per shake at the speeds you enter, from the community timing tests (as in Pan speed)
 const digSec=()=>143.9*Math.pow(Math.max(1,S.digSp),-0.9324),shSec=()=>1/(23.514*Math.max(1,S.shSp)/(442.88+Math.max(1,S.shSp)));
 const derived=t=>{const T=Math.max(.01,panTime(t).s);return {"Minerals per minute":panItems(t.Capacity)*60/T,"Rare finds per minute":Math.max(1,t.Luck)*panItems(t.Capacity)/.678*60/T/1e6}};
 const PANSTATS=["Capacity","Dig Strength","Shake Strength"];
@@ -105,7 +105,7 @@ const wTxt=()=>LAST.W.map(([s,w])=>`${s} ${w.toFixed(1)}`).join(", ")+(LAST.tap=
 function sheetText(){return LAST.cw.ptBuildTextOf(LAST.R.st).replace(/^(Title:[^\n]*\n)/,`$1Subtitle: Build Maker: ${wTxt()}\n`)}
 document.addEventListener("click",async e=>{if(!LAST)return;
   const ist=e.target.closest("[data-ist]");if(ist){const k=ist.dataset.ist,h=new Set(S.imgHide||[]);h.has(k)?h.delete(k):h.add(k);S.imgHide=[...h];save();ist.setAttribute("aria-pressed",String(!h.has(k)));return}
-  if(e.target.closest("#toSheet")){try{window.parent.ptCallTool("builds","ptAddBuildText",sheetText());ptToast("Saved to Build Sheets")}catch(err){ptToast("Couldn't reach Build Sheets")}return}
+  if(e.target.closest("#toSheet")){try{window.parent.ptCallTool("builds","ptAddBuildText",sheetText());ptToast("Saved to Build sheets")}catch(err){ptToast("Couldn't reach Build sheets")}return}
   if(e.target.closest("#share")){const url=await ptCopyShare(sheetText());ptToast(url?"Share link copied":"Couldn't copy, your browser blocked it");return}
   if(e.target.closest("#csv")){const L=LAST;const head=[["Goal","Build Maker"],["Weights",wTxt()],["Consumables",consTxt(L)],["Events",[L.ev.meteor&&"Meteor Shower 2×",L.ev.weather&&"Weather 1.5×"].filter(Boolean).join(", ")||"none"],[]];
     STATS.forEach(s=>head.push([s,Math.round((+L.R.tot[s]||0)*100)/100]));head.push([]);

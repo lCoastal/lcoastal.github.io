@@ -56,7 +56,7 @@ async function refresh(){
       const bm=$("build"+side),ms=$("museum"+side),es=$("equip"+side);
       options(bm,sheetOptions,saved["build"+side],"Choose a build");
       const custom=saved["custom"+side]?[["custom","Custom setup "+side]]:[];
-      options(ms,[...custom,...sheetOptions,...Object.keys(boards).map(k=>[k,k.slice(7)||"Museum Planner (current)"])],saved["museum"+side],"No museum");
+      options(ms,[...custom,...sheetOptions,...Object.keys(boards).map(k=>[k,k.slice(7)||"Museum planner (current)"])],saved["museum"+side],"No museum");
       options(es,[...custom,...sheetOptions,...Object.entries(loadouts).map(([k,v])=>[k,v.name||"Untitled equipment loadout"])],saved["equip"+side],"No equipment");
     }
     $("status").textContent="";
@@ -122,7 +122,7 @@ function setupDetails(setup,name,index){
   return `<details class="card setup-details"><summary>View ${esc(name)}</summary>
     <div class="setup-contents">
       <section><h3>Museum</h3>
-        ${museumRows?`<ul>${museumRows}</ul><button type="button" class="btn" data-open-museum="${index}">Open in Museum Planner (Museum B)</button>`:'<p class="hint">No museum in this setup.</p>'}
+        ${museumRows?`<ul>${museumRows}</ul><button type="button" class="btn" data-open-museum="${index}">Open in Museum planner (Museum B)</button>`:'<p class="hint">No museum in this setup.</p>'}
       </section>
       <section><h3>Equipment</h3>
         ${gearRows?`<ul>${gearRows}</ul>`:'<p class="hint">No equipment in this setup.</p>'}

@@ -28,7 +28,7 @@ const youPull=keys=>{const y=youGet();keys.forEach(k=>{if(y[k]!==undefined&&y[k]
 youPull(["luck","cap","pph"]);
 const save=()=>{try{localStorage.setItem("pt-dredge",JSON.stringify(S))}catch(e){}youSet({luck:S.luck,cap:S.cap,pph:S.pph})};
 const CAPS=[1,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
-// same drop model as Luck Odds and Best Luck Cap
+// same drop model as Luck odds and Best luck cap
 const LOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(!(p>0))return;(LOC[c[0]]=LOC[c[0]]||[]).push({m,p})}));
 function fullList(loc){const b=baseLoc(loc);const own=LOC[loc]||[];let out;
   if(b!==loc&&LOC[b])out=LOC[b].filter(x=>!own.some(y=>y.m===x.m)).concat(own);
@@ -42,7 +42,7 @@ function shares(loc,L){const k=loc+"|"+L;if(SH[k])return SH[k];const list=fullLi
 // a zone that only lists one mineral itself (The Void) is covered by its variant
 const ZONES=Object.keys(LOC).filter(l=>fullList(l).length&&(LOC[l].length>1||baseLoc(l)!==l));
 const MINS=P.mins.filter(m=>ZONES.some(z=>fullList(z).some(x=>x.m===m))).sort((a,b)=>a.n.localeCompare(b.n));
-// type-to-search suggestions for each wanted mineral (same search box as Luck Odds and Best Luck Cap)
+// type-to-search suggestions for each wanted mineral (same search box as Luck odds and Best luck cap)
 const ACITEMS=MINS.map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m.r)}));
 const findMin=t=>{t=String(t||"").trim().toLowerCase();return t?MINS.find(m=>m.n.toLowerCase()===t):null};
 const isVoid=z=>/Void/.test(z);

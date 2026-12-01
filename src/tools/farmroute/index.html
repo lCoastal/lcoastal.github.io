@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Museum Farm Route</title>
+<title>Museum farm route</title>
 
 %%COMMON%%
 %%ROUTE%%
@@ -20,9 +20,9 @@
   </details>
   <div class="two">
     <section class="card"><div class="fr-tabs" role="group" aria-label="Route from"><button type="button" class="chip" data-mode="museum">My museum</button><button type="button" class="chip" data-mode="custom">Custom route</button></div>
-      <div id="modeMuseum"><div class="row" data-lx="l-between"><h2>Your museum</h2><span class="row"><button type="button" class="btn" id="fromPlanner">Use my Museum Planner board</button><button type="button" class="btn" id="example">Example</button></span></div>
+      <div id="modeMuseum"><div class="row" data-lx="l-between"><h2>Your museum</h2><span class="row"><button type="button" class="btn" id="fromPlanner">Use my Museum planner board</button><button type="button" class="btn" id="example">Example</button></span></div>
       <textarea id="paste" spellcheck="false" aria-label="Museum loadout" placeholder="Exotic: Vineheart (Iridescent)&#10;Mythic: Inferlume (Iridescent), Chrysoberyl (Iridescent)&#10;Legendary: Diamond, Catseye&#10;…"></textarea>
-      <p class="hint">Paste the text from the Museum Planner's Copy as text button, or type one line per rarity: <code>Rarity: Mineral (Modifier), Mineral</code>. Leave the modifier off if any version will do.</p>
+      <p class="hint">Paste the text from the Museum planner's Copy as text button, or type one line per rarity: <code>Rarity: Mineral (Modifier), Mineral</code>. Leave the modifier off if any version will do.</p>
       <p class="hint" id="parseInfo"></p></div>
       <div id="modeCustom" hidden>
         <div class="row" data-lx="l-between"><h2>Custom route</h2><span class="row"><select id="cList" aria-label="Saved custom routes"></select><button type="button" class="btn" id="cNew">New</button><button type="button" class="btn" id="cDel">Delete</button></span></div>
@@ -45,11 +45,11 @@
   <section class="card" id="issues" data-export hidden data-lx="l-a5dcf0"><h2>Not on the route</h2><ul class="rt-issues" id="issueList"></ul></section>
   <section class="card"><h2>How it works</h2>
     <ul class="hint" data-lx="l-cd8ff5">
-      <li>For every mineral it works out your chance per pan in each zone it drops in, using the same luck model as Luck Odds and the modifier chances from Modifier Odds (your Modifier Boost and luck both push toward rarer modifiers; see Modifier Odds for how).</li>
+      <li>For every mineral it works out your chance per pan in each zone it drops in, using the same luck model as Luck odds and the modifier chances from Modifier odds (your Modifier Boost and luck both push toward rarer modifiers; see Modifier odds for how).</li>
       <li>It then shares zones out so minerals that drop in the same place are collected together. A mineral moves to a slightly worse zone if you'll be there anyway, because it's then almost free.</li>
       <li>"Expected pans" for a stop is the average number of pans to get <b>every</b> item on it, not just the first. Luck swings a lot, so about 1 in 3 runs take longer than this.</li>
       <li>Tick an item when you get it and the route updates. Weight isn't counted: an item gives its full museum boost only at its max weight, so you may want a heavier one later.</li>
-      <li>Your stats and area settings are shared with the route on the Crafting Checklist.</li>
+      <li>Your stats and area settings are shared with the route on the What to craft.</li>
     </ul></section>
   <p class="foot">Data from the <a href="https://prospecting.miraheze.org/wiki/Main_Page">Prospecting Wiki</a>, Last edited 24/11/26, Made by @__coastal</p>
 </div>

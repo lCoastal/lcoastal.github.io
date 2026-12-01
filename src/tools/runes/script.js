@@ -36,7 +36,7 @@ $("clr").onclick=()=>{S.sel=[];save();render()};
 // ---- save the loadout as an image ----
 const KHEX={"Luck":"#f2b53a","Movement & speed":"#68a6f0","Digging":"#f0687f","Utility":"#b880ee","Auto-destroy":"#ef7a66"};
 $("toImg").onclick=()=>{if(!S.sel.length){toast("Pick at least one rune first");return}ptExportSave("Rune loadout",{toast})};
-$("toBuild").onclick=()=>{if(!S.sel.length){toast("Pick at least one rune first");return}try{window.parent.ptCallTool("builds","ptSetRunes",S.sel.slice())}catch(e){toast("Couldn't reach Build Sheets")}};
+$("toBuild").onclick=()=>{if(!S.sel.length){toast("Pick at least one rune first");return}try{window.parent.ptCallTool("builds","ptSetRunes",S.sel.slice())}catch(e){toast("Couldn't reach Build sheets")}};
 $("toCalc").onclick=()=>{try{window.parent.ptCallTool("calc","ptSetRunes",S.sel.slice())}catch(e){toast("Couldn't reach My setup")}};
 window.onStoreChange=()=>{if(S.fav||S.own)render()};
 window.ptOpenItem=name=>{$("q").value=String(name).replace(/ rune$/,"");render()};

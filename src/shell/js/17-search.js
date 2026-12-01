@@ -134,6 +134,7 @@ const X2 = D.x2 || {};
   });
 }
 (X2.potions || []).forEach((p) => add(p.n, "Potion", p.fx, "", () => callTool("items", "ptOpenTab", "pot")));
+(X2.totems || []).forEach((t) => add(t.n, "Totem", t.d, "", () => callTool("items", "ptOpenTab", "tot")));
 (X2.trinkets || []).forEach((t) => add(t.n, "Trinket", t.fx, "", () => callTool("items", "ptOpenTab", "trn")));
 (X2.runes || []).forEach((r) =>
   add(r.n + " rune", "Rune", r.d, r.ic || "", () => callTool("runes", "ptOpenItem", r.n)),
@@ -145,6 +146,9 @@ GROUPS.forEach((g) =>
     .filter((x) => x[2])
     .forEach((x) => add(entryName(x), "Tool", entryDesc(x), "", () => openHubTab(x[0], x[2]), KW[x[0] + ":" + x[2]] || " ")),
 );
+// the Database page lists and filters these too
+window.ptIndex = IDX;
+window.ptSearchNorm = sNorm;
 const ESC = (s) =>
   String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 let hits = [],

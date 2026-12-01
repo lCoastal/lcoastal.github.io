@@ -88,7 +88,7 @@ window.ptSendMuseum = (target, bd, name) =>
   target === "planner" ? callTool("planner", "ptLoadBoard", bd, name)
   : target === "compare" ? callTool("planner", "ptLoadCompare", bd, name)
   : callTool("calc", "ptLoadMuseum", bd);
-// save a named board into the Museum Planner's saved loadouts without leaving the current page
+// save a named board into the Museum planner's saved loadouts without leaving the current page
 window.ptSaveLoadout = (name, board) => {
   let L = [];
   try {
@@ -155,7 +155,7 @@ window.ptCalcWin = () =>
     f.addEventListener("load", () => setTimeout(go, 0), { once: true });
   });
 window.ptOpenTool = (id) => show(id);
-// Build Sheets' window, loaded in the background if needed
+// Build sheets' window, loaded in the background if needed
 window.ptBuildsWin = () =>
   new Promise((res) => {
     const had = !!frames.builds;
@@ -189,7 +189,7 @@ window.ptComparisonTools = () => Promise.all([
     });
   }),
 ]);
-// stats breakdown for a Build Sheets build, worked out by My setup (loaded in the background if needed)
+// stats breakdown for a Build sheets build, worked out by My setup (loaded in the background if needed)
 window.ptBuildStats = (st) =>
   new Promise((res) => {
     const had = !!frames.calc;
