@@ -4,7 +4,7 @@ const PW = window.parent;
 const MUTN = ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Festive", "Sunforged", "Prismatic"];
 const X2 = P.x2 || {};
 let S = {
-  goal: "onetap", min: "", kg: "", drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
+  goal: "onetap", min: "", kg: "", bestZone: true, drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
   curOwned: true, budget: "few", nUp: 3, musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
@@ -73,9 +73,18 @@ function zoneInfo() {
     const best = zs.slice().sort((a, b) => (effFn(b, m) || (() => 0))(1000) - (effFn(a, m) || (() => 0))(1000))[0] || "";
     return { z: best, note: farm ? `${m.n} doesn't drop in ${farm}, so this uses ${best}, where it drops most.` : `No farming zone set, so this uses ${best}, where ${m.n} drops most.` };
   }
+  if (S.bestZone !== false && (S.goal === "money" || S.goal === "persell")) return { z: farm || "", note: "" };
   return { z: farm || "", note: farm ? "" : "No farming zone set: zone-based numbers are left out." };
 }
 
+// every zone you could farm: unlocked (furthest area; the first area only when that's not set), with its Toughness
+function bestZones() {
+  const top = PROG().top || REG[0], ti = REG.indexOf(top);
+  return Object.keys(LOC).filter((z) => fullList(z).length && (LOC[z].length > 1 || baseLoc(z) !== z)).map((z) => {
+    const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z));
+    return { z, rg: l ? l.rg : "", t: toughOf(z) };
+  }).filter((x) => !x.rg || REG.indexOf(x.rg) <= ti).map((x) => Object.assign(x, { mx: fullList(x.z).map((y) => ({ m: y.m, f: effFn(x.z, y.m) })).filter((y) => y.f) }));
+}
 // ---- how a pan goes (same timing as Pan speed) ----
 const autoPan = () => PROG().play === "auto";
 const effL = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered" ? 2 / 3 : 1));
@@ -112,21 +121,27 @@ function goalFns() {
   const capE = ef ? CAPS.map((c) => ef(c * CAP_EFF)) : [];
   const each = (L) => { let p = ef(Math.max(1, L)), cap = null; if (S.useCap) CAPS.forEach((c, i) => { if (c < L && capE[i] > p * (1 + 1e-6)) { p = capE[i]; cap = c; } }); return { p, cap }; };
   // the zone's whole mix, for money
-  const mix = Z ? fullList(Z).map((x) => ({ m: x.m, f: effFn(Z, x.m) })).filter((x) => x.f) : [];
+  // a zone's mineral mix: the average price × base weight of one mineral at a luck, times the zone's size factor
+  const mixOf = (z) => fullList(z).map((x) => ({ m: x.m, f: effFn(z, x.m) })).filter((x) => x.f);
+  const mixVal = (mx, z, L) => { let tot = 0, val = 0; mx.forEach((x) => { const p = x.f(L); tot += p; val += p * price(x.m) * (x.m.bw || 0); }); return tot > 0 ? (val / tot) * zoneSize(z) : 0; };
+  const mix = Z ? mixOf(Z) : [];
   const zs = Z ? zoneSize(Z) : 1;
+  // best zone: every zone you've unlocked and your shovel can dig, the richest mix at the build's luck (kept per luck step)
+  const useBest = S.bestZone !== false && (S.goal === "money" || S.goal === "persell");
+  const BZ = useBest ? bestZones() : [];
+  const BZC = {};
+  const zoneFor = (t, st) => {
+    if (!useBest) return { z: Z, v: mixVal(mix, Z, effL(t, st)) };
+    const L = effL(t, st), tough = +t.Toughness || 0, key = Math.round(Math.log(L) * 40) + "|" + tough;
+    if (BZC[key]) return BZC[key];
+    let b = { z: "", v: 0 };
+    BZ.forEach((x) => { if (x.t > tough) return; const v = mixVal(x.mx, x.z, L); if (v > b.v) b = { z: x.z, v }; });
+    return (BZC[key] = b);
+  };
+  const common = (t) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck) * (1 + t["Sell Boost"] / 100);
   // the average value of one mineral you sell
-  const perMineral = (t, st) => {
-    const L = effL(t, st); let tot = 0, val = 0;
-    mix.forEach((x) => { const p = x.f(L); tot += p; val += p * price(x.m) * (x.m.bw || 0); });
-    if (!(tot > 0)) return 0;
-    return (val / tot) * (1 + t["Size Boost"] / 100) * zs * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck) * (1 + t["Sell Boost"] / 100);
-  };
-  const moneyPerPan = (t, st) => {
-    const L = effL(t, st); let tot = 0, val = 0;
-    mix.forEach((x) => { const p = x.f(L); tot += p; val += p * price(x.m) * (x.m.bw || 0); });
-    if (!(tot > 0)) return 0;
-    return panItems(t.Capacity) * (val / tot) * (1 + t["Size Boost"] / 100) * zs * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck) * (1 + t["Sell Boost"] / 100);
-  };
+  const perMineral = (t, st) => zoneFor(t, st).v * common(t);
+  const moneyPerPan = (t, st) => panItems(t.Capacity) * perMineral(t, st);
   const kg = +S.kg || 0;
   const reach = (t) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
   const perMin = (t) => 60 / panTime(t);
@@ -158,7 +173,7 @@ function goalFns() {
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   const g = F[S.goal] || F.onetap;
-  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: mix.length, perMineral, DR, drBest, mkg, timeFmt, needsCap };
+  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
@@ -271,7 +286,7 @@ function cfg(kind, scn) {
   if (S.goal === "onetap" || S.rOneTap) reqs.push({ k: "onetap" });
   if (S.rNoStr) reqs.push({ k: "onetap", noStr: true });
   const Z = zoneInfo().z;
-  if (S.rTough && Z && toughOf(Z) > 0) reqs.push({ k: "tough", v: toughOf(Z) });
+  if (S.rTough && Z && toughOf(Z) > 0 && !(S.bestZone !== false && (S.goal === "money" || S.goal === "persell"))) reqs.push({ k: "tough", v: toughOf(Z) });
   if (S.rRings) reqs.push({ k: "rings", n: +prog.rings || 8 });
   (S.must || []).forEach((n) => reqs.push({ k: "must", n }));
   (S.lims || []).forEach((l) => { if (l.s && (l.min !== "" || l.max !== "")) reqs.push({ k: "stat", s: l.s, min: l.min === "" ? null : +l.min, max: l.max === "" ? null : +l.max }); });
@@ -319,6 +334,8 @@ function drawForm() {
   const mm = minObj();
   $("musKg").textContent = "";
   (S.dr || []).forEach((d, i) => { const q = $("dq" + i), c = $("dc" + i); if (q && document.activeElement !== q) q.value = d.n || ""; if (c && document.activeElement !== c) c.value = d.c || 1; });
+  $("bzFld").hidden = !(S.goal === "money" || S.goal === "persell");
+  $("bestZone").checked = S.bestZone !== false;
   $("capFld").hidden = !["onetap", "items", "size", "tomb"].includes(S.goal);
   $("minWhy").textContent = S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
   $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
@@ -442,6 +459,7 @@ document.addEventListener("click", (e) => {
 $("limAdd").onclick = () => { S.lims.push({ s: "Luck", min: "", max: "" }); save(); drawForm(); };
 $("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.dataset.ls ?? t.dataset.lmin ?? t.dataset.lmax); if (!S.lims[i]) return; if (t.dataset.ls != null) S.lims[i].s = t.value; if (t.dataset.lmin != null) S.lims[i].min = t.value; if (t.dataset.lmax != null) S.lims[i].max = t.value; save(); });
 ["perfect", "streak", "mastered", "trkMax", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
+$("bestZone").addEventListener("change", () => { S.bestZone = $("bestZone").checked; save(); });
 $("kg").addEventListener("change", () => { S.kg = $("kg").value; save(); });
 $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
 $("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });

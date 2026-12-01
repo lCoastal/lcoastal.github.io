@@ -23,7 +23,7 @@ function numbers(A, st, c, fns, both) {
   const v = fns.g.val(t, st);
   const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: t["Dig Strength"] - t.Capacity, marginNoStr: noStr["Dig Strength"] - noStr.Capacity, perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panItems(t.Capacity) * fns.perMin(t); r.cap = e.cap; }
-  if (fns.Z && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); }
+  if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
 }
 
@@ -38,7 +38,7 @@ $("run").onclick = async () => {
   CUR = A.snapshot();
   CUR.museumBoardCur = A.currentBoard();
   const fns = goalFns();
-  if ((S.goal === "money" || S.goal === "persell") && !fns.Z) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 2)"); return; }
+  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 2)"); return; }
   const some = someOn();
   const sbBoth = some ? buffSet("both") : null;
   const mkSf = (c, scn) => {
@@ -174,8 +174,9 @@ function showRes() {
     ${goalRow(N)}
     ${fns.each && S.goal !== "onetap" && S.goal !== "items" ? row(`${esc(fns.m.n)} per minute`, (n) => rateFmt(n.finds)) : ""}
     ${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
-    ${S.goal === "persell" && fns.Z && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
-    ${S.goal !== "money" && fns.Z && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
+    ${fns.useBest ? row("Best zone", (n) => esc(n.zone || "-")) : ""}
+    ${S.goal === "persell" && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
+    ${S.goal !== "money" && (fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
     ${row("Digs and shakes per pan", (n) => `${n.digs} / ${n.shakes}`)}
     ${row("One-tap margin", (n) => tap(n.margin))}
@@ -272,6 +273,7 @@ function checklistHTML() {
   const L = LAST, st = curBuild(), fns = L.fns, n = numbers(L.A, st, curCfg(), fns, false);
   const items = [];
   if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(`${d.c}× ${d.m.n}: ${cap ? "capped" : "uncapped"} loadout, farm in ${b.z}${cap === (S.drMode === "capped") ? ` (about ${fns.timeFmt(d.c / b.r)} with this build)` : ""}`); }); }
+  else if (fns.useBest && n.zone) items.push(`Farm in ${n.zone} (the best zone for this build)`);
   else if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
   const alw = buffRows().filter((r) => bState(r.k) === "always").map((r) => r.n);
   if (alw.length) items.push("Keep these up: " + alw.join(", "));

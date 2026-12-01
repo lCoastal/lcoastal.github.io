@@ -22,6 +22,7 @@
     <div class="row" id="tgtRow">
       <div class="fld grow" id="minFld"><span class="lab">Target mineral <small class="opt">optional</small></span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Target mineral"><small class="hint" id="minWhy"></small></div>
       <label class="fld" id="kgFld"><span class="lab">Target weight (kg) <small class="opt">optional</small></span><input type="number" id="kg" min="0" step="0.1" inputmode="decimal"><small class="hint">Scores the chance of a find at least this heavy.</small></label>
+      <label class="ck" id="bzFld"><input type="checkbox" id="bestZone"> <span><b>Pick the best zone</b><small>For each build, the richest zone you've unlocked and its shovel can dig. Off: the zone you farm (step 2)</small></span></label>
       <label class="ck" id="capFld" title="A luck cap only helps minerals that aren't the rarest in their zone. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap</label>
     </div>
     <p class="hint" id="musKg"></p>
