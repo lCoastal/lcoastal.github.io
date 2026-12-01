@@ -206,8 +206,17 @@ async function ptTableImage(o){const F='"IBM Plex Sans","Segoe UI",system-ui,san
   if(o.note){const et=o.note;c.font=`600 13px ${F}`;const ew=Math.min(W-PAD*2,c.measureText(et).width+28),ex=PAD,ey=y;c.fillStyle="rgba(239,122,102,.14)";rr(ex,ey,ew,28,14);c.fill();c.strokeStyle="rgba(239,122,102,.65)";rr(ex,ey,ew,28,14);c.stroke();c.fillStyle="#ef7a66";c.fillText(fit(et,ew-28),ex+14,ey+18.5)}
   return await new Promise(res=>cv.toBlob(res,"image/png"))}
 function ptToast(t){const d=document.createElement("div");d.className="ptoast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
-// items in one full pan, measured: ≈20 at 400 capacity, ≈44 at 1,600, ≈87 at 5,462 (plain √capacity undercounts big pans)
-function panItems(cap){return Math.max(1,0.6779*Math.pow(Math.max(1,+cap||1),0.56474))}
+// Minerals in one full pan, from the game's code: floor(√C × (R + B)), where C = capacity, R is an even roll from 0.5 to 1.5 and
+// B = (1 − LuckyRandom(1, L))^20 with L = 1 + 2 × dig quality + C/1000. What LuckyRandom does isn't in that code; 22,000 full pans
+// (18/11 to 24/11/26 logs, 5,837 to 9,245 capacity) fit it acting like the lowest of L/2 even rolls at 100% quality, so B = roll^(40/L).
+// That gives an average of √C × (1 + L/(L+40)) − ½ (the ½ is the rounding down): 49.7 at 2,000, 82.5 at 5,000, 124.5 at 10,000,
+// the same as the old fitted 0.678 × C^0.565 to within 1% from 2,000 to 10,000 capacity.
+function panLuck(cap){return 3+Math.max(0,+cap||0)/1000}
+function panItems(cap){const C=Math.max(1,+cap||1),L=panLuck(C);return Math.max(1,Math.sqrt(C)*(1+L/(L+40))-.5)}
+// chance a full pan's R + B comes out at x or less (pan size = floor(√C × that), from ½√C to 2.5√C)
+function panCdf(cap,x){const a=panLuck(cap)/40,G=t=>t<=0?0:t<=1?Math.pow(t,a+1)/(a+1):1/(a+1)+(t-1);return Math.min(1,Math.max(0,G(x-.5)-G(x-1.5)))}
+// how much 1 more capacity adds to minerals per pan, as a share (for "1 capacity is worth X luck")
+function panGrowth(cap){const C=Math.max(2,+cap||2);return (Math.log(panItems(C+1))-Math.log(panItems(C-1)))/2}
 // chance a mineral gets a normal modifier, from Modifier Boost in % (panel value). Measured on 5.1M logged minerals
 // (19/11 to 26/11/26) in steady hours: 475% -> 73% unmodified, 1,081% -> 53%, 1,917% -> 20% (1,661% -> 25.5% sits on the line).
 // The drop speeds up past about 1,100%, so this runs through the measured points (straight lines in log space) instead of one

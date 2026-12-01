@@ -6,7 +6,7 @@ tags: [findings, formulas, logs]
 
 # Prospecting findings
 
-Everything measured so far about Prospecting (Roblox): the formulas the toolkit at [lcoastal.github.io](https://lcoastal.github.io) uses, what the logs in this repo showed, and what's still open. Last updated 27/11/26, toolkit version 592.
+Everything measured so far about Prospecting (Roblox): the formulas the toolkit at [lcoastal.github.io](https://lcoastal.github.io) uses, what the logs in this repo showed, and what's still open. Last updated 01/12/26, toolkit version 597.
 
 **The toolkit's code is the final word.** If this file and the code disagree, the code wins: the weight model and zone factors are in [src/shared/common.html](../src/shared/common.html), the stat calculator in [src/tools/calc/script.js](../src/tools/calc/script.js), test write-ups in [src/tools/testlog/script.js](../src/tools/testlog/script.js).
 
@@ -101,6 +101,8 @@ Every weight in a zone is multiplied by its factor. Measured from each zone's li
 | Seashell Beach | ×1.00? | not measured yet |
 
 ## Minerals per pan
+
+- **The game's code (shared by the owner, 01/12/26):** a full pan gives ⌊√C × (R + B)⌋, with R an even roll from 0.5 to 1.5 and B = (1 − LuckyRandom(1, L))^20, L = 1 + 2 × dig quality + C/1000. The luck a pan uses is your luck × (0.5 + dig quality), never below 1. LuckyRandom isn't in that code: 22,000 full pans (18/11 to 24/11 logs, Tempered-free stretches, 5,837 to 9,245 capacity) fit it as the lowest of L/2 even rolls at 100% quality (B = roll^(40/L)). The lowest of all L rolls gives pans about 10% too big; a single roll raised to a power doesn't fit the spread. Average: √C × (1 + L/(L+40)) − ½, within 1% of the fitted 0.678 × C^0.565 from 2,000 to 10,000 capacity. The toolkit uses it since version 597. Open: whether the halving is LuckyRandom or dig quality, and behaviour far outside the logged capacities.
 
 Checked on all logs together (47,128 pans, capacity 5,592 to 9,245, 26/11/26):
 

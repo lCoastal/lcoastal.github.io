@@ -3,6 +3,16 @@ const $=id=>document.getElementById(id);
 // Each session: when, where, setup, how much was logged, what was tested, what it showed, what changed on the site.
 const TOPICS={lk:"Luck",my:"Rare minerals",cp:"Capacity",md:"Modifiers",wt:"Drop tables",kg:"Weights"};
 const S=[
+{id:"pancode-0112",date:"01/12/26",title:"The game's pan size code, and what LuckyRandom does",zone:"Every zone",topics:["cp","lk"],kind:"lk",
+ setup:{Source:"Pan size code shared by the game's owner; 18/11 to 24/11 logs",Capacity:"5,837 – 9,245"},
+ amount:{Pans:22000},
+ tested:["What the game's pan code means for the fewest, most and average minerals","What LuckyRandom must do to match logged pan sizes"],
+ found:["A full pan gives √capacity × (an even roll from 0.5 to 1.5 + a bonus), rounded down, where the bonus is (1 − LuckyRandom(1, L))^20 and L = 1 + 2 × dig quality + capacity ÷ 1,000. That's why the fewest is ½√capacity and the most 2.5√capacity",
+  "LuckyRandom isn't in that code. Simulating every pan size, it fits as the lowest of L/2 even rolls at 100% quality (bonus = roll^(40/L)). Taking the lowest of all L rolls gives pans about 10% too big, and a single roll raised to a power doesn't match the spread",
+  "That makes the average √capacity × (1 + L/(L+40)) − ½: within 1% of the old fitted 0.678 × capacity^0.565 from 2,000 to 10,000 capacity, and it matches the whole spread of pan sizes, not just the average",
+  "Not settled: whether the halving comes from LuckyRandom or from dig quality, and how it behaves far outside 5,800 to 9,200 capacity",
+  "The same code makes the luck a pan uses your luck × (0.5 + dig quality): half your luck at quality 0, all of it at 0.5, 1.5× at 1"],
+ changed:["Minerals per pan everywhere now use the game's formula instead of the fitted curve","Pan Size shows the spread of pan sizes at your capacity from the formula","Build scores and \"1 capacity is worth X luck\" use minerals per pan from the formula"]},
 {id:"galaxis5-2711",date:"27/11/26",title:"Eruptions in Magma Furnace and Infernal Heart, single minerals 1.1× heavier, and weights up to 11,500 capacity",zone:"28 zones, mostly Lifespring Oasis",topics:["kg","lk","md"],kind:"wt",
  setup:{Luck:"Caps 1 – 100,000, and 28,000 – 119,000 uncapped",Capacity:"4,904 – 11,513",["Size Boost"]:"8.4×, 8.8×, 14.8× and 33.3×",["Modifier Boost"]:"842%, 1,053% and 1,917%"},
  amount:{Minerals:2794365,Pans:19818},

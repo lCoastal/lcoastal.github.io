@@ -47,7 +47,7 @@
       <h3>The formula</h3>
       <div class="row"><span>Luck with a cap</span><code>L = min(your luck, cap)</code></div>
       <div class="row"><span>Chance per mineral</span><code>P(L), from the luck model in Luck Odds</code></div>
-      <div class="row"><span>Minerals per pan</span><code>n = 0.678 × capacity<sup>0.565</sup></code></div>
+      <div class="row"><span>Minerals per pan</span><code>n = √capacity × (1 + L ÷ (L + 40)), L = 3 + capacity ÷ 1,000</code></div>
       <div class="row"><span>Chance per pan</span><code>1 − (1 − P)<sup>n</sup></code></div>
       <div class="row"><span>Pans on average</span><code>1 ÷ chance per pan</code></div>
       <div class="row"><span>Best luck cap</span><code>the cap (below your luck) where P is highest</code></div>

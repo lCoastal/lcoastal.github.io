@@ -38,10 +38,10 @@ function passive(p){const o={};let lm=1;String(p||"").split(/,\s*/).forEach(t=>{
   m=t.match(/(\d+(?:\.\d+)?)\s*×\s*additional Luck/i);if(m)lm*=parseFloat(m[1])});return {o,lm}}
 const eqVal=(s,l,q,mult)=>{const lo=l==="5"?s[1]:s[3],hi=l==="5"?s[2]:s[4];return (lo+(hi-lo)*q/100)*mult};
 // Beach Umbrella and Mass Reactor add base luck for the next pan, from how many minerals a pan holds.
-// Minerals per pan (from our logs): average 0.678 × capacity^0.565, most ≈ 2.5 × √capacity.
+// Minerals per pan: average panItems (the game's formula, shared), most ≈ 2.5 × √capacity.
 // Umbrella: +25 per modified mineral (chance 1 − 0.937^(Modifier Boost ×)). Reactor: +25 per mineral over 20.
 const TRROLL={"Beach Umbrella":1,"Mass Reactor":1};
-function trkLuck(n,cap,mb,max){const c=Math.max(0,cap),k=max?2.5*Math.sqrt(c):.678*Math.pow(c,.565),pm=ptAnyMod(mb);
+function trkLuck(n,cap,mb,max){const c=Math.max(0,cap),k=max?2.5*Math.sqrt(c):panItems(c),pm=ptAnyMod(mb);
   return {n:k,pm,luck:n==="Beach Umbrella"?25*k*pm:Math.max(0,25*(k-20))}}
 const TRLAB=(n,max)=>TRROLL[n]?`${n} (${max?"max":"average"} roll)`:n;
 // permanent quest buffs: kept when boosts are reset
@@ -898,19 +898,19 @@ let lastMus=musSig();
 window.addEventListener("focus",()=>{const sg=musSig();if(sg===lastMus)return;lastMus=sg;fillMus();render()});
 window.ptRefresh=()=>{fillMus();render()};window.ptYouChanged=renderSpread;
 // ---- Build finder: searches gear, mutations, tools, trinket and museum for the best build for a goal ----
-// "Rare finds per pan" scores luck × capacity^0.565: for a mineral that's the rarest in its zone, odds per mineral go up in step
-// with luck and a pan holds 0.678 × capacity^0.565 minerals (the capacity graph in How It Works). Everything you've set under
+// "Rare finds per pan" scores luck × minerals per pan: for a mineral that's the rarest in its zone, odds per mineral go up in step
+// with luck, and a pan holds panItems(capacity) minerals (the capacity graph in How It Works). Everything you've set under
 // Boosts stays as it is, so every build is compared with the same boosts.
 const BF_UNIQ=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"]);
 const BF_GOALS=[["rare","Rare finds per pan"],["luck","Luck only"]];
 const BF_SKIPMUS=new Set();
 function bfCfg(){S.bf=Object.assign({goal:"rare",muts:MUTS.map(m=>m[0]).filter(m=>m!=="Festive"),tools:true,trinket:true,museum:true,owned:false,perfect:true},S.bf||{});return S.bf}
-function bfScore(st,goal){const t=compute(st).tot;const L=Math.max(1e-9,t.Luck),C=Math.max(1e-9,t.Capacity);return goal==="luck"?Math.log(L):Math.log(L)+.565*Math.log(C)}
+function bfScore(st,goal){const t=compute(st).tot;const L=Math.max(1e-9,t.Luck),C=Math.max(1e-9,t.Capacity);return goal==="luck"?Math.log(L):Math.log(L)+Math.log(panItems(C))}
 function renderBf(){const c=bfCfg();const on=S.showBf===true;$("showBf").checked=on;$("bfBody").hidden=!on;if(!on)return;
   $("bfGoal").innerHTML=BF_GOALS.map(([k,l])=>`<button type="button" class="chip" data-bfg="${k}" aria-pressed="${c.goal===k}">${l}</button>`).join("");
   $("bfMuts").innerHTML=MUTS.map(m=>`<button type="button" class="chip" data-bfm="${esc(m[0])}" aria-pressed="${c.muts.includes(m[0])}">${esc(m[0])}</button>`).join("");
   ["tools","trinket","museum","owned","perfect"].forEach(k=>$("bf_"+k).checked=!!c[k]);
-  $("bfGoalTxt").innerHTML=c.goal==="luck"?"Highest total luck. Capacity doesn't count.":"Best odds per pan at the rarest minerals: <b>luck × capacity<sup>0.565</sup></b>. Capacity gives more minerals per pan but fades (see the capacity graph in How It Works), while luck keeps paying off for the rarest ones."}
+  $("bfGoalTxt").innerHTML=c.goal==="luck"?"Highest total luck. Capacity doesn't count.":"Best odds per pan at the rarest minerals: <b>luck × minerals per pan</b>. Capacity gives more minerals per pan but fades (see the capacity graph in How It Works), while luck keeps paying off for the rarest ones."}
 // the search itself, shared by the finder card here and the Best Build tool (which passes its own scoring)
 // c: {muts, tools, trinket, museum, owned, perfect, night, useful}; scoreTot(totals, state) -> bigger is better
 async function bfEngine(c,scoreTot,onProg){
@@ -1050,7 +1050,7 @@ window.ptWhyHTML=R=>{if(!R||!R.why)return "";const f=w=>w.pct===0?(w.none?`<span
 window.ptWhyCSS=`.bfnone{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--sunk);border:1px solid var(--line);color:var(--muted);font:600 11.5px var(--f-body,inherit)}.bfwhy{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.bfwhy summary{cursor:pointer}.bfwt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.bfwt th{text-align:left;font:600 11px var(--f-body);color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}.bfwt td{padding:5px 6px;border-bottom:1px dashed var(--line);vertical-align:top}.bfwt td:first-child{color:var(--muted);white-space:nowrap}.bfwt td:last-child{white-space:nowrap;font-family:var(--f-mono)}.bfwt td.near{color:var(--warn,#9a5b00)}.bfas{margin:6px 0;padding-left:18px;font-size:13.5px;display:flex;flex-direction:column;gap:3px}.lnk{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}`;
 async function runBf(){const c=bfCfg();if(!c.muts.length){ptToast("Pick at least one mutation");return}
   const btn=$("bfRun");btn.disabled=true;const prog=$("bfProg");const goal=c.goal;
-  const sf=goal==="luck"?t=>Math.log(Math.max(1e-9,t.Luck)):t=>Math.log(Math.max(1e-9,t.Luck))+.565*Math.log(Math.max(1e-9,t.Capacity));
+  const sf=goal==="luck"?t=>Math.log(Math.max(1e-9,t.Luck)):t=>Math.log(Math.max(1e-9,t.Luck))+Math.log(panItems(t.Capacity));
   const R=await bfEngine(Object.assign({},c,{useful:goal==="luck"?["Luck"]:["Luck","Capacity"]}),sf,(i,n)=>prog.textContent=`Searching… ${i+1} of ${n}`);
   btn.disabled=false;prog.textContent="";BF_LAST={st:R.st,goal,before:R.before,beforeSc:R.beforeSc,sc:R.sc,tot:R.tot,museum:c.museum,why:R.why,assume:R.assume};showBf()}
 // for the Best Build tool and other tools
@@ -1078,9 +1078,9 @@ function showBf(){const R=BF_LAST;if(!R){$("bfOut").innerHTML="";return}const st
   const rows=[row("Pan",esc(st.pan)+(st.panEn?`, ${esc(st.panEn)}`:""),esc(S.pan)+(S.panEn?`, ${esc(S.panEn)}`:"")),row("Shovel",esc(st.shovel)+(st.shEn?`, ${esc(st.shEn)}`:""),esc(S.shovel)+(S.shEn?`, ${esc(S.shEn)}`:"")),row("Trinket",esc(st.trinket||""),esc(S.trinket||""))]
     .concat(SLOTDEF.map(([k,l])=>row(l,it(st.slots[k]),it(S.slots[k]))));
   let mus="";if(R.museum){const b=st.museumBoard||{};mus=`<h3 class="bfh">Museum</h3><div class="bfmus">${MORDER.map(r=>`<div><span class="lab" style="color:${rc(r)}">${r}</span> ${(b[r]||[]).filter(Boolean).map(x=>`${esc(x.m)}${x.u&&x.u!=="None"?` <span class="hint">(${esc(x.u)})</span>`:""}`).join(", ")||"-"}</div>`).join("")}</div>`}
-  const capL=.565*t.Luck/Math.max(1,t.Capacity);
+  const capL=t.Luck*panGrowth(t.Capacity);
   $("bfOut").innerHTML=`<div class="bfsum"><div><span class="lab">Luck</span><b>${fmt(t.Luck,0)}</b> <span class="hint">was ${fmt(R.before.Luck,0)}</span></div><div><span class="lab">Capacity</span><b>${fmt(t.Capacity,0)}</b> <span class="hint">was ${fmt(R.before.Capacity,0)}</span></div><div><span class="lab">${R.goal==="luck"?"Luck":"Rare finds per pan"}</span><b class="${g>0.0005?"pos":""}">${g>0.0005?(g<1?"+"+fmt(g*100,g<.1?1:0)+"%":"×"+fmt(g+1,g+1<10?2:0)):"no better build found"}</b></div></div>
-    ${R.goal==="luck"?"":`<p class="hint">At this build 1 capacity is worth about ${fmt(capL,capL<10?2:0)} luck (0.565 × luck ÷ capacity).</p>`}
+    ${R.goal==="luck"?"":`<p class="hint">At this build 1 capacity is worth about ${fmt(capL,capL<10?2:0)} luck (luck × how much 1 capacity adds to minerals per pan).</p>`}
     <table class="bft"><tr><th></th><th>Best build</th><th>Now</th></tr>${rows.join("")}</table>${mus}
     ${window.ptWhyHTML(R)}<div class="bfa"><button type="button" class="btn" id="bfUse">Use this build</button><button type="button" class="btn" id="bfCopy">Copy for Build Sheets</button><button type="button" class="btn" id="bfCsv">Download as spreadsheet</button></div>`}
 $("showBf").addEventListener("change",()=>{S.showBf=$("showBf").checked;save();renderBf()});

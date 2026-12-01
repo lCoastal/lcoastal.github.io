@@ -64,8 +64,8 @@ function rows(){const m=curMin();if(!m)return null;const zs=zonesOf(m);if(!zs.le
     let best=null;cand.forEach(z=>{const r=bestEff(z,m,L);if(!best||r.eff>best.eff)best={...r,z}});
     const pp=1-Math.pow(1-best.eff,panItems(C));const pans=pp>0?1/pp:Infinity;return {i,b,L,C,pph,z:best.z,cap:best.cap,eff:best.eff,pp,pans,hours:pph>0?pans/pph:null}});
   return {m,zs,list}}
-// no mineral picked: compare for the rarest minerals in general. A pan holds 0.678 × capacity^0.565 minerals and, for a
-// zone's rarest mineral, the chance per mineral grows in step with luck, so finds per pan go with luck × capacity^0.565
+// no mineral picked: compare for the rarest minerals in general. A pan holds panItems(capacity) minerals and, for a
+// zone's rarest mineral, the chance per mineral grows in step with luck, so finds per pan go with luck × minerals per pan
 function anyMineral(){const L=S.b.map((b,i)=>{const Lk=Math.max(1,num0(b.luck)||1),C=Math.max(1,num0(b.cap)||1),pph=num0(b.pph);const sc=Lk*panItems(C);return {i,b,L:Lk,C,pph,n:panItems(C),sc,hr:pph>0?sc*pph:null}});
   const allT=L.every(x=>x.hr!=null),key=allT?"hr":"sc",best=L.reduce((a,x)=>x[key]>a[key]?x:a,L[0]);
   const rel=x=>{if(x===best)return '<span class="tag">Best</span>';const r=best[key]/x[key];return r<1.0005?'<span class="sl">Same as best</span>':`<span class="sl">${fmt(r,r<10?2:1)}× fewer</span>`};

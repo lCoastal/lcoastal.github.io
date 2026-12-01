@@ -4,7 +4,7 @@ let S={cap:"",want:"",dv:"rows"};try{Object.assign(S,JSON.parse(localStorage.get
 const youPush=ptYouLink(S,{cap:"cap"},()=>{$("cap").value=S.cap;render()});
 const save=()=>{try{localStorage.setItem("ps-s",JSON.stringify(S))}catch(e){}youPush()};
 ptPageButtons($("acts"),()=>"Pan size "+(S.cap||""),()=>{const r=ptPageRead(null,[{h:"Minerals per pan",el:$("sum")},{h:"Capacity you need for "+(S.want||"")+" minerals",el:$("need")}]);r.title="Pan size";if(CHART&&!$("distCard").hidden)r.chart=CHART;r.sub=[+S.cap>0?"Capacity "+Number(S.cap).toLocaleString("en-US"):"Any capacity"];return r},"Estimates from a fitted model, so actual results can differ.");
-// fewest = ½√C, average = 0.678·C^0.565 (shared panItems), most ≈ 2.5√C
+// fewest = ½√C, average = shared panItems (the game's formula), most = 2.5√C; the spread at your capacity comes from panCdf
 const lo=C=>Math.floor(.5*Math.sqrt(C)),hi=C=>2.5*Math.sqrt(C);
 // how common each pan size is: share of logged full pans (14,306 pans, capacity 5,600-10,500) by minerals ÷ √capacity,
 // in steps of 0.05 starting at 0.45. Turned back into mineral counts for the capacity you type.
@@ -12,7 +12,7 @@ const SHAPE=[0.17,1.84,2.8,3.24,3.45,3.21,3.46,3.6,3.9,4.35,4.1,4.15,4.05,4.4,4.
 const SH0=.45,SHW=.05;let CHART=null;
 function shareOf(x0,x1){let t=0;SHAPE.forEach((v,i)=>{const a=SH0+i*SHW,b=a+SHW,o=Math.min(b,x1)-Math.max(a,x0);if(o>0)t+=v*o/SHW});return t}
 function dist(C,n){const r=Math.sqrt(C),a=lo(C),b=Math.round(hi(C)),step=Math.max(1,Math.ceil((b-a+1)/(n||14))),rows=[];
-  for(let s=a;s<=b;s+=step){const e=Math.min(b,s+step-1);rows.push({s,e,p:shareOf(s/r,(e+1)/r)})}
+  for(let s=a;s<=b;s+=step){const e=Math.min(b,s+step-1);rows.push({s,e,p:(panCdf(C,(e+1)/r)-panCdf(C,s/r))*100})}
   const tot=rows.reduce((t,x)=>t+x.p,0)||1;rows.forEach(x=>x.p=x.p/tot*100);return rows}
 const n0=v=>fmt(Math.round(v),0);
 document.querySelectorAll("[data-dv]").forEach(b=>b.addEventListener("click",()=>{S.dv=b.dataset.dv;save();render()}));
@@ -70,7 +70,7 @@ function render(){const C=+S.cap||0;$("out").hidden=!(C>0);$("capTab").hidden=C>
   }
   drawDist(C);
   const n=+S.want||0;
-  if(n>0){const avg=Math.pow(n/0.6779,1/0.56474),can=Math.pow(n/2.5,2),always=Math.pow(2*n,2);
+  if(n>0){let lo2=1,hi2=1e9;for(let i=0;i<100;i++){const m=(lo2+hi2)/2;if(panItems(m)<n)lo2=m;else hi2=m}const avg=hi2,can=Math.pow(n/2.5,2),always=Math.pow(2*n,2);
     const tile=(l,v,s,c)=>`<div${c?` class="${c}"`:""}><span class="lab">${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
     $("need").innerHTML=tile("Possible at all",n0(can),"capacity where the best pans reach it")+tile("On average",n0(avg),"capacity to average it","avg")+tile("Every pan",n0(always),"capacity where even the fewest reach it")}
   else $("need").innerHTML=""}

@@ -3,8 +3,11 @@ const $=id=>document.getElementById(id);
 // [group, title, formula (copied as is), what it means]
 const F=[
 ["Pans","Average minerals per pan",
-`n = 0.678 × C^0.565`,
-"n = average minerals in a full pan, C = capacity. Luck doesn't change it."],
+`n = ⌊√C × (R + B)⌋
+B = (1 − LuckyRandom(1, L))^20
+L = 1 + 2 × Q + C / 1000
+average ≈ √C × (1 + L / (L + 40)) − ½`,
+"n = minerals in a full pan, C = capacity, R = an even roll from 0.5 to 1.5, Q = dig quality (1 at 100%). The first three lines are the game's code; what LuckyRandom does isn't in it. Our logs fit it as the lowest of L/2 rolls, which gives the average line (at Q = 1). Your Luck stat doesn't change it."],
 ["Pans","Fewest and most minerals per pan",
 `min = ½ × √C
 max ≈ 2.5 × √C`,

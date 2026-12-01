@@ -17,10 +17,10 @@ const panTime=t=>{const C=Math.max(1,t.Capacity),ds=Math.max(1,t["Dig Speed"]),s
 // (about 2.75x at 475% Modifier Boost and 3.66x at 1,917%, from the modifier shares in the logs and the toolkit's prices)
 const modVal=mb=>{const q=ptAnyMod(mb),avg=Math.min(4,2.75+0.00063*Math.max(0,mb-475));return 1-q+q*avg};
 const PRESET={
-  luckeff:{txt:"Highest average rerolls per tap: <b>luck × capacity<sup>0.565</sup></b>, divided by the taps it takes to fill the pan. A pan fills in one tap when Dig Strength × 1.5 ≥ Capacity (with the Strength Totem); a build that needs a second tap loses about half.",
-    useful:["Luck","Capacity","Dig Strength"],sf:t=>lg(t.Luck)+.565*lg(t.Capacity)-lg(taps(t)),lab:"Rerolls per tap"},
+  luckeff:{txt:"Highest average rerolls per tap: <b>luck × minerals per pan</b>, divided by the taps it takes to fill the pan. A pan fills in one tap when Dig Strength × 1.5 ≥ Capacity (with the Strength Totem); a build that needs a second tap loses about half.",
+    useful:["Luck","Capacity","Dig Strength"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity))-lg(taps(t)),lab:"Rerolls per tap"},
   hybrid:{txt:"Rerolls per tap, times Size Boost and what modifiers add to the price: efficiency first, with size and modifier boost on top.",
-    useful:["Luck","Capacity","Dig Strength","Size Boost","Modifier Boost"],sf:t=>lg(t.Luck)+.565*lg(t.Capacity)-lg(taps(t))+lg(1+t["Size Boost"]/100)+lg(modVal(t["Modifier Boost"])),lab:"Hybrid score"},
+    useful:["Luck","Capacity","Dig Strength","Size Boost","Modifier Boost"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity))-lg(taps(t))+lg(1+t["Size Boost"]/100)+lg(modVal(t["Modifier Boost"])),lab:"Hybrid score"},
   size:{txt:"Highest Size Boost, for big museum and crafting minerals. Luck only breaks ties.",
     useful:["Size Boost","Luck"],sf:t=>lg(1+t["Size Boost"]/100)+.01*lg(t.Luck),lab:"Size Boost"},
   items:{txt:"Most minerals per minute, for Dredge Master quests: minerals per pan ÷ time per pan, using the dig and shake speed tests (as in Rolls per Minute). Luck doesn't count.",
@@ -30,10 +30,10 @@ const PRESET={
     sf:t=>lg(panItems(t.Capacity))-lg(panTime(t))+lg(1+t["Size Boost"]/100)+lg(modVal(t["Modifier Boost"]))+lg(1+t["Sell Boost"]/100)+.25*lg(t.Luck),lab:"Money per minute"},
   sell:{txt:"Highest Sell Boost. Only for putting on right before you sell a full backpack.",
     useful:["Sell Boost"],sf:t=>lg(1+t["Sell Boost"]/100),lab:"Sell Boost"},
-  rarepm:{txt:"Most rare finds per minute: <b>luck × capacity<sup>0.565</sup></b> ÷ time per pan, counting every dig and shake (the same timing as Items Farming). For Dredge Master quests and other farming where time is what runs out.",
-    useful:["Luck","Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed"],sf:t=>lg(t.Luck)+.565*lg(t.Capacity)-lg(panTime(t)),lab:"Rare finds per minute"},
-  rare:{txt:"Best odds per pan at the rarest minerals: <b>luck × capacity<sup>0.565</sup></b>, with no penalty for extra taps. For when pans are limited rather than time, like the Pharaoh's Tomb (six pans per tomb vein).",
-    useful:["Luck","Capacity"],sf:t=>lg(t.Luck)+.565*lg(t.Capacity),lab:"Rare finds per pan"},
+  rarepm:{txt:"Most rare finds per minute: <b>luck × minerals per pan</b> ÷ time per pan, counting every dig and shake (the same timing as Items Farming). For Dredge Master quests and other farming where time is what runs out.",
+    useful:["Luck","Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity))-lg(panTime(t)),lab:"Rare finds per minute"},
+  rare:{txt:"Best odds per pan at the rarest minerals: <b>luck × minerals per pan</b>, with no penalty for extra taps. For when pans are limited rather than time, like the Pharaoh's Tomb (six pans per tomb vein).",
+    useful:["Luck","Capacity"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity)),lab:"Rare finds per pan"},
   luck:{txt:"Highest total luck. Capacity doesn't count.",useful:["Luck"],sf:t=>lg(t.Luck),lab:"Luck"}};
 // ---- drop model (same as Luck Odds / Best Luck Cap): each mineral's chance per pick at a given luck ----
 const CAP_EFF=0.56,CAPS=[1,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
@@ -106,7 +106,7 @@ function showRes(){const L=LAST;if(!L){$("resCard").hidden=true;return}$("resCar
   const tl=(p,e)=>esc(p||"")+(e?`, ${esc(e)}`:"");
   const rows=[row("Pan",tl(st.pan,st.panEn),tl(b.pan,b.panEn)),row("Shovel",tl(st.shovel,st.shEn),tl(b.shovel,b.shEn)),row("Trinket",esc(st.trinket||""),esc(b.trinket||""))].concat(cw.ptSlotDefs().map(([k,l])=>row(l,it(st.slots[k]),it(b.slots[k]))));
   let mus="";if(R.museum)mus=`<h3 class="sec">Museum</h3>${ptMuseumView(st.museumBoard,{empty:"Nothing here helps"})}`;
-  const capL=.565*t.Luck/Math.max(1,t.Capacity);
+  const capL=t.Luck*panGrowth(t.Capacity);
   $("res").innerHTML=`<div class="sum">${head}${((PRESET[L.goal]||{}).useful||["Luck","Capacity"]).filter((k,i,a)=>i<6).map(k=>`<div><span class="lab">${esc(k)}</span><b style="color:${statVar(k)}">${fv(k,t[k])}</b>${L.cmp?`<span class="hint">now ${fv(k,R.before[k])}</span>`:""}</div>`).join("")}</div>
     ${L.goal==="luck"||L.goal==="size"||L.goal==="sell"||L.goal==="items"?"":`<p class="hint">At this build 1 capacity is worth about ${fmt(capL,capL<10?2:0)} luck for the rarest minerals.${L.perfect?"":" Counted as autopan: use Mastered on the shovel for full luck."}</p>`}
     ${ptBuildCards(st,cw,{skip:true})}${L.cmp?`<h3 class="sec">Compared with your current build</h3><table class="bt"><tr><th></th><th>Build</th><th>Now</th></tr>${rows.join("")}</table>`:""}

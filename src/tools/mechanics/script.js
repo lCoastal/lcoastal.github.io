@@ -17,8 +17,8 @@ function render(){
   $("luckT").innerHTML="<tr><th>Listed chance</th><th>At your luck</th><th>Change</th></tr>"+[.2,.05,.01,.001,.0001,.00001].map(b=>{const e=eff(b,L);return`<tr><td>${p(b)} (${oneIn(b)})</td><td>${p(e)} (${oneIn(e)})</td><td>${(e/b).toFixed(e/b>=100?0:1)}×</td></tr>`}).join("");
   const c=Math.max(1,+S.cap||1),q=Math.min(1,Math.max(0,(+S.pick||0)/100)),n=panItems(c),per=1-Math.pow(1-q,n);
   $("capOut").innerHTML=`Between <b>${Math.round(.5*Math.sqrt(c))}</b> and <b>${Math.round(2.5*Math.sqrt(c))}</b> minerals per pan, <b>${n.toFixed(1)}</b> on average, so a ${p(q)} chance per mineral comes up in <b>${p(per)}</b> of pans (${oneIn(per)}).`;
-  {const g=x=>Math.pow(1+1000/x,.565)-1,L2=Math.max(1,+S.luck||1);$("capG").innerHTML=capGraph(c,g);
-   $("capVs").innerHTML=`At <b>${Math.round(c).toLocaleString()}</b> capacity, the next +1,000 gives <b>${(g(c)*100).toFixed(c<3000?1:2)}%</b> more minerals per pan. With <b>${Math.round(L2).toLocaleString()}</b> luck, 1 capacity is worth about <b>${(.565*L2/c).toFixed(.565*L2/c<10?2:0)}</b> luck, and 1 luck about <b>${(c/(.565*L2)).toFixed(c/(.565*L2)<10?2:0)}</b> capacity.`}
+  {const g=x=>panItems(x+1000)/panItems(x)-1,L2=Math.max(1,+S.luck||1);$("capG").innerHTML=capGraph(c,g);
+   $("capVs").innerHTML=`At <b>${Math.round(c).toLocaleString()}</b> capacity, the next +1,000 gives <b>${(g(c)*100).toFixed(c<3000?1:2)}%</b> more minerals per pan. With <b>${Math.round(L2).toLocaleString()}</b> luck, 1 capacity is worth about <b>${(L2*panGrowth(c)).toFixed(L2*panGrowth(c)<10?2:0)}</b> luck, and 1 luck about <b>${(1/(L2*panGrowth(c))).toFixed(1/(L2*panGrowth(c))<10?2:0)}</b> capacity.`}
   const B=Math.max(0,+S.bw||0),SB=Math.max(0,+S.sb||0)/100,M=(S.mag?1.5:1)*zoneSize(S.wz),wm=wtModel(Math.max(1,+S.wcap||1)),base=B*(1+SB)*M,kg=v=>v>=100?v.toFixed(1)+" kg":v.toFixed(2)+" kg";
   $("wOut").innerHTML=B>0?`Lightest <b>${kg(base*.75)}</b>, half come out heavier than <b>${kg(base*wm.q(.5))}</b>, heaviest <b>${kg(base*WT_MAX)}</b> (usually ${kg(base*WT_TOP)})`:"";
   const {s,list,tot}=modShares((+S.mbp||0)/100,S.night,L),mx=Math.max(...Object.values(s));

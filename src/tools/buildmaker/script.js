@@ -8,7 +8,7 @@ const panTime=t=>{const C=Math.max(1,t.Capacity);
   return {digs,shakes,s:digs*digSec()+shakes*shSec()+1.15}};
 // seconds per dig and per shake at the speeds you enter, from the community timing tests (as in Rolls per Minute)
 const digSec=()=>143.9*Math.pow(Math.max(1,S.digSp),-0.9324),shSec=()=>1/(23.514*Math.max(1,S.shSp)/(442.88+Math.max(1,S.shSp)));
-const derived=t=>{const T=Math.max(.01,panTime(t).s);return {"Minerals per minute":panItems(t.Capacity)*60/T,"Rare finds per minute":Math.max(1,t.Luck)*Math.pow(Math.max(1,t.Capacity),.565)*60/T/1e6}};
+const derived=t=>{const T=Math.max(.01,panTime(t).s);return {"Minerals per minute":panItems(t.Capacity)*60/T,"Rare finds per minute":Math.max(1,t.Luck)*panItems(t.Capacity)/.678*60/T/1e6}};
 const PANSTATS=["Capacity","Dig Strength","Shake Strength"];
 const TAPOPT=[["any","Don't mind"],["prefer","Prefer one tap"],["must","Must be one tap"]];
 const taps=t=>Math.max(1,Math.ceil(t.Capacity/Math.max(1e-9,(S.totem?1.5:1)*t["Dig Strength"])));
