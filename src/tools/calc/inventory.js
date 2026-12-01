@@ -14,8 +14,8 @@
   const maxKg = (m) => (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0);
   const kgFmt = (v) => fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0);
   const sgn = (v) => (v < 0 ? "−" + Math.abs(v) : "+" + v);
-  const musTxt = (m) => "Max boost " + m.mu.b.map(([st, v]) => `${sgn(v)}× ${st}`).join(", ") + ` at ${kgFmt(maxKg(m))} kg`;
-  const musLine = (m) => `<span class="imus pt-noc">Max boost ${m.mu.b.map(([st, v]) => `<b${v < 0 ? ' class="neg"' : ""}>${sgn(v)}×</b> <i>${esc(st)}</i>`).join(", ")} at <b>${kgFmt(maxKg(m))}</b> kg</span>`;
+  const musTxt = (m) => m.mu.b.map(([st, v]) => `${sgn(v)}× ${st}`).join(", ") + `, ${kgFmt(maxKg(m))} kg`;
+  const musLine = (m) => `<span class="imus pt-noc">${m.mu.b.map(([st, v]) => `<b${v < 0 ? ' class="neg"' : ""}>${sgn(v)}×</b> <i>${esc(st)}</i>`).join(", ")}, <b>${kgFmt(maxKg(m))}</b> kg</span>`;
   const eqRow = (e) => ({ k: "item", n: e.n, tag: e.r + " " + e.slot, col: rc(e.r), eq: true, bp: false });
   // the lists, one tab each
   const TABS = [
