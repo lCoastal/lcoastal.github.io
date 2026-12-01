@@ -20721,6 +20721,14 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--muted);
   font-size:12px;
 }
+/* the short description stays on one line on a computer */
+@media (min-width:601px) {
+  :where(:root[data-tool="calc"]) .inm small {
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+}
 :where(:root[data-tool="calc"]) .iseg {
   display:inline-flex;
   border:1px solid var(--line);

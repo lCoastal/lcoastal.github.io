@@ -5,6 +5,11 @@
   const X2 = P.x2 || {};
   const TOTEMS = ["Luck Totem", "Strength Totem", "Luminant Totem", "Friendship Totem"];
   const RUNES = (X2.runes || []).map((r) => r.n);
+  // one short line under each name: stats for pans and shovels, the effect for enchants, trinkets and runes
+  const pct = (v) => (String(v).includes("%") ? v : Math.round((+v || 0) * 100) + "%");
+  const panLine = (x) => [`Luck ${x.luck}`, `Capacity ${x.capacity}`, x.strength && `Shake ${x.strength}`, x.speed && `Speed ${pct(x.speed)}`, x.passive].filter(Boolean).join(" · ");
+  const shovelLine = (x) => [`Strength ${x.strength}`, x.speed && `Speed ${pct(x.speed)}`, `Toughness ${x.toughness}`, x.passive].filter(Boolean).join(" · ");
+  const enLine = (x) => x.d || [...Object.entries(x.a || {}).map(([k, v]) => `+${v}${/Speed|Boost/.test(k) ? "%" : ""} ${k}`), ...Object.entries(x.m || {}).map(([k, v]) => `×${v} ${k}`)].join(", ");
   const eqRow = (e) => ({ k: "item", n: e.n, tag: e.r + " " + e.slot, col: rc(e.r), eq: true, bp: false });
   // the lists, one tab each
   const TABS = [
@@ -16,16 +21,16 @@
     ]],
     ["lim", "Limited-time", () => [["Limited-time equipment", EQ.filter((e) => e.ev).map(eqRow)]]],
     ["tools", "Pans & shovels", () => [
-      ["Pans", G.pans.map((x) => ({ k: "item", n: x.name, tag: x.location }))],
-      ["Shovels", G.shovels.map((x) => ({ k: "item", n: x.name, tag: x.location }))],
+      ["Pans", G.pans.map((x) => ({ k: "item", n: x.name, tag: panLine(x) }))],
+      ["Shovels", G.shovels.map((x) => ({ k: "item", n: x.name, tag: shovelLine(x) }))],
     ]],
     ["en", "Enchants", () => [
-      ["Pan enchants", ((P.ench || {}).pan || []).map((x) => ({ k: "en", n: x.n, tag: "Pan" }))],
-      ["Shovel enchants", ((P.ench || {}).shovel || []).map((x) => ({ k: "en", n: x.n, tag: "Shovel" }))],
+      ["Pan enchants", ((P.ench || {}).pan || []).map((x) => ({ k: "en", n: x.n, tag: enLine(x) }))],
+      ["Shovel enchants", ((P.ench || {}).shovel || []).map((x) => ({ k: "en", n: x.n, tag: enLine(x) }))],
     ]],
     ["rt", "Runes & trinkets", () => [
-      ["Runes", RUNES.map((n) => ({ k: "item", n, tag: "Rune" }))],
-      ["Trinkets", (X2.trinkets || []).map((t) => ({ k: "item", n: t.n, tag: "Trinket" }))],
+      ["Runes", (X2.runes || []).map((r) => ({ k: "item", n: r.n, tag: r.d || "" }))],
+      ["Trinkets", (X2.trinkets || []).map((t) => ({ k: "item", n: t.n, tag: t.fx || t.d || "" }))],
     ]],
     ["cons", "Potions & relics", () => [
       ["Totems", TOTEMS.map((n) => ({ k: "item", n, tag: "Totem" }))],
@@ -51,7 +56,7 @@
       const d = ptInv.min(x.n, o) || {};
       extra += `<span class="idet"><select data-imu="${esc(x.n)}" aria-label="${esc(x.n)} modifier"><option value="">Modifier?</option>${Object.keys(MODS).map((u) => `<option${d.u === u ? " selected" : ""}>${u}</option>`).join("")}</select><input type="number" min="0" step="0.01" data-imk="${esc(x.n)}" value="${d.kg ?? ""}" placeholder="kg" aria-label="${esc(x.n)} weight in kg" title="Weight in kg, if you know it"></span>`;
     }
-    return `<div class="irow" data-st="${s}"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b><small>${esc(x.tag || "")}</small></span>${segHTML(x.k, x.n, s)}${extra}</div>`;
+    return `<div class="irow" data-st="${s}"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b><small title="${esc(x.tag || "")}">${esc(x.tag || "")}</small></span>${segHTML(x.k, x.n, s)}${extra}</div>`;
   }
   function progHTML() {
     const p = ptInv.prog();
