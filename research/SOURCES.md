@@ -11,7 +11,7 @@ Every dataset and formula the toolkit uses, where it lives in `src/`, and how su
 | Label | Meaning |
 |---|---|
 | From the game | Values the game shows, or the game's own code shared by the developer |
-| From the wiki | Taken from the Prospecting Wiki, not checked against test logs |
+| Item data | The game's item lists and stats, not checked against test logs |
 | Measured | Measured in our test logs ([FINDINGS.md](FINDINGS.md)) |
 | Estimate | A curve fitted to test logs, not the game's own formula |
 | Community test | From tests other players shared ([community/](community/)) |

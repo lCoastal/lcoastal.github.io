@@ -1719,7 +1719,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 }
 [data-tool] .pt-evc[data-ev="fitted"] { border-color:color-mix(in srgb,#d9a400 55%,var(--line)); }
 [data-tool] .pt-evc[data-ev="fitted"] b { color:#b88a00; }
-[data-tool] .pt-evc:is([data-ev="wiki"],[data-ev="unverified"],[data-ev="community"]) { border-style:dashed; }
+[data-tool] .pt-evc:is([data-ev="listed"],[data-ev="unverified"],[data-ev="community"]) { border-style:dashed; }
 [data-tool] .pt-evc[data-ev="unverified"] b { color:var(--neg); }
 [data-tool] .pt-evc[data-ev="measured"] b,[data-tool] .pt-evc[data-ev="game"] b { color:var(--pos,var(--fg)); }
 

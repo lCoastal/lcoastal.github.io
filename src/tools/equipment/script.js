@@ -147,7 +147,7 @@ function showEquip(i){
       <button type="button" class="btn" id="pclose">Close</button></div>
     ${x.d?`<p class="desc">${esc(x.d)}</p>`:""}
     ${["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"].includes(x.n)?`<p data-lx="l-9bea0d">Only one can be worn at a time.</p>`:""}
-    ${x.bp?`<div class="bpbox"><b>Needs a blueprint</b>${x.bp==="Needs a blueprint"?"The wiki doesn't say where this blueprint comes from":esc(x.bp)}.</div>`:""}
+    ${x.bp?`<div class="bpbox"><b>Needs a blueprint</b>${x.bp==="Needs a blueprint"?"Where this blueprint comes from isn't known yet":esc(x.bp)}.</div>`:""}
     <div class="acts">${tgHtml(x.n)}<button type="button" class="btn pri" id="addCk">Add to crafting checklist</button><button type="button" class="btn" id="addCk6">Add as 6★ (2 crafts)</button></div>
     <div class="psec"><h3>Stats by star level</h3><div class="tw"><table class="st"><tr><th>Stat</th><th>5★ max</th><th>6★ max</th><th>6★ Prismatic</th><th>6★ Sunforged</th></tr>
       ${(()=>{const S=statsAt(x,"s");return S.map(r=>{const s=x.st.find(z=>z[0]===r[0]);const u=r[2]?"%":"";return `<tr><td>${sName(r[0])}</td><td>${s?fmt(at(s,"5"))+u:"-"}</td><td>${s?fmt(at(s,"6"))+u:"-"}</td><td>${s?fmt(at(s,"p"))+u:"-"}</td><td>${fmt(r[1])+u}</td></tr>`}).join("")})()}</table></div>

@@ -142,7 +142,7 @@ const OPEN=[
  "How weights spread below 1,856 or above 11,500 capacity, and whether a Volcanic Eruption stacks with the Solar Magnifier.",
  "What makes a single mineral come out 1.1× heavier for a while, and why the game says an eruption doubles sizes when every logged one was 1.5×.",
  "Why zones change weights (×0.80 to ×1.20), and the factor for zones not logged yet (Meteor Falls is assumed ×1).",
- "How much the Solar Magnifier really changes weights: the toolkit and the official wiki say ×1.5, no log has shown it yet.",
+ "How much the Solar Magnifier really changes weights: the toolkit says ×1.5, no log has shown it yet.",
 ];
 const ORDER=S.map(x=>x.id);
 // only show setup values that matter for what the session tested

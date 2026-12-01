@@ -49,7 +49,7 @@ const TRLAB=(n,max)=>TRROLL[n]?`${n} (${max?"max":"average"} roll)`:n;
 const PERM=["trader","lighthouse","ancient","spirits"];
 // Tomb Mastery levels 1–5: flat luck (in-game panel; each level also adds 3s of tomb time)
 const TOMB=[0,50,100,200,350,500];
-// limited-time consumables: kept apart from potions. Values from the wiki's Relics page.
+// limited-time consumables: kept apart from potions. Values from the Relics list.
 const CONS=[{n:"Luck Booster",fx:"2× luck, 15 min",p:{Luck:1}},{n:"Candy Corn",fx:"+0.5× luck, 10 min",p:{Luck:.5}},{n:"Gingerbread Cookie",fx:"+0.5× luck, 10 min",p:{Luck:.5}},{n:"Ghost Gummy",fx:"+0.5× strength, 10 min",p:{"Dig Strength":.5,"Shake Strength":.5}}];
 // Sun Blessing (Pharaoh's Pan / Shovel passive): one charge meter, counted once, and only with both pieces on
 const sunGear=S=>{const pan=G.pans.find(x=>x.name===S.pan),sh=G.shovels.find(x=>x.name===S.shovel);const has=x=>x&&/Sun Blessing/i.test((x.passive||"")+" "+(x.description||""));return [has(pan)?S.pan:"",has(sh)?S.shovel:""].filter(Boolean)};

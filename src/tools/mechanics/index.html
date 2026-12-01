@@ -14,14 +14,14 @@
   </header>
   <details class="pt-warn"><summary>The luck formula is still an estimate</summary>
     <p>It's fitted on testing, not the game's own formula. It matches most minerals closely, but some can still be off, especially the rarest ones. Treat the numbers here as a guide, not exact odds. Every test is in the Test Log.</p>
-    <p>the game doesn't publish any of this. Everything here is worked out from testing and the wiki, so treat it as a very good guess, not the game's code. Some parts are still being tested, and the luck formula is not exact.</p>
+    <p>the game doesn't publish any of this. Everything here is worked out from testing, so treat it as a very good guess, not the game's code. Some parts are still being tested, and the luck formula is not exact.</p>
   </details>
 
   <section class="card">
     <h2>Luck: which mineral you get</h2>
     <p class="txt">Every zone has a drop table. With no luck, each mineral comes up at its listed chance. Luck works like extra rolls: the game rolls the table several times and keeps the <b>rarest</b> result. So luck doesn't add a flat bonus; it pushes every pick towards the rare end of the table, and common minerals get rarer as a result.</p>
     <p class="txt">The best fit so far is that about <b>29%</b> of minerals roll just once, about <b>3%</b> roll roughly <b>luck ÷ 23</b> times, about <b>19%</b> roll about <b>0.4 × luck</b> times and about <b>49%</b> roll about <b>1.74 × luck</b> times, keeping the rarest result. On top of that, minerals with base odds between about <b>1 in 18 million and 1 in 1.5 billion</b> (most Mythics) come up about <b>1.86×</b> more often than the rolls alone predict. That's why the gain slows down: going from 100 to 1,000 luck matters far more than 10,000 to 11,000 for anything that isn't very rare.</p>
-    <p class="txt">The wiki's Stat Systems Guide uses a simpler split (a quarter once, a quarter at half luck, half at full luck). Testing fits the split above much better, especially for mid-rarity minerals like Jade and Onyx and for very rare ones at high luck.</p>
+    <p class="txt">A common guide uses a simpler split (a quarter once, a quarter at half luck, half at full luck). Testing fits the split above much better, especially for mid-rarity minerals like Jade and Onyx and for very rare ones at high luck.</p>
     <p class="txt"><b>Ties and duplicates.</b> Minerals with exactly the same listed odds share their chance evenly. The Duplicator trinket gives Mythic and Exotic ores a 10% chance to be duplicated, so with it you see a few more of those than the luck alone gives.</p>
     <p class="txt"><b>Luck caps give less than they say.</b> A capped session behaves like about <b>56% of the cap</b>: measured on 326,000 capped minerals in 17 zones, every cap from 100 to 10,000 landed between 54% and 60%. Best luck cap, Dredge, Build Compare and the farm routes use it.</p>
     <p class="txt"><b>Events change your luck too.</b> A Meteor Shower doubles your final luck and weather events (Nimue's Blessing, Blizzard, Swamp Fog, Starfall) multiply it by 1.5, and they stack. Hallows' Eve, the Luck Totem and most other boosts add to your multiplier instead. Autopan without the Mastered enchant digs at 51% quality, which gives about two thirds of your luck. Best luck cap, Dredge and Luck odds have a setting for events and autopan.</p>
@@ -80,7 +80,7 @@
     </ul>
   </section>
 
-  <p class="foot">Data from the <a href="https://prospecting.miraheze.org/wiki/Main_Page">Prospecting Wiki</a>, Last edited 24/11/26, Made by @__coastal</p>
+  <p class="foot">Last edited 24/11/26, Made by @__coastal</p>
 </div>
 <script data-file="script.js"></script>
 </body>
