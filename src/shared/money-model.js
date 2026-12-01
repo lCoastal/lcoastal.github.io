@@ -46,3 +46,7 @@ const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return W
 const price = (m) => parseFloat(String(m.v || "0").replace(/,/g, "")) || 0;
 // Pharaoh's Tomb zones (limited pans, so never a farming zone)
 const isTomb = (z) => /tomb/i.test(z) || /tomb/i.test(((P.locs || []).find((l) => l.n === z || l.n === baseLoc(z)) || {}).rg || "");
+// zones a Volcanic Eruption covers (every eruption logged made minerals exactly 1.5× heavier; the game text says 2×)
+const ERUPT_EV = ((P.x2 && P.x2.events) || []).find((e) => e.n === "Volcanic Eruption");
+const ERUPT_ZONES = new Set(ERUPT_EV ? ERUPT_EV.fx.filter((t) => /^\s{2}/.test(t)).map((t) => t.trim()) : ["Volcanic Sands", "Windswept Beach", "Volcanic Springs", "Magma Furnace", "Infernal Heart"]);
+const ERUPT_X = 1.5;
