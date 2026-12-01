@@ -19,6 +19,7 @@ const PROG = () => ptInv.prog();
 const GOALS = [
   ["onetap", "One-tap luck efficiency", "Most finds per minute of your target mineral (or of rare minerals, with no target) while every pan still fills in one dig. Luck sets each mineral's chance, capacity how many a pan holds, and pan time counts every dig and shake."],
   ["money", "Money farming", "Estimated money per pan in your zone: how many minerals a pan holds, times the zone's mineral mix at your luck, sell value, average size, what modifiers add and Sell Boost. Rough, but fair for comparing builds."],
+  ["persell", "Money per sell", "The average value of what you sell: the zone's mineral mix at your luck, times sell value, average size (Size Boost and how your capacity spreads the rolls), the average modifier increase (how often you get one and which) and Sell Boost. Also shows a full backpack's worth."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
   ["hybrid", "Hybrid", "For museum hunting. Modifier Boost first, then Size Boost, while keeping useful luck, capacity and speed: rare finds per minute × what modifiers add (counted twice) × size (counted half)."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
@@ -28,6 +29,7 @@ const GOALS = [
   ["custom", "Custom", "You set how much each stat matters."],
 ];
 const GOAL_STATS = {
+  persell: ["Size Boost", "Modifier Boost", "Sell Boost", "Luck", "Capacity", "Inventory Size"],
   dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tomb: ["Luck", "Capacity"],
   onetap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
@@ -80,8 +82,22 @@ const effL = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered
 const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Dig Strength"])));
 const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));
 const panTime = (t) => digsOf(t) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / (23.514 * Math.max(1, t["Shake Speed"]) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
-// what modifiers add to an average mineral's price (as in the old Best build)
-const modVal = (mb) => { const q = ptAnyMod(mb), avg = Math.min(4, 2.75 + 0.00063 * Math.max(0, mb - 475)); return 1 - q + q * avg; };
+// what modifiers add to an average mineral's price, from the measured findings (same model as Modifier odds):
+// the chance of any modifier at your Modifier Boost, which modifier it is (several rolls keeping the rarest, more with
+// boost and luck), and each modifier's sell multiplier (src/data/modInfo.js)
+const MODW = [["Perfect", 0.0001], ["Lunar", 0.00025], ["Mutated", 0.001], ["Cosmic", 0.005], ["Iridescent", 0.02], ["Irradiated", 0.1], ["Scorching", 0.25], ["Glowing", 0.5], ["Pure", 0.8], ["Shiny", 1]];
+const MOD_MIX = [0.313, 0.127, 0.559], MOD_PART = 0.172;
+const MPRICE = Object.fromEntries((P.modInfo || []).map((m) => [m[0], m[1]]));
+const modStrength = (mbx, luck) => Math.max(1, 11.662 * Math.pow(Math.max(0, +mbx || 0), 0.838) + 1.96352 * Math.max(0, +luck || 0) / 1000);
+function modShares(mb, luck) {
+  const list = MODW.filter(([k]) => S.night || k !== "Lunar"), tot = list.reduce((a, x) => a + x[1], 0);
+  const f = (N) => { let a = 0; const o = {}; list.forEach(([k, w]) => { const p = w / tot; o[k] = Math.pow(1 - a, N) - Math.pow(Math.max(0, 1 - a - p), N); a += p; }); return o; };
+  const L = modStrength(Math.max(1, mb) / 100, luck), parts = [f(1), f(Math.max(1, L * MOD_PART)), f(L)], sh = {};
+  list.forEach(([k]) => (sh[k] = MOD_MIX[0] * parts[0][k] + MOD_MIX[1] * parts[1][k] + MOD_MIX[2] * parts[2][k]));
+  return sh;
+}
+// average price multiplier of one mineral: unmodified ones at ×1, modified ones at their modifier's multiplier
+const modVal = (mb, luck) => { const q = ptAnyMod(mb), sh = modShares(mb, luck || 0); const avg = Object.entries(sh).reduce((a, [k, p]) => a + p * (MPRICE[k] || 1), 0); return 1 - q + q * avg; };
 // weight model, kept per capacity step (it's slow to build)
 const WTC = {};
 const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return WTC[k] || (WTC[k] = wtModel(k)); };
@@ -98,11 +114,18 @@ function goalFns() {
   // the zone's whole mix, for money
   const mix = Z ? fullList(Z).map((x) => ({ m: x.m, f: effFn(Z, x.m) })).filter((x) => x.f) : [];
   const zs = Z ? zoneSize(Z) : 1;
+  // the average value of one mineral you sell
+  const perMineral = (t, st) => {
+    const L = effL(t, st); let tot = 0, val = 0;
+    mix.forEach((x) => { const p = x.f(L); tot += p; val += p * price(x.m) * (x.m.bw || 0); });
+    if (!(tot > 0)) return 0;
+    return (val / tot) * (1 + t["Size Boost"] / 100) * zs * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck) * (1 + t["Sell Boost"] / 100);
+  };
   const moneyPerPan = (t, st) => {
     const L = effL(t, st); let tot = 0, val = 0;
     mix.forEach((x) => { const p = x.f(L); tot += p; val += p * price(x.m) * (x.m.bw || 0); });
     if (!(tot > 0)) return 0;
-    return panItems(t.Capacity) * (val / tot) * (1 + t["Size Boost"] / 100) * zs * wt(t.Capacity).mean * modVal(t["Modifier Boost"]) * (1 + t["Sell Boost"] / 100);
+    return panItems(t.Capacity) * (val / tot) * (1 + t["Size Boost"] / 100) * zs * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck) * (1 + t["Sell Boost"] / 100);
   };
   const kg = +S.kg || 0;
   const reach = (t) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
@@ -125,16 +148,17 @@ function goalFns() {
     // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
     dredge: S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * panItems(t.Capacity) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, panItems(t.Capacity)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * panItems(t.Capacity), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
+    persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st), lab: "Money per pan (estimate)", fmt: (v) => "$" + fmt(v, 0) },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // Modifier Boost counts most (squared), Size Boost half as much as normal (square root)
-    hybrid: { val: (t, st) => rarePM(t, st) * Math.sqrt(1 + t["Size Boost"] / 100) * Math.pow(modVal(t["Modifier Boost"]), 2), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
+    hybrid: { val: (t, st) => rarePM(t, st) * Math.sqrt(1 + t["Size Boost"] / 100) * Math.pow(modVal(t["Modifier Boost"], t.Luck), 2), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   const g = F[S.goal] || F.onetap;
-  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: mix.length, DR, drBest, mkg, timeFmt, needsCap };
+  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: mix.length, perMineral, DR, drBest, mkg, timeFmt, needsCap };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
@@ -375,6 +399,7 @@ const PRESET_W = {
   onetap: { "Rare finds per minute": 5 },
   money: { Luck: 1, Capacity: 1, "Size Boost": 1, "Modifier Boost": 1, "Sell Boost": 1 },
   sell: { "Sell Boost": 5 },
+  persell: { "Size Boost": 2, "Modifier Boost": 2, "Sell Boost": 2, Luck: 0.5, Capacity: 0.3 },
   hybrid: { "Rare finds per minute": 1, "Modifier Boost": 2, "Size Boost": 0.5 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },

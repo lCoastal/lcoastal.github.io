@@ -23,7 +23,7 @@ function numbers(A, st, c, fns, both) {
   const v = fns.g.val(t, st);
   const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: t["Dig Strength"] - t.Capacity, marginNoStr: noStr["Dig Strength"] - noStr.Capacity, perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panItems(t.Capacity) * fns.perMin(t); r.cap = e.cap; }
-  if (fns.Z && fns.mixN) r.money = fns.moneyPerPan(t, st);
+  if (fns.Z && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); }
   return r;
 }
 
@@ -38,7 +38,7 @@ $("run").onclick = async () => {
   CUR = A.snapshot();
   CUR.museumBoardCur = A.currentBoard();
   const fns = goalFns();
-  if (S.goal === "money" && !fns.Z) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 2)"); return; }
+  if ((S.goal === "money" || S.goal === "persell") && !fns.Z) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 2)"); return; }
   const some = someOn();
   const sbBoth = some ? buffSet("both") : null;
   const mkSf = (c, scn) => {
@@ -159,7 +159,7 @@ function showRes() {
   $("resCard").hidden = false;
   const { A, fns } = L;
   // every main stat, so nothing that matters is missing (the goal's own stats first)
-  const MAIN = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"];
+  const MAIN = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"].concat(S.goal === "persell" ? ["Inventory Size"] : []);
   const keyStats = [...new Set(usefulOf().filter((k) => MAIN.includes(k)).concat(MAIN))];
   const cols = [["Now", L.nowSt, L.cO, "now"], ["With what you own", L.builds.owned, L.cO, "owned"]];
   if (L.U) cols.push([S.budget === "few" && L.UB ? `With ${Math.min(+S.nUp, L.plan.steps.length)} upgrade${+S.nUp > 1 ? "s" : ""}` : "With upgrades", L.builds.up, L.cU, "up"]);
@@ -174,6 +174,7 @@ function showRes() {
     ${goalRow(N)}
     ${fns.each && S.goal !== "onetap" && S.goal !== "items" ? row(`${esc(fns.m.n)} per minute`, (n) => rateFmt(n.finds)) : ""}
     ${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
+    ${S.goal === "persell" && fns.Z && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
     ${S.goal !== "money" && fns.Z && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
     ${row("Digs and shakes per pan", (n) => `${n.digs} / ${n.shakes}`)}
