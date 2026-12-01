@@ -77,7 +77,7 @@ function render(){
   $("head").innerHTML=`${m.ic?`<img src="${m.ic}" alt="">`:""}<div><b class="mlink" data-mineral="${esc(m.n)}" title="Open ${esc(m.n)}">${esc(m.n)} at ${fmt(w,2)} kg</b>${S.mag?'<span class="magnifier">Solar Magnifier</span>':""}</div>`;
   const tile=(l,v,s,c)=>`<div${c?` class="${c}"`:""}><span class="lab">${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
   const goodTxt=$("good").selectedOptions[0].textContent;
-  let h=tile('Minimum Size Boost <span class="minimum-note">(not recommended)</span>',pc(minSB),minSB<=0?"no Size Boost needed to make it possible":"if 17× really is the top roll (best guess)")
+  let h=tile('Minimum Size Boost <span class="minimum-note">(not recommended)</span>',pc(minSB),minSB<=0?"no Size Boost needed to make it possible":"if 15.5× really is the top roll (best guess)")
     +tile("Recommended",pc(recSB),goodTxt+" reach it","rec");
   if(mine!=null)h+=tile("Your chance now",oneIn(chance(w,B,M,mine,model)),"per "+m.n+" at "+pc(mine));
   $("sum").innerHTML=h;

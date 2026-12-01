@@ -38,7 +38,7 @@ Each file is the only copy of its data; tools read it from `window.PTDATA`.
 | Formula | Where | Source |
 |---|---|---|
 | Minerals per pan: ⌊√C × (R + B)⌋, average √C(1 + L/(L+40)) − ½ | `panItems`, `panCdf`, `panGrowth` in `src/shared/common.html` | Game code (developer); LuckyRandom fitted to 22,000 pans |
-| Weight = base × (1 + Size Boost) × zone factor × k | `src/shared/common.html`, Weight Range, Size Boost Finder | Measured (k from 0.75); the spread by capacity and the 15.5–17 tail are fitted |
+| Weight = base × (1 + Size Boost) × zone factor × k | `src/shared/common.html`, Weight Range, Size Boost Finder | Measured (k from 0.75); the spread by capacity and the top roll is set to 15.5 |
 | Zone weight factors | Weight Range, Size Boost Finder, Locations | Measured on 7.9M minerals; six zones not measured (counted as ×1) |
 | Eruption ×1.5 | Weight tools | Measured; the game's text says 2× |
 | Luck model (how luck reshapes drop weights) | Luck Odds, Best Luck Cap and every tool built on them | Fitted |
