@@ -119,10 +119,12 @@ function goalFns() {
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
 const BUFF_B = [["luckTotem", "Luck Totem", "+1× luck"], ["strTotem", "Strength Totem", "+1× dig and shake strength"], ["lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["friendTotem", "Friendship Totem", "luck from players nearby"], ["daily", "Daily login luck", "2× luck"], ["dailyStr", "Daily login strength", "2× dig strength"], ["meteor", "Meteor Shower", "×2 luck"], ["weather", "Weather event", "×1.5 luck"]];
 const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
+// potions you buy with money (their cost is in $), as one row
+const MONEY_POTS = (X2.potions || []).filter((p) => /^\$/.test(String(p.cost || "").trim())).map((p) => p.n);
 let CONSL = [];
 const buffRows = () => {
   const showAll = !!S.allPots;
-  const pots = potList().filter(([n]) => showAll || ptInv.status("item", n) === "own" || ptInv.status("item", n) === "want" || (S.buffs["pot:" + n] && S.buffs["pot:" + n] !== "never"));
+  const pots = potList().filter(([n]) => showAll || MONEY_POTS.includes(n) || ptInv.status("item", n) === "own" || ptInv.status("item", n) === "want" || (S.buffs["pot:" + n] && S.buffs["pot:" + n] !== "never"));
   return BUFF_B.map(([k, n, fx]) => ({ k, n, fx, grp: "Totems, daily and events" }))
     .concat(pots.map(([n, fx]) => ({ k: "pot:" + n, n, fx, grp: "Potions" })))
     .concat(CONSL.map((c) => ({ k: "cons:" + c.n, n: c.n, fx: c.fx, grp: "Relics" })));
@@ -302,10 +304,14 @@ function drawBuffs() {
     return `<div class="brow"><span class="bnm"><b>${esc(r.n)}</b><small>${esc(r.fx || "")}</small></span><span class="iseg" role="group" aria-label="${esc(r.n)}">${[["always", "Always"], ["some", "Sometimes"], ["never", "Never"]].map(([v, l]) => `<button type="button" data-bk="${esc(r.k)}" data-bv="${v}" aria-pressed="${st === v}">${l}</button>`).join("")}</span></div>`;
   };
   const top = rows.filter((r) => r.k === "luckTotem" || r.k === "strTotem");
+  // the money potions, set all at once
+  const mpSt = MONEY_POTS.map((n) => bState("pot:" + n));
+  const mpAll = mpSt.every((x) => x === mpSt[0]) ? mpSt[0] : "";
+  const mpRow = `<div class="brow mprow"><span class="bnm" title="${esc(MONEY_POTS.join(", "))}"><b>Money potions</b><small>All ${MONEY_POTS.length} potions you buy with $ (set one by one under More buffs)</small></span><span class="iseg" role="group" aria-label="Money potions">${[["always", "Always"], ["some", "Sometimes"], ["never", "Never"]].map(([v, l]) => `<button type="button" data-mpot="${v}" aria-pressed="${mpAll === v}">${l}</button>`).join("")}</span></div>`;
   const rest = rows.filter((r) => !top.includes(r));
   const restOn = rest.filter((r) => bState(r.k) !== "never").length;
   const open = $("moreBuffs") ? $("moreBuffs").open : false;
-  $("buffs").innerHTML = top.map(rowHTML).join("") + `<details id="moreBuffs"${open ? " open" : ""}><summary>More buffs: other totems, daily login, events, potions and relics${restOn ? ` <span class="hint">(${restOn} on)</span>` : ""}</summary>` + rest.map((r) => {
+  $("buffs").innerHTML = top.map(rowHTML).join("") + mpRow + `<details id="moreBuffs"${open ? " open" : ""}><summary>More buffs: other totems, daily login, events, potions and relics${restOn ? ` <span class="hint">(${restOn} on)</span>` : ""}</summary>` + rest.map((r) => {
     const h = r.grp !== last ? `<div class="bgh">${esc(r.grp)}${r.grp === "Potions" ? ` <button type="button" class="lnk" id="allPots">${S.allPots ? "Only mine" : "Show all potions"}</button>` : ""}</div>` : "";
     last = r.grp;
     return h + rowHTML(r);
@@ -342,6 +348,7 @@ document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]"); if (g) { S.goal = g.dataset.g; save(); drawForm(); return; }
   const bd = e.target.closest("[data-bud]"); if (bd) { S.budget = bd.dataset.bud; save(); drawForm(); return; }
   const m = e.target.closest("[data-m]"); if (m) { const n = m.dataset.m; S.muts = S.muts.includes(n) ? S.muts.filter((x) => x !== n) : S.muts.concat([n]); save(); drawForm(); return; }
+  const mp = e.target.closest("[data-mpot]"); if (mp) { MONEY_POTS.forEach((n) => (S.buffs["pot:" + n] = mp.dataset.mpot)); save(); drawBuffs(); return; }
   const b = e.target.closest("[data-bk]"); if (b) { S.buffs[b.dataset.bk] = b.dataset.bv; save(); drawBuffs(); return; }
   if (e.target.closest("#allPots")) { S.allPots = !S.allPots; save(); drawBuffs(); return; }
   const um = e.target.closest("[data-unmust]"); if (um) { S.must = S.must.filter((x) => x !== um.dataset.unmust); save(); drawForm(); return; }

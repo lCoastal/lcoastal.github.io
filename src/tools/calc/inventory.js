@@ -29,7 +29,8 @@
     ]],
     ["cons", "Potions & relics", () => [
       ["Totems", TOTEMS.map((n) => ({ k: "item", n, tag: "Totem" }))],
-      ["Potions", (X2.potions || []).map((p) => ({ k: "item", n: p.n, tag: "Potion" }))],
+      ["Money potions (bought with $)", (X2.potions || []).filter((p) => /^\$/.test(String(p.cost || "").trim())).map((p) => ({ k: "item", n: p.n, tag: p.fx + ", " + p.cost }))],
+      ["Other potions", (X2.potions || []).filter((p) => !/^\$/.test(String(p.cost || "").trim())).map((p) => ({ k: "item", n: p.n, tag: p.fx + ", " + p.cost }))],
       ["Relics and other consumables", CONS.map((c) => ({ k: "item", n: c.n, tag: c.fx }))],
     ]],
     ["mus", "Museum minerals", () => MORDER.map((r) => [r, P.mins.filter((m) => m.r === r && m.mu && m.mu.b && m.mu.b.length).map((m) => ({ k: "min", n: m.n, tag: m.mu.b.map(([s, v]) => s).join(", "), col: rc(r), mn: m }))])],
