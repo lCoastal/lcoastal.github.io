@@ -6,8 +6,7 @@ const GROUPS = [
   ["g-setup", "My setup", "#14b8a6", false, [["calc", "My setup", "", "My setup", "Your gear, equipment, museum and boosts. Every page uses it"]],
     "Enter your gear once and every page uses it"],
   ["g-build", "My build", "#14b8a6", true, [
-      ["bestbuild", "Best build", "", "Best build for a goal", "Pick a mineral or goal, get a whole build"],
-      ["buildmaker", "From priorities", "", "Build from priorities", "Say how much each stat matters, get a build"],
+      ["bestbuild", "Build advisor", "", "Build advisor", "Tell it what you want and what you have, get a build and what to get first"],
       ["buildcmp", "Compare builds", "", "Compare builds", "Several builds side by side for one mineral"],
       ["loadcompare", "Compare museum & equipment", "", "Compare museum & equipment", "Two museums or equipment sets side by side"],
       ["builds", "Build sheets", "", "Build sheets", "Write and share full builds"],

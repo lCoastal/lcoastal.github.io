@@ -9,8 +9,7 @@ export default {
   },
   tools: {
     loadcompare: [["wiki", "gear and equipment stats"], ["wiki", "how stats stack"]],
-    bestbuild: [["wiki", "gear and equipment stats"], ["fitted", "luck model"], ["fitted", "dig and shake times"]],
-    buildmaker: [["wiki", "gear and equipment stats"], ["fitted", "dig and shake times"], ["game", "minerals per pan"]],
+    bestbuild: [["wiki", "gear and equipment stats"], ["fitted", "luck model"], ["fitted", "dig and shake times"], ["fitted", "weight and money estimates"]],
     rpm: [["fitted", "dig and shake times"], ["game", "minerals per pan"], ["fitted", "LuckyRandom in the pan formula"]],
     planner: [["wiki", "museum max boosts"]],
     boosts: [["wiki", "museum max boosts"]],

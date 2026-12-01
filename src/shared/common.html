@@ -176,6 +176,35 @@ window.ptSkips=()=>{try{const v=JSON.parse(localStorage.getItem(PT_SKIP_KEY)||"[
 window.ptSetSkips=a=>{try{localStorage.setItem(PT_SKIP_KEY,JSON.stringify([...new Set(a)]))}catch(e){}};
 window.ptSkipSet=()=>{const o={item:[],en:[],min:[]};ptSkips().forEach(x=>{const i=x.indexOf("|");const k=x.slice(0,i),n=x.slice(i+1);if(o[k])o[k].push(n)});return o};
 // the bar listing what's skipped, with a way to un-skip one or all
+// ---- your progress and inventory: one profile, edited in My setup and used by the Build advisor ----
+// Each thing is "own", "want", "skip" or "" (not set). Items (gear, equipment, trinkets, runes, potions, relics, totems) keep
+// the shared owned mark (✓ everywhere), and "skip" is the shared skip list, so older tools see the same answers.
+// kinds: item, en (enchant), min (museum mineral). Blueprints are separate from owning: bp is null until you set any.
+const PT_INV_KEY="pt-inv";
+window.ptInv={
+  load(){let o={};try{o=JSON.parse(localStorage.getItem(PT_INV_KEY)||"{}")||{}}catch(e){}return Object.assign({want:[],has:[],bp:null,detail:{},mins:{},prog:{}},o)},
+  save(o){try{localStorage.setItem(PT_INV_KEY,JSON.stringify(o))}catch(e){}try{window.parent.ptInvBroadcast()}catch(e){if(window.ptInvChanged)window.ptInvChanged()}},
+  status(kind,n,o){const k=kind+"|"+n;if(ptSkips().includes(k))return "skip";o=o||this.load();if(kind==="item"?!!Store.get(n).own:o.has.includes(k))return "own";if(o.want.includes(k))return "want";return ""},
+  // many at once: list of [kind, name]
+  setMany(list,s){const o=this.load(),keys=list.map(([k,n])=>k+"|"+n),ks=new Set(keys);
+    let sk=ptSkips().filter(x=>!ks.has(x));if(s==="skip")sk=sk.concat(keys);ptSetSkips(sk);
+    const items=list.filter(([k])=>k==="item").map(([,n])=>n);
+    if(items.length){try{window.parent.ptStore.setMany(items,"own",s==="own")}catch(e){}}
+    o.has=o.has.filter(x=>!ks.has(x));if(s==="own")o.has=o.has.concat(keys.filter(k=>!k.startsWith("item|")));
+    o.want=o.want.filter(x=>!ks.has(x));if(s==="want")o.want=o.want.concat(keys);
+    this.save(o)},
+  set(kind,n,s){this.setMany([[kind,n]],s)},
+  bp(n,o){o=o||this.load();return o.bp===null?null:o.bp.includes(n)},
+  setBp(names,v){const o=this.load();let b=o.bp||[];b=b.filter(x=>!names.includes(x));if(v)b=b.concat(names);o.bp=b;this.save(o)},
+  detail(n,o){o=o||this.load();return o.detail[n]||null},
+  setDetail(n,d){const o=this.load();if(d)o.detail[n]=d;else delete o.detail[n];this.save(o)},
+  min(n,o){o=o||this.load();return o.mins[n]||null},
+  setMin(n,d){const o=this.load();if(d)o.mins[n]=d;else delete o.mins[n];this.save(o)},
+  prog(o){o=o||this.load();return Object.assign({top:"",farm:"",rings:8,runes:5,play:"manual"},o.prog||{})},
+  setProg(p){const o=this.load();o.prog=Object.assign({},o.prog||{},p);this.save(o)},
+  counts(){const o=this.load();const own=Object.values(Store.all()).filter(x=>x.own).length+o.has.length;return {own,want:o.want.length,skip:ptSkips().length}}};
+// zones in the order you unlock them (the regions in the location data)
+window.ptRegions=()=>[...new Set((P.locs||[]).map(l=>l.rg))];
 window.ptSkipBar=()=>{const a=ptSkips();if(!a.length)return "";return `<div class="skipbar"><span class="lab">Skipped</span>${a.map(x=>`<button type="button" class="chip" data-bunskip="${esc(x)}" title="Use it again">${esc(x.slice(x.indexOf("|")+1))} ×</button>`).join("")}<button type="button" class="lnk" data-bunskip="*">Reset skips</button></div>`};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bskip],[data-bunskip]");if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.bskip)ptSetSkips(ptSkips().concat([b.dataset.bskip]));else ptSetSkips(b.dataset.bunskip==="*"?[]:ptSkips().filter(x=>x!==b.dataset.bunskip));

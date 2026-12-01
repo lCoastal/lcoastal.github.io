@@ -84,6 +84,30 @@ window.ptStore = {
     });
   },
 };
+// set one mark on many items at once (one save, one refresh)
+window.ptStore.setMany = (names, k, v) => {
+  names.forEach((n) => {
+    const o = Object.assign({}, OWN[n]);
+    if (v) o[k] = true;
+    else delete o[k];
+    if (!o.fav && !o.own) delete OWN[n];
+    else OWN[n] = o;
+  });
+  try {
+    localStorage.setItem("pt-own", JSON.stringify(OWN));
+  } catch (e) {}
+  ptInvBroadcast();
+};
+// the progress and inventory profile changed (src/shared/common.html, ptInv): every open tool re-reads it
+window.ptInvBroadcast = () => {
+  [...Object.values(frames), ...Object.values(pops)].forEach((f) => {
+    try {
+      const w = f && f.contentWindow;
+      if (w && w.ptStoreChanged) w.ptStoreChanged();
+      if (w && w.ptInvChanged) w.ptInvChanged();
+    } catch (e) {}
+  });
+};
 window.ptSendMuseum = (target, bd, name) =>
   target === "planner" ? callTool("planner", "ptLoadBoard", bd, name)
   : target === "compare" ? callTool("planner", "ptLoadCompare", bd, name)

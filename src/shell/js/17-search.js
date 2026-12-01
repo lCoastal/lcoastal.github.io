@@ -13,8 +13,7 @@ const add = (name, type, sub, img, act, kw) =>
 // words people use for what they want to do, so a goal finds the right tool
 const KW = {
   home: "start begin",
-  bestbuild: "best build goal loadout setup what to wear exotic mythic farm money rare finds per minute",
-  buildmaker: "best build stat priority weights loadout setup one tap strength speed",
+  bestbuild: "build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute",
   calc: "stats stat panel total my stats luck capacity strength speed calculate",
   rpm: "rolls per minute pans per minute digs shakes speed how fast time",
   builds: "build guide sheet write share image",

@@ -1,0 +1,367 @@
+// ---- Build advisor: the search runs, the results, alternatives, museum options, upgrade plan and hand-offs ----
+let LAST = null;
+const pct = (a, b) => (b > 0 ? (a / b - 1) * 100 : 0);
+const pctTxt = (p) => (Math.abs(p) < 0.05 ? "same" : (p > 0 ? "+" : "") + fmt(p, Math.abs(p) < 10 ? 1 : 0) + "%");
+const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
+const itemLabel = (v) => (v && v.n ? v.n + (v.m && v.m !== "None" ? ` (${v.m})` : "") : "Empty");
+const maxKg = (m) => (m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0);
+// cost of getting a piece: price and where it comes from
+function costOf(n) {
+  const e = EQB[n];
+  if (e) return (e.cur === "$" ? "$" + fmt(e.price, 0) : fmt(e.price, 0) + " " + e.cur) + (e.ev ? ", limited-time" : "") + (ptInv.bp(n) === false ? ", no blueprint" : "");
+  const g = GEARB[n];
+  if (g) return (g.price ? "$" + g.price : "") + (g.location ? ", " + g.location : "");
+  return "";
+}
+const statusTag = (k, n) => { const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have</span>' : s === "want" ? '<span class="tg tg-want">Want</span>' : ""; };
+
+// one build's numbers under a set of buffs
+function numbers(A, st, c, fns, both) {
+  const sb = both ? buffSet("both") : null;
+  const t = sb ? A.evalBuild(st, c, sb.b, { n: sb.n, pots: sb.pots, cons: sb.cons }) : A.evalBuild(st, c);
+  const noStr = A.evalBuild(st, c, { strTotem: false });
+  const v = fns.g.val(t, st);
+  const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: t["Dig Strength"] - t.Capacity, marginNoStr: noStr["Dig Strength"] - noStr.Capacity, perMin: fns.perMin(t) };
+  if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panItems(t.Capacity) * fns.perMin(t); r.cap = e.cap; }
+  if (fns.Z && fns.mixN) r.money = fns.moneyPerPan(t, st) * fns.perMin(t) * 60;
+  return r;
+}
+
+$("run").onclick = async () => {
+  const btn = $("run");
+  btn.disabled = true;
+  $("prog").textContent = "Loading My setup…";
+  let cw = null;
+  try { cw = await PW.ptCalcWin(); } catch (e) {}
+  if (!cw || !cw.ptAdv) { btn.disabled = false; $("prog").textContent = ""; ptToast("Couldn't load My setup"); return; }
+  const A = cw.ptAdv;
+  CUR = A.snapshot();
+  CUR.museumBoardCur = A.currentBoard();
+  const fns = goalFns();
+  if (S.goal === "money" && !fns.Z) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 2)"); return; }
+  const some = someOn();
+  const sbBoth = some ? buffSet("both") : null;
+  const mkSf = (c, scn) => {
+    const w = scn === "always" ? +S.pSome || 0 : 0;
+    return (t, st) => {
+      let v = lg(fns.g.val(t, st));
+      if (w > 0 && sbBoth) { const t2 = A.evalBuild(st, c, sbBoth.b, { n: sbBoth.n, pots: sbBoth.pots, cons: sbBoth.cons }); v = (1 - w) * v + w * lg(fns.g.val(t2, st)); }
+      if (S.pCheap) Object.values(st.slots || {}).forEach((x) => { if (x && x.n && !owns(x.n)) { const e = EQB[x.n]; if (e && e.cur === "$") v -= 0.004 * Math.log10(1 + e.price / 1e4); } });
+      return v;
+    };
+  };
+  const prog = (lab) => (i, n) => ($("prog").textContent = `${lab}… ${i + 1} of ${n}`);
+  const cO = cfg("owned", "always"), sfO = mkSf(cO, "always");
+  const O = await A.search(cO, sfO, prog("With what you own"));
+  let U = null, cU = null, sfU = null, plan = null, UB = null;
+  if (S.budget !== "owned") {
+    cU = cfg("up", "always"); sfU = mkSf(cU, "always");
+    U = await A.search(cU, sfU, prog("With upgrades"));
+    $("prog").textContent = "Planning the upgrades…";
+    await new Promise((r) => setTimeout(r, 10));
+    plan = makePlan(A, O.st, U.st, cU, sfU);
+    if (S.budget === "few") { const n = Math.min(+S.nUp || 3, plan.steps.length); UB = n < plan.steps.length ? plan.steps[n - 1].state : U.st; }
+  }
+  // with your occasional buffs on, is a different build better?
+  let B = null, cB = null;
+  if (some) {
+    cB = cfg(S.budget === "owned" ? "owned" : "up", "both");
+    const sfB = (t, st) => lg(fns.g.val(t, st));
+    B = await A.search(cB, sfB, prog("With your occasional buffs"));
+  }
+  const cNow = Object.assign({}, cO, { runes: null });
+  const nowSt = A.base(cNow);
+  btn.disabled = false;
+  $("prog").textContent = "";
+  const chosen = U ? (UB || U.st) : O.st;
+  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: U ? "up" : "owned", builds: { owned: clone(O.st), up: clone(chosen) }, some };
+  showRes();
+  $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+// ---- upgrade plan: from the owned build to the upgrade build, best gain first; parts that only help together go together ----
+function diffParts(a, b) {
+  const P0 = [];
+  if (a.pan !== b.pan || (a.panEn || "") !== (b.panEn || "")) P0.push({ k: "pan", apply: (s) => Object.assign(s, { pan: b.pan, panEn: b.panEn || "" }), txt: () => (a.pan !== b.pan ? `Get the ${b.pan}` : "Pan enchant") + (b.panEn && b.panEn !== a.panEn ? ` with ${b.panEn}` : ""), cost: () => (a.pan !== b.pan && !owns(b.pan) ? costOf(b.pan) : ""), names: [b.pan] });
+  if (a.shovel !== b.shovel || (a.shEn || "") !== (b.shEn || "")) P0.push({ k: "shovel", apply: (s) => Object.assign(s, { shovel: b.shovel, shEn: b.shEn || "" }), txt: () => (a.shovel !== b.shovel ? `Get the ${b.shovel}` : "Shovel enchant") + (b.shEn && b.shEn !== a.shEn ? ` with ${b.shEn}` : ""), cost: () => (a.shovel !== b.shovel && !owns(b.shovel) ? costOf(b.shovel) : ""), names: [b.shovel] });
+  if ((a.trinket || "") !== (b.trinket || "")) P0.push({ k: "trinket", apply: (s) => Object.assign(s, { trinket: b.trinket || "" }), txt: () => (b.trinket ? `Use the ${b.trinket} trinket` : "Take the trinket off"), cost: () => "", names: [b.trinket] });
+  const keys = [...new Set(Object.keys(a.slots || {}).concat(Object.keys(b.slots || {})))].sort();
+  keys.forEach((k) => {
+    const x = (a.slots || {})[k], y = (b.slots || {})[k];
+    const same = (x && y && x.n === y.n && x.m === y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100)) || (!x && !y);
+    if (same) return;
+    P0.push({ k: "slot:" + k, apply: (s) => { s.slots = Object.assign({}, s.slots); if (y) s.slots[k] = Object.assign({}, y); else delete s.slots[k]; }, names: y ? [y.n] : [],
+      txt: () => { if (!y) return `Take off ${itemLabel(x)}`; if (x && x.n === y.n) return x.m !== y.m ? `Mutate your ${y.n} to ${y.m}` : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`; return (owns(y.n) ? `Put on your ${y.n}` : `Craft ${y.n}`) + (y.m && y.m !== "None" ? `, ${y.m}` : "") + `, ${y.l}★ ${y.q ?? 100}%` + (x && x.n ? ` instead of ${itemLabel(x)}` : ""); },
+      cost: () => (y && !owns(y.n) ? costOf(y.n) : "") });
+  });
+  const ra = (a.advRunes || []).slice().sort().join(","), rb = (b.advRunes || []).slice().sort().join(",");
+  if (ra !== rb) P0.push({ k: "runes", apply: (s) => Object.assign(s, { b: Object.assign({}, s.b, { sun: b.b.sun, solo: b.b.solo, purity: b.b.purity, vet: b.b.vet }), runes: (b.runes || []).slice(), advRunes: (b.advRunes || []).slice() }), txt: () => `Runes: ${(b.advRunes || []).join(", ") || "none"}`, cost: () => "", names: b.advRunes || [] });
+  const MB = b.museumBoard || {}, MA = a.museumBoard || {};
+  Object.keys(Object.assign({}, MA, MB)).forEach((r) => {
+    const n = Math.max((MA[r] || []).length, (MB[r] || []).length);
+    for (let i = 0; i < n; i++) {
+      const x = (MA[r] || [])[i] || { m: "Any", u: "None" }, y = (MB[r] || [])[i] || { m: "Any", u: "None" };
+      if (x.m === y.m && (x.u || "None") === (y.u || "None")) continue;
+      const mm = MINB[y.m];
+      P0.push({ k: `mus:${r}:${i}`, apply: (s) => { s.museumBoard = clone(s.museumBoard || {}); s.museumBoard[r] = (s.museumBoard[r] || []).slice(); s.museumBoard[r][i] = { m: y.m, u: y.u }; s.mus = "custom"; },
+        txt: () => (y.m === "Any" ? `Empty ${r} display ${i + 1}` : `Museum ${r} ${i + 1}: ${y.m}${y.u && y.u !== "None" ? " (" + y.u + ")" : ""}` + (mm ? `, ${fmt(maxKg(mm), 1)} kg for the full boost` : "")),
+        cost: () => (y.m !== "Any" && !ownsMin(y.m) ? "Find one" : ""), names: [], mus: true });
+    }
+  });
+  return P0;
+}
+function makePlan(A, from, to, c, sf) {
+  const score = (st) => { const t = A.evalBuild(st, c); const q = A.checkReqs(st, c); return { v: sf(t, st) - 60 * q.v, raw: sf(t, st), q }; };
+  let cur = clone(from);
+  let parts = diffParts(from, to);
+  const steps = [];
+  let sc = score(cur);
+  const start = sc;
+  let guard = 0;
+  while (parts.length && guard++ < 80) {
+    let best = null;
+    parts.forEach((p) => { const s2 = clone(cur); p.apply(s2); const r = score(s2); if (!best || r.v > best.r.v) best = { ps: [p], s2, r }; });
+    // nothing helps alone (or it breaks a rule): try two together
+    if (best && best.r.v <= sc.v + 1e-9 && parts.length > 1) {
+      let pair = null;
+      const lim = parts.slice(0, 30);
+      for (let i = 0; i < lim.length; i++) for (let j = i + 1; j < lim.length; j++) { const s2 = clone(cur); lim[i].apply(s2); lim[j].apply(s2); const r = score(s2); if (!pair || r.v > pair.r.v) pair = { ps: [lim[i], lim[j]], s2, r }; }
+      if (pair && pair.r.v > best.r.v + 1e-9) best = pair;
+    }
+    const gain = Math.exp(best.r.raw - sc.raw) - 1;
+    steps.push({ parts: best.ps, state: clone(best.s2), gain, fails: best.r.q.fails, together: best.ps.length > 1 });
+    cur = best.s2; sc = best.r;
+    parts = parts.filter((p) => !best.ps.includes(p));
+  }
+  return { steps, startRaw: start.raw };
+}
+
+// ---- results ----
+function curBuild() { return LAST.builds[LAST.sel]; }
+function curCfg() { return LAST.sel === "up" ? LAST.cU : LAST.cO; }
+function showRes() {
+  const L = LAST;
+  if (!L) { $("resCard").hidden = true; return; }
+  $("resCard").hidden = false;
+  const { A, fns } = L;
+  const keyStats = usefulOf().slice(0, 7);
+  const cols = [["Now", L.nowSt, L.cO, "now"], ["With what you own", L.builds.owned, L.cO, "owned"]];
+  if (L.U) cols.push([S.budget === "few" && L.UB ? `With ${Math.min(+S.nUp, L.plan.steps.length)} upgrade${+S.nUp > 1 ? "s" : ""}` : "With upgrades", L.builds.up, L.cU, "up"]);
+  const N = cols.map(([, st, c]) => numbers(A, st, c, fns, false));
+  const NB = L.some ? cols.map(([, st, c]) => numbers(A, st, c, fns, true)) : null;
+  const base = N[0].v;
+  const zi = zoneInfo();
+  const row = (lab, f, cls) => `<tr${cls ? ` class="${cls}"` : ""}><th>${lab}</th>${N.map((n, i) => `<td>${f(n, i)}</td>`).join("")}</tr>`;
+  const goalRow = (arr) => `<tr class="goal"><th>${esc(fns.g.lab)}</th>${arr.map((n, i) => `<td><b>${fns.g.fmt(n.v)}</b>${i ? `<small class="${n.v > base * 1.0005 ? "pos" : n.v < base * 0.9995 ? "neg" : ""}">${pctTxt(pct(n.v, base))}</small>` : ""}</td>`).join("")}</tr>`;
+  const tap = (m) => (m >= 0 ? `<span class="pos">One dig</span> <small>+${fmt(m, 0)} spare</small>` : `<span class="neg">${fmt(-m, 0)} short</span>`);
+  let tbl = `<table class="advt"><thead><tr><th></th>${cols.map(([l, , , k]) => `<th>${k !== "now" ? `<button type="button" class="lnk" data-sel="${k}"${L.sel === k ? ' aria-current="true"' : ""}>${esc(l)}</button>` : esc(l)}</th>`).join("")}</tr></thead><tbody>
+    ${goalRow(N)}
+    ${fns.each && S.goal !== "onetap" && S.goal !== "items" ? row(`${esc(fns.m.n)} per minute`, (n) => rateFmt(n.finds)) : ""}
+    ${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
+    ${S.goal !== "money" && fns.Z && fns.mixN ? row("Money per hour (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
+    ${keyStats.map((k) => row(esc(k), (n) => `<span style="color:${statVar(k)}">${fv(k, n.t[k])}</span>`)).join("")}
+    ${row("Digs and shakes per pan", (n) => `${n.digs} / ${n.shakes}`)}
+    ${row("One-tap margin", (n) => tap(n.margin))}
+    ${row("Without the Strength Totem", (n) => tap(n.marginNoStr), "sub")}
+    ${row("Pans per minute", (n) => fmt(n.perMin, 2))}
+  </tbody>${NB ? `<tbody class="both"><tr><th colspan="${cols.length + 1}">With your occasional buffs on too: ${esc(someNames().join(", "))}</th></tr>${goalRow(NB)}${keyStats.slice(0, 4).map((k) => `<tr><th>${esc(k)}</th>${NB.map((n) => `<td>${fv(k, n.t[k])}</td>`).join("")}</tr>`).join("")}<tr><th>One-tap margin</th>${NB.map((n) => `<td>${tap(n.margin)}</td>`).join("")}</tr></tbody>` : ""}</table>`;
+  const notes = [zi.note].filter(Boolean);
+  const failsOf = (R) => (R && R.fails && R.fails.length ? `<div class="pt-warnbox"><b>No build meets every rule.</b> This is the closest. It misses: ${R.fails.map((f) => esc(failTxt(f))).join("; ")}.</div>` : "");
+  // the occasional-buff build, if it's a different build and clearly better with them on
+  let bSec = "";
+  if (L.B) {
+    const cmpWith = L.U ? L.builds.up : L.builds.owned;
+    const nb = numbers(A, L.B.st, L.cB, fns, true), nc = numbers(A, cmpWith, L.cB, fns, true);
+    const nbA = numbers(A, L.B.st, L.cO, fns, false);
+    if (nb.v > nc.v * 1.02) {
+      const strSome = bState("strTotem") === "some";
+      const needStr = strSome && nb.margin >= 0 && nbA.margin < 0;
+      let fb = "";
+      if (needStr) {
+        const rk = A.rankParts(L.B.st, Object.assign({}, cfg(S.budget === "owned" ? "owned" : "up", "always"), { reqs: [{ k: "onetap" }] }), (t, st) => lg(fns.g.val(t, st)), 8);
+        let best = null;
+        rk.parts.forEach((p) => p.alts.forEach((a) => { if (!a.fails.some((f) => f.r.k === "onetap") && (!best || a.d > best.a.d)) best = { p, a }; }));
+        fb = best ? `When it runs out, swap <b>${esc(best.p.cur)}</b> for <b>${esc(best.a.label)}</b> to keep one dig (${pctTxt((Math.exp(best.a.d) - 1) * 100)} for the goal).` : "No single swap keeps one dig without it.";
+      }
+      bSec = `<div class="advb"><h3 class="sec">A different build while your occasional buffs are on</h3>
+        <p class="hint">With ${esc(someNames().join(", "))} active, this build scores ${pctTxt(pct(nb.v, nc.v))} more than the one above.${needStr ? ` It only fills the pan in one dig with the Strength Totem: <b>${fmt(nb.margin, 0)} spare</b> with it, <b>${fmt(-nbA.margin, 0)} short</b> once it runs out. ${fb}` : ""}</p>
+        ${ptBuildCards(L.B.st, L.cw, { skip: false })}
+        <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My setup…</button></div></div>`;
+    }
+  }
+  const sel = curBuild();
+  const R = L.sel === "up" ? L.U : L.O;
+  const head = `<h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}</h2>`;
+  $("res").innerHTML = `${head}
+    ${notes.length ? `<p class="hint">${notes.map(esc).join(" ")}</p>` : ""}
+    <div class="tw">${tbl}</div>
+    <p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>
+    ${failsOf(R)}
+    ${L.U ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">With upgrades</button></div>` : ""}
+    ${ptBuildCards(sel, L.cw, { skip: true })}
+    <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to What to craft</button>` : ""}</div>
+    <div id="usePrev"></div>
+    ${whyHTML()}
+    ${bSec}
+    ${L.plan ? planHTML() : ""}
+    ${checklistHTML()}
+    <details class="advd" id="altBox"><summary><b>Show alternatives</b> <span class="hint">the best swaps for every part, one at a time</span></summary><div id="alts"></div></details>
+    <details class="advd" id="musBox"><summary><b>Museum options</b> <span class="hint">whole boards and single displays</span></summary><div id="mus"></div></details>
+    <details class="advd"><summary><b>What this assumes</b></summary>${assumeHTML()}</details>`;
+}
+function failTxt(f) {
+  const r = f.r;
+  if (r.k === "onetap") return (r.noStr ? "one dig without the Strength Totem" : "one dig per pan") + ` (${fmt(f.cap - f.have, 0)} Dig Strength short)`;
+  if (r.k === "tough") return `Toughness ${r.v} (has ${fmt(f.have, 0)})`;
+  if (r.k === "must") return `using ${r.n}`;
+  if (r.k === "rings") return `${r.n} rings (has ${f.have})`;
+  if (r.k === "stat") return `${r.s} ${f.need} (has ${fmt(f.have, 0)})`;
+  return f.need || "";
+}
+// why the main pieces were picked: what you'd lose by swapping each for its best alternative
+function whyHTML() {
+  const L = LAST, A = L.A;
+  const c = curCfg(), sf = (t, st) => lg(L.fns.g.val(t, st));
+  const rk = A.rankParts(curBuild(), c, sf, 1);
+  L.rank1 = rk;
+  const rows = rk.parts.filter((p) => p.alts[0] && p.cur !== "Empty").map((p) => ({ p, a: p.alts[0], loss: (Math.exp(p.alts[0].d) - 1) * 100 })).sort((a, b) => a.loss - b.loss);
+  const imp = rows.filter((r) => r.loss < -0.5).slice(0, 6);
+  const free = rows.filter((r) => Math.abs(r.loss) <= 0.5).map((r) => r.p.cur);
+  if (!imp.length && !free.length) return "";
+  return `<div class="advwhy"><h3 class="sec">Why these pieces</h3><ul>${imp.map((r) => `<li><b>${esc(r.p.cur)}</b> (${esc(r.p.part.toLowerCase())}): the next best, ${esc(r.a.label)}, would be ${fmt(-r.loss, -r.loss < 10 ? 1 : 0)}% worse${keyDiff(r.a.tot, L.rank1.tot)}.</li>`).join("")}</ul>${free.length ? `<p class="hint">Near ties, so use whatever you have: ${free.map(esc).join(", ")}.</p>` : ""}</div>`;
+}
+// the stats a swap changes most
+function keyDiff(t, t0) {
+  const ks = usefulOf().filter((k) => Math.abs((t[k] || 0) - (t0[k] || 0)) > 1e-6).slice(0, 3);
+  return ks.length ? ": " + ks.map((k) => `${k} ${(t[k] - t0[k] > 0 ? "+" : "") + fv(k, t[k] - t0[k])}`).join(", ") : "";
+}
+function planHTML() {
+  const L = LAST, P0 = L.plan;
+  if (!P0.steps.length) return `<div class="advplan"><h3 class="sec">Upgrade plan</h3><p class="hint">Nothing to get: what you own is already the best build for this.</p></div>`;
+  const n = S.budget === "few" ? Math.min(+S.nUp, P0.steps.length) : P0.steps.length;
+  let acc = 1;
+  return `<div class="advplan"><h3 class="sec">Upgrade plan</h3><p class="hint">In order, best gain first, from your best build with what you own. ${S.budget === "few" ? `The first ${n} make the "with upgrades" build.` : ""}</p><ol>${P0.steps.map((s, i) => {
+    acc *= 1 + s.gain;
+    const c = s.parts.map((p) => p.cost()).filter(Boolean).join("; ");
+    return `<li class="${i < n ? "" : "later"}"><span>${s.parts.map((p) => esc(p.txt())).join(" <b>and</b> ")}${s.together ? ' <span class="tg">do these together</span>' : ""}</span><small>${pctTxt(s.gain * 100)} for the goal, ${pctTxt((acc - 1) * 100)} in total${c ? " · " + esc(c) : ""}${s.fails.length ? " · still misses: " + esc(s.fails.map(failTxt).join(", ")) : ""}</small></li>`;
+  }).join("")}</ol></div>`;
+}
+// how to run the build
+function checklistHTML() {
+  const L = LAST, st = curBuild(), fns = L.fns, n = numbers(L.A, st, curCfg(), fns, false);
+  const items = [];
+  if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
+  const alw = buffRows().filter((r) => bState(r.k) === "always").map((r) => r.n);
+  if (alw.length) items.push("Keep these up: " + alw.join(", "));
+  if (L.some) items.push("When you have them, also use: " + someNames().join(", "));
+  if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
+  else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
+  if (n.margin < 0) items.push(`It takes ${n.digs} digs to fill the pan`);
+  if (st.trinket === "Nomad's Compass") items.push("Stack Nomad's Compass before you start");
+  if (/Pharaoh/.test(st.pan + st.shovel)) items.push("Keep Sun Blessing charged");
+  return items.length ? `<div class="advrun"><h3 class="sec">Running it</h3><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+}
+function assumeHTML() {
+  const L = LAST, p = PROG(), out = [];
+  out.push(p.farm ? `Zone: ${p.farm}` : "No farming zone set");
+  out.push(p.top ? `Areas unlocked up to ${p.top}` : "Every area counted as unlocked");
+  out.push(`${p.rings} ring slots, ${p.runes} rune slots`);
+  out.push(p.play === "auto" ? "Auto-pan" + (S.mastered ? " with Mastered available" : "") : S.perfect ? "Panning by hand with perfect digs" + (S.streak ? " and a full streak" : "") : "Panning by hand, no perfect digs");
+  out.push(S.curOwned ? "Everything in My setup counts as owned" : "Only what you marked counts as owned");
+  const guess = P.equip.filter((e) => owns(e.n) && !ptInv.detail(e.n) && !Object.values((CUR || {}).slots || {}).some((x) => x && x.n === e.n));
+  if (guess.length) out.push(`${guess.length} piece${guess.length > 1 ? "s" : ""} you own have no stars or roll entered, so they count as 5★, 50% roll, no mutation: ${guess.slice(0, 6).map((e) => e.n).join(", ")}${guess.length > 6 ? "…" : ""}`);
+  if (!RUNES_MARKED()) out.push("No runes marked, so every rune counts as available");
+  if (!P.mins.some((m) => ptInv.status("min", m.n) === "own")) out.push("No museum minerals marked: the owned build uses the minerals in your current museum");
+  if (ptInv.bp("Gold Ring") === null) out.push("No blueprints marked, so every recipe counts as unlocked");
+  out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
+  out.push("Museum minerals at their full boost (the weight shown in Museum options)");
+  out.push("Luck, size, speed and money are estimates from the toolkit's fitted formulas (Formulas, How it works)");
+  out.push("The search tries each part in turn from a few starting points, so it's the best build found, not every combination");
+  return `<ul class="bfas">${out.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+}
+
+// ---- alternatives: every part, the best replacements with the rest kept ----
+function altsHTML() {
+  const L = LAST, A = L.A, c = curCfg(), sf = (t, st) => lg(L.fns.g.val(t, st));
+  const rk = A.rankParts(curBuild(), c, sf, 5);
+  const ks = usefulOf().slice(0, 4);
+  const tapC = (t) => { const m = t["Dig Strength"] - t.Capacity; return m >= 0 ? `<span class="pos">+${fmt(m, 0)}</span>` : `<span class="neg">${fmt(m, 0)}</span>`; };
+  return rk.parts.filter((p) => p.alts.length).map((p) => `<div class="altp"><h4>${esc(p.part)}: <span class="hint">${esc(p.cur)}</span></h4><div class="tw"><table class="altt"><tr><th>Instead</th><th>Goal</th>${ks.map((k) => `<th>${esc(k)}</th>`).join("")}<th>One-tap margin</th><th>Get it</th></tr>${p.alts.map((a) => {
+    const pc = (Math.exp(a.d) - 1) * 100;
+    return `<tr><td>${esc(a.label)} ${a.n ? statusTag(p.key === "panEn" || p.key === "shEn" ? "en" : "item", a.n) : ""}</td><td class="${pc > 0.05 ? "pos" : pc < -0.05 ? "neg" : ""}">${pctTxt(pc)}</td>${ks.map((k) => { const d = (a.tot[k] || 0) - (rk.tot[k] || 0); return `<td>${Math.abs(d) < 1e-6 ? "" : (d > 0 ? "+" : "") + fv(k, d)}</td>`; }).join("")}<td>${tapC(a.tot)}</td><td><small>${esc(a.n ? costOf(a.n) : "")}${a.fails.length ? `<br><span class="neg">misses: ${esc(a.fails.map(failTxt).join(", "))}</span>` : ""}</small></td></tr>`;
+  }).join("")}</table></div></div>`).join("");
+}
+// ---- museum: whole boards, then single displays ----
+async function musHTML() {
+  const L = LAST, A = L.A, c = curCfg(), sf = (t, st) => lg(L.fns.g.val(t, st));
+  const st = curBuild();
+  const v0 = L.fns.g.val(A.evalBuild(st, c), st);
+  const lockAll = { pan: true, shovel: true, trinket: true, runes: true, slots: Object.fromEntries(Object.keys(st.slots || {}).map((k) => [k, true])) };
+  const BOARDS = [];
+  const add = (lab, note, board) => { const s2 = Object.assign({}, st, { museumBoard: board, mus: "custom" }); const t = A.evalBuild(s2, c); BOARDS.push({ lab, note, board, v: L.fns.g.val(t, s2), t }); };
+  add("This build's board", "", clone(st.museumBoard || {}));
+  add("Your current museum", "From My setup", clone((CUR && CUR.museumBoardCur) || {}));
+  const runBoard = async (lab, note, extra) => {
+    const R = await A.search(Object.assign({}, c, { lock: lockAll, restarts: 1, startSt: st }, extra), sf);
+    add(lab, note, R.st.museumBoard || {});
+  };
+  $("mus").innerHTML = '<p class="hint">Working out boards…</p>';
+  await runBoard("Only minerals you own", "Cheapest: nothing to find", { musPairs: ownedPairs(), musAvail: null });
+  await runBoard("No Exotic or Mythic", "Easier to fill", { musPairs: null, musAvail: (n) => ownsMin(n) || ["Common", "Uncommon", "Rare", "Epic", "Legendary"].includes((MINB[n] || {}).r) });
+  {
+    const noMod = {}; A.morder().forEach((r) => (noMod[r] = P.mins.filter((m) => m.r === r && m.mu && m.mu.b && canGetMin(m.n)).map((m) => ({ m: m.n, u: "None" }))));
+    await runBoard("No modifiers needed", "Any copy of each mineral will do", { musPairs: noMod, musAvail: null });
+  }
+  BOARDS.sort((a, b) => b.v - a.v);
+  const ks = usefulOf().filter((k) => !/Speed/.test(k)).slice(0, 4);
+  const best = BOARDS[0].v;
+  const boardsHTML = `<h4>Whole boards</h4><div class="tw"><table class="altt"><tr><th>Board</th><th>Goal</th>${ks.map((k) => `<th>${esc(k)}</th>`).join("")}<th></th></tr>${BOARDS.map((b, i) => `<tr><td><b>${esc(b.lab)}</b>${b.note ? `<br><small class="hint">${esc(b.note)}</small>` : ""}${Math.abs(b.v - best) < best * 1e-9 && i > 0 ? ' <span class="tg">tied</span>' : ""}</td><td>${pctTxt(pct(b.v, v0))}</td>${ks.map((k) => `<td>${fv(k, b.t[k])}</td>`).join("")}<td><button type="button" class="btn sm" data-board="${i}">Use</button></td></tr>`).join("")}</table></div>`;
+  L.boards = BOARDS;
+  // single displays
+  const sw = A.museumSwaps(st, c, sf, 4);
+  const mrow = (a) => { const m = MINB[a.m]; const sec = m && m.mu ? m.mu.b.map(([s, v]) => `${s} +${fmt(v, 2)}`).join(", ") : ""; return `<tr><td>${a.m === "Any" ? "Empty" : esc(a.m)}${a.u && a.u !== "None" ? ` <small>(${esc(a.u)})</small>` : ""} ${a.m !== "Any" ? statusTag("min", a.m) : ""}${a.tie ? ' <span class="tg">tied</span>' : ""}</td><td class="${a.d > 1e-9 ? "pos" : a.d < -1e-9 ? "neg" : ""}">${pctTxt((Math.exp(a.d) - 1) * 100)}</td><td><small>${esc(sec)}</small></td><td>${m ? fmt(maxKg(m), 1) + " kg" : ""}</td><td>${m ? esc(m.r) : ""}</td><td>${a.m !== "Any" ? `<button type="button" class="btn sm" data-swap="${esc(JSON.stringify([a.r, a.i, a.m, a.u]))}">Swap</button>` : ""}</td></tr>`; };
+  const slotsHTML = `<h4>Single displays</h4><p class="hint">Each display's best replacements with the rest of the board kept. Tied ones give the same boost for this goal: pick by weight, what you have, or the other stats. Swapping works the suggestions out again.</p>${sw.slots.filter((s) => s.alts.length).map((s) => `<div class="altp"><h4>${esc(s.r)} ${s.i + 1}: <span class="hint">${s.cur.m === "Any" ? "Empty" : esc(s.cur.m) + (s.cur.u && s.cur.u !== "None" ? ` (${esc(s.cur.u)})` : "")}</span></h4><div class="tw"><table class="altt"><tr><th>Instead</th><th>Goal</th><th>Its boost</th><th>Full boost at</th><th>Rarity</th><th></th></tr>${s.alts.map((a) => mrow(Object.assign({ r: s.r, i: s.i }, a))).join("")}</table></div></div>`).join("")}`;
+  $("mus").innerHTML = boardsHTML + slotsHTML;
+}
+document.addEventListener("toggle", async (e) => {
+  if (!LAST) return;
+  if (e.target.id === "altBox" && e.target.open) { $("alts").innerHTML = '<p class="hint">Working out…</p>'; await new Promise((r) => setTimeout(r, 10)); $("alts").innerHTML = altsHTML(); }
+  if (e.target.id === "musBox" && e.target.open) musHTML();
+}, true);
+document.addEventListener("click", async (e) => {
+  if (!LAST) return;
+  const L = LAST;
+  const sl = e.target.closest("[data-sel]");
+  if (sl) { L.sel = sl.dataset.sel; showRes(); return; }
+  const bd = e.target.closest("[data-board]");
+  if (bd) { curBuild().museumBoard = clone(L.boards[+bd.dataset.board].board); curBuild().mus = "custom"; showRes(); $("musBox").open = true; ptToast("Board swapped in"); return; }
+  const sw = e.target.closest("[data-swap]");
+  if (sw) { const [r, i, m, u] = JSON.parse(sw.dataset.swap); const st = curBuild(); st.museumBoard = clone(st.museumBoard || {}); st.museumBoard[r] = (st.museumBoard[r] || []).slice(); st.museumBoard[r][i] = { m, u }; st.mus = "custom"; showRes(); $("musBox").open = true; ptToast(`${m} in ${r} ${i + 1}`); return; }
+  const ub = e.target.closest("[data-usebuild]");
+  if (ub) { const st = ub.dataset.usebuild === "B" ? L.B.st : curBuild(); previewUse(st, ub.dataset.usebuild === "B" ? "both" : "always"); return; }
+  if (e.target.closest("#useApply")) { const st = L.pending; L.A.use(st.st, { museum: true, runes: true, buffs: buffSet(st.scn) }); const t = L.A.totals(), t2 = L.A.evalBuild(st.st, curCfg(), st.scn === "both" ? buffSet("both").b : null, st.scn === "both" ? { n: buffSet("both").n, pots: buffSet("both").pots, cons: buffSet("both").cons } : null); const ok = ["Luck", "Capacity", "Dig Strength"].every((k) => Math.abs((t[k] || 0) - (t2[k] || 0)) < 1e-6 * Math.max(1, Math.abs(t2[k] || 0))); ptToast(ok ? "Loaded into My setup: same stats as shown here" : "Loaded into My setup"); $("usePrev").innerHTML = ""; return; }
+  if (e.target.closest("#useSheet") || e.target.closest("#toSheet")) { const st = e.target.closest("#useSheet") ? L.pending.st : curBuild(); try { PW.ptCallTool("builds", "ptAddBuildText", sheetText(st)); ptToast("Saved to Build sheets"); } catch (err) { ptToast("Couldn't reach Build sheets"); } $("usePrev").innerHTML = ""; return; }
+  if (e.target.closest("#useCancel")) { $("usePrev").innerHTML = ""; return; }
+  if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}; try { PW.ptSaveLoadout("Build advisor", bd); PW.ptSendMuseum("planner", bd, "Build advisor"); ptToast("Opened in Museum planner (also saved as “Build advisor”)"); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
+  if (e.target.closest("#toCheck")) { const st = curBuild(); const need = Object.values(st.slots || {}).filter((x) => x && x.n && !owns(x.n)); if (!need.length) { ptToast("Nothing to craft: you own every piece"); return; } try { need.forEach((x) => PW.ptCallTool("checklist", "addGoal", x.n, x.l === "6" ? 2 : 1)); PW.show("bestbuild"); ptToast(`Added ${need.length} piece${need.length > 1 ? "s" : ""} to What to craft`); } catch (err) { ptToast("Couldn't reach What to craft"); } return; }
+});
+// what loading changes in My setup, before it does
+function previewUse(st, scn) {
+  const L = LAST, now = L.nowSt;
+  const ch = diffParts(now, st).map((p) => p.txt()).slice(0, 30);
+  const bs = buffSet(scn), on = buffRows().filter((r) => (r.k.startsWith("pot:") ? bs.pots.includes(r.n) : r.k.startsWith("cons:") ? bs.cons.includes(r.n) : r.k === "friendTotem" ? bs.n.friendTotem >= 0 : bs.b[r.k])).map((r) => r.n);
+  L.pending = { st, scn };
+  $("usePrev").innerHTML = `<div class="advprev"><b>Loading changes My setup:</b><ul>${ch.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>Nothing in the gear</li>"}<li>Boosts set to: ${esc(on.join(", ") || "none")}</li></ul><div class="acts"><button type="button" class="btn pri" id="useApply">Apply to My setup</button><button type="button" class="btn" id="useSheet">Save as a build sheet instead</button><button type="button" class="btn" id="useCancel">Cancel</button></div></div>`;
+  $("usePrev").scrollIntoView({ block: "nearest" });
+}
+function sheetText(st) {
+  const L = LAST;
+  let txt = L.cw.ptBuildTextOf(st);
+  const g = GOALS.find((x) => x[0] === S.goal);
+  return txt.replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Build advisor: ${g ? g[1] : ""}${L.fns.m ? ", " + L.fns.m.n : ""}${L.fns.Z ? " in " + L.fns.Z : ""}\n`);
+}
+// a skipped part reruns the search
+const drawSkips = () => { const b = $("skipBar"); if (b) b.innerHTML = ptSkipBar(); };
+drawSkips();
+document.addEventListener("pt-skips", (e) => { drawSkips(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });

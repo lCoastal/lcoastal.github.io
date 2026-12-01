@@ -3,74 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Best build for a goal</title>
+<title>Build advisor</title>
 
 %%COMMON%%
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Best build for a goal</h1>
-    <p class="lede">Pick a goal and what you own. It finds the best whole build for it.</p>
+    <h1>Build advisor</h1>
+    <p class="lede">Tell it what you want and what you have. It finds a build, explains it and says what to get first.</p>
   </header>
-  <div class="tabs" role="tablist" aria-label="Best build for a goal"><button type="button" role="tab" data-tab="find" id="tab-find">Find a build</button><button type="button" role="tab" data-tab="as" id="tab-as">Assumptions</button></div>
-  <div id="pane-as" role="tabpanel" aria-labelledby="tab-as" hidden>
-    <section class="card">
-      <h2>What can you keep up?</h2>
-      <p class="hint">Untick anything you can't do, and every build is worked out without it. These apply to every search here.</p>
-      <div class="asl">
-        <label class="ck"><input type="checkbox" id="perfect"> <span><b>I can do perfect digs</b><small>Off: streak enchants are skipped, and anything but Mastered counts as autopan at about two thirds of your luck</small></span></label>
-        <label class="ck"><input type="checkbox" id="streak"> <span><b>I can hold a full perfect-dig streak</b><small>Non Euclidean up to 2× capacity, Rhythmic up to 1.3× luck. Off: they count as nothing</small></span></label>
-        <label class="ck"><input type="checkbox" id="sun"> <span><b>I can keep Sun Blessing fully charged</b><small>It fills in sunlight or from Luminant Totems. Needs both the Pharaoh's Pan and Shovel</small></span></label>
-        <label class="ck"><input type="checkbox" id="nomad"> <span><b>I can keep Nomad's Compass fully stacked</b><small>×1.9 luck once stacked. Off: it counts as nothing</small></span></label>
-        <label class="ck"><input type="checkbox" id="night"> <span><b>It's night</b><small>Counts Night Luck, like Dullahan's Curse</small></span></label>
-        <label class="ck"><input type="checkbox" id="trkMax"> <span><b>Count Mass Reactor and Beach Umbrella at their best roll</b><small>Off: their average roll</small></span></label>
-      </div>
-      <div class="row">
-        <label class="fld"><span class="lab">Location mastery</span><select id="mastery"><option value="">As in My setup</option><option value="0">None</option><option value="0.05">+0.05×</option><option value="0.1">+0.10×</option><option value="0.15">+0.15×</option><option value="0.2">+0.20×</option><option value="0.25">+0.25× (mastered)</option></select></label>
-        <label class="fld"><span class="lab">Events</span><select id="events"><option value="">As in My setup</option><option value="none">None</option><option value="meteor">Meteor Shower (×2)</option><option value="weather">Weather (×1.5)</option><option value="both">Both (×3)</option></select></label>
-      </div>
-      <p class="hint">Potions, totems, runes and the rest of your boosts come from My setup. <button type="button" class="lnk" id="openCalc2">Open My setup</button></p>
-    </section>
-  </div>
-  <div id="pane-find" role="tabpanel" aria-labelledby="tab-find">
 
-  <section class="card">
-    <h2>What are you after?</h2>
+  <section class="card step">
+    <h2><span class="stn">1</span> What do you want to do?</h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"></div>
     <p class="hint" id="goalTxt"></p>
-    <div class="row" id="minRow">
-      <div class="fld grow"><span class="lab">Mineral</span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Mineral"></div>
-      <label class="fld"><span class="lab">Zone</span><select id="zone" aria-label="Zone"></select></label>
-      <label class="ck" title="A luck cap only helps minerals that aren't the rarest in their zone: more luck pushes them out. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap</label>
-      <label class="ck" title="Off: best chance per pan, for when pans are limited (like the Pharaoh's Tomb). On: most per minute, for farming and Dredge Master quests."><input type="checkbox" id="perMin"> Per minute (counts digs and shakes)</label>
+    <div class="row" id="tgtRow">
+      <div class="fld grow" id="minFld"><span class="lab">Target mineral <small class="opt">optional</small></span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Target mineral"><small class="hint" id="minWhy"></small></div>
+      <label class="fld" id="kgFld"><span class="lab">Target weight (kg) <small class="opt">optional</small></span><input type="number" id="kg" min="0" step="0.1" inputmode="decimal"><small class="hint">Scores the chance of a find at least this heavy.</small></label>
+      <label class="ck" id="capFld" title="A luck cap only helps minerals that aren't the rarest in their zone. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap</label>
+    </div>
+    <div id="custom" hidden>
+      <p class="hint">How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1.</p>
+      <div class="weights" id="weights"></div>
     </div>
   </section>
 
-  <section class="card">
-    <h2>What can you use?</h2>
-    <div class="iso"><span class="lab">Mutations you can get</span><span id="muts" class="chips"></span></div>
-    <div class="iso"><label class="ck"><input type="checkbox" id="owned"> Only items I own</label><span class="hint" id="asSum"></span></div>
-    <div class="iso"><span class="lab">Also change</span><label class="ck"><input type="checkbox" id="tools"> Pan and shovel</label><label class="ck"><input type="checkbox" id="trinket"> Trinket</label><label class="ck"><input type="checkbox" id="museum"> Museum</label></div>
-    <div class="iso"><span class="lab">Compare</span><label class="ck" title="Off: makes a new build from scratch and shows only that. On: starts from your setup and shows what changes."><input type="checkbox" id="cmp"> Compare with my current build</label></div>
-    <details class="own" id="ownBox"><summary><b>What I own</b> <span class="hint" id="ownCount"></span></summary>
-      <p class="hint">Tick what you have, so "Only items I own" can stick to it. It's shared with every other tool that has owned ticks.</p>
-      <input type="search" id="ownQ" placeholder="Search your gear" aria-label="Search your gear" autocomplete="off">
-      <div id="ownList"></div>
-    </details>
-    <p class="hint">Your boosts (potions, totems, runes, mastery, events) come from My setup, so every build is compared with the same ones. <button type="button" class="lnk" id="openCalc">Open My setup</button></p>
-    <div class="acts"><button type="button" class="btn pri" id="run">Find the best build</button><span class="hint" id="prog" aria-live="polite"></span></div>
-    <div id="skipBar"></div>
-    <p class="hint">Can't get something in a build? Press Skip on it and the build is found again without it.</p>
+  <section class="card step">
+    <h2><span class="stn">2</span> Where and how you play</h2>
+    <p class="hint">Saved in your profile in My setup › What I have, so every tool shares it.</p>
+    <div class="qgrid">
+      <label class="fld"><span class="lab">Zone you farm</span><select id="farm"></select><small class="hint">Sets the mineral mix and the Toughness your shovel needs.</small></label>
+      <label class="fld"><span class="lab">Furthest area unlocked</span><select id="top"></select><small class="hint">Gear from later areas counts as not available yet, unless you own it.</small></label>
+      <label class="fld"><span class="lab">Ring slots</span><select id="rings"></select><small class="hint">More rings, more stats. Rings beyond this stay empty.</small></label>
+      <label class="fld"><span class="lab">Rune slots</span><select id="runeN"></select><small class="hint">Runes are picked for the goal, up to this many.</small></label>
+      <label class="fld"><span class="lab">How you pan</span><select id="play"><option value="manual">By hand</option><option value="auto">Auto-pan</option></select><small class="hint">Auto-pan gets about two thirds of your luck unless the shovel has Mastered.</small></label>
+    </div>
+    <div class="asl">
+      <label class="ck" id="perfectFld"><input type="checkbox" id="perfect"> <span><b>I get perfect digs nearly every time</b><small>Needed for streak enchants (Rhythmic, Non Euclidean)</small></span></label>
+      <label class="ck"><input type="checkbox" id="streak"> <span><b>I can hold a full perfect-dig streak</b><small>Rhythmic up to 1.3× luck, Non Euclidean up to 2× capacity</small></span></label>
+      <label class="ck" id="masteredFld"><input type="checkbox" id="mastered"> <span><b>I have Mastered for auto-pan</b><small>The shovel enchant that gives auto-pan your full luck</small></span></label>
+      <label class="ck"><input type="checkbox" id="trkMax"> <span><b>I keep trinket charges full</b><small>Mass Reactor and Beach Umbrella at their best roll instead of average</small></span></label>
+      <label class="ck"><input type="checkbox" id="sun"> <span><b>I keep Sun Blessing charged</b><small>Pharaoh's Pan and Shovel together</small></span></label>
+      <label class="ck"><input type="checkbox" id="nomad"> <span><b>I keep Nomad's Compass stacked</b><small>×1.9 luck once stacked</small></span></label>
+      <label class="ck"><input type="checkbox" id="night"> <span><b>I mostly play at night</b><small>Counts Night Luck and the Abyssal rune</small></span></label>
+    </div>
   </section>
 
+  <section class="card step">
+    <h2><span class="stn">3</span> What you have</h2>
+    <p class="hint" id="haveSum"></p>
+    <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have</button><button type="button" class="btn" id="fromSheet">Start from a build sheet…</button><button type="button" class="btn" id="fromSetup">Start from My setup</button></div>
+    <label class="ck"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned</b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them</small></span></label>
+    <p class="hint" id="startSum"></p>
+  </section>
+
+  <section class="card step">
+    <h2><span class="stn">4</span> How much will you grind?</h2>
+    <div class="chips" id="budget" role="group" aria-label="Grind budget"></div>
+    <p class="hint" id="budgetTxt"></p>
+    <div class="row" id="budgetN"><label class="fld"><span class="lab">Upgrades at most</span><select id="nUp"></select></label></div>
+    <details class="lim"><summary>Limits</summary>
+      <div class="qgrid">
+        <label class="fld"><span class="lab">Most to pay for one piece ($)</span><input type="number" id="maxPrice" min="0" step="1000" placeholder="No limit"></label>
+        <label class="fld"><span class="lab">Hardest new museum mineral</span><select id="musMax"></select><small class="hint">Minerals you own always count.</small></label>
+      </div>
+      <div class="asl">
+        <label class="ck"><input type="checkbox" id="craft"> <span><b>I'll craft equipment</b><small>Off: only equipment you have</small></span></label>
+        <label class="ck"><input type="checkbox" id="reforge"> <span><b>I'll reforge for a top roll</b><small>On: new and owned pieces at 6★ and a 100% roll. Off: owned pieces as you have them, new ones at 5★ and a 50% roll</small></span></label>
+      </div>
+      <div class="iso"><span class="lab">Mutations you'll go for</span><span id="muts" class="chips"></span></div>
+    </details>
+    <h3 class="sec">Buffs you can keep up</h3>
+    <p class="hint"><b>Can you keep the Strength and Luck Totems going in a normal session?</b> Always counts in the build's normal stats. Sometimes gets a second set of stats with it on. Never leaves it out.</p>
+    <div class="buffs" id="buffs"></div>
+  </section>
+
+  <section class="card step">
+    <details id="rulesBox"><summary><h2><span class="stn">5</span> Rules and preferences <small class="opt">optional</small></h2></summary>
+      <p class="hint">Rules must be met. If no build meets them all, you get the closest one and what it misses. Preferences only rank the builds that pass.</p>
+      <div class="asl">
+        <label class="ck"><input type="checkbox" id="rOneTap"> <span><b>One dig per pan</b><small>Dig Strength at least Capacity with the buffs you keep up</small></span></label>
+        <label class="ck"><input type="checkbox" id="rNoStr"> <span><b>One dig per pan without the Strength Totem</b><small>Still one dig when the totem runs out</small></span></label>
+        <label class="ck"><input type="checkbox" id="rTough"> <span><b>Meet the zone's Toughness</b><small id="toughTxt"></small></span></label>
+        <label class="ck"><input type="checkbox" id="rRings"> <span><b>Fill every ring slot</b></span></label>
+      </div>
+      <div class="fld"><span class="lab">Must use</span><div class="row"><input type="search" id="mustQ" placeholder="Add an item, e.g. Embalmer's Ring" autocomplete="off" aria-label="Must use"></div><div class="chips" id="must"></div></div>
+      <div class="fld"><span class="lab">Keep from My setup</span><div class="chips" id="locks"></div></div>
+      <div class="fld"><span class="lab">Stat limits</span><div id="lims"></div><button type="button" class="lnk" id="limAdd">Add a stat limit</button></div>
+      <h3 class="sec">Preferences</h3>
+      <label class="fld"><span class="lab">Rely on occasional buffs</span><input type="range" id="pSome" min="0" max="1" step="0.1" aria-label="How much occasional buffs count"><small class="hint" id="pSomeTxt"></small></label>
+      <label class="ck"><input type="checkbox" id="pCheap"> <span><b>Prefer cheaper pieces</b><small>A small penalty for each new piece's price, so near ties go to the cheaper one</small></span></label>
+    </details>
+  </section>
+
+  <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build</button><span class="hint" id="prog" aria-live="polite"></span></div>
+  <div id="skipBar"></div>
+
   <section class="card" id="resCard" hidden>
-    <h2>Your best build</h2>
     <div id="res"></div>
   </section>
-  </div>
-  <p class="foot">Uses the same luck model as Luck odds and Best luck cap, which is still an estimate. Made by @__coastal</p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Made by @__coastal</p>
 </div>
 <script data-file="script.js"></script>
+<script data-file="results.js"></script>
 </body>
 </html>

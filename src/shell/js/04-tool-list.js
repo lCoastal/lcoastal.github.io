@@ -1,9 +1,8 @@
 const LIST = [
   { id: "loadcompare", name: "Compare museum & equipment", desc: "Compare the museum and equipment from two builds or saved loadouts" },
   { id: "builds", name: "Build sheets", desc: "Write full builds in the guide layout" },
-  { id: "bestbuild", name: "Best build for a goal", desc: "Pick a mineral or goal, get a whole build for it as a build sheet" },
+  { id: "bestbuild", name: "Build advisor", desc: "Tell it what you want and what you have, get a build and what to get first" },
   { id: "rpm", name: "Pan speed", desc: "Minerals and luck rolls per pan and per minute from your stats" },
-  { id: "buildmaker", name: "Build from priorities", desc: "Set how much each stat matters (0 to 5) and get a whole build for it" },
   { id: "planner", name: "Museum planner", desc: "Pick minerals and mutations, see totals" },
   { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and max weight" },
   { id: "minerals", name: "Minerals", desc: "Value, drop rates, recipes and museum boost" },

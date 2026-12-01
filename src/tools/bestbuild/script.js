@@ -1,145 +1,355 @@
-const $=id=>document.getElementById(id);
-const MUTN=["None","Silver","Gold","Diamond","Granite","Overclocked","Festive","Sunforged","Prismatic"];
-let S={tab:"find",cmp:false,goal:"min",min:"",zone:"",useCap:true,perMin:true,muts:["Sunforged","Prismatic"],mutDef:2,perfect:true,streak:true,sun:true,nomad:true,trkMax:false,mastery:"",events:"",night:false,owned:false,tools:true,trinket:true,museum:true};
-try{Object.assign(S,JSON.parse(localStorage.getItem("pt-bestbuild")||"{}"))}catch(e){}
-if(S.mutDef!==2){S.muts=["Sunforged","Prismatic"];S.mutDef=2}
-const save=()=>{try{localStorage.setItem("pt-bestbuild",JSON.stringify(S))}catch(e){}};
-// presets: what each kind of build is for
-const GOALS=[["min","A mineral"],["luckeff","Luck Efficiency"],["hybrid","Hybrid"],["size","Size Boost"],["items","Items Farming"],["money","Money (autopan)"],["sell","Sell Boost (selling only)"],["rarepm","Rare finds per minute"],["rare","Tomb Raider (per pan)"],["luck","Luck only"]];
-const lg=v=>Math.log(Math.max(1e-9,v));
-// a tap fills the pan when Dig Strength x 1.5 (Strength Totem) >= Capacity; every extra tap costs about another dig's time
-const taps=t=>Math.max(1,Math.ceil(t.Capacity/Math.max(1e-9,1.5*t["Dig Strength"])));
-// minerals per minute, from the community dig and shake timing tests (same as Pan speed)
-const panTime=t=>{const C=Math.max(1,t.Capacity),ds=Math.max(1,t["Dig Speed"]),ss=Math.max(1,t["Shake Speed"]);
-  const digs=Math.min(Math.ceil(C),Math.ceil(C/Math.max(1e-9,t["Dig Strength"]))),shakes=Math.min(Math.ceil(C),Math.ceil(C/Math.max(1e-9,t["Shake Strength"])));
-  return digs*143.9*Math.pow(ds,-0.9324)+shakes/(23.514*ss/(442.88+ss))+1.15};
-// what modifiers add to an average mineral's price: chance of one x the average price multiplier of a modified mineral
-// (about 2.75x at 475% Modifier Boost and 3.66x at 1,917%, from the modifier shares in the logs and the toolkit's prices)
-const modVal=mb=>{const q=ptAnyMod(mb),avg=Math.min(4,2.75+0.00063*Math.max(0,mb-475));return 1-q+q*avg};
-const PRESET={
-  luckeff:{txt:"Highest average rerolls per tap: <b>luck × minerals per pan</b>, divided by the taps it takes to fill the pan. A pan fills in one tap when Dig Strength × 1.5 ≥ Capacity (with the Strength Totem); a build that needs a second tap loses about half.",
-    useful:["Luck","Capacity","Dig Strength"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity))-lg(taps(t)),lab:"Rerolls per tap"},
-  hybrid:{txt:"Rerolls per tap, times Size Boost and what modifiers add to the price: efficiency first, with size and modifier boost on top.",
-    useful:["Luck","Capacity","Dig Strength","Size Boost","Modifier Boost"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity))-lg(taps(t))+lg(1+t["Size Boost"]/100)+lg(modVal(t["Modifier Boost"])),lab:"Hybrid score"},
-  size:{txt:"Highest Size Boost, for big museum and crafting minerals. Luck only breaks ties.",
-    useful:["Size Boost","Luck"],sf:t=>lg(1+t["Size Boost"]/100)+.01*lg(t.Luck),lab:"Size Boost"},
-  items:{txt:"Most minerals per minute, for Dredge Master quests: minerals per pan ÷ time per pan, using the dig and shake speed tests (as in Pan speed). Luck doesn't count.",
-    useful:["Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed"],sf:t=>lg(panItems(t.Capacity))-lg(panTime(t)),lab:"Minerals per minute"},
-  money:{txt:"Rough money per minute while autopanning: minerals per minute × Size Boost × what modifiers add × Sell Boost, with a little luck for pricier minerals. An estimate for comparing builds.",
-    useful:["Luck","Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed","Size Boost","Modifier Boost","Sell Boost"],
-    sf:t=>lg(panItems(t.Capacity))-lg(panTime(t))+lg(1+t["Size Boost"]/100)+lg(modVal(t["Modifier Boost"]))+lg(1+t["Sell Boost"]/100)+.25*lg(t.Luck),lab:"Money per minute"},
-  sell:{txt:"Highest Sell Boost. Only for putting on right before you sell a full backpack.",
-    useful:["Sell Boost"],sf:t=>lg(1+t["Sell Boost"]/100),lab:"Sell Boost"},
-  rarepm:{txt:"Most rare finds per minute: <b>luck × minerals per pan</b> ÷ time per pan, counting every dig and shake (the same timing as Items Farming). For Dredge Master quests and other farming where time is what runs out.",
-    useful:["Luck","Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity))-lg(panTime(t)),lab:"Rare finds per minute"},
-  rare:{txt:"Best odds per pan at the rarest minerals: <b>luck × minerals per pan</b>, with no penalty for extra taps. For when pans are limited rather than time, like the Pharaoh's Tomb (six pans per tomb vein).",
-    useful:["Luck","Capacity"],sf:t=>lg(t.Luck)+lg(panItems(t.Capacity)),lab:"Rare finds per pan"},
-  luck:{txt:"Highest total luck. Capacity doesn't count.",useful:["Luck"],sf:t=>lg(t.Luck),lab:"Luck"}};
-// ---- drop model (same as Luck odds / Best luck cap): each mineral's chance per pick at a given luck ----
-const CAP_EFF=0.56,CAPS=[1,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
-const LOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const l=c[0];const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(!(p>0))return;(LOC[l]=LOC[l]||[]).push({m,p})}));
-function fullList(loc){const b=baseLoc(loc);const own=LOC[loc]||[];let out;
-  if(b!==loc&&LOC[b])out=LOC[b].filter(x=>!own.some(y=>y.m===x.m)).concat(own);
-  else if(own.length<2){const seen=new Set();out=[];Object.keys(LOC).filter(v=>v!==loc&&baseLoc(v)===loc).forEach(v=>LOC[v].concat(own).forEach(x=>{if(!seen.has(x.m)){seen.add(x.m);out.push(x)}}))}
-  else out=[...own];
-  return out.length<2?[]:out}
-// one mineral in one zone: everything but the luck is fixed, so work it out once and keep a quick function of luck
-function effFn(loc,m){const list=fullList(loc).sort((a,b)=>a.p-b.p);const tot=list.reduce((s,x)=>s+x.p,0);const x=list.find(y=>y.m===m);if(!x)return null;
-  const [lo,hi,sn]=tieSpan(list,x,tot),rb=rareBand(tot/x.p);const f=l=>Math.pow(1-lo,l)-Math.pow(1-hi,l);
-  return L=>(.2891*f(1)+.0280*f(Math.max(1,.04317*L))+.1905*f(Math.max(1,.40579*L))+.4924*f(Math.max(1,1.74153*L)))/sn*rb}
-const MINS=P.mins.filter(m=>Object.keys(LOC).some(l=>fullList(l).some(x=>x.m===m))).sort((a,b)=>a.n.localeCompare(b.n));
-const zonesOf=m=>Object.keys(LOC).filter(l=>fullList(l).some(x=>x.m===m)&&(LOC[l].length>1||baseLoc(l)!==l)).sort((a,b)=>a.localeCompare(b));
-const minObj=()=>MINS.find(m=>m.n===S.min)||null;
+// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
+const $ = (id) => document.getElementById(id);
+const PW = window.parent;
+const MUTN = ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Festive", "Sunforged", "Prismatic"];
+const X2 = P.x2 || {};
+let S = {
+  goal: "onetap", min: "", kg: "", useCap: true, w: { Luck: 1, Capacity: 0.6 },
+  perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
+  curOwned: true, budget: "few", nUp: 3, maxPrice: "", musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
+  buffs: { luckTotem: "some", strTotem: "some" }, rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
+};
+try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("pt-advisor", JSON.stringify(S)); } catch (e) {} };
+const lg = (v) => Math.log(Math.max(1e-300, v));
+const PROG = () => ptInv.prog();
 
-const fv=(k,v)=>!isFinite(v)?"-":/Boost|Speed/.test(k)?fmt(v,0)+"%":fmt(v,v<10?1:0);
-const oneInT=p=>!(p>0)?"-":p>=.5?fmt(p*100,0)+"% per pan":"1 in "+(1/p<10?fmt(1/p,1):fmt(Math.round(1/p),0))+" pans";
+// ---- presets: what each goal optimises ----
+const GOALS = [
+  ["onetap", "One-tap luck efficiency", "Most finds per minute of your target mineral (or of rare minerals, with no target) while every pan still fills in one dig. Luck sets each mineral's chance, capacity how many a pan holds, and pan time counts every dig and shake."],
+  ["money", "Money farming", "Estimated money per hour in your zone: the zone's mineral mix at your luck, times sell value, average size, what modifiers add and Sell Boost, over the time a pan takes. Rough, but fair for comparing builds."],
+  ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
+  ["hybrid", "Hybrid", "Modifier Boost and Size Boost first, while keeping useful luck, capacity and speed: rare finds per minute × size × what modifiers add."],
+  ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
+  ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
+  ["custom", "Custom", "You set how much each stat matters."],
+];
+const GOAL_STATS = {
+  onetap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
+  money: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"],
+  sell: ["Sell Boost"],
+  hybrid: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost"],
+  size: ["Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
+  items: ["Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Luck"],
+};
+const WSTATS = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Walk Speed", "Inventory Size", "Toughness"];
+const WDER = ["Minerals per minute", "Rare finds per minute"];
+const usefulOf = () => (S.goal === "custom" ? (() => { const u = new Set(); Object.entries(S.w).forEach(([s, w]) => { if (!(w > 0)) return; if (WDER.includes(s)) ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].forEach((x) => u.add(x)); else u.add(s); }); return [...u]; })() : GOAL_STATS[S.goal]).filter((k) => k !== "Luck" || S.goal !== "items" || S.min);
+
+// ---- drop model (same as Luck odds / Best luck cap) ----
+const CAP_EFF = 0.56, CAPS = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+const LOC = {};
+P.mins.forEach((m) => (m.ch || []).forEach((c) => { const l = c[0]; const p = parseFloat(String(c[1]).replace(/[%,]/g, "")) / 100; if (!(p > 0)) return; (LOC[l] = LOC[l] || []).push({ m, p }); }));
+function fullList(loc) {
+  const b = baseLoc(loc); const own = LOC[loc] || []; let out;
+  if (b !== loc && LOC[b]) out = LOC[b].filter((x) => !own.some((y) => y.m === x.m)).concat(own);
+  else if (own.length < 2) { const seen = new Set(); out = []; Object.keys(LOC).filter((v) => v !== loc && baseLoc(v) === loc).forEach((v) => LOC[v].concat(own).forEach((x) => { if (!seen.has(x.m)) { seen.add(x.m); out.push(x); } })); }
+  else out = [...own];
+  return out.length < 2 ? [] : out;
+}
+function effFn(loc, m) {
+  const list = fullList(loc).sort((a, b) => a.p - b.p); const tot = list.reduce((s, x) => s + x.p, 0); const x = list.find((y) => y.m === m); if (!x) return null;
+  const [lo, hi, sn] = tieSpan(list, x, tot), rb = rareBand(tot / x.p); const f = (l) => Math.pow(1 - lo, l) - Math.pow(1 - hi, l);
+  return (L) => (0.2891 * f(1) + 0.028 * f(Math.max(1, 0.04317 * L)) + 0.1905 * f(Math.max(1, 0.40579 * L)) + 0.4924 * f(Math.max(1, 1.74153 * L))) / sn * rb;
+}
+const MINS = P.mins.filter((m) => Object.keys(LOC).some((l) => fullList(l).some((x) => x.m === m))).sort((a, b) => a.n.localeCompare(b.n));
+const zonesOf = (m) => Object.keys(LOC).filter((l) => fullList(l).some((x) => x.m === m) && (LOC[l].length > 1 || baseLoc(l) !== l));
+const minObj = () => MINS.find((m) => m.n === S.min) || null;
+const LOCS = P.locs || [];
+const toughOf = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
+// the zone the goal is worked out in: where you farm, or the best zone for your target mineral if it doesn't drop there
+function zoneInfo() {
+  const farm = PROG().farm, m = minObj();
+  if (m) {
+    const zs = zonesOf(m);
+    if (farm && zs.includes(farm)) return { z: farm, note: "" };
+    const best = zs.slice().sort((a, b) => (effFn(b, m) || (() => 0))(1000) - (effFn(a, m) || (() => 0))(1000))[0] || "";
+    return { z: best, note: farm ? `${m.n} doesn't drop in ${farm}, so this uses ${best}, where it drops most.` : `No farming zone set, so this uses ${best}, where ${m.n} drops most.` };
+  }
+  return { z: farm || "", note: farm ? "" : "No farming zone set: zone-based numbers are left out." };
+}
+
+// ---- how a pan goes (same timing as Pan speed) ----
+const autoPan = () => PROG().play === "auto";
+const effL = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered" ? 2 / 3 : 1));
+const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Dig Strength"])));
+const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));
+const panTime = (t) => digsOf(t) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / (23.514 * Math.max(1, t["Shake Speed"]) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
+// what modifiers add to an average mineral's price (as in the old Best build)
+const modVal = (mb) => { const q = ptAnyMod(mb), avg = Math.min(4, 2.75 + 0.00063 * Math.max(0, mb - 475)); return 1 - q + q * avg; };
+// weight model, kept per capacity step (it's slow to build)
+const WTC = {};
+const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return WTC[k] || (WTC[k] = wtModel(k)); };
+// a rate per minute, readable when it's small: "1 every 2 h"
+const rateFmt = (v) => { if (!(v > 0)) return "0"; if (v >= 0.1) return fmt(v, v < 10 ? 2 : 0); const m = 1 / v; return "1 every " + (m < 90 ? fmt(m, 0) + " min" : m < 60 * 48 ? fmt(m / 60, 1) + " h" : fmt(m / 1440, 1) + " days"); };
+const price = (m) => parseFloat(String(m.v || "0").replace(/,/g, "")) || 0;
+
+// ---- the goal as a score (bigger is better) and its readable value ----
+function goalFns() {
+  const m = minObj(), Z = zoneInfo().z;
+  const ef = m && Z ? effFn(Z, m) : null;
+  const capE = ef ? CAPS.map((c) => ef(c * CAP_EFF)) : [];
+  const each = (L) => { let p = ef(Math.max(1, L)), cap = null; if (S.useCap) CAPS.forEach((c, i) => { if (c < L && capE[i] > p * (1 + 1e-6)) { p = capE[i]; cap = c; } }); return { p, cap }; };
+  // the zone's whole mix, for money
+  const mix = Z ? fullList(Z).map((x) => ({ m: x.m, f: effFn(Z, x.m) })).filter((x) => x.f) : [];
+  const zs = Z ? zoneSize(Z) : 1;
+  const moneyPerPan = (t, st) => {
+    const L = effL(t, st); let tot = 0, val = 0;
+    mix.forEach((x) => { const p = x.f(L); tot += p; val += p * price(x.m) * (x.m.bw || 0); });
+    if (!(tot > 0)) return 0;
+    return panItems(t.Capacity) * (val / tot) * (1 + t["Size Boost"] / 100) * zs * wt(t.Capacity).mean * modVal(t["Modifier Boost"]) * (1 + t["Sell Boost"] / 100);
+  };
+  const kg = +S.kg || 0;
+  const reach = (t) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k); };
+  const perMin = (t) => 60 / panTime(t);
+  const rarePM = (t, st) => effL(t, st) * panItems(t.Capacity) * perMin(t);
+  const F = {
+    onetap: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
+    money: { val: (t, st) => moneyPerPan(t, st) * perMin(t) * 60, lab: "Money per hour (estimate)", fmt: (v) => "$" + fmt(v, 0) },
+    sell: { val: (t) => 1 + t["Sell Boost"] / 100, lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
+    hybrid: { val: (t, st) => rarePM(t, st) * (1 + t["Size Boost"] / 100) * modVal(t["Modifier Boost"]), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
+    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * Math.pow(effL(t, st), 0.01), lab: "Size multiplier", fmt: (v) => "×" + fmt(v, 2) },
+    items: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
+    custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
+  };
+  const g = F[S.goal] || F.onetap;
+  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: mix.length };
+}
+
+// ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
+const BUFF_B = [["luckTotem", "Luck Totem", "+1× luck"], ["strTotem", "Strength Totem", "+1× dig and shake strength"], ["lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["friendTotem", "Friendship Totem", "luck from players nearby"], ["daily", "Daily login luck", "2× luck"], ["dailyStr", "Daily login strength", "2× dig strength"], ["meteor", "Meteor Shower", "×2 luck"], ["weather", "Weather event", "×1.5 luck"]];
+const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
+let CONSL = [];
+const buffRows = () => {
+  const showAll = !!S.allPots;
+  const pots = potList().filter(([n]) => showAll || ptInv.status("item", n) === "own" || ptInv.status("item", n) === "want" || (S.buffs["pot:" + n] && S.buffs["pot:" + n] !== "never"));
+  return BUFF_B.map(([k, n, fx]) => ({ k, n, fx, grp: "Totems, daily and events" }))
+    .concat(pots.map(([n, fx]) => ({ k: "pot:" + n, n, fx, grp: "Potions" })))
+    .concat(CONSL.map((c) => ({ k: "cons:" + c.n, n: c.n, fx: c.fx, grp: "Relics" })));
+};
+const bState = (k) => S.buffs[k] || "never";
+function buffSet(scn) {
+  const on = (k) => bState(k) === "always" || (scn === "both" && bState(k) === "some");
+  const b = {}; BUFF_B.forEach(([k]) => { if (k !== "friendTotem") b[k] = on(k); });
+  return {
+    b, n: { friendTotem: on("friendTotem") ? 0 : -1 },
+    pots: potList().map(([n]) => n).filter((n) => on("pot:" + n)),
+    cons: CONSL.map((c) => c.n).filter((n) => on("cons:" + n)),
+  };
+}
+const someOn = () => Object.entries(S.buffs).some(([k, v]) => v === "some" && (BUFF_B.some((x) => x[0] === k) || k.startsWith("pot:") || k.startsWith("cons:")));
+const someNames = () => buffRows().filter((r) => bState(r.k) === "some").map((r) => r.n);
+
+// ---- what you can use ----
+const REG = ptRegions();
+const regIdx = (r) => REG.indexOf(r);
+const EQB = Object.fromEntries(P.equip.map((e) => [e.n, e]));
+const GEARB = Object.fromEntries([...P.gear.pans, ...P.gear.shovels].map((g) => [g.name, g]));
+let CUR = null; // My setup's state when the search started
+const curNames = () => {
+  if (!CUR) return new Set();
+  const s = new Set([CUR.pan, CUR.shovel, CUR.trinket, ...Object.values(CUR.slots || {}).map((v) => v && v.n), ...(CUR.runes || [])].filter(Boolean));
+  return s;
+};
+function owns(n) { return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
+function ownsEn(n) { return ptInv.status("en", n) === "own" || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
+// may a new one be got, with the grind budget and limits?
+function canGet(n) {
+  const st = ptInv.status("item", n);
+  if (st === "skip") return false;
+  if (st === "want") return true;
+  const top = PROG().top;
+  const e = EQB[n];
+  if (e) {
+    if (e.ev) return false;
+    if (!S.craft) return false;
+    const bp = ptInv.bp(n);
+    if (bp === false) return false;
+    if (S.maxPrice && e.cur === "$" && e.price > +S.maxPrice) return false;
+    return true;
+  }
+  const g = GEARB[n];
+  if (g) {
+    if (top && regIdx(g.location) > regIdx(top) && regIdx(g.location) >= 0) return false;
+    const pr = parseFloat(String(g.price || "").replace(/,/g, ""));
+    if (S.maxPrice && pr > +S.maxPrice) return false;
+    return true;
+  }
+  return true;
+}
+const canGetEn = (n) => ptInv.status("en", n) !== "skip";
+const MUS_R = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic"];
+const MINB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
+const ownsMin = (n) => ptInv.status("min", n) === "own" || (S.curOwned && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
+const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (ownsMin(n) || ptInv.status("min", n) === "want" || MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax));
+// the museum you can fill with what you own: your minerals with their modifier (or none if not known)
+function ownedPairs() {
+  const o = ptInv.load(), R = {};
+  ["Exotic", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"].forEach((r) => (R[r] = []));
+  P.mins.forEach((m) => {
+    if (!m.mu || !m.mu.b || !R[m.r]) return;
+    if (ptInv.status("min", m.n, o) === "own") { const d = ptInv.min(m.n, o) || {}; R[m.r].push({ m: m.n, u: d.u || "None" }); }
+  });
+  if (S.curOwned && CUR) Object.entries(CUR.museumBoardCur || {}).forEach(([r, arr]) => (arr || []).forEach((x) => { if (x && x.m && x.m !== "Any" && R[r] && !R[r].some((p) => p.m === x.m && p.u === (x.u || "None"))) R[r].push({ m: x.m, u: x.u || "None" }); }));
+  return R;
+}
+const detailOf = (n) => {
+  const d = ptInv.detail(n);
+  if (d) return d;
+  if (CUR) { const v = Object.values(CUR.slots || {}).find((x) => x && x.n === n); if (v) return { l: v.l || "6", m: v.m || "None", q: v.q ?? 100 }; }
+  if (owns(n)) return { l: "5", m: "None", q: 50, guess: true };
+  return null;
+};
+const RUNES = (X2.runes || []).map((r) => r.n);
+// how many copies of a piece you have: as entered in What I have, or as many as My setup wears
+const copiesOf = (n) => { const d = ptInv.detail(n); const inSetup = S.curOwned && CUR ? Object.values(CUR.slots || {}).filter((x) => x && x.n === n).length : 0; return Math.max(d && d.c ? +d.c : 1, inSetup); };
+
+// the search setup for one scenario
+function cfg(kind, scn) {
+  const prog = PROG();
+  const perfect = prog.play !== "auto" && S.perfect;
+  const useful = usefulOf();
+  const reqs = [];
+  if (S.goal === "onetap" || S.rOneTap) reqs.push({ k: "onetap" });
+  if (S.rNoStr) reqs.push({ k: "onetap", noStr: true });
+  const Z = zoneInfo().z;
+  if (S.rTough && Z && toughOf(Z) > 0) reqs.push({ k: "tough", v: toughOf(Z) });
+  if (S.rRings) reqs.push({ k: "rings", n: +prog.rings || 8 });
+  (S.must || []).forEach((n) => reqs.push({ k: "must", n }));
+  (S.lims || []).forEach((l) => { if (l.s && (l.min !== "" || l.max !== "")) reqs.push({ k: "stat", s: l.s, min: l.min === "" ? null : +l.min, max: l.max === "" ? null : +l.max }); });
+  const owned = kind === "owned";
+  const lock = { slots: {} };
+  Object.entries(S.locks || {}).forEach(([k, v]) => { if (!v) return; if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true; else lock[k] = true; });
+  const allowRune = (r) => (owned ? owns(r) || !RUNES_MARKED() : ptInv.status("item", r) !== "skip");
+  return {
+    buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: S.trkMax, night: S.night,
+    avail: owned ? owns : (n) => owns(n) || canGet(n),
+    availEn: owned ? ownsEn : (n) => ownsEn(n) || canGetEn(n),
+    detail: (n) => (owns(n) ? detailOf(n) : null),
+    countOf: (n) => (owns(n) ? copiesOf(n) : 0),
+    canNew: owned ? () => false : canGet,
+    reforge: owned ? false : S.reforge,
+    newRoll: { l: "5", q: 50 },
+    muts: owned ? ["None"] : S.muts.length ? S.muts : ["None"],
+    ringSlots: +prog.rings || 8,
+    runeSlots: Math.max(0, +prog.runes ?? 5),
+    runes: RUNES.filter(allowRune),
+    lock,
+    museum: true,
+    musPairs: owned ? ownedPairs() : null,
+    musAvail: owned ? null : canGetMin,
+    reqs, useful, musUseful: useful.filter((k) => k !== "Dig Speed" && k !== "Shake Speed"),
+    skip: ptSkipSet(),
+    restarts: owned ? 3 : 5,
+  };
+}
+const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
+
 // ---- form ----
-function drawForm(){
-  $("goal").innerHTML=GOALS.map(([k,l])=>`<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal===k}">${l}</button>`).join("");
-  $("goalTxt").innerHTML=S.goal==="min"?(S.perMin?"The most of this mineral per minute in this zone: how many a pan gives on average, divided by how long the pan takes, counting every dig and shake.":"The best chance per pan of getting at least one of this mineral in this zone.")+" Luck sets each mineral's chance (too much luck can push you past common ones), capacity sets how many minerals a pan holds. With the luck cap option on, it also tries panning under a luck cap.":(PRESET[S.goal]||PRESET.luck).txt;
-  $("minRow").hidden=S.goal!=="min";
-  $("muts").innerHTML=MUTN.map(m=>`<button type="button" class="chip" data-m="${m}" aria-pressed="${S.muts.includes(m)}">${m}</button>`).join("");
-  ["perfect","streak","sun","nomad","trkMax","night","owned","tools","trinket","museum","useCap","perMin","cmp"].forEach(k=>$(k).checked=!!S[k]);$("streak").disabled=!S.perfect;
-  $("mastery").value=S.mastery;$("events").value=S.events;
-  document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));$("pane-find").hidden=S.tab!=="find";$("pane-as").hidden=S.tab!=="as";
-  const off=[!S.perfect&&"no perfect digs",S.perfect&&!S.streak&&"no full streak",!S.sun&&"no Sun Blessing",!S.nomad&&"Nomad not stacked",S.night?"night":"day"].filter(Boolean);
-  $("asSum").innerHTML=`Assuming: ${esc(off.join(", "))}, <button type="button" class="lnk" data-tab="as">change</button>`;
-  const m=minObj();$("mq").value=S.min;const zs=m?zonesOf(m):[];
-  if(m&&!zs.includes(S.zone)){S.zone=zs.slice().sort((a,b)=>(effFn(b,m)||(()=>0))(1000)-(effFn(a,m)||(()=>0))(1000))[0]||""}
-  $("zone").innerHTML=zs.length?zs.map(z=>`<option${z===S.zone?" selected":""}>${esc(z)}</option>`).join(""):'<option value="">Pick a mineral first</option>'}
-makeAC({inp:$("mq"),items:MINS.map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m.r)})),icon:()=>{const m=minObj();return m&&m.ic},pick:x=>{S.min=x.n;S.zone="";save();drawForm()}});
-document.addEventListener("click",e=>{const g=e.target.closest("[data-g]");if(g){S.goal=g.dataset.g;save();drawForm();return}
-  const m=e.target.closest("[data-m]");if(m){const n=m.dataset.m;S.muts=S.muts.includes(n)?S.muts.filter(x=>x!==n):S.muts.concat([n]);save();drawForm();return}});
-["perfect","streak","sun","nomad","trkMax","night","owned","tools","trinket","museum","useCap","perMin","cmp"].forEach(k=>$(k).addEventListener("change",()=>{S[k]=$(k).checked;save();drawForm()}));
-["mastery","events"].forEach(k=>$(k).addEventListener("change",()=>{S[k]=$(k).value;save()}));
-document.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t){S.tab=t.dataset.tab;save();drawForm();window.scrollTo(0,0)}});
-$("openCalc2").onclick=()=>{try{window.parent.ptOpenTool("calc")}catch(e){}};
-$("zone").addEventListener("change",()=>{S.zone=$("zone").value;save()});
-$("openCalc").onclick=()=>{try{window.parent.ptOpenTool?window.parent.ptOpenTool("calc"):window.parent.location.hash="calc"}catch(e){}};
-// ---- search ----
-let LAST=null;
-$("run").onclick=async()=>{if(!S.muts.length){ptToast("Pick at least one mutation");return}
-  let sf,info={};
-  if(S.goal==="min"){const m=minObj();if(!m||!S.zone){ptToast("Pick a mineral and a zone first");return}
-    const ef=effFn(S.zone,m);if(!ef){ptToast("No drop data for that mineral there");return}
-    const capE=CAPS.map(c=>ef(c*CAP_EFF));
-    // chance per pan at the better of your own luck and the best cap below it
-    const per=(L,C)=>{let p=ef(Math.max(1,L)),cap=null;if(S.useCap)CAPS.forEach((c,i)=>{if(c<L&&capE[i]>p*(1+1e-6)){p=capE[i];cap=c}});return {p:1-Math.pow(1-p,panItems(C)),cap}};
-    // per minute: how many of it a pan gives on average, over the time the pan takes (every dig and shake counted)
-    const each=(L)=>{let p=ef(Math.max(1,L));if(S.useCap)CAPS.forEach((c,i)=>{if(c<L&&capE[i]>p)p=capE[i]});return p};
-    sf=S.perMin?t=>Math.log(Math.max(1e-300,each(t.Luck)*panItems(t.Capacity)))-lg(panTime(t)):t=>Math.log(Math.max(1e-300,per(t.Luck,t.Capacity).p));info={m,per}}
-  else sf=(PRESET[S.goal]||PRESET.luck).sf;
-  const btn=$("run");btn.disabled=true;$("prog").textContent="Loading My setup…";
-  let cw=null;try{cw=await window.parent.ptCalcWin()}catch(e){}
-  if(!cw||!cw.ptFindBuild){btn.disabled=false;$("prog").textContent="";ptToast("Couldn't load My setup");return}
-  const useful=S.goal==="min"?(S.perMin?["Luck","Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed"]:["Luck","Capacity"]):(PRESET[S.goal]||PRESET.luck).useful;
-  const ev=S.events?{meteor:S.events==="meteor"||S.events==="both",weather:S.events==="weather"||S.events==="both"}:null;
-  const R=await cw.ptFindBuild({skip:ptSkipSet(),muts:S.muts,tools:S.tools,trinket:S.trinket,museum:S.museum,owned:S.owned,perfect:S.perfect,streak:S.streak,sun:S.sun,nomad:S.nomad,trkMax:S.trkMax,mastery:S.mastery===""?null:+S.mastery,events:ev,night:S.night,useful,musUseful:useful.filter(k=>k!=="Dig Speed"&&k!=="Shake Speed"),fresh:!S.cmp},sf,(i,n)=>$("prog").textContent=`Searching… ${i+1} of ${n}`);
-  btn.disabled=false;$("prog").textContent="";LAST={R,goal:S.goal,info,cw,zone:S.zone,perfect:S.perfect,cmp:S.cmp};showRes()};
-function showRes(){const L=LAST;if(!L){$("resCard").hidden=true;return}$("resCard").hidden=false;const {R,cw}=L;const st=R.st,t=R.tot,b=R.base;
-  const g=Math.exp(R.sc-R.beforeSc)-1;const gTxt=g>0.0005?(g<1?"+"+fmt(g*100,g<.1?1:0)+"%":"×"+fmt(g+1,g+1<10?2:0)):"no better build found";
-  let head="";if(L.goal==="min"){const now=L.info.per(t.Luck,t.Capacity),was=L.info.per(R.before.Luck,R.before.Capacity);
-    head=`<div><span class="lab">${esc(L.info.m.n)} in ${esc(L.zone)}</span><b class="pos">${oneInT(now.p)}</b>${L.cmp?`<span class="hint">now ${oneInT(was.p)}</span>`:""}</div><div><span class="lab">Luck cap</span><b>${now.cap?fmt(now.cap,0):"None"}</b><span class="hint">${now.cap?"pan with this cap on":"pan at your own luck"}</span></div>`}
-  else if(L.cmp)head=`<div><span class="lab">${esc((PRESET[L.goal]||PRESET.luck).lab)}</span><b class="${g>0.0005?"pos":""}">${gTxt}</b><span class="hint">vs your current build</span></div>`;
-  const mut=v=>v&&v.m&&v.m!=="None"?` (${esc(v.m)})`:"";const it=v=>v&&v.n?esc(v.n)+mut(v)+(v.l==="6"&&(v.q??100)===100?"":`, ${v.l==="5"?"5":"6"}★ ${v.q??100}%`):"";
-  const row=(lab,now,was)=>L.cmp?`<tr class="${now===was?"":"chg"}"><td>${lab}</td><td>${now||"-"}</td><td class="was">${now===was?"":(was||"-")}</td></tr>`:`<tr><td>${lab}</td><td>${now||"-"}</td></tr>`;
-  const tl=(p,e)=>esc(p||"")+(e?`, ${esc(e)}`:"");
-  const rows=[row("Pan",tl(st.pan,st.panEn),tl(b.pan,b.panEn)),row("Shovel",tl(st.shovel,st.shEn),tl(b.shovel,b.shEn)),row("Trinket",esc(st.trinket||""),esc(b.trinket||""))].concat(cw.ptSlotDefs().map(([k,l])=>row(l,it(st.slots[k]),it(b.slots[k]))));
-  let mus="";if(R.museum)mus=`<h3 class="sec">Museum</h3>${ptMuseumView(st.museumBoard,{empty:"Nothing here helps"})}`;
-  const capL=t.Luck*panGrowth(t.Capacity);
-  $("res").innerHTML=`<div class="sum">${head}${((PRESET[L.goal]||{}).useful||["Luck","Capacity"]).filter((k,i,a)=>i<6).map(k=>`<div><span class="lab">${esc(k)}</span><b style="color:${statVar(k)}">${fv(k,t[k])}</b>${L.cmp?`<span class="hint">now ${fv(k,R.before[k])}</span>`:""}</div>`).join("")}</div>
-    ${L.goal==="luck"||L.goal==="size"||L.goal==="sell"||L.goal==="items"?"":`<p class="hint">At this build 1 capacity is worth about ${fmt(capL,capL<10?2:0)} luck for the rarest minerals.${L.perfect?"":" Counted as autopan: use Mastered on the shovel for full luck."}</p>`}
-    ${ptBuildCards(st,cw,{skip:true})}${L.cmp?`<h3 class="sec">Compared with your current build</h3><table class="bt"><tr><th></th><th>Build</th><th>Now</th></tr>${rows.join("")}</table>`:""}
-    ${L.cmp&&cw.ptWhyHTML?cw.ptWhyHTML(R):""}
-    <div class="acts" data-lx="l-002535"><button type="button" class="btn pri" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="use">Use in My setup</button><button type="button" class="btn" id="csv">Download as spreadsheet</button></div>`}
-function sheetText(){const L=LAST;let txt=L.cw.ptBuildTextOf(L.R.st);
-  if(L.goal==="min"){const n=L.info.per(L.R.tot.Luck,L.R.tot.Capacity);txt=txt.replace(/^(Title:[^\n]*\n)/,`$1Subtitle: Best build for ${L.info.m.n} in ${L.zone}: about ${oneInT(n.p)}${n.cap?`, with a luck cap of ${fmt(n.cap,0)}`:""}\n`)}
-  else txt=txt.replace(/^(Title:[^\n]*\n)/,`$1Subtitle: ${(GOALS.find(g=>g[0]===L.goal)||["","Luck"])[1]} build\n`);
-  return txt}
-document.addEventListener("click",async e=>{if(!LAST)return;
-  if(e.target.closest("#toSheet")){try{window.parent.ptCallTool("builds","ptAddBuildText",sheetText());ptToast("Saved to Build sheets")}catch(err){ptToast("Couldn't reach Build sheets")}return}
-  if(e.target.closest("#share")){const url=await ptCopyShare(sheetText());ptToast(url?"Share link copied":"Couldn't copy, your browser blocked it");return}
-  if(e.target.closest("#csv")){const L=LAST;const head=L.goal==="min"?(()=>{const n=L.info.per(L.R.tot.Luck,L.R.tot.Capacity);return [["Goal",`${L.info.m.n} in ${L.zone}`],["Odds per pan",oneInT(n.p)],["Luck cap",n.cap||"none"],[]]})():[["Goal",(GOALS.find(g=>g[0]===L.goal)||["","Luck only"])[1]],[]];
-    if(await ptDownloadCSV(L.goal==="min"?`Best build for ${L.info.m.n}`:"Best build",L.cw.ptFinderRows(L.R,head)))ptToast("Download started");return}
-  if(e.target.closest("#use")){LAST.cw.ptUseBuild(LAST.R.st,LAST.R.museum);ptToast("Loaded into My setup");return}});
-// ---- what I own: one list of everything, with tick-all per group ----
-const OWNG=[["Pans",(P.gear.pans||[]).map(x=>x.name)],["Shovels",(P.gear.shovels||[]).map(x=>x.name)],["Trinkets",((P.x2||{}).trinkets||[]).map(t=>t.n)],
-  ["Necklaces",P.equip.filter(e=>e.slot==="Necklace").map(e=>e.n)],["Charms",P.equip.filter(e=>e.slot==="Charm").map(e=>e.n)],["Rings",P.equip.filter(e=>e.slot==="Ring").map(e=>e.n)]];
-const isOwn=n=>!!(Store.get(n)||{}).own;const setOwn=(n,v)=>{if(isOwn(n)!==!!v)Store.toggle(n,"own")};
-function drawOwn(){const q=$("ownQ").value.trim().toLowerCase();let tot=0,have=0;
-  $("ownList").innerHTML=OWNG.map(([g,list])=>{const shown=list.filter(n=>!q||n.toLowerCase().includes(q));tot+=list.length;have+=list.filter(isOwn).length;if(!shown.length)return "";
-    return `<div class="og"><div class="ogh"><b>${g}</b><span class="hint">${list.filter(isOwn).length} of ${list.length}</span><button type="button" class="btn sm" data-oall="${g}">Tick all</button><button type="button" class="btn sm" data-onone="${g}">Untick all</button></div><div class="oit">${shown.map(n=>`<label class="ck"><input type="checkbox" data-own="${esc(n)}"${isOwn(n)?" checked":""}> ${esc(n)}</label>`).join("")}</div></div>`}).join("")||'<p class="hint">Nothing matches.</p>';
-  $("ownCount").textContent=`${have} of ${tot} ticked`}
-$("ownQ").addEventListener("input",drawOwn);
-$("ownList").addEventListener("change",e=>{const t=e.target.closest("[data-own]");if(t){setOwn(t.dataset.own,t.checked);drawOwn()}});
-$("ownList").addEventListener("click",e=>{const a=e.target.closest("[data-oall],[data-onone]");if(!a)return;const g=a.dataset.oall||a.dataset.onone,on=!!a.dataset.oall;const q=$("ownQ").value.trim().toLowerCase();
-  (OWNG.find(x=>x[0]===g)||[,[]])[1].filter(n=>!q||n.toLowerCase().includes(q)).forEach(n=>setOwn(n,on));drawOwn()});
-window.ptStoreChanged=()=>{if(!$("ownBox").open)return;drawOwn()};
-$("ownBox").addEventListener("toggle",()=>{if($("ownBox").open)drawOwn()});
-drawOwn();
-drawForm();
-document.addEventListener("click",e=>{const o=e.target.closest("[data-opentool]");if(o){try{window.parent.ptOpenTool(o.dataset.opentool)}catch(err){}}});
+function drawForm() {
+  $("goal").innerHTML = GOALS.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("");
+  $("goalTxt").textContent = (GOALS.find((g) => g[0] === S.goal) || GOALS[0])[2];
+  $("custom").hidden = S.goal !== "custom";
+  $("kgFld").hidden = S.goal !== "size";
+  $("minFld").hidden = S.goal === "sell" || S.goal === "custom";
+  $("capFld").hidden = !["onetap", "items", "size"].includes(S.goal);
+  $("minWhy").textContent = S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
+  $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
+  const p = PROG();
+  $("farm").innerHTML = `<option value="">Not set</option>` + LOCS.map((l) => `<option${p.farm === l.n ? " selected" : ""}>${esc(l.n)}</option>`).join("");
+  $("top").innerHTML = `<option value="">Not set (everything)</option>` + REG.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("");
+  $("rings").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option${+p.rings === n ? " selected" : ""}>${n}</option>`).join("");
+  $("runeN").innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<option${+p.runes === n ? " selected" : ""}>${n}</option>`).join("");
+  $("play").value = p.play === "auto" ? "auto" : "manual";
+  ["perfect", "streak", "mastered", "trkMax", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap"].forEach((k) => ($(k).checked = !!S[k]));
+  $("perfectFld").hidden = p.play === "auto"; $("masteredFld").hidden = p.play !== "auto"; $("streak").disabled = p.play === "auto" || !S.perfect;
+  if (S.goal === "onetap") { $("rOneTap").checked = true; $("rOneTap").disabled = true; } else $("rOneTap").disabled = false;
+  const Z = zoneInfo().z;
+  $("toughTxt").textContent = Z ? `${Z} needs Toughness ${toughOf(Z) || "-"}` : "Set the zone you farm first";
+  // budget
+  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Long-term target"]];
+  $("budget").innerHTML = BUD.map(([k, l]) => `<button type="button" class="chip" data-bud="${k}" aria-pressed="${S.budget === k}">${l}</button>`).join("");
+  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : "The best build you could work towards, and the order to get there.";
+  $("budgetN").hidden = S.budget !== "few";
+  $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option${+S.nUp === n ? " selected" : ""}>${n}</option>`).join("");
+  $("maxPrice").value = S.maxPrice;
+  $("musMax").innerHTML = MUS_R.slice().reverse().map((r) => `<option${S.musMax === r ? " selected" : ""}>${r}</option>`).join("");
+  $("muts").innerHTML = MUTN.map((m) => `<button type="button" class="chip" data-m="${m}" aria-pressed="${S.muts.includes(m)}">${m}</button>`).join("");
+  drawBuffs();
+  // rules
+  $("must").innerHTML = (S.must || []).map((n) => `<button type="button" class="chip" data-unmust="${esc(n)}" aria-label="Remove ${esc(n)}">${esc(n)} ×</button>`).join("") || '<span class="hint">Nothing yet</span>';
+  drawLocks();
+  $("lims").innerHTML = (S.lims || []).map((l, i) => `<div class="limr"><select data-ls="${i}" aria-label="Stat">${WSTATS.map((s) => `<option${l.s === s ? " selected" : ""}>${s}</option>`).join("")}</select><input type="number" data-lmin="${i}" value="${l.min ?? ""}" placeholder="min" aria-label="Minimum"><input type="number" data-lmax="${i}" value="${l.max ?? ""}" placeholder="max" aria-label="Maximum"><button type="button" class="lnk" data-ldel="${i}">Remove</button></div>`).join("");
+  $("pSome").value = S.pSome;
+  $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately.";
+  drawHave();
+  drawW();
+}
+function drawBuffs() {
+  const rows = buffRows();
+  let last = "";
+  // the two totems first; everything else folded away
+  const rowHTML = (r) => {
+    const st = bState(r.k);
+    return `<div class="brow"><span class="bnm"><b>${esc(r.n)}</b><small>${esc(r.fx || "")}</small></span><span class="iseg" role="group" aria-label="${esc(r.n)}">${[["always", "Always"], ["some", "Sometimes"], ["never", "Never"]].map(([v, l]) => `<button type="button" data-bk="${esc(r.k)}" data-bv="${v}" aria-pressed="${st === v}">${l}</button>`).join("")}</span></div>`;
+  };
+  const top = rows.filter((r) => r.k === "luckTotem" || r.k === "strTotem");
+  const rest = rows.filter((r) => !top.includes(r));
+  const restOn = rest.filter((r) => bState(r.k) !== "never").length;
+  const open = $("moreBuffs") ? $("moreBuffs").open : false;
+  $("buffs").innerHTML = top.map(rowHTML).join("") + `<details id="moreBuffs"${open ? " open" : ""}><summary>More buffs: other totems, daily login, events, potions and relics${restOn ? ` <span class="hint">(${restOn} on)</span>` : ""}</summary>` + rest.map((r) => {
+    const h = r.grp !== last ? `<div class="bgh">${esc(r.grp)}${r.grp === "Potions" ? ` <button type="button" class="lnk" id="allPots">${S.allPots ? "Only mine" : "Show all potions"}</button>` : ""}</div>` : "";
+    last = r.grp;
+    return h + rowHTML(r);
+  }).join("") + "</details>";
+}
+function drawHave() {
+  const c = ptInv.counts(), p = PROG();
+  $("haveSum").textContent = c.own || c.want || c.skip ? `In your profile: ${c.own} things you have, ${c.want} you want, ${c.skip} skipped.` : "Nothing marked yet. Mark what you have in My setup › What I have, or keep “Count what's in My setup as owned” on.";
+  $("startSum").textContent = "The build is compared with what's in My setup now. To start from a build sheet, load it into My setup first.";
+}
+// pieces of your current build you can keep fixed
+async function drawLocks() {
+  let snap = null;
+  try { const cw = await PW.ptCalcWin(); snap = cw.ptAdv.snapshot(); } catch (e) {}
+  if (!snap) { $("locks").innerHTML = '<span class="hint">Open My setup once to see your pieces.</span>'; return; }
+  const parts = [["pan", snap.pan + (snap.panEn ? ", " + snap.panEn : "")], ["shovel", snap.shovel + (snap.shEn ? ", " + snap.shEn : "")], ["trinket", snap.trinket || ""]]
+    .concat(Object.entries(snap.slots || {}).filter(([, v]) => v && v.n).map(([k, v]) => ["slot:" + k, v.n]))
+    .concat([["museum", "Museum"], ["runes", "Runes"]]).filter((x) => x[1]);
+  $("locks").innerHTML = parts.map(([k, l]) => `<button type="button" class="chip" data-lock="${esc(k)}" aria-pressed="${!!(S.locks || {})[k]}">${esc(l)}</button>`).join("");
+}
+// custom weights
+$("weights").innerHTML = WSTATS.concat(WDER).map((s) => `${s === WDER[0] ? `<span class="wsep">Per minute, from your digs and shakes</span>` : ""}<label class="wt" data-row="${s}"><span>${s}</span><input type="range" min="0" max="5" step="0.1" data-w="${s}" aria-label="${s} weight"><input type="number" class="wn" min="0" max="5" step="0.1" data-w="${s}" aria-label="${s} weight, exact"></label>`).join("");
+const r1 = (v) => Math.round(Math.min(5, Math.max(0, +v || 0)) * 10) / 10;
+function drawW(skip) { WSTATS.concat(WDER).forEach((s) => { const v = r1(S.w[s]); document.querySelectorAll(`[data-w="${s}"]`).forEach((i) => { if (i !== skip) i.value = i.type === "number" ? v.toFixed(1) : v; }); document.querySelector(`[data-row="${s}"]`).classList.toggle("off", !(v > 0)); }); }
+$("weights").addEventListener("input", (e) => { const t = e.target.closest("[data-w]"); if (!t) return; S.w[t.dataset.w] = r1(t.value); save(); drawW(t); });
 
-// skipped parts: the bar under the search button, and a rerun when you skip something from the build
-const drawSkips=()=>{const b=document.getElementById("skipBar");if(b)b.innerHTML=ptSkipBar()};drawSkips();
-document.addEventListener("pt-skips",e=>{drawSkips();if(e.detail&&e.detail.rerun&&LAST&&!$("run").disabled)$("run").click()});
+makeAC({ inp: $("mq"), free: true, items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = minObj(); return m && m.ic; }, pick: (x) => { S.min = x.n; save(); drawForm(); } });
+$("mq").addEventListener("change", () => { if (!$("mq").value.trim()) { S.min = ""; save(); drawForm(); } });
+makeAC({ inp: $("mustQ"), items: P.equip.map((x) => ({ n: x.n, tag: x.r + " " + x.slot, ic: P.eimg && P.eimg[x.img], col: rc(x.r) })).concat(P.gear.pans.map((x) => ({ n: x.name, tag: "Pan" })), P.gear.shovels.map((x) => ({ n: x.name, tag: "Shovel" })), (X2.trinkets || []).map((t) => ({ n: t.n, tag: "Trinket" })), RUNES.map((n) => ({ n, tag: "Rune" }))), pick: (x) => { if (!S.must.includes(x.n)) S.must.push(x.n); $("mustQ").value = ""; save(); drawForm(); } });
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-g]"); if (g) { S.goal = g.dataset.g; save(); drawForm(); return; }
+  const bd = e.target.closest("[data-bud]"); if (bd) { S.budget = bd.dataset.bud; save(); drawForm(); return; }
+  const m = e.target.closest("[data-m]"); if (m) { const n = m.dataset.m; S.muts = S.muts.includes(n) ? S.muts.filter((x) => x !== n) : S.muts.concat([n]); save(); drawForm(); return; }
+  const b = e.target.closest("[data-bk]"); if (b) { S.buffs[b.dataset.bk] = b.dataset.bv; save(); drawBuffs(); return; }
+  if (e.target.closest("#allPots")) { S.allPots = !S.allPots; save(); drawBuffs(); return; }
+  const um = e.target.closest("[data-unmust]"); if (um) { S.must = S.must.filter((x) => x !== um.dataset.unmust); save(); drawForm(); return; }
+  const lk = e.target.closest("[data-lock]"); if (lk) { S.locks = S.locks || {}; S.locks[lk.dataset.lock] = !S.locks[lk.dataset.lock]; save(); lk.setAttribute("aria-pressed", String(!!S.locks[lk.dataset.lock])); return; }
+  const ld = e.target.closest("[data-ldel]"); if (ld) { S.lims.splice(+ld.dataset.ldel, 1); save(); drawForm(); return; }
+});
+$("limAdd").onclick = () => { S.lims.push({ s: "Luck", min: "", max: "" }); save(); drawForm(); };
+$("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.dataset.ls ?? t.dataset.lmin ?? t.dataset.lmax); if (!S.lims[i]) return; if (t.dataset.ls != null) S.lims[i].s = t.value; if (t.dataset.lmin != null) S.lims[i].min = t.value; if (t.dataset.lmax != null) S.lims[i].max = t.value; save(); });
+["perfect", "streak", "mastered", "trkMax", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
+$("kg").addEventListener("change", () => { S.kg = $("kg").value; save(); });
+$("maxPrice").addEventListener("change", () => { S.maxPrice = $("maxPrice").value; save(); });
+$("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
+$("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });
+$("pSome").addEventListener("input", () => { S.pSome = +$("pSome").value; save(); $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately."; });
+[["farm", "farm"], ["top", "top"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
+$("editInv").onclick = () => { try { PW.ptCallTool("calc", "ptOpenInventory"); } catch (e) {} };
+$("fromSetup").onclick = () => { try { PW.show("calc"); } catch (e) {} };
+$("fromSheet").onclick = () => { try { PW.ptPickBuild(); } catch (e) {} };
+window.ptInvChanged = () => { if (!document.activeElement || !document.activeElement.closest(".step")) drawForm(); else drawHave(); };
+window.ptRefresh = () => { drawLocks(); drawHave(); };
+(async () => { try { const cw = await PW.ptCalcWin(); CONSL = cw.ptConsumables ? cw.ptConsumables() : []; } catch (e) {} drawForm(); })();
+drawForm();

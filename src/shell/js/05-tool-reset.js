@@ -38,7 +38,6 @@ const PT_RESET = {
   testlog: { keys: ["tl-s"] },
   checklist: { keys: ["pc-list"], what: "everything on the checklist" },
   bestbuild: { keys: ["pt-bestbuild"], what: "the goal, choices and assumptions (your owned ticks stay)" },
-  buildmaker: { keys: ["pt-buildmaker"], what: "the weights, consumables, events and choices" },
   // these keep nothing between visits, so a reset just reloads them: searches, filters and open sections clear
   npcs: { keys: [], what: "the search and filters" },
   events: { keys: [], what: "the view" },

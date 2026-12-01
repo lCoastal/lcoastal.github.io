@@ -16,6 +16,12 @@
     <p class="lede">Pick your gear, equipment, museum and boosts once. Every other page uses these stats.</p>
     <p class="skipl"><button type="button" class="btn pri" id="skipSetup">Skip for now ›</button></p>
   </header>
+  <details class="card inv" id="invBox" data-noexport><summary><span class="invh"><b>What I have</b><span class="hint" id="invSum"></span></span><span class="pedit">Edit</span></summary>
+    <p class="hint">Mark what you own, what you're willing to get, and what to skip. The Build advisor uses this to pick builds you can actually make. Questions you leave blank are fine: it says what it assumed.</p>
+    <div class="invtabs" id="invTabs" role="tablist"></div>
+    <input type="search" id="invQ" placeholder="Filter this list…" aria-label="Filter">
+    <div id="invBody"></div>
+  </details>
   <div class="split">
     <div data-lx="l-flex-col-g14-shrink">
       <section class="card" data-export><div data-lx="l-flex-between-g8-wrap-center"><h2>Tools <button type="button" class="rst" data-reset="tools">Reset</button></h2>
@@ -87,6 +93,8 @@
   <p class="foot">Data from the <a href="https://prospecting.miraheze.org/wiki/Main_Page">Prospecting Wiki</a>, Last edited 24/11/26, Made by @__coastal</p>
 </div>
 <script data-file="script.js"></script>
+<script data-file="advisor-engine.js"></script>
+<script data-file="inventory.js"></script>
 
 </body>
 </html>
