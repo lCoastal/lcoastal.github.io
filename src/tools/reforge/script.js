@@ -1,9 +1,9 @@
 (()=>{
 // every craftable piece with its reforge numbers, from the shared equipment data (src/data/equip.js).
 // Each stat there is [stat, 5★ min, 5★ max, 6★ min, 6★ max, is %, roll step]; here it becomes
-// [stat, min, 1★ max, roll step, step per star] (the top rises by one step per star, the bottom stays)
+// [stat, min, 1★ max, roll step, step per star] (the top rises by one step per star, the bottom stays), stats A to Z
 const RF=P.equip.filter(e=>e.st&&e.st.every(x=>x.length>6)).map(e=>({n:e.n,slot:e.slot,r:e.r,p:e.price,c:e.cur,lim:!!e.ev,
-  st:e.st.map(x=>{const q=+(x[4]-x[2]).toFixed(9);return [x[0],x[1],+(x[2]-4*q).toFixed(9),x[6],q]})}));
+  st:e.st.map(x=>{const q=+(x[4]-x[2]).toFixed(9);return [x[0],x[1],+(x[2]-4*q).toFixed(9),x[6],q]}).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)}));
 const $=id=>document.getElementById(id);
 const EQ={};(P.equip||[]).forEach(x=>EQ[x.n]=x);
 const eqImg=n=>{const x=EQ[n];return x&&x.img?(P.eimg||{})[x.img]||"":""};
