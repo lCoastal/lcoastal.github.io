@@ -22,12 +22,12 @@ const EXTRAS = [
   ["Relics", []],
 ];
 // potions bought with money ($), ticked all at once
-const MONEY_POTS = (X2.potions || []).filter((p) => /^\$/.test(String(p.cost || "").trim())).map((p) => p.n);
+const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
 const on = (k) => S.boostMode === "pick" && !!S.picks[k];
 function drawBoosts() {
   $("bmode").innerHTML = [["none", "None"], ["pick", "Pick them"], ["mine", "As in My setup"]].map(([k, l]) => `<button type="button" class="chip" data-bm="${k}" aria-pressed="${S.boostMode === k}">${l}</button>`).join("");
   $("bpick").hidden = S.boostMode !== "pick";
-  $("bpick").innerHTML = EXTRAS.filter(([, l]) => l.length).map(([g, l]) => `<div class="bg"><span class="lab">${esc(g)}${g === "Potions" ? ` <label class="ck mpall"><input type="checkbox" data-mpall${MONEY_POTS.every((n) => S.picks["pot:" + n]) ? " checked" : ""}> All money potions <small>(${MONEY_POTS.length} bought with $)</small></label>` : ""}</span><div class="bgl">${l.map(([k, n, fx]) => `<label class="ck"><input type="checkbox" data-pk="${esc(k)}"${S.picks[k] ? " checked" : ""}> <span><b>${esc(n)}</b><small>${esc(fx)}</small></span></label>`).join("")}</div></div>`).join("");
+  $("bpick").innerHTML = EXTRAS.filter(([, l]) => l.length).map(([g, l]) => `<div class="bg"><span class="lab">${esc(g)}${g === "Potions" ? ` <label class="ck mpall"><input type="checkbox" data-mpall${MONEY_POTS.every((n) => S.picks["pot:" + n]) ? " checked" : ""}> All money potions <small>(${MONEY_POTS.length} bought with $ from an Alchemist)</small></label>` : ""}</span><div class="bgl">${l.map(([k, n, fx]) => `<label class="ck"><input type="checkbox" data-pk="${esc(k)}"${S.picks[k] ? " checked" : ""}> <span><b>${esc(n)}</b><small>${esc(fx)}</small></span></label>`).join("")}</div></div>`).join("");
   const n = Object.values(S.picks).filter(Boolean).length;
   $("bsum").textContent = S.boostMode === "none" ? "No totems, potions, relics or events (they cost money or come and go)." : S.boostMode === "mine" ? "The boosts turned on in My setup." : n ? `${n} picked.` : "Tick what you'll have on.";
 }

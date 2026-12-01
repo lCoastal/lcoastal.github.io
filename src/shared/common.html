@@ -206,6 +206,8 @@ window.ptInv={
   counts(){const o=this.load();const own=Object.values(Store.all()).filter(x=>x.own).length+o.has.length;return {own,want:o.want.length,skip:ptSkips().length}}};
 // equipment that needs a blueprint before it can be crafted: read from its description, so new equipment is picked up by itself
 window.ptNeedsBp=e=>!!e&&(!!e.bp||/requires the\b[^.]*blueprint/i.test(e.d||""));
+// "money potions": bought with $ from an Alchemist (not the Traveling Merchant, who only comes now and then)
+window.ptMoneyPot=p=>!!p&&/^\$/.test(String(p.cost||"").trim())&&!/travel/i.test(p.where||"");
 // zones in the order you unlock them (the regions in the location data)
 window.ptRegions=()=>[...new Set((P.locs||[]).map(l=>l.rg))];
 window.ptSkipBar=()=>{const a=ptSkips();if(!a.length)return "";return `<div class="skipbar"><span class="lab">Skipped</span>${a.map(x=>`<button type="button" class="chip" data-bunskip="${esc(x)}" title="Use it again">${esc(x.slice(x.indexOf("|")+1))} ×</button>`).join("")}<button type="button" class="lnk" data-bunskip="*">Reset skips</button></div>`};

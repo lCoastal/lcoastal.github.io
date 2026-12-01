@@ -138,7 +138,7 @@ function goalFns() {
 const BUFF_B = [["luckTotem", "Luck Totem", "+1× luck"], ["strTotem", "Strength Totem", "+1× dig and shake strength"], ["lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["friendTotem", "Friendship Totem", "luck from players nearby"], ["daily", "Daily login luck", "2× luck"], ["dailyStr", "Daily login strength", "2× dig strength"], ["meteor", "Meteor Shower", "×2 luck"], ["weather", "Weather event", "×1.5 luck"]];
 const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
 // potions you buy with money (their cost is in $), as one row
-const MONEY_POTS = (X2.potions || []).filter((p) => /^\$/.test(String(p.cost || "").trim())).map((p) => p.n);
+const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
 let CONSL = [];
 const buffRows = () => {
   const showAll = !!S.allPots;
@@ -338,7 +338,7 @@ function drawBuffs() {
   // the money potions, set all at once
   const mpSt = MONEY_POTS.map((n) => bState("pot:" + n));
   const mpAll = mpSt.every((x) => x === mpSt[0]) ? mpSt[0] : "";
-  const mpRow = `<div class="brow mprow"><span class="bnm" title="${esc(MONEY_POTS.join(", "))}"><b>Money potions</b><small>All ${MONEY_POTS.length} potions you buy with $ (set one by one under More buffs)</small></span><span class="iseg" role="group" aria-label="Money potions">${[["always", "Always"], ["some", "Sometimes"], ["never", "Never"]].map(([v, l]) => `<button type="button" data-mpot="${v}" aria-pressed="${mpAll === v}">${l}</button>`).join("")}</span></div>`;
+  const mpRow = `<div class="brow mprow"><span class="bnm" title="${esc(MONEY_POTS.join(", "))}"><b>Money potions</b><small>All ${MONEY_POTS.length} potions you buy with $ from an Alchemist (set one by one under More buffs)</small></span><span class="iseg" role="group" aria-label="Money potions">${[["always", "Always"], ["some", "Sometimes"], ["never", "Never"]].map(([v, l]) => `<button type="button" data-mpot="${v}" aria-pressed="${mpAll === v}">${l}</button>`).join("")}</span></div>`;
   const rest = rows.filter((r) => !top.includes(r));
   const restOn = rest.filter((r) => bState(r.k) !== "never").length;
   const open = $("moreBuffs") ? $("moreBuffs").open : false;
