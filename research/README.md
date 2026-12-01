@@ -11,6 +11,7 @@ Test logs and findings behind the Prospecting Toolkit ([lcoastal.github.io](http
 ## Start here
 
 - [FINDINGS.md](FINDINGS.md): everything measured so far (weight, zone factors, luck, modifiers, mutations, speed), what the logs showed, and what's still open. Read this first.
+- [SOURCES.md](SOURCES.md): where every dataset and formula in the toolkit comes from, how sure we are, and the suspected inaccuracies.
 - [logs/](logs/): every test log, compressed. Read with [scripts/load.py](scripts/load.py).
 - [community/](community/): tests other players shared, with their raw numbers ([2026-11-25_tests.md](community/2026-11-25_tests.md)).
 - [reference/](reference/): equipment stats (5★ and 6★), treasure chest drop tables, Umbrite Ring Prismatic vs Festive.
@@ -60,4 +61,4 @@ GitHub's website takes files up to 25 MB, and a repo file can't be bigger than 1
 - Log zone names differ from the toolkit's: Rubble Creek = Rubble Creek Sands, Abyssal Depths = Abyssal Depth, The Magma Furnace = Magma Furnace.
 - After a new finding, update FINDINGS.md (and its Open questions), and add new logs to the table above.
 
-Related: [FINDINGS.md](FINDINGS.md)
+Related: [FINDINGS.md](FINDINGS.md), [SOURCES.md](SOURCES.md)

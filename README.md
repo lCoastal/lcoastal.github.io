@@ -14,20 +14,21 @@ To build it yourself, run `node build.mjs` (needs Node 18 or newer, nothing else
 src/
   page.html          the page skeleton: header comment, top bar, menu markup; @@...@@ lines are filled in by the build
   version.txt        the version shown in the toolkit (bump only when functionality changes)
+  styles/
+    site.css         the only stylesheet: shell, every tool and the shared parts, scoped by data-tool
   shell/
-    styles.css       the shell's styling and themes
     js/              the shell's script, split by job; joined in file-name order
                      (01-image-lookup … 05-tool-frames … 08-menu … 17-search … 19-startup)
   tools/
     tools.json       tool ids, in order
-    <tool>/          one folder per tool: index.html plus its style.css / script.js
-                     (<style data-file="style.css"></style> in index.html is replaced by that file)
+    <tool>/          one folder per tool: index.html plus script.js (styles go in styles/site.css)
   shared/
     common.html      head + styles shared by most tools  (tools use it as %%COMMON%%)
     route.html       farm-route pieces                   (%%ROUTE%%)
+    gear-list.js     the Pans, Shovels and Sluices pages  (%%GEARLIST%%)
   data/
     data.json        which data files make up window.PTDATA, in order
-    <key>.js         one per PTDATA key (mins, gear, ench, x2, equip, …)
+    <key>.js         one per PTDATA key (mins, gear, ench, x2, equip, …); sources.js labels where each tool's numbers come from
     minerals-list.json   the minerals list shared by Minerals + Locations (%%MINS%%)
   images/
     images.json      every picture's label ("Mineral: Copper") and file, in order
