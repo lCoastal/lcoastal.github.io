@@ -20721,7 +20721,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--muted);
   font-size:12px;
 }
-/* museum minerals: stat names red, numbers in the normal text colour (red when negative), the rest plain */
+/* museum minerals: stat names in their stat colour, numbers in the normal text colour (red when negative), the rest plain */
 :where(:root[data-tool="calc"]) .imus {
   color:var(--muted);
 }
@@ -20729,8 +20729,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--fg);
   font-weight:700;
 }
-:where(:root[data-tool="calc"]) .imus b.neg,
-:where(:root[data-tool="calc"]) .imus i {
+:where(:root[data-tool="calc"]) .imus b.neg {
   color:var(--neg,#e05555);
 }
 :where(:root[data-tool="calc"]) .imus i {
