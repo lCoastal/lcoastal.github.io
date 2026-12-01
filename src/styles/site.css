@@ -5675,6 +5675,48 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--muted);
   margin-top:8px;
 }
+:where(:root[data-tool="bestbuild"]) .foldbar {
+  display:flex;
+  justify-content:flex-end;
+  margin-bottom:-6px;
+}
+:where(:root[data-tool="bestbuild"]) section.step > h2 {
+  cursor:pointer;
+  user-select:none;
+}
+:where(:root[data-tool="bestbuild"]) section.step > h2::after {
+  content:"▾";
+  margin-left:auto;
+  font-size:14px;
+  color:var(--muted);
+}
+:where(:root[data-tool="bestbuild"]) section.step.folded > h2::after {
+  content:"▸";
+}
+:where(:root[data-tool="bestbuild"]) #rulesBox > summary h2::after {
+  content:"▸";
+  margin-left:auto;
+  font-size:14px;
+  color:var(--muted);
+}
+:where(:root[data-tool="bestbuild"]) #rulesBox[open] > summary h2::after {
+  content:"▾";
+}
+/* a folded step is just its title line */
+:where(:root[data-tool="bestbuild"]) section.step.folded > :not(h2) {
+  display:none;
+}
+:where(:root[data-tool="bestbuild"]) .drrow {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+:where(:root[data-tool="bestbuild"]) .drq {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 90px;
+  gap:8px;
+  max-width:520px;
+}
 :where(:root[data-tool="bestbuild"]) .wbox > summary {
   cursor:pointer;
   font-weight:600;

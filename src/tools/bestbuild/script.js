@@ -4,7 +4,7 @@ const PW = window.parent;
 const MUTN = ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Festive", "Sunforged", "Prismatic"];
 const X2 = P.x2 || {};
 let S = {
-  goal: "onetap", min: "", kg: "", useCap: true, w: { Luck: 1, Capacity: 0.6 },
+  goal: "onetap", min: "", kg: "", dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
   curOwned: true, budget: "few", nUp: 3, musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
@@ -22,9 +22,15 @@ const GOALS = [
   ["hybrid", "Hybrid", "Modifier Boost first, then Size Boost, while keeping useful luck, capacity and speed: rare finds per minute × what modifiers add (counted twice) × size (counted half)."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
+  ["dredge", "Dredge Master", "Fastest way through the Dredge Master's requests: up to three minerals and how many of each. Each one is farmed in its best zone for your build, and the score is the total time."],
+  ["museum", "Museum hunting", "Most finds per minute of your target mineral at its full museum-boost weight (200× its base weight), in the zone where it drops best."],
+  ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
 const GOAL_STATS = {
+  dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
+  museum: ["Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
+  tomb: ["Luck", "Capacity"],
   onetap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   money: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"],
   sell: ["Sell Boost"],
@@ -81,7 +87,7 @@ const modVal = (mb) => { const q = ptAnyMod(mb), avg = Math.min(4, 2.75 + 0.0006
 const WTC = {};
 const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return WTC[k] || (WTC[k] = wtModel(k)); };
 // a rate per minute, readable when it's small: "1 every 2 h"
-const rateFmt = (v) => { if (!(v > 0)) return "0"; if (v >= 0.1) return fmt(v, v < 10 ? 2 : 0); const m = 1 / v; return "1 every " + (m < 90 ? fmt(m, 0) + " min" : m < 60 * 48 ? fmt(m / 60, 1) + " h" : fmt(m / 1440, 1) + " days"); };
+const rateFmt = (v) => { if (!(v > 1e-9)) return "Out of reach"; if (v >= 0.1) return fmt(v, v < 10 ? 2 : 0); const m = 1 / v; return "1 every " + (m < 90 ? fmt(m, 0) + " min" : m < 60 * 48 ? fmt(m / 60, 1) + " h" : fmt(m / 1440, 1) + " days"); };
 const price = (m) => parseFloat(String(m.v || "0").replace(/,/g, "")) || 0;
 
 // ---- the goal as a score (bigger is better) and its readable value ----
@@ -100,21 +106,35 @@ function goalFns() {
     return panItems(t.Capacity) * (val / tot) * (1 + t["Size Boost"] / 100) * zs * wt(t.Capacity).mean * modVal(t["Modifier Boost"]) * (1 + t["Sell Boost"] / 100);
   };
   const kg = +S.kg || 0;
-  const reach = (t) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k); };
+  const reach = (t) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
   const perMin = (t) => 60 / panTime(t);
   const rarePM = (t, st) => effL(t, st) * panItems(t.Capacity) * perMin(t);
+  // one tap with a little spare: up to 5% better for 10% spare Dig Strength, so a low roll or a lost buff still one-digs
+  const spare = (t) => 1 + 0.05 * Math.min(1, Math.max(0, (t["Dig Strength"] - t.Capacity) / Math.max(1, 0.1 * t.Capacity)));
+  // museum hunting: the target at its full-boost weight
+  const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
+  // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it
+  const reachKg = (t, w) => { if (!m || !w) return 1; const k = w / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
+  // Dredge Master: each request in its best zone for the build
+  const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: zonesOf(d.m).map((z) => ({ z, f: effFn(z, d.m) })).filter((x) => x.f) })).filter((d) => d.zs.length);
+  const drBest = (d, t, st) => { const L = effL(t, st); let b = null; d.zs.forEach((x) => { const r = x.f(L) * panItems(t.Capacity) * perMin(t); if (!b || r > b.r) b = { z: x.z, r }; }); return b; };
+  const drMin = (t, st) => DR.reduce((a, d) => a + d.c / Math.max(1e-12, drBest(d, t, st).r), 0);
+  const timeFmt = (mins) => (!isFinite(mins) ? "-" : mins < 1 ? fmt(mins * 60, 0) + " s" : mins < 90 ? fmt(mins, mins < 10 ? 1 : 0) + " min" : mins < 60 * 48 ? fmt(mins / 60, 1) + " h" : fmt(mins / 1440, 1) + " days");
   const F = {
-    onetap: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
+    onetap: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t) * spare(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => rarePM(t, st) * spare(t), lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
+    dredge: DR.length ? { val: (t, st) => 1 / drMin(t, st), lab: "Time for all the requests", fmt: (v) => timeFmt(1 / v) } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute (add the requests)", fmt: (v) => fmt(v, 1) },
+    museum: m && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reachKg(t, mkg) * perMin(t), lab: `${m.n} at ${fmt(mkg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.05), lab: "Size score (pick a target mineral)", fmt: (v) => fmt(v, 2) },
+    tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, panItems(t.Capacity)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * panItems(t.Capacity), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st), lab: "Money per pan (estimate)", fmt: (v) => "$" + fmt(v, 0) },
-    sell: { val: (t) => 1 + t["Sell Boost"] / 100, lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
+    sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // Modifier Boost counts most (squared), Size Boost half as much as normal (square root)
     hybrid: { val: (t, st) => rarePM(t, st) * Math.sqrt(1 + t["Size Boost"] / 100) * Math.pow(modVal(t["Modifier Boost"]), 2), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
-    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * Math.pow(effL(t, st), 0.01), lab: "Size multiplier", fmt: (v) => "×" + fmt(v, 2) },
+    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   const g = F[S.goal] || F.onetap;
-  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: mix.length };
+  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: mix.length, DR, drBest, mkg, timeFmt };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
@@ -266,8 +286,12 @@ function drawForm() {
   $("custom").hidden = false;
   $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "Roughly what this preset weighs. Move a slider to make your own: it switches to Custom, starting from these.";
   $("kgFld").hidden = S.goal !== "size";
-  $("minFld").hidden = S.goal === "sell" || S.goal === "custom";
-  $("capFld").hidden = !["onetap", "items", "size"].includes(S.goal);
+  $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
+  $("drRow").hidden = S.goal !== "dredge";
+  const mm = minObj();
+  $("musKg").textContent = S.goal === "museum" ? (mm ? `${mm.n} needs ${fmt((mm.n === "Sandsteel" ? 150 : 200) * (mm.bw || 0), 1)} kg for its full museum boost.` : "Pick the mineral you want for your museum.") : "";
+  (S.dr || []).forEach((d, i) => { const q = $("dq" + i), c = $("dc" + i); if (q && document.activeElement !== q) q.value = d.n || ""; if (c && document.activeElement !== c) c.value = d.c || 1; });
+  $("capFld").hidden = !["onetap", "items", "size", "museum", "tomb", "dredge"].includes(S.goal);
   $("minWhy").textContent = S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
   $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
   const p = PROG();
@@ -350,6 +374,9 @@ const PRESET_W = {
   hybrid: { "Rare finds per minute": 1, "Modifier Boost": 2, "Size Boost": 0.5 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
+  dredge: { "Minerals per minute": 3, Luck: 1 },
+  museum: { "Size Boost": 3, "Rare finds per minute": 1 },
+  tomb: { Luck: 1, Capacity: 0.6 },
 };
 const curW = () => (S.goal === "custom" ? S.w : PRESET_W[S.goal] || {});
 function drawW(skip) { const W = curW(); WSTATS.concat(WDER).forEach((s) => { const v = r1(W[s]); document.querySelectorAll(`[data-w="${s}"]`).forEach((i) => { if (i !== skip) i.value = i.type === "number" ? v.toFixed(1) : v; }); document.querySelector(`[data-row="${s}"]`).classList.toggle("off", !(v > 0)); }); }
@@ -361,6 +388,12 @@ $("weights").addEventListener("input", (e) => {
 });
 
 makeAC({ inp: $("mq"), free: true, items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = minObj(); return m && m.ic; }, pick: (x) => { S.min = x.n; save(); drawForm(); } });
+// Dredge Master: three requests
+[0, 1, 2].forEach((i) => {
+  makeAC({ inp: $("dq" + i), free: true, items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = MINS.find((x) => x.n === (S.dr[i] || {}).n); return m && m.ic; }, pick: (x) => { S.dr[i] = Object.assign({ c: 1 }, S.dr[i], { n: x.n }); save(); drawForm(); } });
+  $("dq" + i).addEventListener("change", () => { if (!$("dq" + i).value.trim()) { S.dr[i] = { n: "", c: 1 }; save(); } });
+  $("dc" + i).addEventListener("change", () => { S.dr[i] = Object.assign({ n: "" }, S.dr[i], { c: Math.max(1, +$("dc" + i).value || 1) }); save(); });
+});
 $("mq").addEventListener("change", () => { if (!$("mq").value.trim()) { S.min = ""; save(); drawForm(); } });
 makeAC({ inp: $("mustQ"), items: P.equip.map((x) => ({ n: x.n, tag: x.r + " " + x.slot, ic: P.eimg && P.eimg[x.img], col: rc(x.r) })).concat(P.gear.pans.map((x) => ({ n: x.name, tag: "Pan" })), P.gear.shovels.map((x) => ({ n: x.name, tag: "Shovel" })), (X2.trinkets || []).map((t) => ({ n: t.n, tag: "Trinket" })), RUNES.map((n) => ({ n, tag: "Rune" }))), pick: (x) => { if (!S.must.includes(x.n)) S.must.push(x.n); $("mustQ").value = ""; save(); drawForm(); } });
 document.addEventListener("click", (e) => {
@@ -390,3 +423,26 @@ window.ptInvChanged = () => { if (!document.activeElement || !document.activeEle
 window.ptRefresh = () => { drawLocks(); drawHave(); };
 (async () => { try { const cw = await PW.ptCalcWin(); CONSL = cw.ptConsumables ? cw.ptConsumables() : []; } catch (e) {} drawForm(); })();
 drawForm();
+
+// every step folds down to its title line: click the title, or Collapse all
+const STEPS = () => [...document.querySelectorAll("section.step")];
+function drawFolds() {
+  const f = S.fold || [];
+  STEPS().forEach((sec, i) => {
+    const h = sec.querySelector("h2");
+    const rb = sec.querySelector("#rulesBox");
+    if (rb) { if (!rb.dataset.wired) { rb.dataset.wired = "1"; rb.addEventListener("toggle", () => { S.fold = S.fold || []; S.fold[i] = !rb.open; save(); drawFoldBtn(); }); } rb.open = !f[i]; return; }
+    sec.classList.toggle("folded", !!f[i]);
+    h.setAttribute("role", "button");
+    h.setAttribute("tabindex", "0");
+    h.setAttribute("aria-expanded", String(!f[i]));
+  });
+  drawFoldBtn();
+}
+const allFolded = () => STEPS().every((_, i) => (S.fold || [])[i]);
+const drawFoldBtn = () => ($("foldAll").textContent = allFolded() ? "Expand all" : "Collapse all");
+const toggleStep = (i) => { S.fold = S.fold || []; S.fold[i] = !S.fold[i]; save(); drawFolds(); };
+document.addEventListener("click", (e) => { const h = e.target.closest("section.step > h2"); if (!h || e.target.closest("button,a,input,select,label")) return; toggleStep(STEPS().indexOf(h.parentElement)); });
+document.addEventListener("keydown", (e) => { const h = e.target.closest && e.target.closest("section.step > h2"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleStep(STEPS().indexOf(h.parentElement)); } });
+$("foldAll").onclick = () => { const v = !allFolded(); S.fold = STEPS().map(() => v); save(); drawFolds(); };
+drawFolds();

@@ -258,7 +258,8 @@ function planHTML() {
 function checklistHTML() {
   const L = LAST, st = curBuild(), fns = L.fns, n = numbers(L.A, st, curCfg(), fns, false);
   const items = [];
-  if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
+  if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); items.push(`${d.c}× ${d.m.n}: farm in ${b.z} (about ${fns.timeFmt(d.c / b.r)})`); }); }
+  else if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
   const alw = buffRows().filter((r) => bState(r.k) === "always").map((r) => r.n);
   if (alw.length) items.push("Keep these up: " + alw.join(", "));
   if (L.some) items.push("When you have them, also use: " + someNames().join(", "));

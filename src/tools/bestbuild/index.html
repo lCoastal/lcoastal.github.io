@@ -14,6 +14,7 @@
     <p class="lede">Tell it what you want and what you have. It finds a build, explains it and says what to get first.</p>
   </header>
 
+  <div class="foldbar"><button type="button" class="btn sm" id="foldAll">Collapse all</button></div>
   <section class="card step">
     <h2><span class="stn">1</span> What do you want to do?</h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"></div>
@@ -22,6 +23,13 @@
       <div class="fld grow" id="minFld"><span class="lab">Target mineral <small class="opt">optional</small></span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Target mineral"><small class="hint" id="minWhy"></small></div>
       <label class="fld" id="kgFld"><span class="lab">Target weight (kg) <small class="opt">optional</small></span><input type="number" id="kg" min="0" step="0.1" inputmode="decimal"><small class="hint">Scores the chance of a find at least this heavy.</small></label>
       <label class="ck" id="capFld" title="A luck cap only helps minerals that aren't the rarest in their zone. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap</label>
+    </div>
+    <p class="hint" id="musKg"></p>
+    <div class="drrow" id="drRow" hidden>
+      <span class="lab">The Dredge Master's requests</span>
+      <div class="drq"><input type="search" id="dq0" placeholder="Mineral 1" autocomplete="off" aria-label="Request 1"><input type="number" id="dc0" min="1" value="1" aria-label="How many"></div>
+      <div class="drq"><input type="search" id="dq1" placeholder="Mineral 2" autocomplete="off" aria-label="Request 2"><input type="number" id="dc1" min="1" value="1" aria-label="How many"></div>
+      <div class="drq"><input type="search" id="dq2" placeholder="Mineral 3" autocomplete="off" aria-label="Request 3"><input type="number" id="dc2" min="1" value="1" aria-label="How many"></div>
     </div>
     <details id="custom" class="wbox" open><summary>Stat weights</summary>
       <p class="hint" id="wHint"></p>
