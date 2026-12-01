@@ -5866,6 +5866,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) :is(.neg) {
   color:var(--neg,#c62828);
 }
+:where(:root[data-tool="bestbuild"]) .bkunown {
+  margin-left:4px;
+}
 :where(:root[data-tool="bestbuild"]) .pt-emptybox {
   margin:0;
   padding:10px 12px;

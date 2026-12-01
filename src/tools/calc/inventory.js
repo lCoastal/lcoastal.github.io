@@ -58,10 +58,6 @@
     }
     const s = ptInv.status(x.k, x.n, o);
     let extra = "";
-    if (x.mn && s === "own") {
-      const d = ptInv.min(x.n, o) || {};
-      extra += `<span class="idet"><select data-imu="${esc(x.n)}" aria-label="${esc(x.n)} modifier"><option value="">Modifier?</option>${Object.keys(MODS).map((u) => `<option${d.u === u ? " selected" : ""}>${u}</option>`).join("")}</select><input type="number" min="0" step="0.01" data-imk="${esc(x.n)}" value="${d.kg ?? ""}" placeholder="kg" aria-label="${esc(x.n)} weight in kg" title="Weight in kg, if you know it"></span>`;
-    }
     return `<div class="irow" data-st="${s}"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b><small title="${esc(x.tag || "")}">${x.html || esc(x.tag || "")}</small></span>${segHTML(x.k, x.n, s)}${extra}</div>`;
   }
   function progHTML() {

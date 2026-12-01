@@ -74,7 +74,8 @@ $("run").onclick = async () => {
   btn.disabled = false;
   $("prog").textContent = "";
   const chosen = U ? (UB || U.st) : O.st;
-  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: U ? "up" : "owned", builds: { owned: clone(O.st), up: clone(chosen) }, some };
+  const keepSel = LAST && LAST.keepSel;
+  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" || U) ? keepSel : U ? "up" : "owned", builds: { owned: clone(O.st), up: clone(chosen) }, some };
   showRes();
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -202,7 +203,8 @@ function showRes() {
     <p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>
     ${failsOf(R)}
     ${L.U ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">With upgrades</button></div>` : ""}
-    ${ptBuildCards(sel, L.cw, { skip: true })}
+    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned" })}
+    ${unownBar()}
     <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to What to craft</button>` : ""}</div>
     <div id="usePrev"></div>
     ${whyHTML()}
@@ -272,6 +274,7 @@ function assumeHTML() {
   out.push(`${p.rings} ring slots, ${p.runes} rune slots`);
   out.push(p.play === "auto" ? "Auto-pan" + (S.mastered ? " with Mastered available" : "") : S.perfect ? "Panning by hand with perfect digs" + (S.streak ? " and a full streak" : "") : "Panning by hand, no perfect digs");
   out.push(S.curOwned ? "Everything in My setup counts as owned" : "Only what you marked counts as owned");
+  if ((S.unown || []).length) out.push("You said you don't have: " + S.unown.map((x) => x.slice(x.indexOf("|") + 1)).join(", "));
   out.push(S.craft ? "Equipment you can craft counts as available: anything that needs no blueprint, plus the blueprints you have" : "Crafting is off: only equipment in My setup and limited-time pieces you have");
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
@@ -361,6 +364,18 @@ function sheetText(st) {
   const g = GOALS.find((x) => x[0] === S.goal);
   return txt.replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Build advisor: ${g ? g[1] : ""}${L.fns.m ? ", " + L.fns.m.n : ""}${L.fns.Z ? " in " + L.fns.Z : ""}\n`);
 }
+// the "Don't have" list: shown under the build, each one can be taken off again
+function unownBar() {
+  const u = S.unown || [];
+  if (!u.length) return LAST && LAST.sel === "owned" ? '<p class="hint">Something here you don\'t actually have? Press <b>Don\'t have</b> on it and the next best build you own is found.</p>' : "";
+  return `<div class="skipbar"><span class="lab">Don't have</span>${u.map((x) => `<button type="button" class="chip" data-reown="${esc(x)}" title="I have it after all">${esc(x.slice(x.indexOf("|") + 1))} ×</button>`).join("")}<button type="button" class="lnk" data-reown="*">Clear</button></div>`;
+}
+document.addEventListener("click", (e) => {
+  const u = e.target.closest("[data-bunown]");
+  if (u) { e.preventDefault(); e.stopPropagation(); S.unown = [...new Set((S.unown || []).concat([u.dataset.bunown]))]; save(); if (LAST) LAST.keepSel = "owned"; $("run").click(); return; }
+  const r = e.target.closest("[data-reown]");
+  if (r) { S.unown = r.dataset.reown === "*" ? [] : (S.unown || []).filter((x) => x !== r.dataset.reown); save(); if (LAST) LAST.keepSel = LAST.sel; $("run").click(); }
+}, true);
 // a skipped part reruns the search
 const drawSkips = () => { const b = $("skipBar"); if (b) b.innerHTML = ptSkipBar(); };
 drawSkips();

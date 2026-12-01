@@ -7,7 +7,7 @@ let S = {
   goal: "onetap", min: "", kg: "", useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
   curOwned: true, budget: "few", nUp: 3, musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
-  buffs: { luckTotem: "some", strTotem: "some" }, rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
+  buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem("pt-advisor", JSON.stringify(S)); } catch (e) {} };
@@ -154,9 +154,11 @@ const curNames = () => {
   return s;
 };
 // equipment you can make right now: not limited-time, crafting on, and the blueprint if it needs one
-function canMakeNow(n) { const e = EQB[n]; return !!e && !e.ev && S.craft && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
-function owns(n) { return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
-function ownsEn(n) { return ptInv.status("en", n) === "own" || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
+// parts you said you don't have (from the build's "Don't have" buttons): left out of "with what you own"
+const unowned = (k, n) => (S.unown || []).includes(k + "|" + n);
+function canMakeNow(n) { if (unowned("item", n)) return false; const e = EQB[n]; return !!e && !e.ev && S.craft && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
+function owns(n) { if (unowned("item", n)) return false; return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
+function ownsEn(n) { if (unowned("en", n)) return false; return ptInv.status("en", n) === "own" || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
 // areas of What I have with nothing selected count as nothing unlocked (and the results say so)
 const TRINKETS = (X2.trinkets || []).map((t) => t.n);
 const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || [])].map((x) => x.n);
@@ -191,7 +193,7 @@ const canGetEn = (n) => { const st = ptInv.status("en", n); return st === "want"
 
 const MUS_R = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic"];
 const MINB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
-const ownsMin = (n) => ptInv.status("min", n) === "own" || (S.curOwned && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
+const ownsMin = (n) => !unowned("min", n) && ptInv.status("min", n) === "own" || (S.curOwned && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
 const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (ownsMin(n) || ptInv.status("min", n) === "want" || MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax));
 // the museum you can fill with what you own: your minerals with their modifier (or none if not known)
 function ownedPairs() {
@@ -199,9 +201,9 @@ function ownedPairs() {
   ["Exotic", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"].forEach((r) => (R[r] = []));
   P.mins.forEach((m) => {
     if (!m.mu || !m.mu.b || !R[m.r]) return;
-    if (ptInv.status("min", m.n, o) === "own") { const d = ptInv.min(m.n, o) || {}; R[m.r].push({ m: m.n, u: d.u || "None" }); }
+    if (ptInv.status("min", m.n, o) === "own" && !unowned("min", m.n)) R[m.r].push({ m: m.n, u: "None" });
   });
-  if (S.curOwned && CUR) Object.entries(CUR.museumBoardCur || {}).forEach(([r, arr]) => (arr || []).forEach((x) => { if (x && x.m && x.m !== "Any" && R[r] && !R[r].some((p) => p.m === x.m && p.u === (x.u || "None"))) R[r].push({ m: x.m, u: x.u || "None" }); }));
+  if (S.curOwned && CUR) Object.entries(CUR.museumBoardCur || {}).forEach(([r, arr]) => (arr || []).forEach((x) => { if (x && x.m && x.m !== "Any" && !unowned("min", x.m) && R[r] && !R[r].some((p) => p.m === x.m && p.u === (x.u || "None"))) R[r].push({ m: x.m, u: x.u || "None" }); }));
   return R;
 }
 const detailOf = (n) => {
