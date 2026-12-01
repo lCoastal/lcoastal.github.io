@@ -26,10 +26,13 @@
     </div>
     <p class="hint" id="musKg"></p>
     <div class="drrow" id="drRow" hidden>
-      <span class="lab">The Dredge Master's requests</span>
+      <div class="chips" id="drMode" role="group" aria-label="Loadout"></div>
+      <label class="fld" id="drLuckFld"><span class="lab">Luck to reach</span><input type="number" id="drLuck" min="1" step="5000"><small class="hint">50,000 to 100,000 is usual. Past this, everything goes into Dig Strength and Capacity.</small></label>
+      <span class="lab">The Dredge Master's requests <small class="opt">optional</small></span>
       <div class="drq"><input type="search" id="dq0" placeholder="Mineral 1" autocomplete="off" aria-label="Request 1"><input type="number" id="dc0" min="1" value="1" aria-label="How many"></div>
       <div class="drq"><input type="search" id="dq1" placeholder="Mineral 2" autocomplete="off" aria-label="Request 2"><input type="number" id="dc1" min="1" value="1" aria-label="How many"></div>
       <div class="drq"><input type="search" id="dq2" placeholder="Mineral 3" autocomplete="off" aria-label="Request 3"><input type="number" id="dc2" min="1" value="1" aria-label="How many"></div>
+      <div id="drWhich" class="chips"></div>
     </div>
     <details id="custom" class="wbox" open><summary>Stat weights</summary>
       <p class="hint" id="wHint"></p>

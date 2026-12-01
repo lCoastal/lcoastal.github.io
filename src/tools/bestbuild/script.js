@@ -4,12 +4,13 @@ const PW = window.parent;
 const MUTN = ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Festive", "Sunforged", "Prismatic"];
 const X2 = P.x2 || {};
 let S = {
-  goal: "onetap", min: "", kg: "", dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
+  goal: "onetap", min: "", kg: "", drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
   curOwned: true, budget: "few", nUp: 3, musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); } catch (e) {}
+if (S.goal === "museum") S.goal = "hybrid";
 const save = () => { try { localStorage.setItem("pt-advisor", JSON.stringify(S)); } catch (e) {} };
 const lg = (v) => Math.log(Math.max(1e-300, v));
 const PROG = () => ptInv.prog();
@@ -19,17 +20,15 @@ const GOALS = [
   ["onetap", "One-tap luck efficiency", "Most finds per minute of your target mineral (or of rare minerals, with no target) while every pan still fills in one dig. Luck sets each mineral's chance, capacity how many a pan holds, and pan time counts every dig and shake."],
   ["money", "Money farming", "Estimated money per pan in your zone: how many minerals a pan holds, times the zone's mineral mix at your luck, sell value, average size, what modifiers add and Sell Boost. Rough, but fair for comparing builds."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
-  ["hybrid", "Hybrid", "Modifier Boost first, then Size Boost, while keeping useful luck, capacity and speed: rare finds per minute × what modifiers add (counted twice) × size (counted half)."],
+  ["hybrid", "Hybrid", "For museum hunting. Modifier Boost first, then Size Boost, while keeping useful luck, capacity and speed: rare finds per minute × what modifiers add (counted twice) × size (counted half)."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
-  ["dredge", "Dredge Master", "Fastest way through the Dredge Master's requests: up to three minerals and how many of each. Each one is farmed in its best zone for your build, and the score is the total time."],
-  ["museum", "Museum hunting", "Most finds per minute of your target mineral at its full museum-boost weight (200× its base weight), in the zone where it drops best."],
+  ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests to see which loadout each one needs."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
 const GOAL_STATS = {
   dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
-  museum: ["Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tomb: ["Luck", "Capacity"],
   onetap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   money: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"],
@@ -118,12 +117,13 @@ function goalFns() {
   // Dredge Master: each request in its best zone for the build
   const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: zonesOf(d.m).map((z) => ({ z, f: effFn(z, d.m) })).filter((x) => x.f) })).filter((d) => d.zs.length);
   const drBest = (d, t, st) => { const L = effL(t, st); let b = null; d.zs.forEach((x) => { const r = x.f(L) * panItems(t.Capacity) * perMin(t); if (!b || r > b.r) b = { z: x.z, r }; }); return b; };
+  const needsCap = (d) => { const L = 1e6; return d.zs.some((x) => { const hi = x.f(L); return CAPS.some((c) => c <= 100000 && x.f(c * CAP_EFF) > hi * 1.05); }); };
   const drMin = (t, st) => DR.reduce((a, d) => a + d.c / Math.max(1e-12, drBest(d, t, st).r), 0);
   const timeFmt = (mins) => (!isFinite(mins) ? "-" : mins < 1 ? fmt(mins * 60, 0) + " s" : mins < 90 ? fmt(mins, mins < 10 ? 1 : 0) + " min" : mins < 60 * 48 ? fmt(mins / 60, 1) + " h" : fmt(mins / 1440, 1) + " days");
   const F = {
     onetap: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t) * spare(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => rarePM(t, st) * spare(t), lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
-    dredge: DR.length ? { val: (t, st) => 1 / drMin(t, st), lab: "Time for all the requests", fmt: (v) => timeFmt(1 / v) } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute (add the requests)", fmt: (v) => fmt(v, 1) },
-    museum: m && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reachKg(t, mkg) * perMin(t), lab: `${m.n} at ${fmt(mkg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.05), lab: "Size score (pick a target mineral)", fmt: (v) => fmt(v, 2) },
+    // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
+    dredge: S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * panItems(t.Capacity) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, panItems(t.Capacity)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * panItems(t.Capacity), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st), lab: "Money per pan (estimate)", fmt: (v) => "$" + fmt(v, 0) },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
@@ -134,7 +134,7 @@ function goalFns() {
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   const g = F[S.goal] || F.onetap;
-  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: mix.length, DR, drBest, mkg, timeFmt };
+  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: mix.length, DR, drBest, mkg, timeFmt, needsCap };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
@@ -274,7 +274,7 @@ function cfg(kind, scn) {
     musAvail: owned ? null : canGetMin,
     reqs, useful, musUseful: useful.filter((k) => k !== "Dig Speed" && k !== "Shake Speed"),
     skip: ptSkipSet(),
-    restarts: owned ? 3 : 5,
+    restarts: S.goal === "dredge" ? (owned ? 5 : 10) : owned ? 3 : 5,
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
@@ -288,10 +288,14 @@ function drawForm() {
   $("kgFld").hidden = S.goal !== "size";
   $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
   $("drRow").hidden = S.goal !== "dredge";
+  $("drMode").innerHTML = [["capped", "Capped luck loadout"], ["uncapped", "Uncapped loadout"]].map(([k, l]) => `<button type="button" class="chip" data-drm="${k}" aria-pressed="${S.drMode === k}">${l}</button>`).join("");
+  $("drLuckFld").hidden = S.drMode !== "capped";
+  if (document.activeElement !== $("drLuck")) $("drLuck").value = S.drLuck;
+  { const f = S.goal === "dredge" ? goalFns() : null; $("drWhich").innerHTML = f && f.DR.length ? f.DR.map((d) => `<span class="tg">${esc(d.m.n)}: ${f.needsCap(d) ? "capped" : "uncapped"}</span>`).join(" ") : ""; }
   const mm = minObj();
-  $("musKg").textContent = S.goal === "museum" ? (mm ? `${mm.n} needs ${fmt((mm.n === "Sandsteel" ? 150 : 200) * (mm.bw || 0), 1)} kg for its full museum boost.` : "Pick the mineral you want for your museum.") : "";
+  $("musKg").textContent = "";
   (S.dr || []).forEach((d, i) => { const q = $("dq" + i), c = $("dc" + i); if (q && document.activeElement !== q) q.value = d.n || ""; if (c && document.activeElement !== c) c.value = d.c || 1; });
-  $("capFld").hidden = !["onetap", "items", "size", "museum", "tomb", "dredge"].includes(S.goal);
+  $("capFld").hidden = !["onetap", "items", "size", "tomb"].includes(S.goal);
   $("minWhy").textContent = S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
   $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
   const p = PROG();
@@ -374,8 +378,7 @@ const PRESET_W = {
   hybrid: { "Rare finds per minute": 1, "Modifier Boost": 2, "Size Boost": 0.5 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
-  dredge: { "Minerals per minute": 3, Luck: 1 },
-  museum: { "Size Boost": 3, "Rare finds per minute": 1 },
+  dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
   tomb: { Luck: 1, Capacity: 0.6 },
 };
 const curW = () => (S.goal === "custom" ? S.w : PRESET_W[S.goal] || {});
@@ -388,9 +391,13 @@ $("weights").addEventListener("input", (e) => {
 });
 
 makeAC({ inp: $("mq"), free: true, items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = minObj(); return m && m.ic; }, pick: (x) => { S.min = x.n; save(); drawForm(); } });
+// Dredge Master: which loadout, and the luck to reach
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-drm]"); if (b) { S.drMode = b.dataset.drm; save(); drawForm(); } });
+$("drLuck").addEventListener("change", () => { S.drLuck = Math.max(1, +$("drLuck").value || 75000); save(); drawForm(); });
 // Dredge Master: three requests
 [0, 1, 2].forEach((i) => {
   makeAC({ inp: $("dq" + i), free: true, items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = MINS.find((x) => x.n === (S.dr[i] || {}).n); return m && m.ic; }, pick: (x) => { S.dr[i] = Object.assign({ c: 1 }, S.dr[i], { n: x.n }); save(); drawForm(); } });
+  $("dq" + i).addEventListener("change", () => setTimeout(drawForm, 0));
   $("dq" + i).addEventListener("change", () => { if (!$("dq" + i).value.trim()) { S.dr[i] = { n: "", c: 1 }; save(); } });
   $("dc" + i).addEventListener("change", () => { S.dr[i] = Object.assign({ n: "" }, S.dr[i], { c: Math.max(1, +$("dc" + i).value || 1) }); save(); });
 });
