@@ -152,8 +152,9 @@
     const have = c.countOf ? c.countOf(n) : d ? 1 : 0;
     const muts = c.muts && c.muts.length ? c.muts : ["None"];
     const out = [];
+    // mutations can be changed whenever you like, so a piece you own can carry any of them
     if (d && have > (usedOwn || 0)) {
-      out.push({ n, l: d.l || "6", m: d.m || "None", q: d.q ?? 100, own: true });
+      muts.forEach((m) => out.push({ n, l: d.l || "6", m, q: d.q ?? 100, own: true }));
       if (c.reforge) muts.forEach((m) => out.push({ n, l: "6", m, q: 100, own: true, rf: true }));
     }
     if (!c.canNew || c.canNew(n)) {

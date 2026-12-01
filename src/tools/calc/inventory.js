@@ -49,7 +49,7 @@
     if (x.eq) {
       if (s === "own") {
         const d = ptInv.detail(x.n, o) || {};
-        extra += `<span class="idet"><select data-idl="${esc(x.n)}" aria-label="${esc(x.n)} stars">${["0", "5", "6"].map((v) => `<option value="${v}"${(d.l || "6") === v ? " selected" : ""}>${v}★</option>`).join("")}</select><select data-idm="${esc(x.n)}" aria-label="${esc(x.n)} mutation">${muts().map((m) => `<option${(d.m || "None") === m ? " selected" : ""}>${m}</option>`).join("")}</select><input type="number" min="0" max="100" data-idq="${esc(x.n)}" value="${d.q ?? 100}" aria-label="${esc(x.n)} roll quality %" title="Roll quality %, 100 = best"><span class="hint">%</span>${x.tag.endsWith("Ring") ? `<label class="hint">copies <input type="number" min="1" max="8" data-idc="${esc(x.n)}" value="${d.c ?? 1}" aria-label="${esc(x.n)} copies"></label>` : ""}</span>`;
+        extra += `<span class="idet"><select data-idl="${esc(x.n)}" aria-label="${esc(x.n)} stars">${["0", "5", "6"].map((v) => `<option value="${v}"${(d.l || "6") === v ? " selected" : ""}>${v}★</option>`).join("")}</select><input type="number" min="0" max="100" data-idq="${esc(x.n)}" value="${d.q ?? 100}" aria-label="${esc(x.n)} roll quality %" title="Roll quality %, 100 = best"><span class="hint">%</span>${x.tag.endsWith("Ring") ? `<label class="hint">copies <input type="number" min="1" max="8" data-idc="${esc(x.n)}" value="${d.c ?? 1}" aria-label="${esc(x.n)} copies"></label>` : ""}</span>`;
       }
     }
     if (x.mn && s === "own") {

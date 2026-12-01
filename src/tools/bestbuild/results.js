@@ -92,7 +92,7 @@ function diffParts(a, b) {
     const same = (x && y && x.n === y.n && x.m === y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100)) || (!x && !y);
     if (same) return;
     P0.push({ k: "slot:" + k, apply: (s) => { s.slots = Object.assign({}, s.slots); if (y) s.slots[k] = Object.assign({}, y); else delete s.slots[k]; }, names: y ? [y.n] : [],
-      txt: () => { if (!y) return `Take off ${itemLabel(x)}`; if (x && x.n === y.n) return x.m !== y.m ? `Mutate your ${y.n} to ${y.m}` : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`; return (owns(y.n) ? `Put on your ${y.n}` : `Craft ${y.n}`) + (y.m && y.m !== "None" ? `, ${y.m}` : "") + `, ${y.l}★ ${y.q ?? 100}%` + (x && x.n ? ` instead of ${itemLabel(x)}` : ""); },
+      txt: () => { if (!y) return `Take off ${itemLabel(x)}`; if (x && x.n === y.n) return x.m !== y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100) ? `Switch your ${y.n} to ${y.m}` : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`; return (owns(y.n) ? `Put on your ${y.n}` : `Craft ${y.n}`) + (y.m && y.m !== "None" ? `, ${y.m}` : "") + `, ${y.l}★ ${y.q ?? 100}%` + (x && x.n ? ` instead of ${itemLabel(x)}` : ""); },
       cost: () => (y && !owns(y.n) ? costOf(y.n) : "") });
   });
   const ra = (a.advRunes || []).slice().sort().join(","), rb = (b.advRunes || []).slice().sort().join(",");
@@ -273,7 +273,7 @@ function assumeHTML() {
   out.push(p.play === "auto" ? "Auto-pan" + (S.mastered ? " with Mastered available" : "") : S.perfect ? "Panning by hand with perfect digs" + (S.streak ? " and a full streak" : "") : "Panning by hand, no perfect digs");
   out.push(S.curOwned ? "Everything in My setup counts as owned" : "Only what you marked counts as owned");
   const guess = P.equip.filter((e) => owns(e.n) && !ptInv.detail(e.n) && !Object.values((CUR || {}).slots || {}).some((x) => x && x.n === e.n));
-  if (guess.length) out.push(`${guess.length} piece${guess.length > 1 ? "s" : ""} you own have no stars or roll entered, so they count as 5★, 50% roll, no mutation: ${guess.slice(0, 6).map((e) => e.n).join(", ")}${guess.length > 6 ? "…" : ""}`);
+  if (guess.length) out.push(`${guess.length} piece${guess.length > 1 ? "s" : ""} you own have no stars or roll entered, so they count as 5★ with a 50% roll: ${guess.slice(0, 6).map((e) => e.n).join(", ")}${guess.length > 6 ? "…" : ""}`);
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");

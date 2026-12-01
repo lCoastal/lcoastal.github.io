@@ -238,7 +238,7 @@ function cfg(kind, scn) {
     canNew: owned ? () => false : canGet,
     reforge: owned ? false : S.reforge,
     newRoll: { l: "5", q: 50 },
-    muts: owned ? ["None"] : S.muts.length ? S.muts : ["None"],
+    muts: S.muts.length ? S.muts : ["None"],
     ringSlots: +prog.rings || 8,
     runeSlots: Math.max(0, +prog.runes ?? 5),
     runes: RUNES.filter(allowRune),
