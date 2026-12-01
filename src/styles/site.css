@@ -5866,6 +5866,13 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) :is(.neg) {
   color:var(--neg,#c62828);
 }
+:where(:root[data-tool="bestbuild"]) .pt-emptybox {
+  margin:0;
+  padding:10px 12px;
+  border:1px solid var(--warn,#b88a00);
+  border-left-width:4px;
+  border-radius:8px;
+}
 :where(:root[data-tool="bestbuild"]) .pt-warnbox {
   padding:10px 12px;
   border:1px solid var(--neg,#c62828);

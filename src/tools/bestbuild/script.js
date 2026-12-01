@@ -6,7 +6,7 @@ const X2 = P.x2 || {};
 let S = {
   goal: "onetap", min: "", kg: "", useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
-  curOwned: true, budget: "few", nUp: 3, maxPrice: "", musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
+  curOwned: true, budget: "few", nUp: 3, musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); } catch (e) {}
@@ -17,7 +17,7 @@ const PROG = () => ptInv.prog();
 // ---- presets: what each goal optimises ----
 const GOALS = [
   ["onetap", "One-tap luck efficiency", "Most finds per minute of your target mineral (or of rare minerals, with no target) while every pan still fills in one dig. Luck sets each mineral's chance, capacity how many a pan holds, and pan time counts every dig and shake."],
-  ["money", "Money farming", "Estimated money per hour in your zone: the zone's mineral mix at your luck, times sell value, average size, what modifiers add and Sell Boost, over the time a pan takes. Rough, but fair for comparing builds."],
+  ["money", "Money farming", "Estimated money per pan in your zone: how many minerals a pan holds, times the zone's mineral mix at your luck, sell value, average size, what modifiers add and Sell Boost. Rough, but fair for comparing builds."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
   ["hybrid", "Hybrid", "Modifier Boost and Size Boost first, while keeping useful luck, capacity and speed: rare finds per minute × size × what modifiers add."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
@@ -105,7 +105,7 @@ function goalFns() {
   const rarePM = (t, st) => effL(t, st) * panItems(t.Capacity) * perMin(t);
   const F = {
     onetap: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
-    money: { val: (t, st) => moneyPerPan(t, st) * perMin(t) * 60, lab: "Money per hour (estimate)", fmt: (v) => "$" + fmt(v, 0) },
+    money: { val: (t, st) => moneyPerPan(t, st), lab: "Money per pan (estimate)", fmt: (v) => "$" + fmt(v, 0) },
     sell: { val: (t) => 1 + t["Sell Boost"] / 100, lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     hybrid: { val: (t, st) => rarePM(t, st) * (1 + t["Size Boost"] / 100) * modVal(t["Modifier Boost"]), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * Math.pow(effL(t, st), 0.01), lab: "Size multiplier", fmt: (v) => "×" + fmt(v, 2) },
@@ -153,31 +153,39 @@ const curNames = () => {
 };
 function owns(n) { return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
 function ownsEn(n) { return ptInv.status("en", n) === "own" || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
+// areas of What I have with nothing selected count as nothing unlocked (and the results say so)
+const TRINKETS = (X2.trinkets || []).map((t) => t.n);
+const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || [])].map((x) => x.n);
+function emptyAreas() {
+  const o = ptInv.load(), out = [];
+  if (!PROG(o).top) out.push("Furthest area unlocked (only the first area counts)");
+  if (!(o.bp || []).length) out.push("Blueprints (no new equipment can be crafted)");
+  if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
+  if (!TRINKETS.some((r) => ptInv.status("item", r, o))) out.push("Trinkets");
+  if (!ENCHANTS.some((r) => ptInv.status("en", r, o))) out.push("Enchants");
+  if (!P.equip.some((e) => ptInv.status("item", e.n, o))) out.push("Equipment");
+  if (![...P.gear.pans, ...P.gear.shovels].some((g) => ptInv.status("item", g.name, o))) out.push("Pans and shovels");
+  if (!P.mins.some((m) => ptInv.status("min", m.n, o))) out.push("Museum minerals (none counted as owned)");
+  return out;
+}
 // may a new one be got, with the grind budget and limits?
 function canGet(n) {
   const st = ptInv.status("item", n);
   if (st === "skip") return false;
   if (st === "want") return true;
-  const top = PROG().top;
   const e = EQB[n];
-  if (e) {
-    if (e.ev) return false;
-    if (!S.craft) return false;
-    const bp = ptInv.bp(n);
-    if (bp === false) return false;
-    if (S.maxPrice && e.cur === "$" && e.price > +S.maxPrice) return false;
-    return true;
-  }
+  if (e) return !e.ev && S.craft && ptInv.bp(n) === true;
   const g = GEARB[n];
   if (g) {
-    if (top && regIdx(g.location) > regIdx(top) && regIdx(g.location) >= 0) return false;
-    const pr = parseFloat(String(g.price || "").replace(/,/g, ""));
-    if (S.maxPrice && pr > +S.maxPrice) return false;
-    return true;
+    const top = PROG().top || REG[0];
+    return !(regIdx(g.location) > regIdx(top) && regIdx(g.location) >= 0);
   }
-  return true;
+  if (RUNES.includes(n)) return RUNES.some((r) => ptInv.status("item", r)) && st !== "";
+  if (TRINKETS.includes(n)) return TRINKETS.some((r) => ptInv.status("item", r)) && st !== "";
+  return st !== "";
 }
-const canGetEn = (n) => ptInv.status("en", n) !== "skip";
+const canGetEn = (n) => { const st = ptInv.status("en", n); return st === "want" || st === "own"; };
+
 const MUS_R = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic"];
 const MINB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
 const ownsMin = (n) => ptInv.status("min", n) === "own" || (S.curOwned && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
@@ -220,7 +228,7 @@ function cfg(kind, scn) {
   const owned = kind === "owned";
   const lock = { slots: {} };
   Object.entries(S.locks || {}).forEach(([k, v]) => { if (!v) return; if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true; else lock[k] = true; });
-  const allowRune = (r) => (owned ? owns(r) || !RUNES_MARKED() : ptInv.status("item", r) !== "skip");
+  const allowRune = (r) => owns(r) || (!owned && ptInv.status("item", r) === "want");
   return {
     buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: S.trkMax, night: S.night,
     avail: owned ? owns : (n) => owns(n) || canGet(n),
@@ -257,7 +265,7 @@ function drawForm() {
   $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
   const p = PROG();
   $("farm").innerHTML = `<option value="">Not set</option>` + LOCS.map((l) => `<option${p.farm === l.n ? " selected" : ""}>${esc(l.n)}</option>`).join("");
-  $("top").innerHTML = `<option value="">Not set (everything)</option>` + REG.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("");
+  $("top").innerHTML = `<option value="">Not set (first area only)</option>` + REG.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("");
   $("rings").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option${+p.rings === n ? " selected" : ""}>${n}</option>`).join("");
   $("runeN").innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<option${+p.runes === n ? " selected" : ""}>${n}</option>`).join("");
   $("play").value = p.play === "auto" ? "auto" : "manual";
@@ -272,7 +280,6 @@ function drawForm() {
   $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : "The best build you could work towards, and the order to get there.";
   $("budgetN").hidden = S.budget !== "few";
   $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option${+S.nUp === n ? " selected" : ""}>${n}</option>`).join("");
-  $("maxPrice").value = S.maxPrice;
   $("musMax").innerHTML = MUS_R.slice().reverse().map((r) => `<option${S.musMax === r ? " selected" : ""}>${r}</option>`).join("");
   $("muts").innerHTML = MUTN.map((m) => `<button type="button" class="chip" data-m="${m}" aria-pressed="${S.muts.includes(m)}">${m}</button>`).join("");
   drawBuffs();
@@ -306,6 +313,9 @@ function drawBuffs() {
 function drawHave() {
   const c = ptInv.counts(), p = PROG();
   $("haveSum").textContent = c.own || c.want || c.skip ? `In your profile: ${c.own} things you have, ${c.want} you want, ${c.skip} skipped.` : "Nothing marked yet. Mark what you have in My setup › What I have, or keep “Count what's in My setup as owned” on.";
+  const ea = emptyAreas();
+  $("emptySum").innerHTML = ea.length ? `<b>Nothing selected for:</b> ${ea.map(esc).join(", ")}. These count as nothing unlocked. <button type="button" class="lnk" data-editinv>Mark them in What I have</button>` : "";
+  $("emptySum").hidden = !ea.length;
   $("startSum").textContent = "The build is compared with what's in My setup now. To start from a build sheet, load it into My setup first.";
 }
 // pieces of your current build you can keep fixed
@@ -341,11 +351,11 @@ $("limAdd").onclick = () => { S.lims.push({ s: "Luck", min: "", max: "" }); save
 $("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.dataset.ls ?? t.dataset.lmin ?? t.dataset.lmax); if (!S.lims[i]) return; if (t.dataset.ls != null) S.lims[i].s = t.value; if (t.dataset.lmin != null) S.lims[i].min = t.value; if (t.dataset.lmax != null) S.lims[i].max = t.value; save(); });
 ["perfect", "streak", "mastered", "trkMax", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
 $("kg").addEventListener("change", () => { S.kg = $("kg").value; save(); });
-$("maxPrice").addEventListener("change", () => { S.maxPrice = $("maxPrice").value; save(); });
 $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
 $("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });
 $("pSome").addEventListener("input", () => { S.pSome = +$("pSome").value; save(); $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately."; });
 [["farm", "farm"], ["top", "top"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
+document.addEventListener("click", (e) => { if (e.target.closest("[data-editinv]")) $("editInv").click(); });
 $("editInv").onclick = () => { try { PW.ptCallTool("calc", "ptOpenInventory"); } catch (e) {} };
 $("fromSetup").onclick = () => { try { PW.show("calc"); } catch (e) {} };
 $("fromSheet").onclick = () => { try { PW.ptPickBuild(); } catch (e) {} };

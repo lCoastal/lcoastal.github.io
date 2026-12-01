@@ -61,7 +61,7 @@
     const R = ptRegions();
     const Z = (P.locs || []).map((l) => l.n);
     return `<div class="iprog">
-      <label class="fld"><span class="lab">Furthest area unlocked</span><select data-ip="top"><option value="">Not set (everything)</option>${R.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("")}</select><small class="hint">Gear from areas past this counts as not available yet, unless you own it.</small></label>
+      <label class="fld"><span class="lab">Furthest area unlocked</span><select data-ip="top"><option value="">Not set (first area only)</option>${R.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("")}</select><small class="hint">Gear from areas past this counts as not available yet, unless you own it.</small></label>
       <label class="fld"><span class="lab">Where you farm</span><select data-ip="farm"><option value="">Not set</option>${Z.map((z) => `<option${p.farm === z ? " selected" : ""}>${esc(z)}</option>`).join("")}</select><small class="hint">Sets the Toughness your shovel needs.</small></label>
       <label class="fld"><span class="lab">Ring slots</span><select data-ip="rings">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option${+p.rings === n ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="fld"><span class="lab">Rune slots</span><select data-ip="runes">${[0, 1, 2, 3, 4, 5].map((n) => `<option${+p.runes === n ? " selected" : ""}>${n}</option>`).join("")}</select><small class="hint">1 at level 1, then one more at 10, 20, 30 and 40.</small></label>

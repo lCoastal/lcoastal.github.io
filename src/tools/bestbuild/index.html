@@ -53,6 +53,7 @@
   <section class="card step">
     <h2><span class="stn">3</span> What you have</h2>
     <p class="hint" id="haveSum"></p>
+    <p class="pt-emptybox" id="emptySum" hidden></p>
     <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have</button><button type="button" class="btn" id="fromSheet">Start from a build sheet…</button><button type="button" class="btn" id="fromSetup">Start from My setup</button></div>
     <label class="ck"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned</b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them</small></span></label>
     <p class="hint" id="startSum"></p>
@@ -65,7 +66,6 @@
     <div class="row" id="budgetN"><label class="fld"><span class="lab">Upgrades at most</span><select id="nUp"></select></label></div>
     <details class="lim"><summary>Limits</summary>
       <div class="qgrid">
-        <label class="fld"><span class="lab">Most to pay for one piece ($)</span><input type="number" id="maxPrice" min="0" step="1000" placeholder="No limit"></label>
         <label class="fld"><span class="lab">Hardest new museum mineral</span><select id="musMax"></select><small class="hint">Minerals you own always count.</small></label>
       </div>
       <div class="asl">

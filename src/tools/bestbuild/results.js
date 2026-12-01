@@ -8,7 +8,7 @@ const maxKg = (m) => (m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0);
 // cost of getting a piece: price and where it comes from
 function costOf(n) {
   const e = EQB[n];
-  if (e) return (e.cur === "$" ? "$" + fmt(e.price, 0) : fmt(e.price, 0) + " " + e.cur) + (e.ev ? ", limited-time" : "") + (ptInv.bp(n) === false ? ", no blueprint" : "");
+  if (e) return (e.cur === "$" ? "$" + fmt(e.price, 0) : fmt(e.price, 0) + " " + e.cur) + (e.ev ? ", limited-time" : "") + (ptInv.bp(n) !== true ? ", no blueprint" : "");
   const g = GEARB[n];
   if (g) return (g.price ? "$" + g.price : "") + (g.location ? ", " + g.location : "");
   return "";
@@ -23,7 +23,7 @@ function numbers(A, st, c, fns, both) {
   const v = fns.g.val(t, st);
   const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: t["Dig Strength"] - t.Capacity, marginNoStr: noStr["Dig Strength"] - noStr.Capacity, perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panItems(t.Capacity) * fns.perMin(t); r.cap = e.cap; }
-  if (fns.Z && fns.mixN) r.money = fns.moneyPerPan(t, st) * fns.perMin(t) * 60;
+  if (fns.Z && fns.mixN) r.money = fns.moneyPerPan(t, st);
   return r;
 }
 
@@ -159,7 +159,7 @@ function showRes() {
     ${goalRow(N)}
     ${fns.each && S.goal !== "onetap" && S.goal !== "items" ? row(`${esc(fns.m.n)} per minute`, (n) => rateFmt(n.finds)) : ""}
     ${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
-    ${S.goal !== "money" && fns.Z && fns.mixN ? row("Money per hour (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
+    ${S.goal !== "money" && fns.Z && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => `<span style="color:${statVar(k)}">${fv(k, n.t[k])}</span>`)).join("")}
     ${row("Digs and shakes per pan", (n) => `${n.digs} / ${n.shakes}`)}
     ${row("One-tap margin", (n) => tap(n.margin))}
@@ -167,6 +167,8 @@ function showRes() {
     ${row("Pans per minute", (n) => fmt(n.perMin, 2))}
   </tbody>${NB ? `<tbody class="both"><tr><th colspan="${cols.length + 1}">With your occasional buffs on too: ${esc(someNames().join(", "))}</th></tr>${goalRow(NB)}${keyStats.slice(0, 4).map((k) => `<tr><th>${esc(k)}</th>${NB.map((n) => `<td>${fv(k, n.t[k])}</td>`).join("")}</tr>`).join("")}<tr><th>One-tap margin</th>${NB.map((n) => `<td>${tap(n.margin)}</td>`).join("")}</tr></tbody>` : ""}</table>`;
   const notes = [zi.note].filter(Boolean);
+  const ea = emptyAreas();
+  const emptyBox = ea.length ? `<p class="pt-emptybox"><b>Nothing selected for:</b> ${ea.map(esc).join(", ")}. These count as nothing unlocked, so the builds below leave them out. <button type="button" class="lnk" data-editinv>Mark them in What I have</button></p>` : "";
   const failsOf = (R) => (R && R.fails && R.fails.length ? `<div class="pt-warnbox"><b>No build meets every rule.</b> This is the closest. It misses: ${R.fails.map((f) => esc(failTxt(f))).join("; ")}.</div>` : "");
   // the occasional-buff build, if it's a different build and clearly better with them on
   let bSec = "";
@@ -194,6 +196,7 @@ function showRes() {
   const R = L.sel === "up" ? L.U : L.O;
   const head = `<h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}</h2>`;
   $("res").innerHTML = `${head}
+    ${emptyBox}
     ${notes.length ? `<p class="hint">${notes.map(esc).join(" ")}</p>` : ""}
     <div class="tw">${tbl}</div>
     <p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>
@@ -265,15 +268,13 @@ function checklistHTML() {
 function assumeHTML() {
   const L = LAST, p = PROG(), out = [];
   out.push(p.farm ? `Zone: ${p.farm}` : "No farming zone set");
-  out.push(p.top ? `Areas unlocked up to ${p.top}` : "Every area counted as unlocked");
+  out.push(p.top ? `Areas unlocked up to ${p.top}` : "No furthest area selected, so only the first area counts as unlocked");
   out.push(`${p.rings} ring slots, ${p.runes} rune slots`);
   out.push(p.play === "auto" ? "Auto-pan" + (S.mastered ? " with Mastered available" : "") : S.perfect ? "Panning by hand with perfect digs" + (S.streak ? " and a full streak" : "") : "Panning by hand, no perfect digs");
   out.push(S.curOwned ? "Everything in My setup counts as owned" : "Only what you marked counts as owned");
   const guess = P.equip.filter((e) => owns(e.n) && !ptInv.detail(e.n) && !Object.values((CUR || {}).slots || {}).some((x) => x && x.n === e.n));
   if (guess.length) out.push(`${guess.length} piece${guess.length > 1 ? "s" : ""} you own have no stars or roll entered, so they count as 5★, 50% roll, no mutation: ${guess.slice(0, 6).map((e) => e.n).join(", ")}${guess.length > 6 ? "…" : ""}`);
-  if (!RUNES_MARKED()) out.push("No runes marked, so every rune counts as available");
-  if (!P.mins.some((m) => ptInv.status("min", m.n) === "own")) out.push("No museum minerals marked: the owned build uses the minerals in your current museum");
-  if (ptInv.bp("Gold Ring") === null) out.push("No blueprints marked, so every recipe counts as unlocked");
+  emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");
   out.push("Luck, size, speed and money are estimates from the toolkit's fitted formulas (Formulas, How it works)");
