@@ -10,6 +10,7 @@ export default {
   tools: {
     loadcompare: [["listed", "gear and equipment stats"], ["listed", "how stats stack"]],
     bestbuild: [["listed", "gear and equipment stats"], ["fitted", "luck model"], ["fitted", "dig and shake times"], ["fitted", "weight and money estimates"]],
+    moneymaker: [["game", "zone drop weights"], ["fitted", "luck model"], ["fitted", "weight and money estimates"], ["measured", "modifier chances"]],
     rpm: [["fitted", "dig and shake times"], ["game", "minerals per pan"], ["fitted", "LuckyRandom in the pan formula"]],
     planner: [["listed", "museum max boosts"]],
     boosts: [["listed", "museum max boosts"]],

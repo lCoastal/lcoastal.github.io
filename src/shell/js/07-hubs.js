@@ -7,6 +7,7 @@ const GROUPS = [
     "Enter your gear once and every page uses it"],
   ["g-build", "My build", "#14b8a6", true, [
       ["bestbuild", "Build advisor", "", "Build advisor", "Tell it what you want and what you have, get a build and what to get first"],
+      ["moneymaker", "Money maker", "", "Money maker", "The best build for making money: farming and selling"],
       ["buildcmp", "Compare builds", "", "Compare builds", "Several builds side by side for one mineral"],
       ["loadcompare", "Compare museum & equipment", "", "Compare museum & equipment", "Two museums or equipment sets side by side"],
       ["builds", "Build sheets", "", "Build sheets", "Write and share full builds"],

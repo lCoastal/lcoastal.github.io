@@ -1,0 +1,48 @@
+// ---- the money and drop model, shared by the Build advisor and Money maker ----
+// drop model (same as Luck odds / Best luck cap): each mineral's chance per pick at a given luck
+const CAP_EFF = 0.56, CAPS = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+const LOC = {};
+P.mins.forEach((m) => (m.ch || []).forEach((c) => { const l = c[0]; const p = parseFloat(String(c[1]).replace(/[%,]/g, "")) / 100; if (!(p > 0)) return; (LOC[l] = LOC[l] || []).push({ m, p }); }));
+function fullList(loc) {
+  const b = baseLoc(loc); const own = LOC[loc] || []; let out;
+  if (b !== loc && LOC[b]) out = LOC[b].filter((x) => !own.some((y) => y.m === x.m)).concat(own);
+  else if (own.length < 2) { const seen = new Set(); out = []; Object.keys(LOC).filter((v) => v !== loc && baseLoc(v) === loc).forEach((v) => LOC[v].concat(own).forEach((x) => { if (!seen.has(x.m)) { seen.add(x.m); out.push(x); } })); }
+  else out = [...own];
+  return out.length < 2 ? [] : out;
+}
+function effFn(loc, m) {
+  const list = fullList(loc).sort((a, b) => a.p - b.p); const tot = list.reduce((s, x) => s + x.p, 0); const x = list.find((y) => y.m === m); if (!x) return null;
+  const [lo, hi, sn] = tieSpan(list, x, tot), rb = rareBand(tot / x.p); const f = (l) => Math.pow(1 - lo, l) - Math.pow(1 - hi, l);
+  return (L) => (0.2891 * f(1) + 0.028 * f(Math.max(1, 0.04317 * L)) + 0.1905 * f(Math.max(1, 0.40579 * L)) + 0.4924 * f(Math.max(1, 1.74153 * L))) / sn * rb;
+}
+const MINS = P.mins.filter((m) => Object.keys(LOC).some((l) => fullList(l).some((x) => x.m === m))).sort((a, b) => a.n.localeCompare(b.n));
+const zonesOf = (m) => Object.keys(LOC).filter((l) => fullList(l).some((x) => x.m === m) && (LOC[l].length > 1 || baseLoc(l) !== l));
+const LOCS = P.locs || [];
+const toughOf = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
+// the zone the goal is worked out in: where you farm, or the best zone for your target mineral if it doesn't drop there
+// how a pan goes (same timing as Pan speed)
+const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Dig Strength"])));
+const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));
+const panTime = (t) => digsOf(t) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / (23.514 * Math.max(1, t["Shake Speed"]) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
+// what modifiers add to an average mineral's price, from the measured findings (same model as Modifier odds):
+// the chance of any modifier at your Modifier Boost, which modifier it is (several rolls keeping the rarest, more with
+// boost and luck), and each modifier's sell multiplier (src/data/modInfo.js)
+const MODW = [["Perfect", 0.0001], ["Lunar", 0.00025], ["Mutated", 0.001], ["Cosmic", 0.005], ["Iridescent", 0.02], ["Irradiated", 0.1], ["Scorching", 0.25], ["Glowing", 0.5], ["Pure", 0.8], ["Shiny", 1]];
+const MOD_MIX = [0.313, 0.127, 0.559], MOD_PART = 0.172;
+const MPRICE = Object.fromEntries((P.modInfo || []).map((m) => [m[0], m[1]]));
+const modStrength = (mbx, luck) => Math.max(1, 11.662 * Math.pow(Math.max(0, +mbx || 0), 0.838) + 1.96352 * Math.max(0, +luck || 0) / 1000);
+function modShares(mb, luck, night) {
+  const list = MODW.filter(([k]) => night || k !== "Lunar"), tot = list.reduce((a, x) => a + x[1], 0);
+  const f = (N) => { let a = 0; const o = {}; list.forEach(([k, w]) => { const p = w / tot; o[k] = Math.pow(1 - a, N) - Math.pow(Math.max(0, 1 - a - p), N); a += p; }); return o; };
+  const L = modStrength(Math.max(1, mb) / 100, luck), parts = [f(1), f(Math.max(1, L * MOD_PART)), f(L)], sh = {};
+  list.forEach(([k]) => (sh[k] = MOD_MIX[0] * parts[0][k] + MOD_MIX[1] * parts[1][k] + MOD_MIX[2] * parts[2][k]));
+  return sh;
+}
+// average price multiplier of one mineral: unmodified ones at ×1, modified ones at their modifier's multiplier
+const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), sh = modShares(mb, luck || 0, night); const avg = Object.entries(sh).reduce((a, [k, p]) => a + p * (MPRICE[k] || 1), 0); return 1 - q + q * avg; };
+// weight model, kept per capacity step (it's slow to build)
+const WTC = {};
+const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return WTC[k] || (WTC[k] = wtModel(k)); };
+const price = (m) => parseFloat(String(m.v || "0").replace(/,/g, "")) || 0;
+// Pharaoh's Tomb zones (limited pans, so never a farming zone)
+const isTomb = (z) => /tomb/i.test(z) || /tomb/i.test(((P.locs || []).find((l) => l.n === z || l.n === baseLoc(z)) || {}).rg || "");

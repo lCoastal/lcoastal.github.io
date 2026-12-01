@@ -13,6 +13,7 @@ try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); 
 if (S.goal === "museum") S.goal = "hybrid";
 const save = () => { try { localStorage.setItem("pt-advisor", JSON.stringify(S)); } catch (e) {} };
 const lg = (v) => Math.log(Math.max(1e-300, v));
+%%MONEYMODEL%%
 const PROG = () => ptInv.prog();
 
 // ---- presets: what each goal optimises ----
@@ -44,27 +45,7 @@ const WDER = ["Minerals per minute", "Rare finds per minute"];
 const usefulOf = () => (S.goal === "custom" ? (() => { const u = new Set(); Object.entries(S.w).forEach(([s, w]) => { if (!(w > 0)) return; if (WDER.includes(s)) ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].forEach((x) => u.add(x)); else u.add(s); }); return [...u]; })() : GOAL_STATS[S.goal]).filter((k) => k !== "Luck" || S.goal !== "items" || S.min);
 
 // ---- drop model (same as Luck odds / Best luck cap) ----
-const CAP_EFF = 0.56, CAPS = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
-const LOC = {};
-P.mins.forEach((m) => (m.ch || []).forEach((c) => { const l = c[0]; const p = parseFloat(String(c[1]).replace(/[%,]/g, "")) / 100; if (!(p > 0)) return; (LOC[l] = LOC[l] || []).push({ m, p }); }));
-function fullList(loc) {
-  const b = baseLoc(loc); const own = LOC[loc] || []; let out;
-  if (b !== loc && LOC[b]) out = LOC[b].filter((x) => !own.some((y) => y.m === x.m)).concat(own);
-  else if (own.length < 2) { const seen = new Set(); out = []; Object.keys(LOC).filter((v) => v !== loc && baseLoc(v) === loc).forEach((v) => LOC[v].concat(own).forEach((x) => { if (!seen.has(x.m)) { seen.add(x.m); out.push(x); } })); }
-  else out = [...own];
-  return out.length < 2 ? [] : out;
-}
-function effFn(loc, m) {
-  const list = fullList(loc).sort((a, b) => a.p - b.p); const tot = list.reduce((s, x) => s + x.p, 0); const x = list.find((y) => y.m === m); if (!x) return null;
-  const [lo, hi, sn] = tieSpan(list, x, tot), rb = rareBand(tot / x.p); const f = (l) => Math.pow(1 - lo, l) - Math.pow(1 - hi, l);
-  return (L) => (0.2891 * f(1) + 0.028 * f(Math.max(1, 0.04317 * L)) + 0.1905 * f(Math.max(1, 0.40579 * L)) + 0.4924 * f(Math.max(1, 1.74153 * L))) / sn * rb;
-}
-const MINS = P.mins.filter((m) => Object.keys(LOC).some((l) => fullList(l).some((x) => x.m === m))).sort((a, b) => a.n.localeCompare(b.n));
-const zonesOf = (m) => Object.keys(LOC).filter((l) => fullList(l).some((x) => x.m === m) && (LOC[l].length > 1 || baseLoc(l) !== l));
 const minObj = () => MINS.find((m) => m.n === S.min) || null;
-const LOCS = P.locs || [];
-const toughOf = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
-// the zone the goal is worked out in: where you farm, or the best zone for your target mineral if it doesn't drop there
 function zoneInfo() {
   const farm = PROG().farm, m = minObj();
   if (m) {
@@ -80,7 +61,7 @@ function zoneInfo() {
 // every zone you could farm: unlocked (furthest area; the first area only when that's not set), with its Toughness
 function bestZones() {
   const top = PROG().top || REG[0], ti = REG.indexOf(top);
-  return Object.keys(LOC).filter((z) => fullList(z).length && (LOC[z].length > 1 || baseLoc(z) !== z)).map((z) => {
+  return Object.keys(LOC).filter((z) => fullList(z).length && (LOC[z].length > 1 || baseLoc(z) !== z) && !isTomb(z)).map((z) => {
     const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z));
     return { z, rg: l ? l.rg : "", t: toughOf(z) };
   }).filter((x) => !x.rg || REG.indexOf(x.rg) <= ti).map((x) => Object.assign(x, { mx: fullList(x.z).map((y) => ({ m: y.m, f: effFn(x.z, y.m) })).filter((y) => y.f) }));
@@ -88,31 +69,8 @@ function bestZones() {
 // ---- how a pan goes (same timing as Pan speed) ----
 const autoPan = () => PROG().play === "auto";
 const effL = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered" ? 2 / 3 : 1));
-const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Dig Strength"])));
-const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));
-const panTime = (t) => digsOf(t) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / (23.514 * Math.max(1, t["Shake Speed"]) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
-// what modifiers add to an average mineral's price, from the measured findings (same model as Modifier odds):
-// the chance of any modifier at your Modifier Boost, which modifier it is (several rolls keeping the rarest, more with
-// boost and luck), and each modifier's sell multiplier (src/data/modInfo.js)
-const MODW = [["Perfect", 0.0001], ["Lunar", 0.00025], ["Mutated", 0.001], ["Cosmic", 0.005], ["Iridescent", 0.02], ["Irradiated", 0.1], ["Scorching", 0.25], ["Glowing", 0.5], ["Pure", 0.8], ["Shiny", 1]];
-const MOD_MIX = [0.313, 0.127, 0.559], MOD_PART = 0.172;
-const MPRICE = Object.fromEntries((P.modInfo || []).map((m) => [m[0], m[1]]));
-const modStrength = (mbx, luck) => Math.max(1, 11.662 * Math.pow(Math.max(0, +mbx || 0), 0.838) + 1.96352 * Math.max(0, +luck || 0) / 1000);
-function modShares(mb, luck) {
-  const list = MODW.filter(([k]) => S.night || k !== "Lunar"), tot = list.reduce((a, x) => a + x[1], 0);
-  const f = (N) => { let a = 0; const o = {}; list.forEach(([k, w]) => { const p = w / tot; o[k] = Math.pow(1 - a, N) - Math.pow(Math.max(0, 1 - a - p), N); a += p; }); return o; };
-  const L = modStrength(Math.max(1, mb) / 100, luck), parts = [f(1), f(Math.max(1, L * MOD_PART)), f(L)], sh = {};
-  list.forEach(([k]) => (sh[k] = MOD_MIX[0] * parts[0][k] + MOD_MIX[1] * parts[1][k] + MOD_MIX[2] * parts[2][k]));
-  return sh;
-}
-// average price multiplier of one mineral: unmodified ones at ×1, modified ones at their modifier's multiplier
-const modVal = (mb, luck) => { const q = ptAnyMod(mb), sh = modShares(mb, luck || 0); const avg = Object.entries(sh).reduce((a, [k, p]) => a + p * (MPRICE[k] || 1), 0); return 1 - q + q * avg; };
-// weight model, kept per capacity step (it's slow to build)
-const WTC = {};
-const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return WTC[k] || (WTC[k] = wtModel(k)); };
 // a rate per minute, readable when it's small: "1 every 2 h"
 const rateFmt = (v) => { if (!(v > 1e-9)) return "Out of reach"; if (v >= 0.1) return fmt(v, v < 10 ? 2 : 0); const m = 1 / v; return "1 every " + (m < 90 ? fmt(m, 0) + " min" : m < 60 * 48 ? fmt(m / 60, 1) + " h" : fmt(m / 1440, 1) + " days"); };
-const price = (m) => parseFloat(String(m.v || "0").replace(/,/g, "")) || 0;
 
 // ---- the goal as a score (bigger is better) and its readable value ----
 function goalFns() {
@@ -138,7 +96,7 @@ function goalFns() {
     BZ.forEach((x) => { if (x.t > tough) return; const v = mixVal(x.mx, x.z, L); if (v > b.v) b = { z: x.z, v }; });
     return (BZC[key] = b);
   };
-  const common = (t) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck) * (1 + t["Sell Boost"] / 100);
+  const common = (t) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck, S.night) * (1 + t["Sell Boost"] / 100);
   // the average value of one mineral you sell
   const perMineral = (t, st) => zoneFor(t, st).v * common(t);
   const moneyPerPan = (t, st) => panItems(t.Capacity) * perMineral(t, st);
@@ -167,7 +125,7 @@ function goalFns() {
     money: { val: (t, st) => moneyPerPan(t, st), lab: "Money per pan (estimate)", fmt: (v) => "$" + fmt(v, 0) },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // Modifier Boost counts most (squared), Size Boost half as much as normal (square root)
-    hybrid: { val: (t, st) => rarePM(t, st) * Math.sqrt(1 + t["Size Boost"] / 100) * Math.pow(modVal(t["Modifier Boost"], t.Luck), 2), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
+    hybrid: { val: (t, st) => rarePM(t, st) * Math.sqrt(1 + t["Size Boost"] / 100) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 2), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },

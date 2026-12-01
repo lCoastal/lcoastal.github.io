@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money maker</title>
+
+%%COMMON%%
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Money maker</h1>
+    <p class="lede">The best build for making money, worked out for you: one loadout for farming, and one to swap into when you sell.</p>
+  </header>
+  <section class="card">
+    <div class="opts">
+      <label class="ck"><input type="checkbox" id="mine"> <span><b>Only what I have</b><small>Off: the best possible build with anything in the game. On: only what you marked in My setup › What I have (and what's in My setup).</small></span></label>
+      <label class="ck"><input type="checkbox" id="boosts"> <span><b>Count my boosts from My setup</b><small>Off: no totems, potions, relics or events, since those cost money. On: the ones turned on in My setup.</small></span></label>
+    </div>
+    <div class="acts"><button type="button" class="btn pri" id="run">Find the money builds</button><span class="hint" id="prog" aria-live="polite"></span></div>
+  </section>
+  <section class="card" id="resCard" hidden><div id="res"></div></section>
+  <p class="foot">Uses the same luck, weight, modifier and speed models as the rest of the toolkit, which are estimates fitted on testing. Last edited 01/12/26, Made by @__coastal</p>
+</div>
+<script data-file="script.js"></script>
+</body>
+</html>

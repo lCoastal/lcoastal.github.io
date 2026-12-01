@@ -2,6 +2,7 @@ const LIST = [
   { id: "loadcompare", name: "Compare museum & equipment", desc: "Compare the museum and equipment from two builds or saved loadouts" },
   { id: "builds", name: "Build sheets", desc: "Write full builds in the guide layout" },
   { id: "bestbuild", name: "Build advisor", desc: "Tell it what you want and what you have, get a build and what to get first" },
+  { id: "moneymaker", name: "Money maker", desc: "The best build for making money: one loadout for farming, one for selling" },
   { id: "rpm", name: "Pan speed", desc: "Minerals and luck rolls per pan and per minute from your stats" },
   { id: "planner", name: "Museum planner", desc: "Pick minerals and mutations, see totals" },
   { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and max weight" },

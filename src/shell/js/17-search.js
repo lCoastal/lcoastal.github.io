@@ -15,6 +15,7 @@ const KW = {
   home: "start begin",
   bestbuild: "build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute",
   calc: "stats stat panel total my stats luck capacity strength speed calculate",
+  moneymaker: "money maker make money best money build farming selling sell boost cash rich",
   rpm: "rolls per minute pans per minute digs shakes speed how fast time",
   builds: "build guide sheet write share image",
   buildcmp: "compare builds which build better versus vs",

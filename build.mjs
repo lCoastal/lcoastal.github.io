@@ -58,6 +58,7 @@ function parts() {
     entry("EQUIPMENT_ENTRY", jsString(read("shared/equipment-entry.html"))),
     entry("ROUTE", jsString(read("shared/route.html"))),
     entry("GEARLIST", jsString(read("shared/gear-list.js"))),
+    entry("MONEYMODEL", jsString(read("shared/money-model.js"))),
     entry("MINS", jsString(mins)),
   ].join("\n");
 }
