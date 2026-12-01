@@ -108,7 +108,7 @@ $("clr").onclick=()=>{if(!anyRanked())return;L().rows={};SEL=null;save();render(
 // copy as text for Discord: title, then "Row: item, item" per line
 $("cpy").onclick=async()=>{if(!anyRanked()){ptToast("Rank something first");return}const l=L();
   const txt=[l.t?`**${l.t.trim()}**`:"",...T(l).map(t=>`${t.label||"?"}: ${(l.rows[t.id]||[]).join(", ")}`.trimEnd())].filter(Boolean).join("\n");let ok=false;
-  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}}
+  ok=await ptCopyText(txt);
   ptToast(ok?"Tier list copied as text":"Couldn't copy, your browser blocked it")};
 // import from text: works out the kind, keeps colours for rows with known names
 $("imp").onclick=()=>{const b=$("impBox");b.hidden=!b.hidden;if(!b.hidden)$("impTx").focus()};

@@ -130,7 +130,7 @@ function youWire(m){CUR=m;const y=youGet(),I={yLuck:"luck",yCap:"cap",ySb:"sb"};
 window.ptYouChanged=()=>{if(scrim.hidden||!CUR)return;const y=youGet();[["yLuck","luck"],["yCap","cap"],["ySb","sb"]].forEach(([id,k])=>{const el=document.getElementById(id);if(el&&document.activeElement!==el)el.value=y[k]??""});const mg=document.getElementById("yMag");if(mg)mg.checked=!!y.mag;youDraw()};
 function locText(m,ch){const n=s=>isFinite(oneIn(s))?oneIn(s).toLocaleString("en-US"):"?";
   return `**${m.n}** (${m.r}), $${m.v}/kg\nWhere to find it:\n`+ch.map(c=>`• ${c[0]}: ~1 in ${n(c[2])} (${c[1]})`).concat(chestsOf(m).map(c=>`• ${c.name} (from ${c.dep}): ${oneInN(c.pc)} chests (${fmtN(c.p*100,4)}% per reward, ${c.rw[0]}–${c.rw[1]} rewards)`)).join("\n")}
-async function copyText(t,btn){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}}
+async function copyText(t,btn){let ok=await ptCopyText(t);
   if(!btn)return;const o=btn.textContent;btn.textContent=ok?"Copied!":"Couldn't copy";btn.classList.toggle("ok",ok);setTimeout(()=>{btn.textContent=o;btn.classList.remove("ok")},1600)}
 function closeMineral(){scrim.hidden=true;if(opener&&document.contains(opener))opener.focus();opener=null;if(window.PT_POPUP){try{window.parent.ptPopupClosed()}catch(e){}}}
 document.getElementById("list").addEventListener("click",e=>{const r=e.target.closest(".row");if(r)openMineral(r.dataset.n,r)});

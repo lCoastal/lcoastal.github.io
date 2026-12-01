@@ -403,6 +403,25 @@ function ptExportKit() {
       cv.toBlob(r, "image/png");
     });
   };
+  // copy text to the clipboard, with the old select-and-copy way as a fallback; true when it worked
+  window.ptCopyText = async function (t) {
+    try {
+      await navigator.clipboard.writeText(t);
+      return true;
+    } catch (e) {
+      var ok = false;
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = t;
+        ta.className = "pt-offscreen";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch (e2) {}
+      return ok;
+    }
+  };
   // what a tool puts in its pictures: every visible element it marked with data-export, in page order
   window.ptExportTargets = function () {
     return Array.from(document.querySelectorAll("[data-export]")).filter(function (e) {

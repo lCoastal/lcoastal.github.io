@@ -4,7 +4,8 @@ const G=P.gear;const EQ=P.equip;const EQB=Object.fromEntries(EQ.map(x=>[x.n,x]))
 const STATS=["Luck","Capacity","Shake Strength","Shake Speed","Dig Strength","Dig Speed","Size Boost","Modifier Boost","Sell Boost","Inventory Size","Walk Speed","Jump Power","Toughness"];
 const PCT=new Set(["Shake Speed","Dig Speed","Size Boost","Modifier Boost","Sell Boost"]);
 const SLOTDEF=[["neck","Necklace","Necklace"],["charm","Charm","Charm"],...Array.from({length:8},(_,i)=>["r"+i,"Ring "+(i+1),"Ring"])];
-const MUTS=[["None",1,{}],["Silver",1.1,{}],["Gold",1.2,{}],["Diamond",1.35,{}],["Granite",1.36,{"Dig Strength":24,"Shake Strength":6}],["Overclocked",1.36,{"Dig Speed":10,"Shake Speed":10}],["Festive",1.4,{"Luck":50,"Size Boost":10}],["Sunforged",1.5,{"Luck":300,"Sell Boost":30}],["Prismatic",1.6,{}]];
+// equipment mutations come from the shared data (src/data/ench.js), with "None" first
+const MUTS=[["None",1,{}],...P.ench.muts.map(x=>[x.n,x.x,x.a])];
 const MUT=Object.fromEntries(MUTS.map(m=>[m[0],m]));
 const mutLabel=m=>m[0]==="None"?"No mutation":`${m[0]} ×${m[1]}${Object.keys(m[2]).length?" +":""}`;
 const MULT={Common:.005,Uncommon:.0075,Rare:.0125,Epic:.02,Legendary:.03,Mythic:.05,Exotic:.08};
@@ -518,7 +519,7 @@ $("cpStats").onclick=async()=>{const st=effState(),t=compute(st).tot;const gear=
   const hid=new Set(S.brkHide||[]),lines=SHOW.filter(s=>t[s]&&!hid.has(s)).map(s=>`**${s}:** ${fv(s,t[s])}`);
   if(!lines.length){ptToast("Nothing to copy yet. Pick some gear first.");return}
   const txt=discordCompactAnsi(["**"+(String(S.bname||"").trim()||"My Prospecting stats")+"**",gear,...lines].filter(Boolean));let ok=false;
-  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}}
+  ok=await ptCopyText(txt);
   ptToast(ok?"Stats copied, paste them anywhere":"Couldn't copy, your browser blocked it")};
 $("toImg").onclick=()=>{const st=effState();
   const hasGear=st.pan||st.shovel||SLOTDEF.some(([k])=>((st.slots||{})[k]||{}).n);

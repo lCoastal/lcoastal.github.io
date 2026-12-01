@@ -134,7 +134,7 @@ function renderRoute(){const {rows}=calc();const left=rows.filter(r=>r.left>0);
   $("rtIssues").innerHTML=[...R.issues,...extra].map(x=>`<li>${x}</li>`).join("")}
 $("rtSet").innerHTML=RT.settingsHTML(false);RT.bind($("rtSet"),renderRoute);
 $("copyRoute").onclick=async()=>{if(!ROUTE)return;const txt="Crafting farm route\n"+RT.routeText(ROUTE);let ok=false;
-  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}}
+  ok=await ptCopyText(txt);
   const b=$("copyRoute");const o=b.textContent;b.textContent=ok?"Copied!":"Couldn't copy";setTimeout(()=>b.textContent=o,1500)};
 
 // refresh the route whenever the checklist changes (debounced so typing stays smooth)

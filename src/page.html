@@ -98,6 +98,8 @@
         .join(PT_PARTS.EQUIPMENT_ENTRY)
         .split("%%ROUTE%%")
         .join(PT_PARTS.ROUTE)
+        .split("%%GEARLIST%%")
+        .join(PT_PARTS.GEARLIST)
         .split("%%MINS%%")
         .join(PT_PARTS.MINS),
     );

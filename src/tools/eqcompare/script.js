@@ -13,7 +13,8 @@ S.items=(S.items||[]).map(x=>typeof x==="string"?{n:x,m:""}:x).filter(x=>x&&EQB[
 const MIC={};P.mins.forEach(m=>{MIC[m.n]=m.ic});
 const img=x=>x&&x.img?(P.eimg||{})[x.img]||"":"";
 // same mutation table as the Stat Calculator: [name, multiplier on every stat, flat stats it adds]
-const MUTS=[["None",1,{}],["Silver",1.1,{}],["Gold",1.2,{}],["Diamond",1.35,{}],["Granite",1.36,{"Dig Strength":24,"Shake Strength":6}],["Overclocked",1.36,{"Dig Speed":10,"Shake Speed":10}],["Festive",1.4,{"Luck":50,"Size Boost":10}],["Sunforged",1.5,{"Luck":300,"Sell Boost":30}],["Prismatic",1.6,{}]];
+// equipment mutations come from the shared data (src/data/ench.js), with "None" first
+const MUTS=[["None",1,{}],...P.ench.muts.map(x=>[x.n,x.x,x.a])];
 const MUT=Object.fromEntries(MUTS.map(m=>[m[0],m]));
 const ONE_ONLY=n=>/only one can be worn/i.test((EQB[n]||{}).d||"");
 // a stat line is [name, low 5★, high 5★, low 6★, high 6★, is-percent]; quality picks a point between low and high

@@ -89,7 +89,7 @@ $("lockBtn").onclick=()=>{const o=S.mode==="custom"?curList():S;if(o.lock)delete
 // ---- save the route as an image (same dark style as the museum images) ----
 $("imgRoute").onclick=()=>{if(!LAST||!LAST.zones.length){toast("Paste your museum first");return}ptExportSave("My route",{toast})};
 $("copyRoute").onclick=async()=>{if(!LAST)return;const txt="Museum farm route\n"+RT.routeText(LAST);let ok=false;
-  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}}
+  ok=await ptCopyText(txt);
   const b=$("copyRoute");const o=b.textContent;b.textContent=ok?"Copied!":"Couldn't copy";setTimeout(()=>b.textContent=o,1500)};
 window.ptLoadRoute=txt=>{S.txt=txt;S.got={};delete S.lock;save();render()};
 render();

@@ -62,5 +62,5 @@ openLocation(cur);
   btn.onclick=async()=>{const v=+sel.value;const list=pick();
     const head=v===0?"Locations with no toughness requirement":below.checked?`Locations you can dig with toughness ${v}`:`Toughness ${v} locations`;
     const txt=`**${head}** (${list.length})\n`+list.map(l=>`• ${l.n}${l.rg&&l.rg!==l.n?` (${l.rg})`:""}${below.checked&&tv(l)!==v?`, toughness ${l.t==="None"?"none":l.t}`:""}`).join("\n");
-    let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}}
+    let ok=await ptCopyText(txt);
     btn.textContent=ok?"Copied!":"Couldn't copy";btn.classList.toggle("ok",ok);setTimeout(()=>{btn.textContent="Copy list";btn.classList.remove("ok")},1500)}}

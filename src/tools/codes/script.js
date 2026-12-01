@@ -11,5 +11,5 @@ document.getElementById("ext").innerHTML=`<tr>${X.hdr.map(h=>`<th>${esc(hn(h))}<
 document.getElementById("exp").querySelector("summary").textContent=`Expired codes (${X.rows.length})`;
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=b.dataset.copy;let ok=false;
-  try{await navigator.clipboard.writeText(t);ok=true}catch(err){try{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}}
+  ok=await ptCopyText(t);
   toast(ok?`Copied “${t}”`:`Couldn't copy, the code is “${t}”`)});

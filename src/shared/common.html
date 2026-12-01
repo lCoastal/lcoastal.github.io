@@ -159,7 +159,7 @@ function ptPageRead(head,parts){const T=e=>(e?e.textContent:"").replace(/\s+/g,"
   return out}
 function ptPageButtons(box,name,read,note){box.setAttribute("data-noexport","");const mk=(lab,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=lab;b.onclick=fn;box.appendChild(b)};
   mk("Copy as text",async()=>{const r=read();const t=[`**${r.title}**`+(r.sub.length?" ("+r.sub.join(", ")+")":"")].concat(...r.secs.map(s=>(s.h?["",s.h+":"]:[""]).concat(s.text.map(x=>"• "+x)))).concat(r.chart?["",r.chart.h+":"].concat(r.chart.bars.map(b=>"• "+b.l+": "+b.t)):[]).join("\n");
-    let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(_){}}
+    let ok=await ptCopyText(t);
     ptToast(ok?"Copied":"Couldn't copy")});
   mk("Save as image",()=>ptExportSave(typeof name==="function"?name():name,{toast:ptToast,els:box.closest(".card")||box.parentElement,notes:note?[note]:[]}))}
 // a picture of one card, as it looks on the page (the shared exporter; the card's buttons are left out)

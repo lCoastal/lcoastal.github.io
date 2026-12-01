@@ -57,6 +57,7 @@ function parts() {
     entry("COMMON", jsString(read("shared/common.html"))),
     entry("EQUIPMENT_ENTRY", jsString(read("shared/equipment-entry.html"))),
     entry("ROUTE", jsString(read("shared/route.html"))),
+    entry("GEARLIST", jsString(read("shared/gear-list.js"))),
     entry("MINS", jsString(mins)),
   ].join("\n");
 }
