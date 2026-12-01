@@ -20688,6 +20688,10 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   padding:6px 0;
   border-bottom:1px dashed var(--line);
 }
+:where(:root[data-tool="calc"]) .ibprow {
+  grid-template-columns:minmax(0,1fr) auto;
+  cursor:pointer;
+}
 /* stars, roll and copies for owned pieces: their own line, under the buttons */
 :where(:root[data-tool="calc"]) .irow > .idet {
   grid-column:2 / -1;

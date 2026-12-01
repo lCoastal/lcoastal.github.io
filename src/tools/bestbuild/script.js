@@ -151,6 +151,8 @@ const curNames = () => {
   const s = new Set([CUR.pan, CUR.shovel, CUR.trinket, ...Object.values(CUR.slots || {}).map((v) => v && v.n), ...(CUR.runes || [])].filter(Boolean));
   return s;
 };
+// equipment you can make right now: not limited-time, crafting on, and the blueprint if it needs one
+function canMakeNow(n) { const e = EQB[n]; return !!e && !e.ev && S.craft && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
 function owns(n) { return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
 function ownsEn(n) { return ptInv.status("en", n) === "own" || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
 // areas of What I have with nothing selected count as nothing unlocked (and the results say so)
@@ -159,11 +161,10 @@ const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || []
 function emptyAreas() {
   const o = ptInv.load(), out = [];
   if (!PROG(o).top) out.push("Furthest area unlocked (only the first area counts)");
-  if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one can't be crafted)");
+  if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one counts as not unlocked)");
   if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
   if (!TRINKETS.some((r) => ptInv.status("item", r, o))) out.push("Trinkets");
   if (!ENCHANTS.some((r) => ptInv.status("en", r, o))) out.push("Enchants");
-  if (!P.equip.some((e) => ptInv.status("item", e.n, o))) out.push("Equipment");
   if (![...P.gear.pans, ...P.gear.shovels].some((g) => ptInv.status("item", g.name, o))) out.push("Pans and shovels");
   if (!P.mins.some((m) => ptInv.status("min", m.n, o))) out.push("Museum minerals (none counted as owned)");
   return out;
@@ -174,7 +175,7 @@ function canGet(n) {
   if (st === "skip") return false;
   if (st === "want") return true;
   const e = EQB[n];
-  if (e) return !e.ev && S.craft && (!ptNeedsBp(e) || ptInv.bp(n) === true);
+  if (e) return !e.ev && S.craft;
   const g = GEARB[n];
   if (g) {
     const top = PROG().top || REG[0];
@@ -205,12 +206,12 @@ const detailOf = (n) => {
   const d = ptInv.detail(n);
   if (d) return d;
   if (CUR) { const v = Object.values(CUR.slots || {}).find((x) => x && x.n === n); if (v) return { l: v.l || "6", m: v.m || "None", q: v.q ?? 100 }; }
-  if (owns(n)) return { l: "5", m: "None", q: 50, guess: true };
+  if (owns(n)) return S.reforge ? { l: "6", m: "None", q: 100 } : { l: "5", m: "None", q: 50 };
   return null;
 };
 const RUNES = (X2.runes || []).map((r) => r.n);
 // how many copies of a piece you have: as entered in What I have, or as many as My setup wears
-const copiesOf = (n) => { const d = ptInv.detail(n); const inSetup = S.curOwned && CUR ? Object.values(CUR.slots || {}).filter((x) => x && x.n === n).length : 0; return Math.max(d && d.c ? +d.c : 1, inSetup); };
+const copiesOf = (n) => { const d = null; const inSetup = S.curOwned && CUR ? Object.values(CUR.slots || {}).filter((x) => x && x.n === n).length : 0; return Math.max(d && d.c ? +d.c : 1, inSetup); };
 
 // the search setup for one scenario
 function cfg(kind, scn) {
@@ -231,12 +232,12 @@ function cfg(kind, scn) {
   const allowRune = (r) => owns(r) || (!owned && ptInv.status("item", r) === "want");
   return {
     buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: S.trkMax, night: S.night,
-    avail: owned ? owns : (n) => owns(n) || canGet(n),
+    avail: owned ? (n) => owns(n) || canMakeNow(n) : (n) => owns(n) || canGet(n),
     availEn: owned ? ownsEn : (n) => ownsEn(n) || canGetEn(n),
     detail: (n) => (owns(n) ? detailOf(n) : null),
     countOf: (n) => (owns(n) ? copiesOf(n) : 0),
-    canNew: owned ? () => false : canGet,
-    reforge: owned ? false : S.reforge,
+    canNew: owned ? canMakeNow : canGet,
+    reforge: S.reforge,
     newRoll: { l: "5", q: 50 },
     muts: S.muts.length ? S.muts : ["None"],
     ringSlots: +prog.rings || 8,

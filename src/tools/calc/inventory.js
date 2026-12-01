@@ -5,14 +5,14 @@
   const X2 = P.x2 || {};
   const TOTEMS = ["Luck Totem", "Strength Totem", "Luminant Totem", "Friendship Totem"];
   const RUNES = (X2.runes || []).map((r) => r.n);
-  const eqRow = (e) => ({ k: "item", n: e.n, tag: e.r + " " + e.slot, col: rc(e.r), eq: true, bp: ptNeedsBp(e) });
+  const eqRow = (e) => ({ k: "item", n: e.n, tag: e.r + " " + e.slot, col: rc(e.r), eq: true, bp: false });
   // the lists, one tab each
   const TABS = [
     ["prog", "Progress", null],
-    ["eq", "Equipment", () => [
-      ["Necklaces", EQ.filter((e) => e.slot === "Necklace" && !e.ev).map(eqRow)],
-      ["Charms", EQ.filter((e) => e.slot === "Charm" && !e.ev).map(eqRow)],
-      ["Rings", EQ.filter((e) => e.slot === "Ring" && !e.ev).map(eqRow)],
+    ["eq", "Blueprints", () => [
+      ["Necklaces", EQ.filter((e) => e.slot === "Necklace" && !e.ev && ptNeedsBp(e)).map((e) => Object.assign(eqRow(e), { bpOnly: true }))],
+      ["Charms", EQ.filter((e) => e.slot === "Charm" && !e.ev && ptNeedsBp(e)).map((e) => Object.assign(eqRow(e), { bpOnly: true }))],
+      ["Rings", EQ.filter((e) => e.slot === "Ring" && !e.ev && ptNeedsBp(e)).map((e) => Object.assign(eqRow(e), { bpOnly: true }))],
     ]],
     ["lim", "Limited-time", () => [["Limited-time equipment", EQ.filter((e) => e.ev).map(eqRow)]]],
     ["tools", "Pans & shovels", () => [
@@ -40,19 +40,12 @@
   const segHTML = (k, n, s) => `<span class="iseg" role="group" aria-label="${esc(n)}">${SEG.map(([v, l]) => `<button type="button" data-ik="${k}" data-in="${esc(n)}" data-is="${v}" aria-pressed="${s === v}">${l}</button>`).join("")}</span>`;
   const muts = () => MUTS.map((m) => m[0]);
   function rowHTML(x, o) {
+    if (x.bpOnly) {
+      const bp = ptInv.bp(x.n, o);
+      return `<label class="irow ibprow"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b><small>${esc(x.tag || "")}</small></span><span class="ck"><input type="checkbox" data-ibp="${esc(x.n)}"${bp ? " checked" : ""} aria-label="I have the ${esc(x.n)} blueprint"> I have the blueprint</span></label>`;
+    }
     const s = ptInv.status(x.k, x.n, o);
     let extra = "";
-    if (x.eq && !x.bp) extra += '<span class="ibp" aria-hidden="true"></span>';
-    if (x.eq && x.bp) {
-      const bp = ptInv.bp(x.n, o);
-      extra += `<label class="ck ibp" title="You have this blueprint, so you could craft it"><input type="checkbox" data-ibp="${esc(x.n)}"${bp ? " checked" : ""}> Blueprint</label>`;
-    }
-    if (x.eq) {
-      if (s === "own") {
-        const d = ptInv.detail(x.n, o) || {};
-        extra += `<span class="idet"><select data-idl="${esc(x.n)}" aria-label="${esc(x.n)} stars">${["0", "5", "6"].map((v) => `<option value="${v}"${(d.l || "6") === v ? " selected" : ""}>${v}★</option>`).join("")}</select><input type="number" min="0" max="100" data-idq="${esc(x.n)}" value="${d.q ?? 100}" aria-label="${esc(x.n)} roll quality %" title="Roll quality %, 100 = best"><span class="hint">%</span>${x.tag.endsWith("Ring") ? `<label class="hint">copies <input type="number" min="1" max="8" data-idc="${esc(x.n)}" value="${d.c ?? 1}" aria-label="${esc(x.n)} copies"></label>` : ""}</span>`;
-      }
-    }
     if (x.mn && s === "own") {
       const d = ptInv.min(x.n, o) || {};
       extra += `<span class="idet"><select data-imu="${esc(x.n)}" aria-label="${esc(x.n)} modifier"><option value="">Modifier?</option>${Object.keys(MODS).map((u) => `<option${d.u === u ? " selected" : ""}>${u}</option>`).join("")}</select><input type="number" min="0" step="0.01" data-imk="${esc(x.n)}" value="${d.kg ?? ""}" placeholder="kg" aria-label="${esc(x.n)} weight in kg" title="Weight in kg, if you know it"></span>`;
@@ -81,13 +74,16 @@
     document.getElementById("invQ").hidden = !t[2];
     if (!t[2]) { document.getElementById("invBody").innerHTML = progHTML(); return; }
     const q = document.getElementById("invQ").value.trim().toLowerCase();
-    document.getElementById("invBody").innerHTML = t[2]().map(([g, list], gi) => {
+    const note = tab === "eq" ? '<p class="hint">Only equipment that needs a blueprint is listed. Everything else can always be crafted. Limited-time equipment is in its own tab.</p>' : "";
+    document.getElementById("invBody").innerHTML = note + t[2]().map(([g, list], gi) => {
       const shown = list.filter((x) => !q || x.n.toLowerCase().includes(q));
       if (!shown.length) return "";
+      const bpg = list.some((x) => x.bpOnly);
+      if (bpg) { const got = list.filter((x) => ptInv.bp(x.n, o)).length; return `<div class="igrp"><div class="igh"><b>${esc(g)}</b><span class="hint">${got} of ${list.length} blueprints</span><span class="iall"><button type="button" class="lnk" data-ibpall="${gi}" data-v="1">Select all</button> <button type="button" class="lnk" data-ibpall="${gi}" data-v="">None</button></span></div>${shown.map((x) => rowHTML(x, o)).join("")}</div>`; }
       const have = list.filter((x) => ptInv.status(x.k, x.n, o) === "own").length;
-      const eq = list.some((x) => x.bp);
+      const eq = false;
       return `<div class="igrp"><div class="igh"><b>${esc(g)}</b><span class="hint">${have} of ${list.length} owned</span><span class="iall">Mark all: <button type="button" class="lnk" data-iall="${gi}" data-v="own">Have</button> <button type="button" class="lnk" data-iall="${gi}" data-v="want">Want</button> <button type="button" class="lnk" data-iall="${gi}" data-v="skip">Skip</button> <button type="button" class="lnk" data-iall="${gi}" data-v="">Unmark</button>${eq ? ` · Blueprints: <button type="button" class="lnk" data-ibpall="${gi}" data-v="1">Select all</button> <button type="button" class="lnk" data-ibpall="${gi}" data-v="">None</button>` : ""}</span></div>${shown.map((x) => rowHTML(x, o)).join("")}</div>`;
-    }).join("") || '<p class="hint">Nothing matches.</p>';
+    }).join("") || note + '<p class="hint">Nothing matches.</p>';
   }
   const listOf = (gi) => { const t = TABS.find((x) => x[0] === tab); const g = t && t[2] ? t[2]()[+gi] : null; const q = document.getElementById("invQ").value.trim().toLowerCase(); return g ? g[1].filter((x) => !q || x.n.toLowerCase().includes(q)) : []; };
   box.addEventListener("toggle", draw);
@@ -100,7 +96,7 @@
     const al = e.target.closest("[data-iall]");
     if (al) { ptInv.setMany(listOf(al.dataset.iall).map((x) => [x.k, x.n]), al.dataset.v); return; }
     const bpa = e.target.closest("[data-ibpall]");
-    if (bpa) { ptInv.setBp(listOf(bpa.dataset.ibpall).filter((x) => x.bp).map((x) => x.n), !!bpa.dataset.v); return; }
+    if (bpa) { ptInv.setBp(listOf(bpa.dataset.ibpall).filter((x) => x.bpOnly).map((x) => x.n), !!bpa.dataset.v); return; }
   });
   box.addEventListener("change", (e) => {
     const t = e.target;
