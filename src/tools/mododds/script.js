@@ -7,7 +7,8 @@ const save=()=>{try{localStorage.setItem("pmo-s",JSON.stringify(S))}catch(e){}yo
 const WEIGHT={Shiny:1,Pure:.8,Glowing:.5,Scorching:.25,Irradiated:.1,Iridescent:.02,Cosmic:.005,Mutated:.001,Lunar:.00025,Perfect:.0001};
 const WSUM=Object.values(WEIGHT).reduce((a,b)=>a+b,0);
 const BASE=Object.fromEntries(Object.entries(WEIGHT).map(([k,w])=>[k,w/WSUM*100]));
-const PRICE={Perfect:24,Lunar:14,Mutated:9,Cosmic:6,Iridescent:3.5,Irradiated:2.5,Scorching:2,Glowing:1.6,Pure:1.35,Shiny:1.2};
+// what each modifier multiplies the sell price by (src/data/modInfo.js)
+const PRICE=Object.fromEntries(P.modInfo.map(m=>[m[0],m[1]]));
 const MUSE=Object.fromEntries(P.mods.map(m=>[m[0],m[1].join(", ")]));
 // chance a mineral gets a normal modifier: ptAnyMod (shared), measured on 5.1M logged minerals; luck makes no difference
 const anyMod=ptAnyMod;

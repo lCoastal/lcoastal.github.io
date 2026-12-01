@@ -1,31 +1,8 @@
 
 const $=id=>document.getElementById(id);
-// [name, sell ×, 1 in N (0 = not from normal panning), museum stats, museum factor, how to get, appearance, colour, kind]
-const MUTS=[
-["Perfect",24,26764,["Luck","Capacity","Size Boost"],1,"Panning, about 1 in 26,764","Cyan, with a glowing, rotating white halo around a four-pointed star","#22b8cf","Panning"],
-["Treasured",15,0,["Luck"],2,"Only from treasure chests, where every mineral is Treasured","Gold, with a soft golden sheen","#d4a017","Special"], ["Entombed",8,0,["Luck"],2,"Only from the Pharaoh's Tomb","Teal, with a soft tomb glow","#40c8be","Special"],
-["Lunar",14,10705,["Dig Speed","Shake Speed","Walk Speed"],1,"Panning at night only, about 1 in 10,705","Light yellow, with a spiky eight-petal flower of pulsing pink light","#e8c95a","Panning"],
-["Voidtorn",11,0,["Luck","Capacity"],1,"Galactic Pan or Galactic Shovel, a shovel with the Voidtouched enchant, or The Void","Deep purple, cracked with glowing purple fissures","#7b3fe4","Special"],
-["Mutated",9,2676,["Luck","Dig Strength","Modifier Boost"],1,"Panning, about 1 in 2,676","Purple, with dark purple tentacles of light always moving","#9b4dca","Panning"],
-["Cosmic",6,535,["Capacity","Shake Strength"],1,"Panning, about 1 in 535","Vibrant pink, with pink sparks and halos","#e64fa8","Panning"],
-["Electrified",5,0,["Dig Speed","Shake Speed"],1,"Panning during a Thunderstorm (admin-only event)","Bright yellow, with small electric sparks and flashes","#f2d22e","Special"],
-["Iridescent",3.5,134,["Luck"],1,"Panning, about 1 in 134","Pink-violet, with purple light beams","#c46fe0","Panning"],
-["Irradiated",2.5,27,["Modifier Boost"],1,"Panning, about 1 in 27","Green, with radioactive pulses and specks of light","#3fbf4f","Panning"],
-["Crystalline",2,0,["Size Boost"],1,"Every mineral from a geode, or 1 in 10 with a Crystal Touch shovel (or Geothermal, indirectly)","Baby blue, with a faceted, amethyst-tinted crystal lattice","#7cc6f0","Special"],
-["Scorching",2,11,["Dig Strength"],1,"Panning, about 1 in 11. Volcanic areas and Solar Flare may raise the odds","Orange-red, with heat and ember effects","#f0642a","Panning"],
-["Glowing",1.6,5,["Shake Speed"],1,"Panning, about 1 in 5","Yellow, with a soft glow","#f2c230","Panning"],
-["Pure",1.35,3,["Dig Speed"],1,"Panning, about 1 in 3","White, with a clean, flawless surface","#cfd6dd","Panning"],
-["Shiny",1.2,3,["Shake Strength"],1,"Panning, about 1 in 3","Blue, with a subtle glint and small sparkles","#4b8df0","Panning"],
-["Purified",1,0,[],0,"Every mineral while the Purity rune is equipped","White, with no visual effect","#e6e9ec","Special"],
-["Charming",1,0,[],0,"Valentine's event, during Rose Rain","Pink, with a subtle glint and small pink sparkles","#f28cb8","Event"],
-["Rosy",1,0,[],0,"Valentine's event, during Rose Rain","Red, with a subtle glint and small pink sparkles","#e0485c","Event"],
-["Ghostly",1,0,[],0,"Halloween event, at Haunted Creek","Light green, with green smoke and the odd ghostly face","#8fe39a","Event"],
-["Spooky",1,0,[],0,"Halloween event, at Haunted Creek or during Hallows' Eve","Turquoise, with white flashes of light","#2fc4b2","Event"],
-["Jolly",1,0,[],0,"Christmas event, at the North Pole","","#d94040","Event"],
-["Hearthflame",1,0,[],0,"Summer event, during Night of the Bonfire","","#f08a30","Event"],
-["Summer",1,0,[],0,"Summer event","","#f5b942","Event"],
-["Tidal",1,0,[],0,"Summer event, panning at a beach inside Shifting Tides circles","","#3aa0d8","Event"]
-].map(([n,sell,one,stats,f,how,look,c,kind],i)=>({n,sell,one,stats,f,how,look,c,kind,i}));
+// every modifier, from src/data/modInfo.js: [name, sell ×, 1 in N (0 = not from normal panning), museum stats,
+// museum factor, how to get, appearance, colour, kind]
+const MUTS=P.modInfo.map(([n,sell,one,stats,f,how,look,c,kind],i)=>({n,sell,one,stats,f,how,look,c,kind,i}));
 const MULT={Common:.005,Uncommon:.0075,Rare:.0125,Epic:.02,Legendary:.03,Mythic:.05,Exotic:.08};
 const RARS=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Exotic"];
 const KINDS=["Panning","Special","Event"];
