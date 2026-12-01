@@ -186,7 +186,7 @@ function drawPicker(){
       o.dataset.mineral=d[0];o.innerHTML=`<b>${window.ptIc?ptIc(d[0]):""}${esc(d[0])}</b><span class="kg">${d[2]} kg for max</span><div class="gives">${u?"<span>Already in another "+r+" display</span>":gainHTML(mineralGain(d[0]))}</div>`;hook(o,d[0]);opts.appendChild(o)});
   } else {
     if(P.multi){
-      const bar=document.createElement("div");bar.className="anybar";bar.innerHTML=`<span>Pick every modifier you'd accept here. Totals count the weakest one.</span><span style="display:flex;gap:6px"><button type="button" class="btn" id="anyCancel">Back</button><button type="button" class="btn primary" id="anyUse"${P.sel.length?"":" disabled"}>Use ${P.sel.length||""} selected</button></span>`;opts.appendChild(bar);
+      const bar=document.createElement("div");bar.className="anybar";bar.innerHTML=`<span>Pick every modifier you'd accept here. Totals count the weakest one.</span><span data-lx="l-flex-g6"><button type="button" class="btn" id="anyCancel">Back</button><button type="button" class="btn primary" id="anyUse"${P.sel.length?"":" disabled"}>Use ${P.sel.length||""} selected</button></span>`;opts.appendChild(bar);
       bar.querySelector("#anyCancel").onclick=()=>{P.multi=false;drawPicker()};
       bar.querySelector("#anyUse").onclick=()=>{if(!P.sel.length)return;const sl=brd(P.side)[P.r][P.i];sl.u=P.sel.length===1?P.sel[0]:"Any of: "+P.sel.join("/");save();renderBoard();closePicker()};
     } else {

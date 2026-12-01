@@ -22,7 +22,7 @@ function render(){
   if(cm){const L=curList();items=customItems(L);got=L.got;lock=L.lock;drawCustom()}
   else{if(document.activeElement!==$("paste"))$("paste").value=S.txt;
     const p=parse(S.txt);items=p.items;got=S.got;lock=S.lock;
-    $("parseInfo").innerHTML=!S.txt.trim()?"":`Found ${items.length} mineral${items.length===1?"":"s"}.`+(p.bad.length?` <span style="color:var(--neg)">Couldn't match: ${p.bad.map(esc).join(", ")}.</span>`:"")}
+    $("parseInfo").innerHTML=!S.txt.trim()?"":`Found ${items.length} mineral${items.length===1?"":"s"}.`+(p.bad.length?` <span data-lx="l-2067ae">Couldn't match: ${p.bad.map(esc).join(", ")}.</span>`:"")}
   if(!items.length){$("specials").hidden=true;$("sum").innerHTML="";$("stops").innerHTML=cm?'<div class="empty">Tick some minerals above to build your custom route.</div>':'<div class="empty">Paste your museum above, or press Use my Museum Planner board.</div>';$("issues").hidden=true;LAST=null;drawLock();return}
   const R=RT.plan(items.map(it=>({...it,c:got[it.key||it.m.n]?0:1})),{lock});LAST=R;
   drawLock();

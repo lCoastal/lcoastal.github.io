@@ -26,7 +26,7 @@
   </section>
 
   <section class="card">
-    <div class="top" style="justify-content:space-between"><h2 style="margin:0">How much does each stat matter?</h2><span class="acts"><button type="button" class="btn sm" id="wLuck">Luck only</button><button type="button" class="btn sm" id="wRare">Luck + capacity</button><button type="button" class="btn sm" id="wClear">All to 0</button></span></div>
+    <div class="top" data-lx="l-between"><h2 data-lx="l-m0">How much does each stat matter?</h2><span class="acts"><button type="button" class="btn sm" id="wLuck">Luck only</button><button type="button" class="btn sm" id="wRare">Luck + capacity</button><button type="button" class="btn sm" id="wClear">All to 0</button></span></div>
     <div class="wts" id="weights"></div>
     <p class="hint">0 ignores a stat. A stat on 2 counts twice as much as one on 1. Each stat counts by how many times bigger it gets, not by its raw number, so stats with big numbers (like luck) don't drown out small ones (like walk speed), and the more you already have of one, the less extra counts.</p>
   </section>
@@ -34,7 +34,7 @@
   <section class="card">
     <h2>Taps, shakes and museum</h2>
     <p class="hint">The per-minute rows price each pan by its taps and shakes at the speeds you enter here. The search keeps these speeds fixed and only changes strength and capacity.</p>
-    <div class="row" style="align-items:flex-end">
+    <div class="row" data-lx="l-2e000f">
       <div class="fld"><span class="lab">Your Dig Speed (%)</span><input type="number" id="digSp" min="1" step="1" inputmode="decimal"></div>
       <div class="fld"><span class="lab">Your Shake Speed (%)</span><input type="number" id="shSp" min="1" step="1" inputmode="decimal"></div>
       <button type="button" class="btn" id="spCalc">Use my Stat Calculator speeds</button>

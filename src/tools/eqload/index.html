@@ -26,7 +26,7 @@
       <button type="button" class="btn" id="bCopy">Copy as text</button>
       <button type="button" class="btn pri" id="bImg">Save as image</button>
     </div>
-    <label class="fld" style="display:flex;flex-direction:column;gap:4px"><span class="lab">Loadout name</span><input type="text" id="name" class="namei" autocomplete="off" maxlength="60"></label>
+    <label class="fld" data-lx="l-flex-col-g4"><span class="lab">Loadout name</span><input type="text" id="name" class="namei" autocomplete="off" maxlength="60"></label>
     <div class="own" role="group" aria-label="Ring slots you have">
       <span class="lab">Your ring slots</span>
       <label>Normal slots <input type="number" id="nRings" min="0" max="6"></label>
@@ -46,7 +46,7 @@
     <textarea class="notes" id="notes" placeholder="e.g. Swap Ring of the Stars for a Sun's Gift at night"></textarea>
   </section>
   <section class="card">
-    <div class="bar"><h2 style="margin:0">Compare</h2><span class="sp"></span><label class="lab" for="cmpSel">With</label><select id="cmpSel" aria-label="Compare with"></select></div>
+    <div class="bar"><h2 data-lx="l-m0">Compare</h2><span class="sp"></span><label class="lab" for="cmpSel">With</label><select id="cmpSel" aria-label="Compare with"></select></div>
     <div id="cmp"></div>
   </section>
   <p class="foot">Data from the <a href="https://prospecting.miraheze.org/wiki/Main_Page">Prospecting Wiki</a>, Last edited 24/11/26, Made by @__coastal</p>
@@ -55,7 +55,7 @@
 <div class="ov" id="ov" hidden><div class="pick" role="dialog" aria-modal="true" aria-labelledby="pkT">
   <div class="ph"><h2 id="pkT">Pick</h2><button type="button" class="btn" id="pkX">Close</button></div>
   <div class="opts">
-    <input type="search" id="pkQ" placeholder="Search…" aria-label="Search equipment" autocomplete="off" style="flex:1;min-width:160px">
+    <input type="search" id="pkQ" placeholder="Search…" aria-label="Search equipment" autocomplete="off" data-lx="l-373d71">
     <label>Stars <select id="pkL"><option value="6">6★</option><option value="5">5★</option></select></label>
     <label>Quality <input type="number" id="pkP" min="0" max="100" step="1">%</label>
     <label>Mutation <select id="pkM" data-ptmut></select></label>

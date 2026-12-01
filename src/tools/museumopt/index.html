@@ -32,7 +32,7 @@
         <span class="lab">Prioritise &mdash; click in order</span>
         <div class="prio" id="prio"></div>
         <p class="hint">It maxes out your first pick, then the next, and so on. Leave empty to improve every stat your museum boosts, evenly.</p>
-        <span class="lab" style="display:block;margin-top:6px">Can afford to lose <span style="font-weight:500">(how far each stat may drop, in ×)</span></span>
+        <span class="lab" data-lx="l-c1bc48">Can afford to lose <span data-lx="l-1e29ee">(how far each stat may drop, in ×)</span></span>
         <div class="lose" id="lose"></div>
         <p class="hint">By default nothing drops. Allow a stat to fall by up to the amount you set to unlock bigger gains elsewhere.</p>
         <button type="button" class="btn pri" id="go">Find improvements</button>
@@ -43,7 +43,7 @@
     </div>
   </div>
   <section class="card"><h2>How it works</h2>
-    <ul class="hint" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+    <ul class="hint" data-lx="l-58d160">
       <li><b>Your totals are the floor.</b> It adds up your museum the same way the Museum Planner does (each mineral's boost plus its modifier, at max-boost weight). A new museum has to reach every one of those totals.</li>
       <li><b>What's allowed.</b> Only the modifiers you ticked, with the game's rules: Treasured only on treasure-chest and tomb minerals, Entombed only on tomb minerals, Feather of Ma'at always Treasured. Minerals you marked as not having are left out. Whatever is on your board now always counts as possible.</li>
       <li><b>What "better" means.</b> Every stat counts by how much it grows compared to what you have, so +0.1 on a small stat counts more than +0.1 on a big one. Prioritise to rank which stats matter, and use Can afford to lose to let a stat drop. Keeping minerals you already have gets a tiny bonus, so it never swaps more than it needs to.</li>

@@ -70,11 +70,11 @@ function anyMineral(){const L=S.b.map((b,i)=>{const Lk=Math.max(1,num0(b.luck)||
   const allT=L.every(x=>x.hr!=null),key=allT?"hr":"sc",best=L.reduce((a,x)=>x[key]>a[key]?x:a,L[0]);
   const rel=x=>{if(x===best)return '<span class="tag">Best</span>';const r=best[key]/x[key];return r<1.0005?'<span class="sl">Same as best</span>':`<span class="sl">${fmt(r,r<10?2:1)}× fewer</span>`};
   $("sum").innerHTML=`<div><span class="lab">Most rare finds ${allT?"per hour":"per pan"}</span><b style="color:var(--pt-no-comparison,${COLS[best.i%COLS.length]})">${esc(best.b.n)}</b><span class="hint">for any zone's rarest minerals</span></div>
-    <div><span class="lab">Mineral</span><b style="font-size:.95rem;font-weight:500">Any rare mineral</b><span class="hint">Pick one above for exact odds and zones</span></div>`;
+    <div><span class="lab">Mineral</span><b data-lx="l-783424">Any rare mineral</b><span class="hint">Pick one above for exact odds and zones</span></div>`;
   $("tbl").innerHTML=`<table class="o"><thead><tr><th>Build</th><th>Minerals per pan</th><th>Rare finds per pan</th>${allT?"<th>Per hour</th>":""}<th>Compared</th></tr></thead><tbody>${L.map(x=>`<tr class="${x===best?"win":""}" style="--bc:var(--pt-no-comparison,${COLS[x.i%COLS.length]})">
     <td><span class="bn"><i></i><span>${esc(x.b.n)}<small>${fmt(x.L,0)} luck, ${fmt(x.C,0)} capacity</small></span></span></td>
-    <td data-l="Minerals per pan">${fmt(x.n,1)}</td><td data-l="Rare finds per pan">${fmt(x.sc/best.sc*100,1)}%</td>${allT?`<td data-l="Per hour">${fmt(x.hr/best.hr*100,1)}%</td>`:""}<td data-l="Compared" style="font-family:var(--f-body)">${rel(x)}</td></tr>`).join("")}</tbody></table>
-    <p class="hint" style="margin-top:8px">With no mineral picked, builds are compared on luck × minerals per pan, which is how often they find a zone's rarest minerals; shown as a % of the best build. Pick a mineral for its exact odds, zone and luck cap.</p>`}
+    <td data-l="Minerals per pan">${fmt(x.n,1)}</td><td data-l="Rare finds per pan">${fmt(x.sc/best.sc*100,1)}%</td>${allT?`<td data-l="Per hour">${fmt(x.hr/best.hr*100,1)}%</td>`:""}<td data-l="Compared" data-lx="l-c115ec">${rel(x)}</td></tr>`).join("")}</tbody></table>
+    <p class="hint" data-lx="l-d43169">With no mineral picked, builds are compared on luck × minerals per pan, which is how often they find a zone's rarest minerals; shown as a % of the best build. Pick a mineral for its exact odds, zone and luck cap.</p>`}
 function render(){renderDiff();$("useCap").checked=!!S.useCap;const R=rows();const m=R&&R.m;
   $("zone").innerHTML=`<option value="">Best zone for each build</option>`+(R?R.zs.map(z=>`<option value="${esc(z)}"${z===S.zone?" selected":""}>${esc(z)}</option>`).join(""):"");
   if(!m){anyMineral();return}
@@ -86,12 +86,12 @@ function render(){renderDiff();$("useCap").checked=!!S.useCap;const R=rows();con
   const rel=x=>{if(x===best)return '<span class="tag">Best</span>';const r=x[key]/best[key];return isFinite(r)?`<span class="sl">${fmt(r,r<10?2:1)}× ${allT?"longer":"more pans"}</span>`:"-"};
   $("sum").innerHTML=`<div><span class="lab">Fastest ${allT?"by time":"by pans"}</span><b style="color:var(--pt-no-comparison,${COLS[best.i%COLS.length]})">${esc(best.b.n)}</b><span class="hint">${allT?"about "+hrs(best.pans,best.pph):pansTxt(best.pans)+" pans on average"}</span></div>
     <div><span class="lab">Mineral</span><b><span class="mn mlink" data-mineral="${esc(m.n)}" title="Open ${esc(m.n)}">${m.ic?`<img src="${m.ic}" alt="">`:""}<span>${esc(m.n)} <span class="rr" style="--rc:${rc(m.r)}">${m.r}</span></span></span></b>${oneZ?`<span class="hint">in <span class="lk" data-location="${esc(baseLoc(L[0].z))}">${esc(L[0].z)}</span></span>`:""}</div>
-    ${!allT?`<div><span class="lab">Time</span><b style="font-size:.95rem;font-weight:500">${anyT?"Add pans per hour to every build to compare time":"Add pans per hour to compare time"}</b></div>`:""}`;
+    ${!allT?`<div><span class="lab">Time</span><b data-lx="l-783424">${anyT?"Add pans per hour to every build to compare time":"Add pans per hour to compare time"}</b></div>`:""}`;
   $("tbl").innerHTML=`<table class="o"><thead><tr><th>Build</th>${oneZ?"":"<th>Zone</th>"}<th>Per pan</th><th>Pans on average</th>${anyT?"<th>Time</th>":""}<th>Compared</th></tr></thead><tbody>${L.map(x=>`<tr class="${x===best?"win":""}" style="--bc:var(--pt-no-comparison,${COLS[x.i%COLS.length]})">
     <td><span class="bn"><i></i><span>${esc(x.b.n)}<small>${fmt(x.L,0)} luck, ${fmt(x.C,0)} capacity${x.cap!=null?`, cap ${fmt(x.cap,0)}`:""}</small></span></span></td>
-    ${oneZ?"":`<td data-l="Zone" style="font-family:var(--f-body);white-space:normal"><span class="lk" data-location="${esc(baseLoc(x.z))}">${esc(x.z)}</span></td>`}
-    <td data-l="Per pan">${oneTxt(x.pp)}</td><td data-l="Pans">${pansTxt(x.pans)}</td>${anyT?`<td data-l="Time">${x.hours!=null?hrs(x.pans,x.pph):"-"}</td>`:""}<td data-l="Compared" style="font-family:var(--f-body)">${rel(x)}</td></tr>`).join("")}</tbody></table>
-    <p class="hint" style="margin-top:8px">For rare minerals, more capacity helps less than the same boost in luck: 1.8× the capacity is worth about 1.39× the luck per pan.</p>`}
+    ${oneZ?"":`<td data-l="Zone" data-lx="l-073cfb"><span class="lk" data-location="${esc(baseLoc(x.z))}">${esc(x.z)}</span></td>`}
+    <td data-l="Per pan">${oneTxt(x.pp)}</td><td data-l="Pans">${pansTxt(x.pans)}</td>${anyT?`<td data-l="Time">${x.hours!=null?hrs(x.pans,x.pph):"-"}</td>`:""}<td data-l="Compared" data-lx="l-c115ec">${rel(x)}</td></tr>`).join("")}</tbody></table>
+    <p class="hint" data-lx="l-d43169">For rare minerals, more capacity helps less than the same boost in luck: 1.8× the capacity is worth about 1.39× the luck per pan.</p>`}
 // ---- save as image ----
 $("toImg").onclick=()=>{const R=rows();if(!R||!R.list.length){ptToast("Pick a mineral first");return}ptExportSave(R.m.n+" build comparison")};
 window.ptOpenFor=(kind,name)=>{if(kind==="mineral"){S.min=name;S.zone="";save();render()}};

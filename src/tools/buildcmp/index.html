@@ -14,7 +14,7 @@
     <p class="lede">Put in the luck and capacity of two or more builds, pick a mineral, and see how many pans each build needs to find it.<br>Uses the same luck model as Luck Odds.</p>
   </header>
   <details class="pt-warn"><summary>The luck formula is still an estimate</summary><p>It's fitted on testing, not the game's own formula. It matches most minerals closely, but some can still be off, especially the rarest ones. Treat the numbers here as a guide, not exact odds. Every test is in the Test Log.</p></details>
-  <p class="hint" style="margin:0 0 10px">Load a build sheet into a build to work out its luck and capacity from its gear with your Stat Calculator boosts, and see exactly what differs.</p>
+  <p class="hint" data-lx="l-0998cf">Load a build sheet into a build to work out its luck and capacity from its gear with your Stat Calculator boosts, and see exactly what differs.</p>
   <details class="pt-warn"><summary>Heads up</summary><p>Builds are compared with the same luck model as Luck Odds (bigger pans hold more minerals, but not in proportion). Modifiers, enchants, events and weather aren't counted yet, so use this to see which build wins rather than exactly by how much. Add your pans per hour too, since bigger pans usually take longer.</p></details>
   <section class="card">
     <div class="top"><h2>Your builds</h2><button type="button" class="btn" id="addB">Add build</button></div>
@@ -29,7 +29,7 @@
     <div id="diff" data-export></div>
   </section>
   <section class="card"><h2>How it works</h2>
-    <ul class="hint" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+    <ul class="hint" data-lx="l-58d160">
       <li>Each build uses the same drop model as Luck Odds: luck gives extra tries at the zone's drop table, and capacity sets how many minerals each pan holds.</li>
       <li>With a luck cap on, the build counts as having a bit less luck than the cap's number, because capped pans behave that way in game.</li>
       <li>"Best zone" gives each build the zone where it finds the mineral most often, so two builds can end up in different places. The Void is only used when nowhere else drops it.</li>

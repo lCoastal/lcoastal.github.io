@@ -90,12 +90,12 @@ function render(){$("luck").value=S.luck;$("cap").value=S.cap;$("pph").value=S.p
   if(r.none){$("plan").innerHTML='<p class="empty">No zone drops these. Check the names.</p>';return}
   const p=r.pick;const many=p.stops.length>1;
   let h=`<div class="tot"><div><span class="lab">Stops</span><b>${p.stops.length}</b></div><div><span class="lab">Pans in total</span><b>${p.total<1?"":"~"}${pansT(p.total)}</b></div>${S.walk?`<div><span class="lab">Plus walking</span><b>${p.stops.length>1?"~"+fmt((p.stops.length-1)*walkT(),0)+" pans":"none"}</b></div>`:""}${+S.pph>0?`<div><span class="lab">Time</span><b>${hrs(p.total)}</b></div>`:""}</div>`;
-  h+=`<div class="stops" style="margin-top:10px">${p.stops.map((s,k)=>stopHTML(s,k,many)).join("")}</div>`;
+  h+=`<div class="stops" data-lx="l-5371db">${p.stops.map((s,k)=>stopHTML(s,k,many)).join("")}</div>`;
   const notes=[];
   if(r.fastest!==p&&r.fastest.stops.length>p.stops.length)notes.push(`Splitting it into ${r.fastest.stops.length} stops would be about <b>${pansW(r.fastest.total)}</b> of panning, but ${S.walk?"with the walking between zones it isn't worth it":"that's within 15% of this plan"}, so the plan keeps it to ${p.stops.length} stop${p.stops.length>1?"s":""}.`);
   if(r.one&&r.one!==p)notes.push(`Doing everything in one place (<b>${esc(r.one.stops[0].z)}</b>) would take about <b>${pansW(r.one.total)}</b>, ${fmt(r.one.total/p.total,1)}× as much panning as this plan.`);
   if(!r.one&&r.want.length>1)notes.push("No single zone drops all of these, so it has to be more than one stop.");
-  if(notes.length)h+=notes.map(t=>`<p class="alt" style="margin-top:10px">${t}</p>`).join("");
+  if(notes.length)h+=notes.map(t=>`<p class="alt" data-lx="l-5371db">${t}</p>`).join("");
   $("plan").innerHTML=h}
 document.addEventListener("input",e=>{const t=e.target;
   if(t.dataset.wm!=null){S.w[+t.dataset.wm].m=t.value;save();okText(+t.dataset.wm);render();return}

@@ -52,7 +52,7 @@ function universal(dv,pc,row,H0){const B=SHAPE.slice();B[1]+=B[0];B[B.length-2]+
     CHART={h:"Chance a pan gives at least (any capacity)",kind:"rows",bars}}
   else{const km=Math.max(...K.map(d=>d.p));
     $("dist").innerHTML=`<div class="cols">${K.map(d=>`<span class="cl" tabindex="0" title="${f2(d.a)}–${f2(d.a+.05)} × √capacity: ${pc(d.p)}% of pans"><i style="height:${(d.p/km*100).toFixed(1)}%"></i></span>`).join("")}</div>
-      <div class="cax"><span>0.5×</span><span style="left:50%" class="mid">1.5×</span><span class="r">2.5× √cap</span></div>
+      <div class="cax"><span>0.5×</span><span data-lx="l-0c8b7b" class="mid">1.5×</span><span class="r">2.5× √cap</span></div>
       <p class="hint ctip" id="ctip">&nbsp;</p>`;
     CHART={h:H0+" (any capacity)",kind:"cols",bars:K.map(d=>({l:f2(d.a),p:d.p,t:pc(d.p)+"%"})),axis:["0.5 × √cap","1.5 × √cap",.5,"2.5 × √cap"]};
     $("dist").querySelectorAll(".cl").forEach(el=>{const show=()=>{$("ctip").textContent=el.title};el.addEventListener("mouseenter",show);el.addEventListener("focus",show);el.addEventListener("click",show)})}
@@ -60,13 +60,13 @@ function universal(dv,pc,row,H0){const B=SHAPE.slice();B[1]+=B[0];B[B.length-2]+
   $("distNote").textContent=`Multiply by √capacity to get minerals: at 8,000 capacity √capacity is about 89, so 1× is 89 minerals and 2.5× is 224. About ${fmt(top,1)}% of pans reach 2.2× or more. From 14,306 logged pans at 5,600–10,500 capacity.`;CHART.note=$("distNote").textContent}
 const COMMON=[500,1000,2500,5000,7500,10000,15000,20000,30000,50000];
 function render(){const C=+S.cap||0;$("out").hidden=!(C>0);$("capTab").hidden=C>0;
-  if(!(C>0))$("capRows").innerHTML=`<table class="t"><tr><th>Capacity</th><th>Fewest</th><th>Average</th><th>Most</th></tr>${COMMON.map(c=>`<tr data-c="${c}" style="cursor:pointer" title="Use ${fmt(c,0)} capacity"><td>${fmt(c,0)}</td><td>${n0(lo(c))}</td><td>${fmt(panItems(c),1)}</td><td>${n0(hi(c))}</td></tr>`).join("")}</table>`;
+  if(!(C>0))$("capRows").innerHTML=`<table class="t"><tr><th>Capacity</th><th>Fewest</th><th>Average</th><th>Most</th></tr>${COMMON.map(c=>`<tr data-c="${c}" data-lx="l-b202c6" title="Use ${fmt(c,0)} capacity"><td>${fmt(c,0)}</td><td>${n0(lo(c))}</td><td>${fmt(panItems(c),1)}</td><td>${n0(hi(c))}</td></tr>`).join("")}</table>`;
   if(C>0){const a=lo(C),m=panItems(C),b=hi(C);
     const tile=(l,v,s,c)=>`<div${c?` class="${c}"`:""}><span class="lab">${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
     $("sum").innerHTML=tile("Fewest",n0(a),"½ × √capacity, rounded down")+tile("Average",fmt(m,1),"what you get over many pans","avg")+tile("Most",n0(b),"about 2.5 × √capacity");
     const x=v=>((v-a)/(b-a)*100).toFixed(1);
-    $("range").innerHTML=`<div class="track"></div><div class="mk" style="left:0"></div><div class="mk" style="left:${x(m)}%"></div><div class="mk" style="left:calc(100% - 2px)"></div>
-      <span class="lb l" style="left:0">${n0(a)}</span><span class="lb" style="left:${x(m)}%">avg ${fmt(m,1)}</span><span class="lb r" style="left:100%">${n0(b)}</span>`;
+    $("range").innerHTML=`<div class="track"></div><div class="mk" data-lx="l-27fc51"></div><div class="mk" style="left:${x(m)}%"></div><div class="mk" data-lx="l-7f0142"></div>
+      <span class="lb l" data-lx="l-27fc51">${n0(a)}</span><span class="lb" style="left:${x(m)}%">avg ${fmt(m,1)}</span><span class="lb r" data-lx="l-4a3a3a">${n0(b)}</span>`;
   }
   drawDist(C);
   const n=+S.want||0;

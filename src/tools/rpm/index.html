@@ -13,7 +13,7 @@
     <p class="lede">How many minerals and luck rolls a build gets per pan and per minute, and which stat would speed it up most.</p>
   </header>
   <section class="card">
-    <div class="acts" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="fromCalc">Use my Stat Calculator stats</button></div>
+    <div class="acts" data-lx="l-flex-wrap-g8-end"><button type="button" class="btn" id="fromCalc">Use my Stat Calculator stats</button></div>
     <div class="grid">
       <label class="fld"><span class="lab">Luck</span><input type="number" id="luck" min="0" inputmode="decimal" placeholder="e.g. 120000"></label>
       <label class="fld"><span class="lab">Capacity</span><input type="number" id="cap" min="1" inputmode="decimal" placeholder="e.g. 20000"></label>
@@ -31,7 +31,7 @@
     </details>
   </section>
   <section class="card" id="out" hidden>
-    <div class="acts" id="acts" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end"></div>
+    <div class="acts" id="acts" data-lx="l-flex-wrap-g8-end"></div>
     <h2 id="oh">Your build</h2>
     <div class="tiles" id="tiles"></div>
     <div class="tw" id="steps"></div>

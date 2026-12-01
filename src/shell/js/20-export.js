@@ -58,8 +58,14 @@ function ptExportKit() {
     cl.querySelectorAll("button").forEach(function (b) {
       if (/^[☆★✕×⋮⠿]$/.test((b.textContent || "").trim())) b.remove();
     });
-    cl.querySelectorAll("details").forEach(function (d) {
-      if (d.hasAttribute("data-export-open")) d.setAttribute("open", "");
+    // open menus and popups aren't part of the result
+    cl.querySelectorAll("[role=menu],[role=listbox],[role=dialog],.ptmx").forEach(function (x) {
+      x.remove();
+    });
+    // a fold marked data-export-open is shown opened in the picture
+    [cl].concat(Array.from(cl.querySelectorAll("details[data-export-open]"))).forEach(function (d) {
+      if (d.tagName !== "DETAILS" || !d.hasAttribute("data-export-open")) return;
+      d.setAttribute("open", "");
     });
     return cl;
   }
@@ -203,6 +209,8 @@ function ptExportKit() {
     function walk(el) {
       var cs = getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) return;
+      // the inside of a closed fold, and anything else the browser isn't showing
+      if (el.checkVisibility && !el.checkVisibility()) return;
       var r = el.getBoundingClientRect();
       var op = +cs.opacity;
       ctx.save();

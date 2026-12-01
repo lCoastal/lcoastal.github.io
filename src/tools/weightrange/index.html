@@ -23,22 +23,22 @@
     <div class="tg2"><label class="fld wz"><span class="lab">Zone</span><select id="wz" aria-label="Zone, for its weight factor"></select></label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier (×1.5 weight)</label><label class="ck" id="eruptionField" hidden><input type="checkbox" id="eruption"> Volcanic Eruption (×1.5 weight)</label></div>
   </section>
   <section class="card" id="out" hidden>
-    <div class="acts" id="acts" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end"></div>
+    <div class="acts" id="acts" data-lx="l-flex-wrap-g8-end"></div>
     <div class="head" id="head"></div>
     <div class="big" id="sum"></div>
     <h2>How common each weight is</h2>
     <div id="chart" class="chart"></div>
     <p class="hint" id="chartNote"></p>
-    <h2 style="margin-top:6px">How heavy the top ones get</h2>
+    <h2 data-lx="l-9e3c4c">How heavy the top ones get</h2>
     <div class="tops" id="pct"></div>
   </section>
   <section class="card" id="zout" hidden>
-    <div class="acts" id="zacts" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end"></div>
+    <div class="acts" id="zacts" data-lx="l-flex-wrap-g8-end"></div>
     <div class="head" id="zhead"></div>
     <div class="tw" id="ztbl"></div>
   </section>
   <section class="card" id="zfc">
-    <div class="acts" id="zfacts" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end"></div>
+    <div class="acts" id="zfacts" data-lx="l-flex-wrap-g8-end"></div>
     <h2 id="zfh">Zone weight factors</h2>
     <p class="hint" id="zfnote"></p>
     <div class="tw" id="zftbl"></div>
@@ -48,7 +48,7 @@
       <div class="row"><span>Weight</span><code>base weight × (1 + Size Boost) × zone factor × roll</code></div>
       <div class="row"><span>Roll</span><code>between 0.75 and 15.5, sometimes up to 17</code></div>
     </div>
-    <ul class="hint" style="margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+    <ul class="hint" data-lx="l-0bbb73">
       <li><b>Lightest and heaviest (estimated):</b> every mineral logged so far falls between 0.75 and 17 × base weight × (1 + Size Boost) × zone factor. Most of the time nothing goes past 15.5. At times one or a few minerals in a zone come out 1.1× heavier (each one on its own, for a while), which takes their top to 17; across 7.9 million logged minerals about 2% landed between 15.5 and 17. These are best guesses from the test logs, not confirmed limits.</li>
       <li><b>Zones:</b> each zone multiplies every weight by its factor (table above). A zone's lightest mineral is exactly 0.75 × its factor, which is how the factors were measured.</li>
       <li><b>Capacity matters:</b> about a quarter of minerals always come out small, near the lightest weight. The rest are spread evenly at low capacity, and the bigger your pan, the more of them lean towards the heavy end. The heaviest possible doesn't change.</li>

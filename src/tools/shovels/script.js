@@ -91,7 +91,7 @@ function openItem(i){
       <button type="button" class="close" id="pclose">Close</button></div>
     ${x.description&&x.description!=="..."?`<p class="desc">${esc(x.description)}</p>`:""}
     <div>${tgHtml(x.name)}</div>
-    <div class="psec"><h3>Stats${prev?` <span style="text-transform:none;letter-spacing:0;font-weight:400">change from ${esc(prev.name)}</span>`:""}</h3>
+    <div class="psec"><h3>Stats${prev?` <span data-lx="l-e31b5f">change from ${esc(prev.name)}</span>`:""}</h3>
       <div class="stats">${CFG.stats.map(([k,l])=>{const v=x.s[k],p=prev&&prev.s[k];const d=v!=null&&p!=null?+(v-p).toFixed(3):null;
         return `<div class="st"><span>${l}</span><b>${fmt(v)}</b>${d==null?"":`<small class="${d>0?"up":d<0?"dn":""}">${d>0?"+":d<0?"−":"±"}${fmt(Math.abs(d))}${p?` (${d>=0?"+":"−"}${fmt(Math.abs(d/p*100))}%)`:""}</small>`}</div>`}).join("")}</div></div>
     ${CFG.passive?`<div class="psec"><h3>Passive</h3>${x.passive?`<ul class="pas">${x.passive.split(/,\s*(?![^(]*\))/).map(t=>`<li>${passHtml(t)}</li>`).join("")}</ul>`:'<span class="none">No passive</span>'}</div>`:""}
@@ -104,7 +104,7 @@ function openItem(i){
     const rowsC=[["Price",x.cur==="$"||x.cur==="free"?x.price:null,y.cur==="$"||y.cur==="free"?y.price:null,true],...CFG.stats.map(([k,l])=>[l,x.s[k],y.s[k]])];
     o.innerHTML=`<table class="cmpt"><tr><th>Stat</th><th>${esc(x.name)}</th><th>${esc(y.name)}</th><th>Difference</th></tr>${rowsC.map(([l,a,b,isP])=>{const d=a!=null&&b!=null?+(a-b).toFixed(3):null;const good=isP?d<0:d>0;
       return `<tr><td>${l}</td><td>${isP&&a!=null?"$"+fmt(a):fmt(a)}</td><td>${isP&&b!=null?"$"+fmt(b):fmt(b)}</td><td class="${d?good?"up":"dn":""}">${d==null?"-":(d>0?"+":d<0?"−":"±")+(isP?"$":"")+fmt(Math.abs(d))}</td></tr>`}).join("")}
-      ${CFG.passive?`<tr><td>Passive</td><td style="white-space:normal;font-family:var(--f-body)">${passHtml(x.passive)}</td><td style="white-space:normal;font-family:var(--f-body)">${passHtml(y.passive)}</td><td></td></tr>`:""}</table>`};
+      ${CFG.passive?`<tr><td>Passive</td><td data-lx="l-b1fa2f">${passHtml(x.passive)}</td><td data-lx="l-b1fa2f">${passHtml(y.passive)}</td><td></td></tr>`:""}</table>`};
   lastFocus=document.activeElement;scrim.hidden=false;document.getElementById("pclose").onclick=closeItem;document.getElementById("pclose").focus();
 }
 function closeItem(){scrim.hidden=true;lastFocus&&lastFocus.focus&&lastFocus.focus()}

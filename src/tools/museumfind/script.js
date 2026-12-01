@@ -48,7 +48,7 @@ function render(){
   STATS.forEach(s=>document.querySelectorAll(`[data-w="${s}"]`).forEach(i=>{if(i!==document.activeElement||i.type==="range")i.value=S.w[s]||0}));
   document.querySelectorAll("[data-mod]").forEach(c=>c.checked=S.mods.includes(c.dataset.mod));$("ownOnly").checked=!!S.own;
   const r=last=solve();
-  const sk=S.skip||[];$("skipped").innerHTML=sk.length?`<div class="skipped"><span class="lab">Skipped for now</span>${sk.map(n=>`<button type="button" class="chip" data-unskip="${esc(n)}" title="Put ${esc(n)} back in the running">${esc(n)} ✕</button>`).join("")}<button type="button" class="btn" data-unskip="*" style="margin-left:auto;font-size:12px;padding:4px 10px">Unskip all</button></div>`:"";
+  const sk=S.skip||[];$("skipped").innerHTML=sk.length?`<div class="skipped"><span class="lab">Skipped for now</span>${sk.map(n=>`<button type="button" class="chip" data-unskip="${esc(n)}" title="Put ${esc(n)} back in the running">${esc(n)} ✕</button>`).join("")}<button type="button" class="btn" data-unskip="*" data-lx="l-8f622a">Unskip all</button></div>`:"";
   $("tot").innerHTML=STATS.filter(s=>r.totals[s]).map(s=>`<div class="${r.totals[s]<0?"neg":""}"><span>${s}</span><b title="1× base ${r.totals[s]<0?"−":"+"} ${fmt(Math.abs(r.totals[s]),3)}× from the museum">${fmt(1+r.totals[s],3)}×</b></div>`).join("")||'<p class="hint">Turn up at least one stat to get a suggestion.</p>';
   $("board").innerHTML=ptMuseumView(r.board,{skip:true,empty:S.own?"No owned mineral helps here":"Nothing here helps your goal"});
 }

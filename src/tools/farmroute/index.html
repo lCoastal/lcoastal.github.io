@@ -20,12 +20,12 @@
   </details>
   <div class="two">
     <section class="card"><div class="fr-tabs" role="group" aria-label="Route from"><button type="button" class="chip" data-mode="museum">My museum</button><button type="button" class="chip" data-mode="custom">Custom route</button></div>
-      <div id="modeMuseum"><div class="row" style="justify-content:space-between"><h2>Your museum</h2><span class="row"><button type="button" class="btn" id="fromPlanner">Use my Museum Planner board</button><button type="button" class="btn" id="example">Example</button></span></div>
+      <div id="modeMuseum"><div class="row" data-lx="l-between"><h2>Your museum</h2><span class="row"><button type="button" class="btn" id="fromPlanner">Use my Museum Planner board</button><button type="button" class="btn" id="example">Example</button></span></div>
       <textarea id="paste" spellcheck="false" aria-label="Museum loadout" placeholder="Exotic: Vineheart (Iridescent)&#10;Mythic: Inferlume (Iridescent), Chrysoberyl (Iridescent)&#10;Legendary: Diamond, Catseye&#10;…"></textarea>
       <p class="hint">Paste the text from the Museum Planner's Copy as text button, or type one line per rarity: <code>Rarity: Mineral (Modifier), Mineral</code>. Leave the modifier off if any version will do.</p>
       <p class="hint" id="parseInfo"></p></div>
       <div id="modeCustom" hidden>
-        <div class="row" style="justify-content:space-between"><h2>Custom route</h2><span class="row"><select id="cList" aria-label="Saved custom routes"></select><button type="button" class="btn" id="cNew">New</button><button type="button" class="btn" id="cDel">Delete</button></span></div>
+        <div class="row" data-lx="l-between"><h2>Custom route</h2><span class="row"><select id="cList" aria-label="Saved custom routes"></select><button type="button" class="btn" id="cNew">New</button><button type="button" class="btn" id="cDel">Delete</button></span></div>
         <label class="fr-name"><span class="lab">Name</span><input type="text" id="cName" maxlength="60" autocomplete="off" aria-label="Custom route name"></label>
         <span class="lab">Modifiers to farm</span>
         <div class="fr-mods" id="cMods"></div>
@@ -36,15 +36,15 @@
       </div></section>
     <section class="card" id="rtSet"><h2>Your stats</h2></section>
   </div>
-  <section class="card"><div class="row" style="justify-content:space-between"><h2>Your route</h2><span class="row"><button type="button" class="btn" id="lockBtn" aria-pressed="false"></button><button type="button" class="btn" id="imgRoute">Save as image</button><button type="button" class="btn" id="copyRoute">Copy route</button></span></div>
+  <section class="card"><div class="row" data-lx="l-between"><h2>Your route</h2><span class="row"><button type="button" class="btn" id="lockBtn" aria-pressed="false"></button><button type="button" class="btn" id="imgRoute">Save as image</button><button type="button" class="btn" id="copyRoute">Copy route</button></span></div>
     <p class="hint" id="lockNote" hidden></p>
     <div class="rt-sum" id="sum" data-export></div>
     <div class="rt-stops" id="stops" data-export></div>
   </section>
   <section class="card" id="specials" data-export hidden><h2>Special cases</h2><p class="hint">These mutations are time-gated, event-only or come from somewhere other than normal panning, so they get their own steps instead of a stop on the route.</p><div class="rt-items" id="specialList"></div></section>
-  <section class="card" id="issues" data-export hidden style="border-color:var(--warn)"><h2>Not on the route</h2><ul class="rt-issues" id="issueList"></ul></section>
+  <section class="card" id="issues" data-export hidden data-lx="l-a5dcf0"><h2>Not on the route</h2><ul class="rt-issues" id="issueList"></ul></section>
   <section class="card"><h2>How it works</h2>
-    <ul class="hint" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+    <ul class="hint" data-lx="l-cd8ff5">
       <li>For every mineral it works out your chance per pan in each zone it drops in, using the same luck model as Luck Odds and the modifier chances from Modifier Odds (your Modifier Boost and luck both push toward rarer modifiers; see Modifier Odds for how).</li>
       <li>It then shares zones out so minerals that drop in the same place are collected together. A mineral moves to a slightly worse zone if you'll be there anyway, because it's then almost free.</li>
       <li>"Expected pans" for a stop is the average number of pans to get <b>every</b> item on it, not just the first. Luck swings a lot, so about 1 in 3 runs take longer than this.</li>

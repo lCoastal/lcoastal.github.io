@@ -24,14 +24,14 @@
   </section>
   <div class="filters">
     <input type="search" id="q" placeholder="Search modifiers, stats or how to get them…" aria-label="Search modifiers" autocomplete="off">
-    <span id="kinds" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+    <span id="kinds" data-lx="l-flex-g6-wrap"></span>
     <select id="sort" aria-label="Sort by"><option value="rare">Sort: rarity</option><option value="sell">Sort: sell value</option><option value="name">Sort: name</option></select>
     <button type="button" class="chip dirb" id="dir" aria-label="Sort direction"></button>
     <button type="button" class="btn" id="toImg">Save as image</button>
   </div>
-  <div id="list" data-export style="display:flex;flex-direction:column;gap:10px"></div>
+  <div id="list" data-export data-lx="l-flex-col-g10"></div>
   <section class="card"><h2>Good to know</h2>
-    <ul class="hint" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+    <ul class="hint" data-lx="l-cd8ff5">
       <li>A modifier multiplies the mineral's sell price. A 2 kg Gold with Scorching sells for 2 × Gold's price per kg × 2.</li>
       <li>In the museum, a mutated mineral adds a small boost on top of the mineral's own boost. How big depends on the mineral's rarity, from +0.005× for Common up to +0.08× for Exotic, per stat. Treasured counts double.</li>
       <li>Modifier Boost (from pans, enchants and jewelry) raises how many minerals get a modifier and makes the rarer ones more likely. The Solar Magnifier and the Modifier Surge event help too.</li>

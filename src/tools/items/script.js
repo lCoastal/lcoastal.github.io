@@ -41,7 +41,7 @@ const statText0=t=>esc(t).replace(STATW,w=>{const k=/^strength$/i.test(w)?null:w
 const TRN=X.trinkets||[];
 $("trns").innerHTML=TRN.map(t=>`<div class="it"><b>${esc(t.n)}</b><p>${statText(t.fx)}</p>
   ${t.req?`<p><span class="rq">Needs ${esc(t.req)}</span></p>`:""}
-  <p class="hint" style="font-size:13px"><span class="lab" style="margin-right:6px">How to get</span>${esc(t.how)}</p>
+  <p class="hint" data-lx="l-3044b6"><span class="lab" data-lx="l-487b71">How to get</span>${esc(t.how)}</p>
   ${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}
   <p class="src"><span class="lk" data-location="${esc(t.where)}">${esc(t.where)}</span>${t.quest?`, <button type="button" class="qlink" data-quest="${esc(t.quest)}">${esc(t.quest)} quest</button>`:""}</p></div>`).join("")||'<p class="hint">No trinkets found.</p>';
 document.addEventListener("click",e=>{const q=e.target.closest("[data-quest]");if(q){try{window.parent.ptCallTool("quests","ptOpenItem",q.dataset.quest)}catch(err){}}});

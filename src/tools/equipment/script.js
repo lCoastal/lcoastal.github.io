@@ -74,8 +74,8 @@ const QUESTS=(P.x2&&P.x2.quests)||[];
 function bpQuests(x){const m=String(x.bp||"").match(/[“"]([^”"]+)[”"]/);if(!m)return [];const nz=t=>t.toLowerCase().replace(/[‘’]/g,"'").trim();const n=nz(m[1]);
   return QUESTS.filter(q=>{const qn=nz(q.n);return qn===n||qn.startsWith(n+" [")})}
 function bpSection(x){if(!x.bp)return "";const qs=bpQuests(x);
-  return `<div class="psec" id="bpq"><h3><span>Blueprint</span>${qs.length?`<button type="button" class="btn" data-qopen="${esc(qs[0].n.replace(/\s*\[\d+\]$/,""))}" style="font-size:12px;padding:4px 10px">Open in Quest Tracker</button>`:""}</h3>
-    <p style="margin:0;font-size:13.5px">${esc(x.bp)}.</p>${!qs.length&&/^Quest/.test(x.bp)?`<p class="muted" style="margin:0;font-size:12.5px">The quest's steps aren't in the Quest Tracker yet.</p>`:""}
+  return `<div class="psec" id="bpq"><h3><span>Blueprint</span>${qs.length?`<button type="button" class="btn" data-qopen="${esc(qs[0].n.replace(/\s*\[\d+\]$/,""))}" data-lx="l-433164">Open in Quest Tracker</button>`:""}</h3>
+    <p data-lx="l-11a525">${esc(x.bp)}.</p>${!qs.length&&/^Quest/.test(x.bp)?`<p class="muted" data-lx="l-d34974">The quest's steps aren't in the Quest Tracker yet.</p>`:""}
     ${qs.map(q=>`<div class="bpq"><div class="bpqh"><b>${esc(q.n)}</b><span>${esc(q.npc||"")}${q.loc?`, <span class="lk" data-location="${esc(q.loc)}">${esc(q.loc)}</span>`:""}</span></div>
       ${q.steps&&q.steps.length?`<ol>${q.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}
       ${q.rw?`<div class="bprw"><span class="lab">Rewards</span> ${esc(q.rw)}</div>`:""}</div>`).join("")}</div>`}
@@ -113,7 +113,7 @@ function render(){
   if(lim.length)groups.push(["Limited-time",lim,"var(--ev)",""]);
   LAST=groups;
   $("list").innerHTML=groups.some(g=>g[1].length)?groups.map(([r,rs,gc,skip])=>`<section class="grp${skip==="r"?"":" neutral"}" style="--rc:${gc}">${r?`<div class="gh"><b>${r}</b><span>${rs.length} ${rs.length===1?"item":"items"}</span></div>`:""}
-    <table class="eq ${st.lvls.length>2?"many":st.lvls.length>1?"two":"one"}"><colgroup><col class="c-ic"><col class="c-nm"${st.lvls.length>1?` style="width:${st.lvls.length>2?15:18}%"`:""}><col class="c-st"${st.lvls.length>1?` style="width:auto"`:""}><col class="c-rc"${st.lvls.length>1?` style="width:210px"`:""}><col class="c-pr"><col class="c-t"></colgroup><thead><tr><th aria-label="Icon"></th><th>Name</th><th>${st.lvls.length===1?`Stats (${LVLN[st.lvl]})`:"Stats"}</th><th>Recipe</th><th style="text-align:center">Price</th><th aria-label="Favourite and owned"></th></tr></thead><tbody>
+    <table class="eq ${st.lvls.length>2?"many":st.lvls.length>1?"two":"one"}"><colgroup><col class="c-ic"><col class="c-nm"${st.lvls.length>1?` style="width:${st.lvls.length>2?15:18}%"`:""}><col class="c-st"${st.lvls.length>1?` data-lx="l-4f1589"`:""}><col class="c-rc"${st.lvls.length>1?` data-lx="l-b7647a"`:""}><col class="c-pr"><col class="c-t"></colgroup><thead><tr><th aria-label="Icon"></th><th>Name</th><th>${st.lvls.length===1?`Stats (${LVLN[st.lvl]})`:"Stats"}</th><th>Recipe</th><th data-lx="l-13076d">Price</th><th aria-label="Favourite and owned"></th></tr></thead><tbody>
     ${rs.map(x=>`<tr tabindex="0" data-open="${x.i}"${skip==="r"?` style="--rc:${rc(x.r)};--nc:${rc(x.r)}"`:` class="plain" style="--rc:var(--line);--nc:${rc(x.r)}"`}><td class="ic"><div class="icon">${x.img?`<img src="${x.img}" alt="" width="36" height="36" loading="lazy">`:""}</div></td>
       <td><div class="nm"><b>${esc(x.n)}</b><span>${skip==="slot"?"":x.slot}${skip==="r"?"":(skip==="slot"?"":", ")+"<span style=\"color:"+rc(x.r)+"\">"+x.r+"</span>"}</span>${(ONE_ONLY.has(x.n)||x.bp||x.ev)?`<span class="tags">${oneTag(x)}${bpTag(x)}${limitedTag(x)}</span>`:""}</div></td>
       <td class="sts-c"><div class="sts">${stHtml(x,hl)}</div></td>
@@ -146,15 +146,15 @@ function showEquip(i){
       <div class="pv">${x.price==null?"-":x.cur==="$"?"$"+fmt(x.price):fmt(x.price)+" "+esc(x.cur)}<small>craft cost</small></div>
       <button type="button" class="btn" id="pclose">Close</button></div>
     ${x.d?`<p class="desc">${esc(x.d)}</p>`:""}
-    ${["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"].includes(x.n)?`<p style="margin:0;color:var(--warn);font-weight:600;font-size:13.5px">Only one can be worn at a time.</p>`:""}
+    ${["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"].includes(x.n)?`<p data-lx="l-9bea0d">Only one can be worn at a time.</p>`:""}
     ${x.bp?`<div class="bpbox"><b>Needs a blueprint</b>${x.bp==="Needs a blueprint"?"The wiki doesn't say where this blueprint comes from":esc(x.bp)}.</div>`:""}
     <div class="acts">${tgHtml(x.n)}<button type="button" class="btn pri" id="addCk">Add to crafting checklist</button><button type="button" class="btn" id="addCk6">Add as 6★ (2 crafts)</button></div>
     <div class="psec"><h3>Stats by star level</h3><div class="tw"><table class="st"><tr><th>Stat</th><th>5★ max</th><th>6★ max</th><th>6★ Prismatic</th><th>6★ Sunforged</th></tr>
       ${(()=>{const S=statsAt(x,"s");return S.map(r=>{const s=x.st.find(z=>z[0]===r[0]);const u=r[2]?"%":"";return `<tr><td>${sName(r[0])}</td><td>${s?fmt(at(s,"5"))+u:"-"}</td><td>${s?fmt(at(s,"6"))+u:"-"}</td><td>${s?fmt(at(s,"p"))+u:"-"}</td><td>${fmt(r[1])+u}</td></tr>`}).join("")})()}</table></div>
-      <p class="muted" style="margin:0;font-size:12.5px">All at 100% quality. Prismatic gives 1.6× the 6★ values. Sunforged gives 1.5× plus +300 Luck and +30% Sell Boost.</p></div>
+      <p class="muted" data-lx="l-d34974">All at 100% quality. Prismatic gives 1.6× the 6★ values. Sunforged gives 1.5× plus +300 Luck and +30% Sell Boost.</p></div>
     <div class="psec"><h3>Recipe</h3><ul class="ing">${x.rec.map(([q,n,kg])=>{const m=MIN[n.toLowerCase()];return `<li style="--rc:${m?rc(m.r):"var(--line)"}" data-mineral="${esc(n)}" title="Ctrl+click to open ${esc(n)}">${m&&m.ic?`<img src="${m.ic}" alt="" width="26" height="26">`:""}<span class="q">${q}×</span><span>${esc(n)}${kg?` <span class="muted">(+${esc(kg)})</span>`:""}<br><span class="rr" style="--rc:${m?rc(m.r):"var(--muted)"}">${m?m.r:""}</span></span></li>`}).join("")}</ul></div>
     ${catSection(x)}
-    <div class="psec"><h3><span>Compare</span><span style="display:flex;gap:6px;flex-wrap:wrap"><select id="cmpWith" aria-label="Compare with"><option value="">Compare with…</option><option value="${x.i}">${esc(x.n)} (this one, another level)</option>${others.map(y=>`<option value="${y.i}">${esc(y.n)} (${y.r})</option>`).join("")}</select>
+    <div class="psec"><h3><span>Compare</span><span data-lx="l-flex-g6-wrap"><select id="cmpWith" aria-label="Compare with"><option value="">Compare with…</option><option value="${x.i}">${esc(x.n)} (this one, another level)</option>${others.map(y=>`<option value="${y.i}">${esc(y.n)} (${y.r})</option>`).join("")}</select>
       <select id="cmpLvl" aria-label="This item's level">${Object.entries(LVLN).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><select id="cmpLvl2" aria-label="Other item's level" hidden>${Object.entries(LVLN).map(([k,v])=>`<option value="${k}">vs ${v}</option>`).join("")}</select></span></h3><div class="tw" id="cmpOut">${cmpTable(x,null)}</div></div>${bpSection(x)}`;
   $("cmpLvl").value=cmpLvl;$("cmpLvl2").value=cmpLvl2;
   const upd=e=>{const w=$("cmpWith").value;const y=w?E[+w]:null;
@@ -169,9 +169,9 @@ function showEquip(i){
 // the mineral the Mutation Forge (Frozen Peak) uses to reroll this item's mutation
 const CATS=Object.fromEntries(Object.entries((P.ench&&P.ench.cat)||{}).map(([k,v])=>[k.toLowerCase(),v]));
 function catSection(x){const c=CATS[x.n.toLowerCase()]||x.cat;if(!c)return "";const m=MIN[c.toLowerCase()];
-  return `<div class="psec"><h3><span>Mutation catalyst</span><button type="button" class="btn" id="toMut" style="padding:4px 10px;font-size:12px;text-transform:none;letter-spacing:0">See mutation odds</button></h3>
+  return `<div class="psec"><h3><span>Mutation catalyst</span><button type="button" class="btn" id="toMut" data-lx="l-c8644a">See mutation odds</button></h3>
     <ul class="ing"><li style="--rc:${m?rc(m.r):"var(--line)"}" data-mineral="${esc(c)}" title="Ctrl+click to open ${esc(c)}">${m&&m.ic?`<img src="${m.ic}" alt="" width="26" height="26">`:""}<span>${esc(c)}<br><span class="rr" style="--rc:${m?rc(m.r):"var(--muted)"}">${m?m.r:""}</span></span></li></ul>
-    <p class="muted" style="margin:0;font-size:12.5px">Put ${esc(c)} into the Mutation Forge at Frozen Peak to roll a new mutation on this ${esc(x.slot.toLowerCase())}. More catalysts make the better mutations more likely.</p></div>`}
+    <p class="muted" data-lx="l-d34974">Put ${esc(c)} into the Mutation Forge at Frozen Peak to roll a new mutation on this ${esc(x.slot.toLowerCase())}. More catalysts make the better mutations more likely.</p></div>`}
 document.addEventListener("click",e=>{if(e.target.closest("#toMut")){try{closeEquip();window.parent.ptCallTool("mutations","ptOpenTab","mut")}catch(err){}}});
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;d.setAttribute("role","status");document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 function closeEquip(){scrim.hidden=true;lastFocus&&lastFocus.focus&&lastFocus.focus();if(window.PT_POPUP){try{window.parent.ptPopupClosed()}catch(e){}}}

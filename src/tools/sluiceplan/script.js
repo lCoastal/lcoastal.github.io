@@ -20,7 +20,7 @@ function render(){const R=rows(),pts=U[S.sl].points,u=used();
       :`<div class="rng"><input type="range" min="0" max="${r.max}" value="${t}" data-tier="${i}" aria-label="${esc(r.stat)} tiers"><output>${t} / ${r.max}</output></div><div class="gain">${t?"+"+fmt(r.per*t,2):""}</div>`}</div>`}).join("");
   const s=P.gear.sluices.find(x=>x.name===S.sl);const base={Luck:n(s.luck),Capacity:n(s.capacity),Efficiency:n(s.efficiency),Toughness:n(s.toughness),"Size Boost":0};
   const add={};R.forEach(r=>{if(!r.perk)add[r.stat]=(add[r.stat]||0)+r.per*(S.t[key(r)]||0)});
-  $("stats").innerHTML=Object.keys(base).filter(k=>base[k]||add[k]).map(k=>`<div class="st"><span class="lab">${k}</span><b>${fmt(base[k]+(add[k]||0),2)}</b>${add[k]?`<small>+${fmt(add[k],2)} from upgrades</small>`:`<small style="color:var(--muted)">no upgrades</small>`}</div>`).join("");
+  $("stats").innerHTML=Object.keys(base).filter(k=>base[k]||add[k]).map(k=>`<div class="st"><span class="lab">${k}</span><b>${fmt(base[k]+(add[k]||0),2)}</b>${add[k]?`<small>+${fmt(add[k],2)} from upgrades</small>`:`<small data-lx="l-87ddc0">no upgrades</small>`}</div>`).join("");
   $("perks").innerHTML=R.filter(r=>r.perk&&S.t[key(r)]).map(r=>`<span>${esc(r.stat)}</span>`).join("");
   let cash=0;const mats={};R.forEach(r=>{const t=S.t[key(r)]||0;if(!t)return;cash+=r.cost*t;mats[r.mat]=(mats[r.mat]||0)+t});
   $("costs").innerHTML=`<li><span>Cash</span><b class="mono">$${fmt(cash,0)}</b></li>`+Object.entries(mats).map(([k,v])=>`<li><span data-mineral="${esc(k)}">${esc(k)}</span><span class="mono">${v} tier${v>1?"s":""}</span></li>`).join("")+(cash?"":'<li class="hint">Nothing upgraded yet.</li>');
