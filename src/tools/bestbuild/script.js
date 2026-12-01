@@ -19,7 +19,7 @@ const GOALS = [
   ["onetap", "One-tap luck efficiency", "Most finds per minute of your target mineral (or of rare minerals, with no target) while every pan still fills in one dig. Luck sets each mineral's chance, capacity how many a pan holds, and pan time counts every dig and shake."],
   ["money", "Money farming", "Estimated money per pan in your zone: how many minerals a pan holds, times the zone's mineral mix at your luck, sell value, average size, what modifiers add and Sell Boost. Rough, but fair for comparing builds."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
-  ["hybrid", "Hybrid", "Modifier Boost and Size Boost first, while keeping useful luck, capacity and speed: rare finds per minute × size × what modifiers add."],
+  ["hybrid", "Hybrid", "Modifier Boost first, then Size Boost, while keeping useful luck, capacity and speed: rare finds per minute × what modifiers add (counted twice) × size (counted half)."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
   ["custom", "Custom", "You set how much each stat matters."],
@@ -28,7 +28,7 @@ const GOAL_STATS = {
   onetap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   money: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"],
   sell: ["Sell Boost"],
-  hybrid: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost"],
+  hybrid: ["Modifier Boost", "Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   size: ["Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   items: ["Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Luck"],
 };
@@ -107,7 +107,8 @@ function goalFns() {
     onetap: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st), lab: "Money per pan (estimate)", fmt: (v) => "$" + fmt(v, 0) },
     sell: { val: (t) => 1 + t["Sell Boost"] / 100, lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
-    hybrid: { val: (t, st) => rarePM(t, st) * (1 + t["Size Boost"] / 100) * modVal(t["Modifier Boost"]), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
+    // Modifier Boost counts most (squared), Size Boost half as much as normal (square root)
+    hybrid: { val: (t, st) => rarePM(t, st) * Math.sqrt(1 + t["Size Boost"] / 100) * Math.pow(modVal(t["Modifier Boost"]), 2), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * Math.pow(effL(t, st), 0.01), lab: "Size multiplier", fmt: (v) => "×" + fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
