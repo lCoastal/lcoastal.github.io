@@ -17090,7 +17090,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 }
 :where(:root[data-tool="calc"]) .upi {
   display:grid;
-  grid-template-columns:minmax(0,1fr) 4.4em 5.8em auto;
+  grid-template-columns:minmax(0,1fr) auto;
   gap:4px 10px;
   align-items:center;
   padding:9px 2px;
@@ -17131,7 +17131,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-weight:600;
 }
 :where(:root[data-tool="calc"]) .upg .gain {
-  color:var(--accent);
+  color:var(--fg);
 }
 :where(:root[data-tool="calc"]) .upg .neg {
   color:var(--neg);
@@ -17363,7 +17363,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   margin:2px 0 0;
 }
 :where(:root[data-tool="calc"]) .upi.pth {
-  grid-template-columns:1.6em minmax(0,1fr) 4.4em 5.8em auto;
+  grid-template-columns:1.6em minmax(0,1fr) auto;
 }
 :where(:root[data-tool="calc"]) .upnum {
   font-family:var(--f-mono);
@@ -17382,7 +17382,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 }
 :where(:root[data-tool="calc"]) .uptot {
   display:grid;
-  grid-template-columns:minmax(0,1fr) 4.4em 5.8em auto;
+  grid-template-columns:minmax(0,1fr) auto;
   gap:4px 10px;
   padding:9px 2px 2px;
   font-size:13px;
