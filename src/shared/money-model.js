@@ -50,3 +50,5 @@ const isTomb = (z) => /tomb/i.test(z) || /tomb/i.test(((P.locs || []).find((l) =
 const ERUPT_EV = ((P.x2 && P.x2.events) || []).find((e) => e.n === "Volcanic Eruption");
 const ERUPT_ZONES = new Set(ERUPT_EV ? ERUPT_EV.fx.filter((t) => /^\s{2}/.test(t)).map((t) => t.trim()) : ["Volcanic Sands", "Windswept Beach", "Volcanic Springs", "Magma Furnace", "Infernal Heart"]);
 const ERUPT_X = 1.5;
+// Tempered (shovel enchant): +5% minerals per pan for every point of Toughness above the zone's, up to +25%
+const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.min(5, Math.max(0, (+t.Toughness || 0) - toughOf(z || ""))) : 1);

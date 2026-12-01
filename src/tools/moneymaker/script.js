@@ -3,14 +3,14 @@ const $ = (id) => document.getElementById(id);
 const PW = window.parent;
 const lg = (v) => Math.log(Math.max(1e-300, v));
 %%MONEYMODEL%%
-let S = { mine: false, boostMode: "none", picks: {}, mode: "two" };
+let S = { mine: false, streak: false, boostMode: "none", picks: {}, mode: "two" };
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-moneymaker") || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem("pt-moneymaker", JSON.stringify(S)); } catch (e) {} };
 // one build that farms and sells (auto-sell), or a farming build plus a selling build to swap into
 const drawMode = () => ($("mode").innerHTML = [["two", "Two builds: farm, then swap to sell"], ["one", "One build: farm and sell (auto-sell)"]].map(([k, l]) => `<button type="button" class="chip" data-mode="${k}" aria-pressed="${S.mode === k}">${l}</button>`).join(""));
 drawMode();
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) { S.mode = b.dataset.mode; save(); drawMode(); } });
-["mine"].forEach((k) => { $(k).checked = !!S[k]; $(k).addEventListener("change", () => { S[k] = $(k).checked; save(); }); });
+["mine", "streak"].forEach((k) => { $(k).checked = !!S[k]; $(k).addEventListener("change", () => { S[k] = $(k).checked; save(); }); });
 // ---- boosts and events: anything that adds money ----
 const X2 = P.x2 || {};
 const EXTRAS = [
@@ -63,20 +63,20 @@ function model() {
     return (C[key] = b);
   };
   // money per pan = minerals per pan × the zone's average money per mineral × average size increase × average modifier increase
-  const parts = (t) => {
+  const parts = (t, st) => {
     const zb = zoneFor(t);
-    return { n: panItems(t.Capacity), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1), mod: modVal(t["Modifier Boost"], t.Luck, on("x:night") || (S.boostMode === "mine" && nightMine)) };
+    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1), mod: modVal(t["Modifier Boost"], t.Luck, on("x:night") || (S.boostMode === "mine" && nightMine)) };
   };
-  const perMineral = (t) => { const p = parts(t); return p.base * p.zf * p.size * p.mod; };
-  const perMin = (t) => (panItems(t.Capacity) * 60) / panTime(t);
-  return { zoneFor, parts, perMineral, perMin, farm: (t) => perMineral(t) * panItems(t.Capacity) };
+  const perMineral = (t, st) => { const p = parts(t, st); return p.base * p.zf * p.size * p.mod; };
+  const perMin = (t, st) => (parts(t, st).n * 60) / panTime(t);
+  return { zoneFor, parts, perMineral, perMin, farm: (t, st) => { const p = parts(t, st); return p.n * p.base * p.zf * p.size * p.mod; } };
 }
 const own = (n) => ptInv.status("item", n) === "own";
 function cfg(cw, extra) {
   const all = !S.mine;
   const noBoosts = { b: { luckTotem: false, strTotem: false, lumTotem: false, daily: false, dailyStr: false, meteor: false, weather: false }, n: { friendTotem: -1 }, pots: [], cons: [] };
   return Object.assign({
-    buffs: S.boostMode === "none" ? noBoosts : buffSet(), perfect: true, streak: true, sun: true, nomad: true, trkMax: false, night: S.boostMode === "mine" ? null : on("x:night"),
+    buffs: S.boostMode === "none" ? noBoosts : buffSet(), perfect: true, streak: !!S.streak, sun: true, nomad: true, trkMax: false, night: S.boostMode === "mine" ? null : on("x:night"),
     avail: all ? (n) => ptInv.status("item", n) !== "skip" : (n) => own(n) || (P.equip.some((e) => e.n === n && !e.ev && (!ptNeedsBp(e) || ptInv.bp(n) === true))),
     availEn: all ? (n) => ptInv.status("en", n) !== "skip" : (n) => ptInv.status("en", n) === "own",
     canNew: all ? null : (n) => P.equip.some((e) => e.n === n && !e.ev && (!ptNeedsBp(e) || ptInv.bp(n) === true)),
@@ -105,19 +105,19 @@ $("run").onclick = async () => {
   const one = S.mode === "one";
   if (one) { cF.useful = cF.useful.concat(["Sell Boost"]); cF.musUseful = cF.musUseful.concat(["Sell Boost"]); }
   // one build: Sell Boost counts too, since it sells as it goes
-  const F = await A.search(cF, one ? (t) => lg(M.farm(t) * (1 + t["Sell Boost"] / 100)) : (t) => lg(M.farm(t)), prog(one ? "Build" : "Farming build"));
+  const F = await A.search(cF, one ? (t, st) => lg(M.farm(t, st) * (1 + t["Sell Boost"] / 100)) : (t, st) => lg(M.farm(t, st)), prog(one ? "Build" : "Farming build"));
   if (one) { const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   // 2. selling: the same pan, shovel and museum, equipment, trinket and runes swapped for the most Sell Boost.
   // A farming build that also has some Sell Boost can come out ahead once the swap is counted, so the best one-build
   // result is tried as the farming build too, and whichever pair makes the most per pan wins.
   const cO = Object.assign({}, cF, { useful: cF.useful.concat(["Sell Boost"]), musUseful: cF.musUseful.concat(["Sell Boost"]) });
-  const F1 = await A.search(cO, (t) => lg(M.farm(t) * (1 + t["Sell Boost"] / 100)), prog("Farming build, second try"));
+  const F1 = await A.search(cO, (t, st) => lg(M.farm(t, st) * (1 + t["Sell Boost"] / 100)), prog("Farming build, second try"));
   let best = null;
   for (const [i, Fx] of [F, F1].entries()) {
     const cS = cfg(cw, { lock: { pan: true, shovel: true, museum: true, slots: {} }, startSt: Fx.st, useful: ["Sell Boost"], musUseful: ["Sell Boost"] });
     const SLx = await A.search(cS, (t) => lg(1 + t["Sell Boost"] / 100), prog("Selling build" + (i ? ", second try" : "")));
     const tF = A.evalBuild(Fx.st, cF), tS = A.evalBuild(SLx.st, cS);
-    const v = M.farm(tF) * (1 + tS["Sell Boost"] / 100);
+    const v = M.farm(tF, Fx.st) * (1 + tS["Sell Boost"] / 100);
     if (!best || v > best.v) best = { v, F: Fx, SL: SLx, tF, tS, cS };
   }
   const SL = best.SL, tF = best.tF, tS = best.tS, cS = best.cS;
@@ -130,7 +130,7 @@ $("run").onclick = async () => {
 function show() {
   $("resCard").hidden = false;
   const L = LAST, M = L.M, tF = L.tF, tS = L.tS;
-  const p = M.parts(tF), pm = M.perMin(tF);
+  const p = M.parts(tF, L.F), pm = M.perMin(tF, L.F);
   const sellF = 1 + tF["Sell Boost"] / 100, sellS = 1 + tS["Sell Boost"] / 100;
   const perPan = p.n * p.base * p.zf * p.size * p.mod * sellS;
   const K = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"];
@@ -155,7 +155,7 @@ function show() {
     <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button></div>`}
     <details class="advd"><summary><b>What this assumes</b></summary><ul class="bfas">
       <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}</li>
-      <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs with a full streak</li>
+      <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
       <li>Every zone except the Pharaoh's Tomb${S.mine ? ", up to your furthest area" : ""}; travel time isn't counted</li>
       <li>One mineral's value: the zone's mix at your luck × price × average size (Size Boost, zone factor and the capacity's roll spread, top roll 15.5) × the average modifier increase (from the measured modifier model)</li>
       <li>Estimates from the toolkit's fitted formulas, so good for comparing builds, not an exact payout</li>
