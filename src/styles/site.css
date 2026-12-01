@@ -19593,6 +19593,16 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   flex-direction:column;
   gap:4px;
 }
+:where(:root[data-tool="moneymaker"]) .mpall {
+  display:inline-flex;
+  margin-left:12px;
+  font-weight:600;
+  color:var(--fg);
+}
+:where(:root[data-tool="moneymaker"]) .mpall small {
+  color:var(--muted);
+  font-weight:400;
+}
 :where(:root[data-tool="moneymaker"]) .bgl {
   display:grid;
   grid-template-columns:repeat(auto-fill,minmax(240px,1fr));

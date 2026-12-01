@@ -21,16 +21,18 @@ const EXTRAS = [
   ["Potions", (X2.potions || []).map((p) => ["pot:" + p.n, p.n, p.fx])],
   ["Relics", []],
 ];
+// potions bought with money ($), ticked all at once
+const MONEY_POTS = (X2.potions || []).filter((p) => /^\$/.test(String(p.cost || "").trim())).map((p) => p.n);
 const on = (k) => S.boostMode === "pick" && !!S.picks[k];
 function drawBoosts() {
   $("bmode").innerHTML = [["none", "None"], ["pick", "Pick them"], ["mine", "As in My setup"]].map(([k, l]) => `<button type="button" class="chip" data-bm="${k}" aria-pressed="${S.boostMode === k}">${l}</button>`).join("");
   $("bpick").hidden = S.boostMode !== "pick";
-  $("bpick").innerHTML = EXTRAS.filter(([, l]) => l.length).map(([g, l]) => `<div class="bg"><span class="lab">${esc(g)}</span><div class="bgl">${l.map(([k, n, fx]) => `<label class="ck"><input type="checkbox" data-pk="${esc(k)}"${S.picks[k] ? " checked" : ""}> <span><b>${esc(n)}</b><small>${esc(fx)}</small></span></label>`).join("")}</div></div>`).join("");
+  $("bpick").innerHTML = EXTRAS.filter(([, l]) => l.length).map(([g, l]) => `<div class="bg"><span class="lab">${esc(g)}${g === "Potions" ? ` <label class="ck mpall"><input type="checkbox" data-mpall${MONEY_POTS.every((n) => S.picks["pot:" + n]) ? " checked" : ""}> All money potions <small>(${MONEY_POTS.length} bought with $)</small></label>` : ""}</span><div class="bgl">${l.map(([k, n, fx]) => `<label class="ck"><input type="checkbox" data-pk="${esc(k)}"${S.picks[k] ? " checked" : ""}> <span><b>${esc(n)}</b><small>${esc(fx)}</small></span></label>`).join("")}</div></div>`).join("");
   const n = Object.values(S.picks).filter(Boolean).length;
   $("bsum").textContent = S.boostMode === "none" ? "No totems, potions, relics or events (they cost money or come and go)." : S.boostMode === "mine" ? "The boosts turned on in My setup." : n ? `${n} picked.` : "Tick what you'll have on.";
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-bm]"); if (b) { S.boostMode = b.dataset.bm; save(); drawBoosts(); } });
-document.addEventListener("change", (e) => { const c = e.target.closest("[data-pk]"); if (c) { S.picks[c.dataset.pk] = c.checked; save(); drawBoosts(); } });
+document.addEventListener("change", (e) => { if (e.target.closest("[data-mpall]")) { const v = e.target.checked; MONEY_POTS.forEach((n) => (S.picks["pot:" + n] = v)); save(); drawBoosts(); return; } const c = e.target.closest("[data-pk]"); if (c) { S.picks[c.dataset.pk] = c.checked; save(); drawBoosts(); } });
 (async () => { try { const cw = await PW.ptCalcWin(); EXTRAS.find((x) => x[0] === "Relics")[1] = (cw.ptConsumables ? cw.ptConsumables() : []).map((c) => ["cons:" + c.n, c.n, c.fx]); } catch (e) {} drawBoosts(); })();
 drawBoosts();
 // the boosts for the search: none, the picked ones, or My setup's (null)
