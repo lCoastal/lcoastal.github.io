@@ -37,36 +37,28 @@ const GROUPS = [
       ["eqload", "Loadouts", "", "Equipment loadouts", "Your rings, necklace and charm with totals"],
       ["sluiceplan", "Sluice upgrades", "", "Sluice upgrades", "Spend upgrade points, see stats and cost"],
     ], "Craft, reforge and plan upgrades"],
-  ["g-db", "Database", "#60a5fa", false, [["database", "Database", "", "Database", "Look up any mineral, item, place or code"]],
-    "Look up any mineral, item, place or code"],
-  ["g-dbmin", "Minerals", "#60a5fa", true, [
+  ["g-db", "Database", "#60a5fa", true, [
       ["minerals", "Minerals"],
-      ["minmuts", "Modifiers", "", "Modifiers", "Sell value, chance and museum boost of each"],
-      ["boosts", "Museum boosts", "", "Museum boosts", "Every mineral's boost and the weight for max boost"],
-    ]],
-  ["g-dbgear", "Gear", "#60a5fa", true, [
+      ["equipment", "Equipment"],
       ["pans", "Pans"],
       ["shovels", "Shovels"],
       ["sluices", "Sluices"],
-      ["equipment", "Equipment"],
-      ["runes", "Runes"],
-    ]],
-  ["g-dbboost", "Enchants & boosts", "#60a5fa", true, [
       ["mutations", "Mutations", "mut", "Equipment mutations", "Every equipment mutation and its multiplier"],
       ["mutations", "Pan enchants", "pan", "Pan enchants", "Every pan enchant and what it does"],
       ["mutations", "Shovel enchants", "sh", "Shovel enchants", "Every shovel enchant and what it does"],
       ["items", "Potions", "pot", "Potions", "Every potion, its effect and where to get it"],
       ["items", "Totems", "tot", "Totems", "Every totem, its effect and where to get it"],
       ["items", "Trinkets", "trn", "Trinkets", "Every trinket and what it does"],
-    ]],
-  ["g-dbworld", "World", "#60a5fa", true, [
+      ["runes", "Runes"],
+      ["minmuts", "Modifiers", "", "Modifiers", "Sell value, chance and museum boost of each"],
+      ["boosts", "Museum boosts", "", "Museum boosts", "Every mineral's boost and the weight for max boost"],
       ["locations", "Locations"],
       ["npcs", "NPCs"],
       ["quests", "Quests"],
       ["events", "Events"],
       ["codes", "Codes"],
       ["tierlist", "Tier list", "", "Tier list", "Rank minerals, equipment or runes"],
-    ]],
+    ], "Look up any mineral, item, place or code"],
   ["g-research", "How it works", "#f472b6", true, [
       ["mechanics", "How it works"],
       ["formulas", "Formulas"],
@@ -76,11 +68,9 @@ const GROUPS = [
   ["g-more", "More", "#94a3b8", false, [["start", "Start", "", "Start", "Every page and what it's for"], ["settings", "Settings"]]],
 ];
 window.ptGroups = GROUPS;
-// the Database page lists these three; their tools open with a "Database" tab first
-const DB_GROUPS = ["g-dbmin", "g-dbgear", "g-dbboost", "g-dbworld"];
 // groups with tabs, in the shape the tab strip uses: [id, title, text, [[tool, tab label, sub]...]]
-const HUBS = GROUPS.filter((g) => g[3]).map((g) => [g[0], g[1], "", (DB_GROUPS.includes(g[0]) ? [["database", "‹ Database"]] : []).concat(g[4].map((x) => [x[0], x[1], x[2]]))]);
-const hubOf = (id) => HUBS.find((h) => h[3].some((t) => t[0] === id && id !== "database"));
+const HUBS = GROUPS.filter((g) => g[3]).map((g) => [g[0], g[1], "", g[4].map((x) => [x[0], x[1], x[2]])]);
+const hubOf = (id) => HUBS.find((h) => h[3].some((t) => t[0] === id));
 // what the menu, the top bar and search call each entry
 const entryName = (x) => x[3] || (LIST.find((t) => t.id === x[0]) || {}).name || x[1];
 const entryDesc = (x) => x[4] || (LIST.find((t) => t.id === x[0]) || {}).desc || "";

@@ -116,6 +116,6 @@ document.getElementById("gBtn").onclick = () => show("settings");
 function ptPageTitle(id, ent) {
   const pg = pageOf(id, ent && ent[2]);
   const g = GROUPS.find((x) => x[0] === pg);
-  if (g && (g[3] || pg === "g-db")) return g[1];
+  if (g && g[3]) return g[1];
   return ent ? entryName(ent) : (LIST.find((x) => x.id === id) || {}).name || "";
 }

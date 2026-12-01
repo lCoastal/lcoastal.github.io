@@ -44,7 +44,6 @@ const LIST = [
   { id: "tierlist", name: "Tier list", desc: "Rank minerals, equipment or runes" },
   { id: "settings", name: "Settings", desc: "Your stats, theme and colour, display and browsing" },
   { id: "start", name: "Start", desc: "Every page and what it's for" },
-  { id: "database", name: "Database", desc: "Look up any mineral, item, place or code" },
 ];
 window.ptToolList = LIST;
 const main = document.getElementById("main"),

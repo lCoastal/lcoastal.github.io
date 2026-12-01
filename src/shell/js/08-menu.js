@@ -68,7 +68,7 @@ function drawQuick() {
   if (CURNAV[0] && typeof ptMarkNav === "function") ptMarkNav(CURNAV[0], CURNAV[1]);
 }
 window.ptToolSeen = (id, sub) => {
-  if (id === "start" || id === "database") return;
+  if (id === "start") return;
   CURNAV = [id, sub || ""];
   const x = ENTRIES.find((e) => e[0] === id && (!e[2] || e[2] === sub));
   if (!x) return;
@@ -141,10 +141,9 @@ drawer.addEventListener("click", (e) => {
 const pageOf = (id, sub) => {
   const g = GROUPS.find((g) => g[4].some((x) => x[0] === id && (!sub || !x[2] || x[2] === sub)));
   if (!g) return "";
-  return DB_GROUPS.includes(g[0]) ? "g-db" : g[0];
+  return g[0];
 };
 const pageGo = (gid) => {
-  if (gid === "g-db") return show("database");
   const g = GROUPS.find((x) => x[0] === gid);
   const last = RTOOLS.map(entByKey).find((x) => x && g[4].includes(x));
   const x = last || g[4][0];
