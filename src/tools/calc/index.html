@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My setup</title>
+<title>My gear</title>
 
 %%COMMON%%
 %%EQUIPMENT_ENTRY%%
@@ -11,13 +11,12 @@
 <body>
 <div class="wrap">
   <header>
-    <div data-lx="l-flex-between-g10-wrap-center"><h1>My setup</h1>
-      <span data-lx="l-flex-g8-wrap-center"><details class="smenu pt-noacts" id="bsMenu"><summary class="btn">Build sheets <span aria-hidden="true">▾</span></summary><div class="smpop" role="menu"><button type="button" class="smi" id="fromBuild" role="menuitem">Load a build sheet…<small>Fill the calculator from one of your build sheets</small></button><button type="button" class="smi" id="toBuild" role="menuitem">Send to Build sheets<small>Save this setup as a new build sheet</small></button><button type="button" class="smi" id="toBuildTxt" role="menuitem">Copy for Build sheets<small>As text to paste into Edit as text, or to share</small></button></div></details><button type="button" class="btn" id="resetAll">Reset everything</button></span></div>
+    <div data-lx="l-flex-between-g10-wrap-center"><h1>My gear</h1>
+      <span data-lx="l-flex-g8-wrap-center"><details class="smenu pt-noacts" id="bsMenu"><summary class="btn">Saved builds <span aria-hidden="true">▾</span></summary><div class="smpop" role="menu"><button type="button" class="smi" id="fromBuild" role="menuitem">Load a build sheet…<small>Fill the calculator from one of your build sheets</small></button><button type="button" class="smi" id="toBuild" role="menuitem">Send to Saved builds<small>Save this setup as a new build sheet</small></button><button type="button" class="smi" id="toBuildTxt" role="menuitem">Copy for Saved builds<small>As text to paste into Edit as text, or to share</small></button></div></details><button type="button" class="btn" id="resetAll">Reset everything</button></span></div>
     <p class="lede">Pick your gear, equipment, museum and boosts once. Every other page uses these stats.</p>
-    <p class="skipl"><button type="button" class="btn pri" id="skipSetup">Skip for now ›</button></p>
   </header>
   <details class="card inv" id="invBox" data-noexport><summary><span class="invh"><b>What I have</b><span class="hint" id="invSum"></span></span><span class="pedit">Edit</span></summary>
-    <p class="hint">Mark what you own, what you're willing to get, and what to skip. The Build advisor uses this to pick builds you can actually make. Questions you leave blank are fine: it says what it assumed.</p>
+    <p class="hint">Mark what you own, what you're willing to get, and what to skip. The Find a build uses this to pick builds you can actually make. Questions you leave blank are fine: it says what it assumed.</p>
     <div class="invtabs" id="invTabs" role="tablist"></div>
     <input type="search" id="invQ" placeholder="Filter this list…" aria-label="Filter">
     <div id="invBody"></div>
@@ -71,7 +70,7 @@
           <div id="upList"></div>
           <p class="hint" id="upHint"></p>
         </div></section>
-      <section class="card"><div class="bkh"><h2>Build finder</h2><label class="ck bkt"><input type="checkbox" id="showBf"> Show</label></div>
+      <section class="card pt-adv"><div class="bkh"><h2>Build finder</h2><label class="ck bkt"><input type="checkbox" id="showBf"> Show</label></div>
         <div id="bfBody" hidden>
           <p class="hint">Tries every piece and mutation in each slot, every pan, shovel and enchant, every trinket and a museum, and keeps the best build for your goal. Your boosts above stay as they are, so every build is compared with the same boosts. New pieces are counted at 6★ with a 100% roll; pieces you already wear keep theirs.</p>
           <div class="iso"><span class="lab">Goal</span><span id="bfGoal" class="isoc"></span></div>
@@ -82,8 +81,8 @@
           <div class="bfa"><button type="button" class="btn pri" id="bfRun">Find the best build</button><span class="hint" id="bfProg" aria-live="polite"></span></div>
           <div id="bfOut"></div>
         </div></section>
-      <section class="card"><div class="bkh"><h2>Stats breakdown</h2><div class="lvl"><input type="range" id="brkLvl" min="0" max="2" step="1" aria-label="How much detail" aria-valuetext=""><div class="lvlt" aria-hidden="true"><button type="button" data-lvl="0">Just stats</button><button type="button" data-lvl="1">Semi</button><button type="button" data-lvl="2">Full breakdown</button></div></div></div><div id="brkBody"><p class="hint">Every stat is <b>flat points × a multiplier</b>. Flat points come from your pan, shovel, rings and potions; the multiplier starts at ×1 and museum displays, totems and other boosts add to it. Each line is what that one source adds. Click a source to count only that part. Pick which stats show here with the Breakdown switches in Your stats.</p><div id="parts"></div></div></section>
-      <section class="card"><div class="bkh"><h2>Stats spread</h2><button type="button" class="btn" id="spSet" hidden>Set as my stats</button></div>
+      <section class="card pt-adv"><div class="bkh"><h2>Stats breakdown</h2><div class="lvl"><input type="range" id="brkLvl" min="0" max="2" step="1" aria-label="How much detail" aria-valuetext=""><div class="lvlt" aria-hidden="true"><button type="button" data-lvl="0">Just stats</button><button type="button" data-lvl="1">Semi</button><button type="button" data-lvl="2">Full breakdown</button></div></div></div><div id="brkBody"><p class="hint">Every stat is <b>flat points × a multiplier</b>. Flat points come from your pan, shovel, rings and potions; the multiplier starts at ×1 and museum displays, totems and other boosts add to it. Each line is what that one source adds. Click a source to count only that part. Pick which stats show here with the Breakdown switches in Your stats.</p><div id="parts"></div></div></section>
+      <section class="card pt-adv"><div class="bkh"><h2>Stats spread</h2><button type="button" class="btn" id="spSet" hidden>Set as my stats</button></div>
         <p class="hint" data-lx="l-0998cf">What to type into <b>Your stats</b> (Settings) to get this build. Luck odds, Weight range, Size Finder, Pan Size and the other calculators all read from there.</p>
         <div id="spread" class="spread"></div></section>
     </div>

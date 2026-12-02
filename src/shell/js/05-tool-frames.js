@@ -633,6 +633,7 @@ function ptDeclutter() {
       document.querySelectorAll("section.card").forEach(function (sec) {
         var h = sec.querySelector(":scope > h2");
         if (!h || !/^how (it|this) works$/i.test(h.textContent.trim())) return;
+        sec.classList.add("pt-adv");
         var d = document.createElement("details");
         d.className = "pt-how";
         var sm = document.createElement("summary");

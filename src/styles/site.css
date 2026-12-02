@@ -20706,7 +20706,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   gap:6px;
 }
 
-/* My setup › What I have: the progress and inventory profile */
+/* My gear › What I have: the progress and inventory profile */
 :where(:root[data-tool="calc"]) .inv > summary {
   display:flex;
   justify-content:space-between;
@@ -20862,7 +20862,292 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   gap:12px;
 }
 
-/* My setup: the Skip button under the intro */
+/* My gear: the Skip button under the intro */
 :where(:root[data-tool="calc"]) .skipl {
   margin:10px 0 0;
+}
+
+/* ==== Look: clean and calm =========================================
+   One set of neutral colours for the shell and every tool (the accent still comes from Settings),
+   softer borders, rounder cards, calmer titles. Simple mode hides what only Advanced needs. */
+:root[data-shell],
+:root[data-tool] {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --sunk: #eef0f3;
+  --fg: #1b1f24;
+  --muted: #5f6873;
+  --line: #e2e5e9;
+  --scrim: rgba(15, 18, 22, 0.45);
+  --r-card: 14px;
+  --r-ctl: 9px;
+}
+:root[data-shell][data-theme="dark"],
+:root[data-tool][data-theme="dark"] {
+  --bg: #101214;
+  --panel: #171a1d;
+  --sunk: #0c0e10;
+  --fg: #e7e9ec;
+  --muted: #959ca5;
+  --line: #262a2f;
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-shell]:not([data-theme="light"]),
+  :root[data-tool]:not([data-theme="light"]) {
+    --bg: #101214;
+    --panel: #171a1d;
+    --sunk: #0c0e10;
+    --fg: #e7e9ec;
+    --muted: #959ca5;
+    --line: #262a2f;
+    --scrim: rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* -- shell: one top bar with the pages, tabs as pills under it -- */
+:root[data-shell] .bar {
+  gap: 10px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+:root[data-shell] .brand small {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+:root[data-shell] .brand b {
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+:root[data-shell] .pnav {
+  display: none;
+  gap: 2px;
+  margin-left: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:root[data-shell] .pnav button {
+  flex: none;
+  font: 600 13.5px var(--f-ui);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+:root[data-shell] .pnav button:hover {
+  color: var(--fg);
+  background: var(--sunk);
+}
+:root[data-shell] .pnav button[aria-current="page"] {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+@media (min-width: 1100px) {
+  :root[data-shell] .pnav { display: flex; }
+  :root[data-shell] .burger { display: none; }
+  :root[data-shell] .brand b { display: none; }
+  :root[data-shell] .brand small { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--fg); }
+  :root[data-shell] .srch { max-width: 260px; }
+}
+:root[data-shell] .advbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 13px var(--f-ui);
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px 6px 8px;
+  cursor: pointer;
+}
+:root[data-shell] .advbtn .sw {
+  width: 26px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--line);
+  position: relative;
+  transition: background 0.15s;
+}
+:root[data-shell] .advbtn .sw::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--panel);
+  transition: transform 0.15s;
+}
+:root[data-shell] .advbtn[aria-checked="true"] {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+}
+:root[data-shell] .advbtn[aria-checked="true"] .sw { background: var(--accent); }
+:root[data-shell] .advbtn[aria-checked="true"] .sw::after { transform: translateX(10px); }
+:root[data-shell] .advbtn .advs { display: none; }
+@media (max-width: 700px) {
+  :root[data-shell] .advbtn .advl { display: none; }
+  :root[data-shell] .advbtn .advs { display: inline; }
+  :root[data-shell] .advbtn { padding: 6px 9px 6px 7px; gap: 6px; }
+}
+:root[data-shell] .hubbar {
+  gap: 6px;
+  padding-block: 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+:root[data-shell] .hubbar button {
+  font: 600 13px var(--f-ui);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 6px 13px;
+}
+:root[data-shell] .hubbar button:hover { color: var(--fg); background: var(--panel); }
+:root[data-shell] .hubbar button[aria-selected="true"] {
+  color: var(--fg);
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* -- tools: calmer titles, softer cards and controls -- */
+:root[data-tool] h1 {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+:root[data-tool] .lede { font-size: 14.5px; }
+:root[data-tool] .card {
+  border-radius: var(--r-card);
+  border-color: var(--line);
+  padding: 18px 20px;
+}
+:root[data-tool] .btn,
+:root[data-tool] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-tool] select {
+  border-radius: var(--r-ctl);
+}
+:root[data-tool] .btn.pri {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg, #fff);
+}
+:root[data-tool] .chip[aria-pressed="true"],
+:root[data-tool] .seg button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--fg);
+}
+:root[data-tool] table.t td { border-bottom-style: solid; border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+:root[data-tool] .pt-sure > summary { opacity: 0.8; }
+
+/* -- Simple mode: hide what only Advanced needs -- */
+:root[data-tool]:not([data-adv]) .pt-adv,
+:root[data-tool][data-adv] .pt-simple { display: none !important; }
+:root[data-tool="bestbuild"]:not([data-adv]) :is([data-g="money"], [data-g="persell"], [data-g="sell"], [data-g="custom"]):not([aria-pressed="true"]),
+:root[data-tool="bestbuild"]:not([data-adv]) #custom,
+:root[data-tool="bestbuild"]:not([data-adv]) #fromSheet,
+:root[data-tool="bestbuild"]:not([data-adv]) .lim,
+:root[data-tool="bestbuild"]:not([data-adv]) .step:has(#rulesBox),
+:root[data-tool="bestbuild"]:not([data-adv]) .asl .ck:has(:is(#trkMax, #sun, #nomad, #night)),
+:root[data-tool="bestbuild"]:not([data-adv]) .fld > small.hint,
+:root[data-tool="bestbuild"]:not([data-adv]) .ck small {
+  display: none !important;
+}
+
+/* -- Home -- */
+:root[data-tool="start"] .home { max-width: 1080px; }
+:root[data-tool="start"] .hero h1 { font-size: 2rem; }
+:root[data-tool="start"] .asks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+:root[data-tool="start"] .ask {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+:root[data-tool="start"] .ask h2 { font-size: 1.15rem; }
+:root[data-tool="start"] .ask p { margin: 0; color: var(--muted); font-size: 13.5px; }
+:root[data-tool="start"] .goals { display: flex; flex-wrap: wrap; gap: 6px; }
+:root[data-tool="start"] .go {
+  font: 600 13px var(--f-body, inherit);
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  color: var(--fg);
+  cursor: pointer;
+}
+:root[data-tool="start"] .go:hover { border-color: var(--accent); }
+:root[data-tool="start"] .mfind input {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 15px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--sunk);
+  color: var(--fg);
+}
+:root[data-tool="start"] .mpick { display: flex; flex-direction: column; gap: 2px; }
+:root[data-tool="start"] .mh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+}
+:root[data-tool="start"] .mh:hover { background: var(--sunk); }
+:root[data-tool="start"] .mh img { width: 26px; height: 26px; object-fit: contain; }
+:root[data-tool="start"] .mh small { color: var(--muted); margin-left: auto; }
+:root[data-tool="start"] .gearcta {
+  margin-top: 14px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: var(--r-card);
+  padding: 16px 20px;
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+}
+:root[data-tool="start"] .gearcta span { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+:root[data-tool="start"] .gearcta small { color: var(--muted); font-size: 13.5px; }
+:root[data-tool="start"] .gearcta i { font-style: normal; font-size: 20px; color: var(--accent); }
+:root[data-tool="start"] .pgh { margin: 30px 0 12px; font-size: 1rem; color: var(--muted); }
+:root[data-tool="start"] .jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+:root[data-tool="start"] .job {
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--panel);
 }
