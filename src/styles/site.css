@@ -20880,3 +20880,8 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="calc"]) .skipl {
   margin:10px 0 0;
 }
+
+/* Pans, Shovels and Sluices: grey table borders instead of the old green */
+:root:root:is([data-tool="pans"], [data-tool="shovels"], [data-tool="sluices"]) {
+  --grp: var(--line);
+}
