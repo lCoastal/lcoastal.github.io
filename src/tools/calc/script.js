@@ -330,7 +330,7 @@ const MODW_C=[["Perfect",.0001],["Lunar",.00025],["Mutated",.001],["Cosmic",.005
 function modChanceCalc(u,mbPct,luck){const anyMod=ptAnyMod;
   const list=MODW_C.filter(([k])=>k!=="Lunar"||u==="Lunar");if(!list.some(([k])=>k===u))return 0;const tot=list.reduce((a,x)=>a+x[1],0);
   const f=N=>{let a=0;const o={};list.forEach(([k,w2])=>{const p=w2/tot;o[k]=Math.pow(1-a,N)-Math.pow(Math.max(0,1-a-p),N);a+=p});return o};
-  const L=Math.max(1,11.662*Math.pow(Math.max(1,mbPct)/100,.838)+1.96352*Math.max(0,luck)/1000),parts=[f(1),f(Math.max(1,L*.172)),f(L)];
+  const L=Math.max(1,17.49*Math.pow(Math.max(1,mbPct)/100,.838)+0.49*Math.max(0,luck)/1000),parts=[f(1),f(Math.max(1,L*.172)),f(L)];
   return anyMod(mbPct)*(.313*parts[0][u]+.127*parts[1][u]+.559*parts[2][u])}
 function upCandidates(){
   const base=effState(),now=compute(base),w=upGoal()[1];const s0=uScore(now.tot,w);

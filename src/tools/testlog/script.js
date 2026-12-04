@@ -128,12 +128,13 @@ const FIND=[
  ["Very rare minerals (base odds about 1 in 18 million to 1 in 1.5 billion, most Mythics) drop about 1.86× more often than the rolls alone say. Seen in 8 of 11 zones.",["big-1111","sand-1311","night-1711","mods-1711","logger3-1711","logger4-1711"]],
  ["A full pan holds about 0.678 × capacity^0.565 minerals on average (≈20 at 400, 87 at 5,462, 102 at 7,240), never fewer than ½ × √capacity and not more than about 2.5 × √capacity. Luck doesn't change it.",["galaxis-2011","frd-1711","night-1711","logger3-1711","logger4-1711"]],
  ["Chance of a normal modifier is 1 − 0.937^boost (×): about 10% at 1.1×, 36% at 6×, 45% at 9×, 69% at 16.6×. Luck doesn't change it.",["low-1211","big-1111","fixed-1211","mods-1711","galaxis-2011"]],
- ["Which modifier you get works like luck: about 11.7 × boost^0.84 + 2 per 1,000 luck rolls, keeping the rarest.",["big-1111","fixed-1211","mods-1711"]],
+ ["Which modifier you get works like luck: about 11.7 × boost^0.84 + 2 per 1,000 luck rolls, keeping the rarest. That was before the December update; the toolkit now guesses 17.5 × boost^0.84 + 0.5 per 1,000 luck until it's refitted.",["big-1111","fixed-1211","mods-1711"]],
  ["A mineral weighs base × (1 + Size Boost) × zone factor × k, with k from 0.75 to 15.5. About 26% roll small; the rest lean heavier the bigger your pan. Zones multiply weights by ×0.80 (Rubble Creek) up to ×1.20 (Timelocked Sanctuary).",["weights-kg-1711","logger4-1711","galaxis-2011"]],
  ["A luck cap pans like 56% of its number, the same for every cap from 100 to 50,000 and in every zone tested.",["galaxis-2011","galaxis2-2011"]],
  ["The toolkit's drop chances match the game's own weights in 34 of 35 zones.",["weights-1711"]],
 ];
 const OPEN=[
+ "Refit which-modifier rolls after the December update (Modifier Boost counts more, luck much less).",
  "The December update made the luck roll much faster at very high luck. Do the odds above about 100,000 luck still match? Needs new logs.",
  "Why Lapis Lazuli drops about 1.8× more often than its listed odds say.",
  "Why the very rare band gets about ×1.86. It's measured, not explained.",
