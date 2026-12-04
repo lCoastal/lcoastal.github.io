@@ -135,7 +135,7 @@ window.ptSaveLoadout = (name, board) => {
   } catch (e) {}
   return i >= 0 ? "updated" : "saved";
 };
-// read My gear's totals, loading it in the background if needed
+// read My setup's totals, loading it in the background if needed
 window.ptGetTotals = () =>
   new Promise((res) => {
     const had = !!frames.calc;
@@ -157,7 +157,7 @@ window.ptGetTotals = () =>
     f.addEventListener("load", () => setTimeout(go, 0), { once: true });
   });
 window.ptCallTool = (id, fn, ...a) => callTool(id, fn, ...a);
-// My gear's window, loaded in the background if needed (the Best Build tool runs its search there)
+// My setup's window, loaded in the background if needed (the Best Build tool runs its search there)
 window.ptCalcWin = () =>
   new Promise((res) => {
     const had = !!frames.calc;
@@ -179,7 +179,7 @@ window.ptCalcWin = () =>
     f.addEventListener("load", () => setTimeout(go, 0), { once: true });
   });
 window.ptOpenTool = (id) => show(id);
-// Saved builds' window, loaded in the background if needed
+// Build sheets' window, loaded in the background if needed
 window.ptBuildsWin = () =>
   new Promise((res) => {
     const had = !!frames.builds;
@@ -213,7 +213,7 @@ window.ptComparisonTools = () => Promise.all([
     });
   }),
 ]);
-// stats breakdown for a Saved builds build, worked out by My gear (loaded in the background if needed)
+// stats breakdown for a Build sheets build, worked out by My setup (loaded in the background if needed)
 window.ptBuildStats = (st) =>
   new Promise((res) => {
     const had = !!frames.calc;

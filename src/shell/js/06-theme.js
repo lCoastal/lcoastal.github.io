@@ -78,7 +78,7 @@ function ptThemeAttrs() {
   const a = PT_ACCENTS[SET.accent] ? SET.accent : "teal";
   const plain = SET.color_all === false;
   const off = Object.keys(PT_COLOR_GROUPS).filter((key) => plain || SET["color_" + key] === false);
-  return { "data-accent": a, "data-coloroff": off.length ? off.join(" ") : null, "data-plain": plain ? "" : null, "data-adv": SET.adv ? "" : null };
+  return { "data-accent": a, "data-coloroff": off.length ? off.join(" ") : null, "data-plain": plain ? "" : null };
 }
 window.ptThemeAttrs = ptThemeAttrs;
 function ptAccentInto(doc) {

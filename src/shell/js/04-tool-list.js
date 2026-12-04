@@ -1,8 +1,8 @@
 const LIST = [
   { id: "loadcompare", name: "Compare museum & equipment", desc: "Compare the museum and equipment from two builds or saved loadouts" },
-  { id: "builds", name: "Saved builds", desc: "Write full builds in the guide layout" },
-  { id: "bestbuild", name: "Find a build", desc: "Tell it what you want and what you have, get a build and what to get first" },
-  { id: "moneymaker", name: "Make money", desc: "The best build for making money: one loadout for farming, one for selling" },
+  { id: "builds", name: "Build sheets", desc: "Write full builds in the guide layout" },
+  { id: "bestbuild", name: "Build advisor", desc: "Tell it what you want and what you have, get a build and what to get first" },
+  { id: "moneymaker", name: "Money maker", desc: "The best build for making money: one loadout for farming, one for selling" },
   { id: "rpm", name: "Pan speed", desc: "Minerals and luck rolls per pan and per minute from your stats" },
   { id: "planner", name: "Museum planner", desc: "Pick minerals and mutations, see totals" },
   { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and max weight" },
@@ -12,7 +12,7 @@ const LIST = [
   { id: "craftquality", name: "5-star crafting", desc: "Enter your ores and see your star rating and what you need for 5-star" },
   { id: "reforge", name: "Reforge odds", desc: "Chance of a perfect or chosen roll % when reforging, and what it costs" },
   { id: "eqcompare", name: "Compare equipment", desc: "Put rings, necklaces and charms side by side and see which is best" },
-  { id: "odds", name: "Mineral odds", desc: "Estimated chances per pan with your luck" },
+  { id: "odds", name: "Luck odds", desc: "Estimated chances per pan with your luck" },
   { id: "bestcap", name: "Best luck cap", desc: "The luck cap that finds each mineral most often, zone by zone" },
   { id: "weightrange", name: "Weight range", desc: "Lightest, typical and heaviest weight of a mineral" },
   { id: "sizefinder", name: "Size Boost finder", desc: "Size Boost you need for a mineral to hit a weight" },
@@ -35,7 +35,7 @@ const LIST = [
   { id: "pans", name: "Pans", desc: "Luck, capacity, shake stats and passives" },
   { id: "shovels", name: "Shovels", desc: "Dig strength, dig speed and toughness" },
   { id: "sluices", name: "Sluices", desc: "Stats plus every Mad Scientist upgrade" },
-  { id: "calc", name: "My gear", desc: "Your gear, equipment, museum and boosts. Every page uses it" },
+  { id: "calc", name: "My setup", desc: "Your gear, equipment, museum and boosts. Every page uses it" },
   { id: "checklist", name: "What to craft", desc: "Every material for what you want to craft" },
   { id: "mechanics", name: "How it works", desc: "How luck, capacity, modifiers and weight work" },
   { id: "formulas", name: "Formulas", desc: "Pan and weight formulas, one click to copy" },
@@ -44,7 +44,7 @@ const LIST = [
   { id: "codes", name: "Codes", desc: "Active codes with one-tap copy" },
   { id: "tierlist", name: "Tier list", desc: "Rank minerals, equipment or runes" },
   { id: "settings", name: "Settings", desc: "Your stats, theme and colour, display and browsing" },
-  { id: "start", name: "Home", desc: "Quick asks and every page" },
+  { id: "start", name: "Start", desc: "Every page and what it's for" },
 ];
 window.ptToolList = LIST;
 const main = document.getElementById("main"),

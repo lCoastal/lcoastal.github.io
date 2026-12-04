@@ -119,7 +119,7 @@ $("enchOn").checked=ENCH_ON;$("enchOn").addEventListener("change",()=>{ENCH_ON=$
 
 $("luck").addEventListener("input",()=>{const v=+$("luck").value;if(v>0){S.luck=v;save();render()}});
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}
-  if(!t||!(t.Luck>0)){$("count").textContent="Couldn't read My gear. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);$("luck").value=S.luck;save();render()};
+  if(!t||!(t.Luck>0)){$("count").textContent="Couldn't read My setup. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);$("luck").value=S.luck;save();render()};
 $("q").addEventListener("input",()=>{S.q=$("q").value;LIMIT=60;render()});
 // suggestions while you type: pick a mineral or zone, or just keep typing to filter
 const ZNS=[...new Set(ROWS.map(r=>r.loc))].sort((a,b)=>a.localeCompare(b));const MNS=[...new Set(ROWS.map(r=>r.m))];

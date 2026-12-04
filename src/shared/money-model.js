@@ -1,4 +1,4 @@
-// ---- the money and drop model, shared by Find a build and Make money ----
+// ---- the money and drop model, shared by the Build advisor and Money maker ----
 // drop model (same as Luck odds / Best luck cap): each mineral's chance per pick at a given luck
 const CAP_EFF = 0.56, CAPS = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
 const LOC = {};

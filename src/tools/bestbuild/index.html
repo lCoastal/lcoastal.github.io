@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Find a build</title>
+<title>Build advisor</title>
 
 %%COMMON%%
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Find a build</h1>
+    <h1>Build advisor</h1>
     <p class="lede">Tell it what you want and what you have. It finds a build, explains it and says what to get first.</p>
   </header>
 
@@ -43,7 +43,7 @@
 
   <section class="card step">
     <h2><span class="stn">2</span> Where and how you play</h2>
-    <p class="hint">Saved in your profile in My gear › What I have, so every tool shares it.</p>
+    <p class="hint">Saved in your profile in My setup › What I have, so every tool shares it.</p>
     <div class="qgrid">
       <label class="fld"><span class="lab">Zone you farm</span><select id="farm"></select><small class="hint">Sets the mineral mix and the Toughness your shovel needs.</small></label>
       <label class="fld"><span class="lab">Furthest area unlocked</span><select id="top"></select><small class="hint">Gear from later areas counts as not available yet, unless you own it.</small></label>
@@ -66,8 +66,8 @@
     <h2><span class="stn">3</span> What you have</h2>
     <p class="hint" id="haveSum"></p>
     <p class="pt-emptybox" id="emptySum" hidden></p>
-    <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have</button><button type="button" class="btn" id="fromSheet">Start from a build sheet…</button><button type="button" class="btn" id="fromSetup">Start from My gear</button></div>
-    <label class="ck"><input type="checkbox" id="curOwned"> <span><b>Count what's in My gear as owned</b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them</small></span></label>
+    <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have</button><button type="button" class="btn" id="fromSheet">Start from a build sheet…</button><button type="button" class="btn" id="fromSetup">Start from My setup</button></div>
+    <label class="ck"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned</b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them</small></span></label>
     <p class="hint" id="startSum"></p>
   </section>
 
@@ -101,7 +101,7 @@
         <label class="ck"><input type="checkbox" id="rRings"> <span><b>Fill every ring slot</b></span></label>
       </div>
       <div class="fld"><span class="lab">Must use</span><div class="row"><input type="search" id="mustQ" placeholder="Add an item, e.g. Embalmer's Ring" autocomplete="off" aria-label="Must use"></div><div class="chips" id="must"></div></div>
-      <div class="fld"><span class="lab">Keep from My gear</span><div class="chips" id="locks"></div></div>
+      <div class="fld"><span class="lab">Keep from My setup</span><div class="chips" id="locks"></div></div>
       <div class="fld"><span class="lab">Stat limits</span><div id="lims"></div><button type="button" class="lnk" id="limAdd">Add a stat limit</button></div>
       <h3 class="sec">Preferences</h3>
       <label class="fld"><span class="lab">Rely on occasional buffs</span><input type="range" id="pSome" min="0" max="1" step="0.1" aria-label="How much occasional buffs count"><small class="hint" id="pSomeTxt"></small></label>
@@ -115,7 +115,7 @@
   <section class="card" id="resCard" hidden>
     <div id="res"></div>
   </section>
-  <p class="foot">Uses the same formulas as My gear, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 01/12/26, Made by @__coastal</p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 01/12/26, Made by @__coastal</p>
 </div>
 <script data-file="script.js"></script>
 <script data-file="results.js"></script>

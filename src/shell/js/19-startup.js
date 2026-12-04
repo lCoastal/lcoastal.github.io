@@ -19,11 +19,11 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !drawer.hidden) closeMenu();
 });
 drawRecent();
-// the site always opens on Home; old tool links (#odds) and shared links (?b=, ?comparison=) open it too
+// the site always opens on My setup; old tool links (#odds) and shared links (?b=, ?comparison=) open it too
 try {
   if (location.search || location.hash) history.replaceState(null, "", location.pathname);
 } catch (e) {}
-// a refresh stays on the page you were on; opening the site fresh (or from a link) starts on Home
+// a refresh stays on the page you were on; opening the site fresh (or from a link) starts on My setup
 let ptReload = false;
 try {
   const nv = performance.getEntriesByType("navigation")[0];
@@ -33,7 +33,7 @@ let ptLast = "";
 try {
   ptLast = localStorage.getItem("pt-tool") || "";
 } catch (e) {}
-show(ptReload && TOOLS[ptLast] ? ptLast : "start");
+show(ptReload && TOOLS[ptLast] ? ptLast : "calc");
 // a tool that sets location.hash to another tool's id opens that tool
 window.addEventListener("hashchange", () => {
   const id = location.hash.slice(1);

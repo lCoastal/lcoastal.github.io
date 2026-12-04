@@ -1,4 +1,4 @@
-// move setups between My gear and Saved builds
+// move setups between My setup and Build sheets
 window.ptSendBuild = (b) => callTool("builds", "ptAddBuild", b);
 window.ptSendCalc = (st) => callTool("calc", "ptLoadState", st);
 window.ptPickBuild = () => {

@@ -1,4 +1,4 @@
-// ---- Find a build: asks what you want and what you have, finds a build with My gear's own engine (calc/advisor-engine.js) ----
+// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
 const $ = (id) => document.getElementById(id);
 const PW = window.parent;
 const MUTN = ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Festive", "Sunforged", "Prismatic"];
@@ -165,7 +165,7 @@ const REG = ptRegions();
 const regIdx = (r) => REG.indexOf(r);
 const EQB = Object.fromEntries(P.equip.map((e) => [e.n, e]));
 const GEARB = Object.fromEntries([...P.gear.pans, ...P.gear.shovels].map((g) => [g.name, g]));
-let CUR = null; // My gear's state when the search started
+let CUR = null; // My setup's state when the search started
 const curNames = () => {
   if (!CUR) return new Set();
   const s = new Set([CUR.pan, CUR.shovel, CUR.trinket, ...Object.values(CUR.slots || {}).map((v) => v && v.n), ...(CUR.runes || [])].filter(Boolean));
@@ -232,7 +232,7 @@ const detailOf = (n) => {
   return null;
 };
 const RUNES = (X2.runes || []).map((r) => r.n);
-// how many copies of a piece you have: as entered in What I have, or as many as My gear wears
+// how many copies of a piece you have: as entered in What I have, or as many as My setup wears
 const copiesOf = (n) => { const d = null; const inSetup = S.curOwned && CUR ? Object.values(CUR.slots || {}).filter((x) => x && x.n === n).length : 0; return Math.max(d && d.c ? +d.c : 1, inSetup); };
 
 // the search setup for one scenario
@@ -278,7 +278,7 @@ const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
 
 // ---- form ----
 function drawForm() {
-  $("goal").innerHTML = GOALS.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("") + `<button type="button" class="chip pt-simple" data-mm>Money → Make money</button>`;
+  $("goal").innerHTML = GOALS.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("");
   $("goalTxt").textContent = (GOALS.find((g) => g[0] === S.goal) || GOALS[0])[2];
   $("custom").hidden = false;
   $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "Roughly what this preset weighs. Move a slider to make your own: it switches to Custom, starting from these.";
@@ -350,17 +350,17 @@ function drawBuffs() {
 }
 function drawHave() {
   const c = ptInv.counts(), p = PROG();
-  $("haveSum").textContent = c.own || c.want || c.skip ? `In your profile: ${c.own} things you have, ${c.want} you want, ${c.skip} skipped.` : "Nothing marked yet. Mark what you have in My gear › What I have, or keep “Count what's in My gear as owned” on.";
+  $("haveSum").textContent = c.own || c.want || c.skip ? `In your profile: ${c.own} things you have, ${c.want} you want, ${c.skip} skipped.` : "Nothing marked yet. Mark what you have in My setup › What I have, or keep “Count what's in My setup as owned” on.";
   const ea = emptyAreas();
   $("emptySum").innerHTML = ea.length ? `<b>Nothing selected for:</b> ${ea.map(esc).join(", ")}. These count as nothing unlocked. <button type="button" class="lnk" data-editinv>Mark them in What I have</button>` : "";
   $("emptySum").hidden = !ea.length;
-  $("startSum").textContent = "The build is compared with what's in My gear now. To start from a build sheet, load it into My gear first.";
+  $("startSum").textContent = "The build is compared with what's in My setup now. To start from a build sheet, load it into My setup first.";
 }
 // pieces of your current build you can keep fixed
 async function drawLocks() {
   let snap = null;
   try { const cw = await PW.ptCalcWin(); snap = cw.ptAdv.snapshot(); } catch (e) {}
-  if (!snap) { $("locks").innerHTML = '<span class="hint">Open My gear once to see your pieces.</span>'; return; }
+  if (!snap) { $("locks").innerHTML = '<span class="hint">Open My setup once to see your pieces.</span>'; return; }
   const parts = [["pan", snap.pan + (snap.panEn ? ", " + snap.panEn : "")], ["shovel", snap.shovel + (snap.shEn ? ", " + snap.shEn : "")], ["trinket", snap.trinket || ""]]
     .concat(Object.entries(snap.slots || {}).filter(([, v]) => v && v.n).map(([k, v]) => ["slot:" + k, v.n]))
     .concat([["museum", "Museum"], ["runes", "Runes"]]).filter((x) => x[1]);
@@ -454,6 +454,3 @@ document.addEventListener("click", (e) => { const h = e.target.closest("section.
 document.addEventListener("keydown", (e) => { const h = e.target.closest && e.target.closest("section.step > h2"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleStep(STEPS().indexOf(h.parentElement)); } });
 $("foldAll").onclick = () => { const v = !allFolded(); S.fold = STEPS().map(() => v); save(); drawFolds(); };
 drawFolds();
-// Home's "Best build for…" opens this tab on a goal
-window.ptGoal = (g) => { if (!(g in PRESET_W) && g !== "custom") return; S.goal = g; if (g === "onetap") S.rOneTap = true; save(); drawForm(); try { window.scrollTo(0, 0); } catch (e) {} };
-document.addEventListener("click", (e) => { if (e.target.closest("[data-mm]")) try { window.parent.show("moneymaker"); } catch (err) {} });

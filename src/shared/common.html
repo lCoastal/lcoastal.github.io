@@ -175,7 +175,7 @@ window.ptSkips=()=>{try{const v=JSON.parse(localStorage.getItem(PT_SKIP_KEY)||"[
 window.ptSetSkips=a=>{try{localStorage.setItem(PT_SKIP_KEY,JSON.stringify([...new Set(a)]))}catch(e){}};
 window.ptSkipSet=()=>{const o={item:[],en:[],min:[]};ptSkips().forEach(x=>{const i=x.indexOf("|");const k=x.slice(0,i),n=x.slice(i+1);if(o[k])o[k].push(n)});return o};
 // the bar listing what's skipped, with a way to un-skip one or all
-// ---- your progress and inventory: one profile, edited in My gear and used by Find a build ----
+// ---- your progress and inventory: one profile, edited in My setup and used by the Build advisor ----
 // Each thing is "own", "want", "skip" or "" (not set). Items (gear, equipment, trinkets, runes, potions, relics, totems) keep
 // the shared owned mark (✓ everywhere), and "skip" is the shared skip list, so older tools see the same answers.
 // kinds: item, en (enchant), min (museum mineral). Blueprints are separate from owning: bp is null until you set any.
@@ -218,7 +218,7 @@ document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const c=e.target.closest&&e.target.closest("[data-equip]");if(!c)return;e.preventDefault();try{window.parent.ptOpen("equip",c.dataset.equip)}catch(err){}});
 // "Skip" on a build card: for parts you can't get; the tool reruns without them (o.skip)
 const ptSkipBtn=(kind,n)=>`<button type="button" class="bkskip" data-bskip="${esc(kind+"|"+n)}" title="Can't get ${esc(n)}? Skip it and find the next best build">Skip</button>`;
-// "Don't have": marks a part as not owned, and Find a build finds the next best build you own
+// "Don't have": marks a part as not owned, and the Build advisor finds the next best build you own
 const ptUnownBtn=(kind,n)=>`<button type="button" class="bkskip bkunown" data-bunown="${esc(kind+"|"+n)}" title="You don't have ${esc(n)}? Find the next best build without it">Don't have</button>`;
 function ptBuildCards(st,cw,o){o=o||{};const SK0=o.skip?ptSkipBtn:()=>"";const SK=(k,n)=>SK0(k,n)+(o.unown?ptUnownBtn(k,n):"");
   // parts that add nothing to the goal show as "Any" (anyParts, set by the build finder)

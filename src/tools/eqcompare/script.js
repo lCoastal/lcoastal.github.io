@@ -12,7 +12,7 @@ const EQ=(P.equip||[]).filter(x=>x.st&&x.st.length),EQB=Object.fromEntries(EQ.ma
 S.items=(S.items||[]).map(x=>typeof x==="string"?{n:x,m:""}:x).filter(x=>x&&EQB[x.n]).slice(0,MAX);
 const MIC={};P.mins.forEach(m=>{MIC[m.n]=m.ic});
 const img=x=>x&&x.img?(P.eimg||{})[x.img]||"":"";
-// same mutation table as My gear: [name, multiplier on every stat, flat stats it adds]
+// same mutation table as My setup: [name, multiplier on every stat, flat stats it adds]
 // equipment mutations come from the shared data (src/data/ench.js), with "None" first
 const MUTS=[["None",1,{}],...P.ench.muts.map(x=>[x.n,x.x,x.a])];
 const MUT=Object.fromEntries(MUTS.map(m=>[m[0],m]));

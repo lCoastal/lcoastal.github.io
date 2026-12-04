@@ -1,5 +1,5 @@
-// ---- Find a build engine: the search behind Find a build (Builds › Find a build) ----
-// It works on My gear's own state and compute(), so a build it finds shows the same stats when it's loaded here.
+// ---- Build advisor engine: the search behind the Build advisor (My build › Build advisor) ----
+// It works on My setup's own state and compute(), so a build it finds shows the same stats when it's loaded here.
 // c (from the advisor):
 //   buffs {b, n, pots, cons}   boosts counted as always on (totems, potions, events…)
 //   perfect, streak, sun, nomad, trkMax, night   what you can keep up
@@ -10,7 +10,7 @@
 //   newRoll {l,q}              how a new piece is counted when it isn't
 //   muts [names]               mutations a piece may get
 //   ringSlots, runeSlots       how many you have
-//   runes [names] | null       runes you may use (null: keep My gear's)
+//   runes [names] | null       runes you may use (null: keep My setup's)
 //   lock {pan, shovel, trinket, runes, museum, slots:{k:true}}
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
@@ -25,7 +25,7 @@
     Veteran: (st) => (st.b.vet = true),
   };
   const RUNE_LIST = ["Sunblessed", "Abyssal", "Solitude", "Purity", "Veteran", "Bunny", "Summit Seeker", "Speed I", "Mountain Climber", "Equalizer"];
-  // the state with the advisor's boosts and conditions; c.runes replaces My gear's runes
+  // the state with the advisor's boosts and conditions; c.runes replaces My setup's runes
   function advBase(c) {
     const base = clone(S);
     base.only = null;
@@ -60,7 +60,7 @@
     return o;
   }
   const noPerfOf = (c) => c.perfect === false;
-  // exactly My gear's numbers (autopan luck is handled in the advisor's scoring, not here)
+  // exactly My setup's numbers (autopan luck is handled in the advisor's scoring, not here)
   function totOf(st, c) {
     return compute(st).tot;
   }
@@ -394,7 +394,7 @@
     mslots: () => Object.assign({}, MSLOTS),
     mutNames: () => MUTS.map((m) => m[0]),
     musTotals: (st) => musTotals(st).t,
-    // the build into My gear: gear, museum, runes and the boosts it was worked out with
+    // the build into My setup: gear, museum, runes and the boosts it was worked out with
     use: (st, opts) => {
       Object.assign(S, { pan: st.pan, panEn: st.panEn || "", shovel: st.shovel, shEn: st.shEn || "", trinket: st.trinket || "", slots: clone(st.slots) });
       if (opts && opts.museum) { S.mus = "custom"; S.museumBoard = normBoard(st.museumBoard); }
@@ -407,7 +407,7 @@
       save();
       all();
     },
-    // My gear's totals right now (to check a loaded build shows the same numbers)
+    // My setup's totals right now (to check a loaded build shows the same numbers)
     totals: () => compute(S).tot,
     currentBoard: () => clone(musBoard(S) || {}),
     snapshot: () => clone(S),

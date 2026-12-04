@@ -47,7 +47,7 @@ function drawQuick() {
     const v = JSON.parse(localStorage.getItem("pt-settings") || "{}").rtools;
     if (v !== undefined && +v >= 0) lim = +v;
   } catch (e) {}
-  const visible = (k) => SET.adv || !advTools.has(entByKey(k)[0]);
+  const visible = (k) => SET.nerdy || !researchTools.has(entByKey(k)[0]);
   const pins = PINS.filter(visible);
   const rec = RTOOLS.filter((k) => visible(k) && !PINS.includes(k)).slice(0, lim);
   quick.hidden = !pins.length && !rec.length;
@@ -175,20 +175,8 @@ window.ptPageGo = pageGo;
     closeMenu();
   });
 }
-// Advanced-only tools: hidden from the menu, tabs and search until Advanced is on
-const advTools = new Set(GROUPS.flatMap((g) => g[4]).filter((x) => x[5]).map((x) => x[0]));
+const researchTools = new Set(GROUPS.find(([id]) => id === "g-research")[4].map(([tool]) => tool));
 function syncResearchMenu() {
-  const on = !!SET.adv;
-  document.documentElement.toggleAttribute("data-adv", on);
-  const ab = document.getElementById("advBtn");
-  if (ab) ab.setAttribute("aria-checked", String(on));
-  try {
-    [...Object.values(frames), ...Object.values(pops)].forEach((f) => f && ptAccentInto(f.contentDocument));
-  } catch (e) {}
+  document.getElementById("g-research").hidden = !SET.nerdy;
   drawQuick();
-  if (typeof ptDrawPageNav === "function") ptDrawPageNav();
-  try {
-    const cur = Object.keys(frames).find((k) => !frames[k].hidden);
-    if (cur) show(!on && advTools.has(cur) ? (GROUPS.find((g) => g[4].some((x) => x[0] === cur))[4][0] || [])[0] || cur : cur);
-  } catch (e) {}
 }
