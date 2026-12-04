@@ -1,4 +1,4 @@
-// ---- Money maker: the best farming build and the best selling build, no settings to weigh ----
+// ---- Make money: the best farming build and the best selling build, no settings to weigh ----
 const $ = (id) => document.getElementById(id);
 const PW = window.parent;
 const lg = (v) => Math.log(Math.max(1e-300, v));
@@ -25,17 +25,17 @@ const EXTRAS = [
 const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
 const on = (k) => S.boostMode === "pick" && !!S.picks[k];
 function drawBoosts() {
-  $("bmode").innerHTML = [["none", "None"], ["pick", "Pick them"], ["mine", "As in My setup"]].map(([k, l]) => `<button type="button" class="chip" data-bm="${k}" aria-pressed="${S.boostMode === k}">${l}</button>`).join("");
+  $("bmode").innerHTML = [["none", "None"], ["pick", "Pick them"], ["mine", "As in My gear"]].map(([k, l]) => `<button type="button" class="chip" data-bm="${k}" aria-pressed="${S.boostMode === k}">${l}</button>`).join("");
   $("bpick").hidden = S.boostMode !== "pick";
   $("bpick").innerHTML = EXTRAS.filter(([, l]) => l.length).map(([g, l]) => `<div class="bg"><span class="lab">${esc(g)}${g === "Potions" ? ` <label class="ck mpall"><input type="checkbox" data-mpall${MONEY_POTS.every((n) => S.picks["pot:" + n]) ? " checked" : ""}> All money potions <small>(${MONEY_POTS.length} bought with $ from an Alchemist)</small></label>` : ""}</span><div class="bgl">${l.map(([k, n, fx]) => `<label class="ck"><input type="checkbox" data-pk="${esc(k)}"${S.picks[k] ? " checked" : ""}> <span><b>${esc(n)}</b><small>${esc(fx)}</small></span></label>`).join("")}</div></div>`).join("");
   const n = Object.values(S.picks).filter(Boolean).length;
-  $("bsum").textContent = S.boostMode === "none" ? "No totems, potions, relics or events (they cost money or come and go)." : S.boostMode === "mine" ? "The boosts turned on in My setup." : n ? `${n} picked.` : "Tick what you'll have on.";
+  $("bsum").textContent = S.boostMode === "none" ? "No totems, potions, relics or events (they cost money or come and go)." : S.boostMode === "mine" ? "The boosts turned on in My gear." : n ? `${n} picked.` : "Tick what you'll have on.";
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-bm]"); if (b) { S.boostMode = b.dataset.bm; save(); drawBoosts(); } });
 document.addEventListener("change", (e) => { if (e.target.closest("[data-mpall]")) { const v = e.target.checked; MONEY_POTS.forEach((n) => (S.picks["pot:" + n] = v)); save(); drawBoosts(); return; } const c = e.target.closest("[data-pk]"); if (c) { S.picks[c.dataset.pk] = c.checked; save(); drawBoosts(); } });
 (async () => { try { const cw = await PW.ptCalcWin(); EXTRAS.find((x) => x[0] === "Relics")[1] = (cw.ptConsumables ? cw.ptConsumables() : []).map((c) => ["cons:" + c.n, c.n, c.fx]); } catch (e) {} drawBoosts(); })();
 drawBoosts();
-// the boosts for the search: none, the picked ones, or My setup's (null)
+// the boosts for the search: none, the picked ones, or My gear's (null)
 function buffSet() {
   if (S.boostMode === "mine") return null;
   const b = { luckTotem: false, strTotem: false, lumTotem: false, daily: false, dailyStr: false, meteor: false, weather: false };
@@ -95,10 +95,10 @@ let LAST = null;
 $("run").onclick = async () => {
   const btn = $("run"); btn.disabled = true;
   const prog = (lab) => (i, n) => ($("prog").textContent = `${lab}… ${i + 1} of ${n}`);
-  $("prog").textContent = "Loading My setup…";
+  $("prog").textContent = "Loading My gear…";
   let cw = null;
   try { cw = await PW.ptCalcWin(); } catch (e) {}
-  if (!cw || !cw.ptAdv) { btn.disabled = false; $("prog").textContent = ""; ptToast("Couldn't load My setup"); return; }
+  if (!cw || !cw.ptAdv) { btn.disabled = false; $("prog").textContent = ""; ptToast("Couldn't load My gear"); return; }
   const A = cw.ptAdv;
   try { nightMine = !!(A.snapshot().b || {}).night; } catch (e) {}
   const M = model();
@@ -147,18 +147,18 @@ function show() {
     <h2>Your build</h2>
     <p class="hint">Farms and sells with the same gear, for auto-sell.</p>
     ${ptBuildCards(L.F, L.cw, { skip: true })}
-    <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>` : `<p class="hint">Swapping to the selling build before you sell takes Sell Boost from ${fmt(tF["Sell Boost"], 0)}% to ${fmt(tS["Sell Boost"], 0)}%, ${sellF > 0 ? "×" + fmt(sellS / sellF, 2) : ""} on every sale.</p>
+    <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My gear</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>` : `<p class="hint">Swapping to the selling build before you sell takes Sell Boost from ${fmt(tF["Sell Boost"], 0)}% to ${fmt(tS["Sell Boost"], 0)}%, ${sellF > 0 ? "×" + fmt(sellS / sellF, 2) : ""} on every sale.</p>
     <div class="tw"><table class="mmt"><thead><tr><th></th><th>Farming build</th><th>Selling build</th></tr></thead><tbody>${K.map((k) => `<tr><th>${esc(k)}</th><td>${fv(k, tF[k])}</td><td>${fv(k, tS[k])}</td></tr>`).join("")}</tbody></table></div>
     <h2>Farming build</h2>
     ${ptBuildCards(L.F, L.cw, { skip: true })}
-    <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>
+    <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My gear</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>
     <h2>Selling build</h2>
     <p class="hint">Same pan, shovel and museum. Swap these in just before you sell.</p>
     ${ptBuildCards(L.SL, L.cw, { skip: true })}
-    <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button></div>`}
+    <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My gear</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button></div>`}
     <details class="advd"><summary><b>What this assumes</b></summary><ul class="bfas">
-      <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}</li>
-      <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
+      <li>${S.mine ? "Only what you marked in What I have, plus what's in My gear" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}</li>
+      <li>${S.boostMode === "mine" ? "Your boosts from My gear" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
       <li>One tap: every pan fills in one dig (Dig Strength at least Capacity)</li>
       <li>Every zone except the Pharaoh's Tomb${S.mine ? ", up to your furthest area" : ""}; travel time isn't counted</li>
       <li>One mineral's value: the zone's mix at your luck × price × average size (Size Boost, zone factor and the capacity's roll spread, top roll 15.5) × the average modifier increase (from the measured modifier model)</li>
@@ -168,9 +168,9 @@ function show() {
 document.addEventListener("click", (e) => {
   if (!LAST) return;
   const u = e.target.closest("[data-use]");
-  if (u) { const st = u.dataset.use === "F" ? LAST.F : LAST.SL; LAST.A.use(st, { museum: true, runes: true, buffs: LAST.cF.buffs }); ptToast("Loaded into My setup"); return; }
+  if (u) { const st = u.dataset.use === "F" ? LAST.F : LAST.SL; LAST.A.use(st, { museum: true, runes: true, buffs: LAST.cF.buffs }); ptToast("Loaded into My gear"); return; }
   const sh = e.target.closest("[data-sheet]");
-  if (sh) { const st = sh.dataset.sheet === "F" ? LAST.F : LAST.SL; const txt = LAST.cw.ptBuildTextOf(st).replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Money maker: ${sh.dataset.sheet === "F" ? "farming" : "selling"} build\n`); try { PW.ptCallTool("builds", "ptAddBuildText", txt); ptToast("Saved to Build sheets"); } catch (err) { ptToast("Couldn't reach Build sheets"); } }
+  if (sh) { const st = sh.dataset.sheet === "F" ? LAST.F : LAST.SL; const txt = LAST.cw.ptBuildTextOf(st).replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Make money: ${sh.dataset.sheet === "F" ? "farming" : "selling"} build\n`); try { PW.ptCallTool("builds", "ptAddBuildText", txt); ptToast("Saved to Saved builds"); } catch (err) { ptToast("Couldn't reach Saved builds"); } }
 });
 const drawSkips = () => {};
 document.addEventListener("pt-skips", (e) => { if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });

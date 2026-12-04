@@ -115,7 +115,7 @@
     const mn = t.dataset.imu || t.dataset.imk;
     if (mn) { const d = Object.assign({}, ptInv.min(mn) || {}); if (t.dataset.imu) d.u = t.value; if (t.dataset.imk) d.kg = t.value === "" ? null : +t.value; ptInv.setMin(mn, d); return; }
   });
-  // other tools open this box (Build advisor › Edit what I have)
+  // other tools open this box (Find a build › Edit what I have)
   window.ptOpenInventory = () => { box.open = true; draw(); box.scrollIntoView({ block: "start" }); };
   window.ptPickBuildSheet = () => { const b = document.getElementById("fromBuild"); if (b) { const d = b.closest("details"); if (d) d.open = true; b.click(); } };
   window.ptInvChanged = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };

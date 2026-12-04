@@ -14,6 +14,7 @@ function syncCompact(f) {
 // settings, shared by every tool and changed from the Settings tool
 let SET = {
   nerdy: false,
+  adv: false,
   shareStats: true,
   color_all: true,
   color_rarity: true,
@@ -28,7 +29,7 @@ let SET = {
   scroll: true,
   recent: 8,
   hk: { ctrl: true, key: "k" },
-  theme: "auto",
+  theme: "dark",
   accent: "teal",
   img: "save",
 };
@@ -59,7 +60,7 @@ window.ptSetSetting = (k, v) => {
       localStorage.setItem("pt-settings", JSON.stringify(SET));
     } catch (e) {}
     if (k === "shareStats" && v) window.ptYou.set({});
-    if (k === "nerdy") syncResearchMenu();
+    if (k === "nerdy" || k === "adv") syncResearchMenu();
     if (k === "rtools") drawQuick();
     if (k === "recent") {
       RECENT = RECENT.slice(0, +v);

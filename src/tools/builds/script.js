@@ -146,7 +146,7 @@ function ringGrid(b,v,rs){const got=ringSlots(b,v);let h=`<div class="rings8"${r
   return h+`</div>`}
 function ringGrids(b){if(!(b.rings||[]).some(x=>x.name)&&!(b.rings6||[]).some(x=>x.name))return "";
   return `<div data-lx="l-f4bbe4"><h3 data-lx="l-8d2a2b">Rings</h3>${has6(b)?`<div class="rtoggle" role="group" aria-label="Ring slots shown"><span>Ring slots:</span><button type="button" data-rings="8" aria-pressed="${viewRings==="8"}">8 rings</button><button type="button" data-rings="6" aria-pressed="${viewRings==="6"}">6 rings</button></div>`:""}</div>`+(has6(b)?ringGrid(b,8,"8")+ringGrid(b,6,"6"):ringGrid(b,8,""))}
-// ---- stats from the build, split by source (worked out by My setup, kept until the build changes) ----
+// ---- stats from the build, split by source (worked out by My gear, kept until the build changes) ----
 const SPCT=new Set(["Shake Speed","Dig Speed","Size Boost","Modifier Boost","Sell Boost"]);
 let STATC={key:"",rows:null},statBusy="";
 const nfs=(s,v)=>{const a=Math.abs(v);const d=s==="Luck"||s==="Capacity"?0:a<10?2:1;return (+a.toFixed(d)).toLocaleString("en-US",{maximumFractionDigits:d})};
@@ -349,7 +349,7 @@ function fromText(txt,old){const b=blankBuild(old.name);b.id=old.id;b.pic=old.pi
 let viewRings="8";try{const v=localStorage.getItem("pbs-rings");if(v==="6"||v==="8")viewRings=v}catch(e){}
 function renderSheet(){document.querySelectorAll(".vtoggle [data-view]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.view===viewMode)));const el=document.getElementById("sheet");
   if(SHARED){const vm=viewMode;viewMode="table";const sh=sheetHTML(SHARED.b,false);viewMode=vm;
-    el.innerHTML=`<div class="shbar" role="region" aria-label="${SHARED.feat?"Featured build":"Shared build"}"><div><b>${SHARED.feat?"Featured build: "+esc(SHARED.feat):"Someone shared this build with you"}</b><span>${SHARED.feat?"Copy it to keep it and change it, or load it straight into My setup.":"It isn't saved yet. Copy it to keep it and change it, or load it straight into My setup."}</span></div><div class="shbtns"><button type="button" class="btn sm primary" id="shCopy">Copy to my builds</button><button type="button" class="btn sm" id="shCalc">Open in My setup</button><button type="button" class="btn sm" id="shX">Close</button></div></div>${sh}`;return}
+    el.innerHTML=`<div class="shbar" role="region" aria-label="${SHARED.feat?"Featured build":"Shared build"}"><div><b>${SHARED.feat?"Featured build: "+esc(SHARED.feat):"Someone shared this build with you"}</b><span>${SHARED.feat?"Copy it to keep it and change it, or load it straight into My gear.":"It isn't saved yet. Copy it to keep it and change it, or load it straight into My gear."}</span></div><div class="shbtns"><button type="button" class="btn sm primary" id="shCopy">Copy to my builds</button><button type="button" class="btn sm" id="shCalc">Open in My gear</button><button type="button" class="btn sm" id="shX">Close</button></div></div>${sh}`;return}
   if(viewMode==="tut"){const tb=fromText(TUT_TEXT,blankBuild()).b;const vm=viewMode;viewMode="table";const sh=sheetHTML(tb,false);viewMode=vm;
     el.innerHTML=`<div class="tutbar"><b>Tutorial</b><span>A small example build. The left is what you'd write in Edit as text, the right is the sheet it makes. Nothing here changes your builds.</span><button type="button" class="btn sm primary" id="tutCopy">Make a copy to edit</button><button type="button" class="btn sm" id="tutTxt">Copy the text</button></div><div class="txed"><div class="txl"><textarea id="tutIn" readonly spellcheck="false" aria-label="The tutorial build as text">${esc(TUT_TEXT)}</textarea><details class="tutfmt"><summary>All colours, styles and text rules</summary>${fmtHelp()}</details></div><div class="txr">${sh}</div></div>`;fitTA(document.getElementById("tutIn"));return}
   if(viewMode!=="edit"){el.innerHTML=sheetHTML(getB(),true);return}
@@ -699,7 +699,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!POP.hidden&&!SG){c
 document.addEventListener("click",e=>{const m=document.getElementById("sMenu");if(!m||!m.open)return;if(!m.contains(e.target)||e.target.closest(".smi"))m.open=false});
 document.addEventListener("keydown",e=>{const m=document.getElementById("sMenu");if(e.key==="Escape"&&m&&m.open){m.open=false;m.querySelector("summary").focus()}});
 let tt;function toast(m){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,1700)}
-// ---- My setup <-> build sheet ----
+// ---- My gear <-> build sheet ----
 
 // ---- suggestion lists that show what each option does ----
 const SGINFO=(()=>{const D=(()=>{try{return window.parent.PTDATA||{}}catch(e){return {}}})();const X=D.x2||{},E=D.ench||{},G=D.gear||{};const k=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,"");const I={};
@@ -769,7 +769,7 @@ document.addEventListener("mousedown",e=>{const li=e.target.closest&&e.target.cl
 document.addEventListener("focusout",e=>{if(e.target===SGI)setTimeout(()=>{if(document.activeElement!==SGI)sgClose()},120)});
 window.addEventListener("scroll",e=>{if(!SGI||!SGX||SGX.contains(e.target))return;const rc=SGI.getBoundingClientRect();SGX.style.top=(rc.bottom+scrollY+4)+"px";SGX.style.left=Math.max(8,Math.min(rc.left+scrollX,window.innerWidth-SGX.offsetWidth-8+scrollX))+"px"},true);
 window.ptSetRunes=names=>{const b=getB();b.runeSlots=Array.from({length:5},(_,i)=>(names||[])[i]||"");syncRunes(b);touch();renderEditor();toast(`Added ${names.length} rune${names.length===1?"":"s"} to “${b.name||"this build"}”`)};
-window.ptAddBuild=src=>{const nb=Object.assign(blankBuild(randomName()),JSON.parse(JSON.stringify(src)),{id:uid(),updated:Date.now()});B.push(nb);cur=nb.id;armDel=false;persist();renderAll();toast(`Added “${nb.name}” from My setup`)};
+window.ptAddBuild=src=>{const nb=Object.assign(blankBuild(randomName()),JSON.parse(JSON.stringify(src)),{id:uid(),updated:Date.now()});B.push(nb);cur=nb.id;armDel=false;persist();renderAll();toast(`Added “${nb.name}” from My gear`)};
 window.ptAddBuildText=txt=>{const {b}=fromText(String(txt||""),blankBuild());window.ptAddBuild(b)};
 window.ptListBuilds=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build"}));
 // "Non Euclidean or Rhythmic" / "Abyssal/Sunblessed": the first one is what gets counted
@@ -807,7 +807,7 @@ async function sheetRows(b0){const b=withAny(b0);const P_=v=>plainC(String(v||""
   try{const cw=await window.parent.ptCalcWin();const t=cw.ptTotalsWithGear(calcState(b0));R.push([],["Stats, with your setup's boosts"]);["Luck","Capacity","Shake Strength","Shake Speed","Dig Strength","Dig Speed","Size Boost","Modifier Boost","Sell Boost"].forEach(k=>R.push([k,Math.round(t[k]*100)/100]))}catch(e){}
   return R}
 document.getElementById("bCsv").onclick=async()=>{const b=SHARED?SHARED.b:getB();if(!b)return;document.getElementById("sMenu").open=false;if(await ptDownloadCSV((plainC(b.name)||"Build")+" - Prospecting Build",await sheetRows(b)))toast("Download started")};
-document.getElementById("bCalc").onclick=()=>{try{window.parent.ptSendCalc(calcState(getB()))}catch(e){toast("Couldn't reach My setup")}};
+document.getElementById("bCalc").onclick=()=>{try{window.parent.ptSendCalc(calcState(getB()))}catch(e){toast("Couldn't reach My gear")}};
 function renderAll(){renderSelect();renderEditor();renderSheet();renderMTot();histBtns()}
 renderAll();persist();
 // a share link (?b=…): show that build read-only on top, until it's copied or closed
@@ -832,7 +832,7 @@ function endShared(){SHARED=null;dropShareParam();renderSheet()}
 document.getElementById("bShare").onclick=async()=>{const b=getB();if(!b)return;const url=await ptCopyShare(toText(b));if(!url){toast("Couldn't copy, your browser blocked it");return}toast(url.length>1900?"Link copied (long, but it works)":"Share link copied")};
 document.addEventListener("click",e=>{if(!SHARED)return;
   if(e.target.closest("#shCopy")){const nb=Object.assign(JSON.parse(JSON.stringify(SHARED.b)),{id:uid(),updated:Date.now()});B.push(nb);cur=nb.id;SHARED=null;dropShareParam();persist();renderAll();toast("Copied to your builds");return}
-  if(e.target.closest("#shCalc")){try{window.parent.ptSendCalc(calcState(SHARED.b))}catch(err){toast("Couldn't reach My setup")}return}
+  if(e.target.closest("#shCalc")){try{window.parent.ptSendCalc(calcState(SHARED.b))}catch(err){toast("Couldn't reach My gear")}return}
   if(e.target.closest("#shX")){endShared();return}
   if(e.target.closest("#buildSel,#bNew,#bDup,.vtoggle [data-view]"))endShared()});
 

@@ -1,4 +1,4 @@
-// ---- Build advisor: the search runs, the results, alternatives, museum options, upgrade plan and hand-offs ----
+// ---- Find a build: the search runs, the results, alternatives, museum options, upgrade plan and hand-offs ----
 let LAST = null;
 const pct = (a, b) => (b > 0 ? (a / b - 1) * 100 : 0);
 const pctTxt = (p) => (Math.abs(p) < 0.05 ? "same" : (p > 0 ? "+" : "") + fmt(p, Math.abs(p) < 10 ? 1 : 0) + "%");
@@ -30,10 +30,10 @@ function numbers(A, st, c, fns, both) {
 $("run").onclick = async () => {
   const btn = $("run");
   btn.disabled = true;
-  $("prog").textContent = "Loading My setup…";
+  $("prog").textContent = "Loading My gear…";
   let cw = null;
   try { cw = await PW.ptCalcWin(); } catch (e) {}
-  if (!cw || !cw.ptAdv) { btn.disabled = false; $("prog").textContent = ""; ptToast("Couldn't load My setup"); return; }
+  if (!cw || !cw.ptAdv) { btn.disabled = false; $("prog").textContent = ""; ptToast("Couldn't load My gear"); return; }
   const A = cw.ptAdv;
   CUR = A.snapshot();
   CUR.museumBoardCur = A.currentBoard();
@@ -206,7 +206,7 @@ function showRes() {
       bSec = `<div class="advb"><h3 class="sec">A different build while your occasional buffs are on</h3>
         <p class="hint">With ${esc(someNames().join(", "))} active, this build scores ${pctTxt(pct(nb.v, nc.v))} more than the one above.${needStr ? ` It only fills the pan in one dig with the Strength Totem: <b>${fmt(nb.margin, 0)} spare</b> with it, <b>${fmt(-nbA.margin, 0)} short</b> once it runs out. ${fb}` : ""}</p>
         ${ptBuildCards(L.B.st, L.cw, { skip: false })}
-        <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My setup…</button></div></div>`;
+        <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My gear…</button></div></div>`;
     }
   }
   const sel = curBuild();
@@ -221,7 +221,7 @@ function showRes() {
     ${L.U ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">With upgrades</button></div>` : ""}
     ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned" })}
     ${unownBar()}
-    <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to What to craft</button>` : ""}</div>
+    <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My gear…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to What to craft</button>` : ""}</div>
     <div id="usePrev"></div>
     ${whyHTML()}
     ${bSec}
@@ -291,9 +291,9 @@ function assumeHTML() {
   out.push(p.top ? `Areas unlocked up to ${p.top}` : "No furthest area selected, so only the first area counts as unlocked");
   out.push(`${p.rings} ring slots, ${p.runes} rune slots`);
   out.push(p.play === "auto" ? "Auto-pan" + (S.mastered ? " with Mastered available" : "") : S.perfect ? "Panning by hand with perfect digs" + (S.streak ? " and a full streak" : "") : "Panning by hand, no perfect digs");
-  out.push(S.curOwned ? "Everything in My setup counts as owned" : "Only what you marked counts as owned");
+  out.push(S.curOwned ? "Everything in My gear counts as owned" : "Only what you marked counts as owned");
   if ((S.unown || []).length) out.push("You said you don't have: " + S.unown.map((x) => x.slice(x.indexOf("|") + 1)).join(", "));
-  out.push(S.craft ? "Equipment you can craft counts as available: anything that needs no blueprint, plus the blueprints you have" : "Crafting is off: only equipment in My setup and limited-time pieces you have");
+  out.push(S.craft ? "Equipment you can craft counts as available: anything that needs no blueprint, plus the blueprints you have" : "Crafting is off: only equipment in My gear and limited-time pieces you have");
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");
@@ -322,7 +322,7 @@ async function musHTML() {
   const BOARDS = [];
   const add = (lab, note, board) => { const s2 = Object.assign({}, st, { museumBoard: board, mus: "custom" }); const t = A.evalBuild(s2, c); BOARDS.push({ lab, note, board, v: L.fns.g.val(t, s2), t }); };
   add("This build's board", "", clone(st.museumBoard || {}));
-  add("Your current museum", "From My setup", clone((CUR && CUR.museumBoardCur) || {}));
+  add("Your current museum", "From My gear", clone((CUR && CUR.museumBoardCur) || {}));
   const runBoard = async (lab, note, extra) => {
     const R = await A.search(Object.assign({}, c, { lock: lockAll, restarts: 1, startSt: st }, extra), sf);
     add(lab, note, R.st.museumBoard || {});
@@ -361,26 +361,26 @@ document.addEventListener("click", async (e) => {
   if (sw) { const [r, i, m, u] = JSON.parse(sw.dataset.swap); const st = curBuild(); st.museumBoard = clone(st.museumBoard || {}); st.museumBoard[r] = (st.museumBoard[r] || []).slice(); st.museumBoard[r][i] = { m, u }; st.mus = "custom"; showRes(); $("musBox").open = true; ptToast(`${m} in ${r} ${i + 1}`); return; }
   const ub = e.target.closest("[data-usebuild]");
   if (ub) { const st = ub.dataset.usebuild === "B" ? L.B.st : curBuild(); previewUse(st, ub.dataset.usebuild === "B" ? "both" : "always"); return; }
-  if (e.target.closest("#useApply")) { const st = L.pending; L.A.use(st.st, { museum: true, runes: true, buffs: buffSet(st.scn) }); const t = L.A.totals(), t2 = L.A.evalBuild(st.st, curCfg(), st.scn === "both" ? buffSet("both").b : null, st.scn === "both" ? { n: buffSet("both").n, pots: buffSet("both").pots, cons: buffSet("both").cons } : null); const ok = ["Luck", "Capacity", "Dig Strength"].every((k) => Math.abs((t[k] || 0) - (t2[k] || 0)) < 1e-6 * Math.max(1, Math.abs(t2[k] || 0))); ptToast(ok ? "Loaded into My setup: same stats as shown here" : "Loaded into My setup"); $("usePrev").innerHTML = ""; return; }
-  if (e.target.closest("#useSheet") || e.target.closest("#toSheet")) { const st = e.target.closest("#useSheet") ? L.pending.st : curBuild(); try { PW.ptCallTool("builds", "ptAddBuildText", sheetText(st)); ptToast("Saved to Build sheets"); } catch (err) { ptToast("Couldn't reach Build sheets"); } $("usePrev").innerHTML = ""; return; }
+  if (e.target.closest("#useApply")) { const st = L.pending; L.A.use(st.st, { museum: true, runes: true, buffs: buffSet(st.scn) }); const t = L.A.totals(), t2 = L.A.evalBuild(st.st, curCfg(), st.scn === "both" ? buffSet("both").b : null, st.scn === "both" ? { n: buffSet("both").n, pots: buffSet("both").pots, cons: buffSet("both").cons } : null); const ok = ["Luck", "Capacity", "Dig Strength"].every((k) => Math.abs((t[k] || 0) - (t2[k] || 0)) < 1e-6 * Math.max(1, Math.abs(t2[k] || 0))); ptToast(ok ? "Loaded into My gear: same stats as shown here" : "Loaded into My gear"); $("usePrev").innerHTML = ""; return; }
+  if (e.target.closest("#useSheet") || e.target.closest("#toSheet")) { const st = e.target.closest("#useSheet") ? L.pending.st : curBuild(); try { PW.ptCallTool("builds", "ptAddBuildText", sheetText(st)); ptToast("Saved to Saved builds"); } catch (err) { ptToast("Couldn't reach Saved builds"); } $("usePrev").innerHTML = ""; return; }
   if (e.target.closest("#useCancel")) { $("usePrev").innerHTML = ""; return; }
-  if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}; try { PW.ptSaveLoadout("Build advisor", bd); PW.ptSendMuseum("planner", bd, "Build advisor"); ptToast("Opened in Museum planner (also saved as “Build advisor”)"); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
+  if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}; try { PW.ptSaveLoadout("Find a build", bd); PW.ptSendMuseum("planner", bd, "Find a build"); ptToast("Opened in Museum planner (also saved as “Find a build”)"); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
   if (e.target.closest("#toCheck")) { const st = curBuild(); const need = Object.values(st.slots || {}).filter((x) => x && x.n && !owns(x.n)); if (!need.length) { ptToast("Nothing to craft: you own every piece"); return; } try { need.forEach((x) => PW.ptCallTool("checklist", "addGoal", x.n, x.l === "6" ? 2 : 1)); PW.show("bestbuild"); ptToast(`Added ${need.length} piece${need.length > 1 ? "s" : ""} to What to craft`); } catch (err) { ptToast("Couldn't reach What to craft"); } return; }
 });
-// what loading changes in My setup, before it does
+// what loading changes in My gear, before it does
 function previewUse(st, scn) {
   const L = LAST, now = L.nowSt;
   const ch = diffParts(now, st).map((p) => p.txt()).slice(0, 30);
   const bs = buffSet(scn), on = buffRows().filter((r) => (r.k.startsWith("pot:") ? bs.pots.includes(r.n) : r.k.startsWith("cons:") ? bs.cons.includes(r.n) : r.k === "friendTotem" ? bs.n.friendTotem >= 0 : bs.b[r.k])).map((r) => r.n);
   L.pending = { st, scn };
-  $("usePrev").innerHTML = `<div class="advprev"><b>Loading changes My setup:</b><ul>${ch.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>Nothing in the gear</li>"}<li>Boosts set to: ${esc(on.join(", ") || "none")}</li></ul><div class="acts"><button type="button" class="btn pri" id="useApply">Apply to My setup</button><button type="button" class="btn" id="useSheet">Save as a build sheet instead</button><button type="button" class="btn" id="useCancel">Cancel</button></div></div>`;
+  $("usePrev").innerHTML = `<div class="advprev"><b>Loading changes My gear:</b><ul>${ch.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>Nothing in the gear</li>"}<li>Boosts set to: ${esc(on.join(", ") || "none")}</li></ul><div class="acts"><button type="button" class="btn pri" id="useApply">Apply to My gear</button><button type="button" class="btn" id="useSheet">Save as a build sheet instead</button><button type="button" class="btn" id="useCancel">Cancel</button></div></div>`;
   $("usePrev").scrollIntoView({ block: "nearest" });
 }
 function sheetText(st) {
   const L = LAST;
   let txt = L.cw.ptBuildTextOf(st);
   const g = GOALS.find((x) => x[0] === S.goal);
-  return txt.replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Build advisor: ${g ? g[1] : ""}${L.fns.m ? ", " + L.fns.m.n : ""}${L.fns.Z ? " in " + L.fns.Z : ""}\n`);
+  return txt.replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Find a build: ${g ? g[1] : ""}${L.fns.m ? ", " + L.fns.m.n : ""}${L.fns.Z ? " in " + L.fns.Z : ""}\n`);
 }
 // the "Don't have" list: shown under the build, each one can be taken off again
 function unownBar() {
