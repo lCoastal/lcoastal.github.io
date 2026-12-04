@@ -57,6 +57,8 @@ const sunGear=S=>{const pan=G.pans.find(x=>x.name===S.pan),sh=G.shovels.find(x=>
 const sunOn=S=>!S.noSun&&(sunGear(S).length>1||!!S.sunKeep);
 // streak enchants, counted at a full perfect-dig streak while the tick is on: Rhythmic up to 1.3× luck, Non Euclidean up to 2× capacity
 const STREAK={"Rhythmic":["Luck",.3],"Non Euclidean":["Capacity",1]};
+// Sun Blessing charge, 0 to 1 (full unless set). Capacity only starts at 50% charge and reaches +0.4× when full
+const sunC=S=>Math.min(1,Math.max(0,S.sunCh==null?1:+S.sunCh/100));
 const rhyOn=S=>!!STREAK[S.shEn]&&S.rhy!==false;
 function compute(S0){const S=S0||window.S;
   const base=Object.fromEntries(STATS.map(s=>[s,0]));let luckMult=1,totemMult=1,toolLuck=0;const notes=[];
@@ -97,7 +99,7 @@ function compute(S0){const S=S0||window.S;
   pile.Luck+=Math.max(0,Math.min(.5,.1*(+S.n.friends||0)))+(b.sun?.2:0)+(b.solo?.2:0)+(+S.n.mastery||0);
   // Sun Blessing at full charge (assumed): +2× luck, +100% dig/shake speed, +0.4× capacity
   if(!S.noSun&&!S.sunKeep&&sunGear(S).length===1)notes.push("Sun Blessing needs both the Pharaoh's Pan and the Pharaoh's Shovel, so it isn't counted with just one.");
-  if(sunOn(S)){pile.Luck+=2;pile["Dig Speed"]+=1;pile["Shake Speed"]+=1;pile.Capacity+=.4}
+  if(sunOn(S)){const c=sunC(S);pile.Luck+=2;pile["Dig Speed"]+=1;pile["Shake Speed"]+=1;pile.Capacity+=.4*Math.max(0,(c-.5)/.5)}
   // Rhythmic shovel enchant at a full perfect-dig streak (assumed when ticked)
   if(rhyOn(S)){const [st,v]=STREAK[S.shEn];pile[st]+=v}
   if(b.daily)pile.Luck+=1;if(b.dailyStr)pile["Dig Strength"]+=1;
@@ -172,7 +174,7 @@ function brkSources(B){const L=[];const sunB=sunOn(B);const lab=k=>{if(BLAB[k])r
   if(B.shovel){if(B.shEn)L.push({key:"shovel:",label:STREAK[B.shEn]?`${B.shEn} (${rhyOn(B)?"Assuming a full streak":"streak off"})`:`Shovel enchant: ${B.shEn}`,cut:t=>{t.shEn=""}});const tmB=compute(B).totemMult;L.push({key:"shovel:",label:"Shovel: "+B.shovel,cut:t=>{t.shovel="";t.shEn="";if(sunB)t.sunKeep=true;if(tmB!==1)t.totemKeep=tmB},minus:B.shEn?0:null})}
   if(TRROLL[B.trinket]||B.trinket==="Nomad's Compass"||B.trinket==="Senet Die")L.push({key:"pan:",label:"Trinket: "+(B.trinket==="Nomad's Compass"?"Nomad's Compass (×1.9, Assuming 6 deposits stacked)":B.trinket==="Senet Die"?"Senet Die (Assuming ×1.33)":`${B.trinket} (Assuming the ${B.trkMax?"max":"average"} roll)`),cut:t=>{t.trinket=""}});
   if(B.trinket==="Embalmer's Salt")L.push({key:"pan:",label:"Trinket: Embalmer's Salt (Assuming it's maxed)",cut:t=>{t.trinket=""}});
-  if(sunOn(B)){const g=sunGear(B);L.push({key:g[0]===B.shovel&&g.length===1?"shovel:":"pan:",label:"Sun Blessing (Assuming it's charged)",cut:t=>{t.noSun=true}})}
+  if(sunOn(B)){const g=sunGear(B);L.push({key:g[0]===B.shovel&&g.length===1?"shovel:":"pan:",label:`Sun Blessing (${sunC(B)>=1?"Assuming it's fully charged":Math.round(sunC(B)*100)+"% charged"})`,cut:t=>{t.noSun=true}})}
   SLOTDEF.forEach(([k,l])=>{const v=(B.slots||{})[k];if(v&&v.n)L.push({key:"slot:"+k,label:`${l}: ${v.n}`,sub:[v.l==="0"?"0★":v.l==="5"?"5★":"6★",v.m&&v.m!=="None"?v.m:"",(v.q??100)<100?(v.q??100)+"%":""].filter(Boolean).join(", "),cut:t=>{t.slots=Object.assign({},t.slots);delete t.slots[k]}})});
   const bd=B.mus!=="none"?musBoard(B):null;
   if(bd)MORDER.forEach(r=>(bd[r]||[]).forEach((sl,i)=>{if(!sl||!sl.m)return;const u=sl.u||"None";
@@ -499,7 +501,7 @@ document.addEventListener("input",()=>{setupTouched=true},true);document.addEven
 function setupSync(){if(!setupTouched)return;clearTimeout(setupT);setupT=setTimeout(()=>{try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread0()},300)}
 document.getElementById("skipSetup").onclick=()=>{try{window.parent.show("start")}catch(e){}};
 document.addEventListener("click",e=>{if(!e.target.closest("#spSet"))return;try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread();toast("Your stats updated")});
-function render(){
+function render(){try{$("sunWrap").hidden=sunGear(S).length<2}catch(e){}
   document.querySelectorAll("[data-source]").forEach(label=>{
     const item=S.slots[label.dataset.source],used=!!item?.n;
     label.textContent=used?(ptEnteredStats(item)?"Entered stats":(item.q??100)+"% quality"):"";
@@ -647,7 +649,7 @@ function buildSheetText(){const L=[];const r=compute(S);const tv=(s,v)=>PCT.has(
   // totals, each in its stat's colour
   [["Luck","GREEN BOLD"],["Capacity","GOLD"],["Size Boost","RED"],["Modifier Boost","LIME"],["Sell Boost","YELLOW"]].forEach(([st,c])=>{const v=r.tot[st]||0;if(v>0)L.push(`- ${c} ${st}: ${tv(st,v)}`)});
   L.push("- FADED Totals with every boost ticked in My setup");
-  if(sunOn(S))L.push("- FADED Sun Blessing counted as fully charged");
+  if(sunOn(S))L.push(sunC(S)>=1?"- FADED Sun Blessing counted as fully charged":`- FADED Sun Blessing counted at ${Math.round(sunC(S)*100)}% charge`);
   if(rhyOn(S))L.push(`- FADED ${S.shEn} counted at a full perfect-dig streak`);
   if(S.trinket==="Nomad's Compass")L.push("- FADED Nomad's Compass counted fully stacked");
   if(S.trinket==="Senet Die")L.push("- FADED Senet Die counted as ×1.33");
@@ -733,7 +735,7 @@ $("bClear").onclick=()=>{BOOSTS.flatMap(([,l])=>l).forEach(x=>{if(x[0]==="b")S.b
 // rune ticks here keep the rune list (shared with the Runes page) in step
 function syncRuneFlags(){const R=new Set(S.runes||[]);const set=(n,on)=>on?R.add(n):R.delete(n);set("Solitude",!!S.b.solo);set("Purity",!!S.b.purity);set("Veteran",!!S.b.vet);if(!S.b.sun){R.delete("Sunblessed");R.delete("Abyssal")}else if(!R.has("Sunblessed")&&!R.has("Abyssal"))R.add("Sunblessed");S.runes=[...R]}
 function fillCons(){fillBoosts()}
-function fillRhy(){const k=STREAK[S.shEn];$("rhyWrap").hidden=!k;$("rhy").checked=S.rhy!==false;if(k)$("rhyTxt").textContent=`Full perfect-dig streak (+${k[1]}× ${k[0].toLowerCase()})`}
+function fillRhy(){$("sunWrap").hidden=sunGear(S).length<2;$("sunCh").value=String(S.sunCh==null?100:S.sunCh);const k=STREAK[S.shEn];$("rhyWrap").hidden=!k;$("rhy").checked=S.rhy!==false;if(k)$("rhyTxt").textContent=`Full perfect-dig streak (+${k[1]}× ${k[0].toLowerCase()})`}
 function fillRunes(){const RU=(S.runes||[]).filter(n=>!["Sunblessed","Abyssal","Solitude","Purity","Veteran"].includes(n));$("runeList").innerHTML=RU.map(n=>`<span class="bchip" data-lx="l-96c9b3">${esc(n)}</span>`).join("")||'<span class="hint">None</span>'}
 window.ptSetRunes=list=>{S.runes=list||[];S.b.sun=S.runes.includes("Sunblessed")||S.runes.includes("Abyssal");S.b.solo=S.runes.includes("Solitude");S.b.purity=S.runes.includes("Purity");S.b.vet=S.runes.includes("Veteran");save();all()};
 $("runePage").onclick=()=>{try{window.parent.ptCallTool("runes","ptOpenItem","")}catch(e){}};
@@ -743,6 +745,7 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="potAdd"){if(t.value==="__money"){const add=moneyPots().map(p=>p.n).filter(n=>!(S.pots||[]).includes(n));S.pots=[...(S.pots||[]),...add];fillPots();toast(`Added ${add.length} money potion${add.length===1?"":"s"}`)}else if(t.value){S.pots=[...(S.pots||[]),t.value];fillPots()}else return}
   else if(t.id==="bAdd"){return}
   else if(t.id==="rhy"){S.rhy=t.checked}
+  else if(t.id==="sunCh"){S.sunCh=+t.value}
   else if(t.dataset.mm){const [r,i]=t.dataset.mm.split("|");S.museumBoard[r][+i].m=t.value||null}
   else if(t.dataset.mu){const [r,i]=t.dataset.mu.split("|");S.museumBoard[r][+i].u=t.value}
   else if(t.id==="mus"){S.mus=t.value;musEditor()}else if(t.id==="panEn"){S.panEn=t.value;fillEnch()}else if(t.id==="shEn"){S.shEn=t.value;fillEnch();fillRhy()}else if(t.id==="trinket"){S.trinket=t.value;fillEnch()}else if(t.id==="trkRoll"){S.trkMax=t.value==="max";fillEnch()}
@@ -882,7 +885,7 @@ async function bfEngine(c,scoreTot,onProg){
   const as=[];const b=fin.b||{},n=fin.n||{};
   as.push("Every new piece at 6★ with a 100% roll; pieces you already had keep theirs");
   if(b.night)as.push("It's night, so Night Luck counts (Dullahan's Curse)");else as.push("It's day: Night Luck doesn't count");
-  if(sunOn(fin))as.push("Sun Blessing fully charged: it fills in sunlight or from Luminant Totems");
+  if(sunOn(fin))as.push(sunC(fin)>=1?"Sun Blessing fully charged: it fills in sunlight or from Luminant Totems":`Sun Blessing at ${Math.round(sunC(fin)*100)}% charge`);
   if(rhyOn(fin)&&STREAK[fin.shEn])as.push(`${fin.shEn} at a full perfect-dig streak`);
   if(noPerf)as.push("No perfect digs: autopan, which only gets your full luck with Mastered");
   if(fin.trinket==="Nomad's Compass")as.push(fin.nomadOff?"Nomad's Compass not stacked (no luck from it)":"Nomad's Compass fully stacked (×1.9 luck)");
