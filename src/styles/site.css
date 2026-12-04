@@ -1307,6 +1307,12 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool]) [data-pta=tg] {
   border-radius:999px!important;
 }
+/* a toggle that's on (Hide finished, Only show…) fills with the accent, so on and off look different */
+:where(:root[data-tool]) [data-pta][aria-pressed="true"] {
+  background:var(--accent)!important;
+  border-color:var(--accent)!important;
+  color:var(--accent-fg,#fff)!important;
+}
 :where(:root[data-tool]) label[data-pta] input {
   position:absolute;
   opacity:0;
