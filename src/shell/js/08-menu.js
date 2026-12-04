@@ -156,7 +156,7 @@ GROUPS.filter((x) => x[0] !== "g-more").forEach(([gid, title, col, tabs, items])
   const g = document.createElement("div");
   g.className = "dgrp";
   g.id = gid;
-  g.style.setProperty("--gc", col || "var(--muted)");
+  g.style.setProperty("--gc", "var(--muted)");
   g.innerHTML = `<div class="dsec">${title}</div>` + items.filter((x) => ENTRIES.includes(x)).map((x) => navHTML(x, true)).join("");
   drawer.appendChild(g);
 });
