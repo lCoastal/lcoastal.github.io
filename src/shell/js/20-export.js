@@ -307,7 +307,7 @@ function ptExportKit() {
         (root.getAttribute("data-tool") || "") +
         '" data-theme="' +
         theme +
-        '" data-accent="teal" data-export><head><meta charset="utf-8"><style>' +
+        '" data-accent="grey" data-export><head><meta charset="utf-8"><style>' +
         css +
         '</style></head><body><main class="pt-export"></main></body></html>',
     );

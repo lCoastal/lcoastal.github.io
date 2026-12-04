@@ -19978,6 +19978,20 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 /* ==== Theme: accent colour and colour switches ==========================
    Settings sets data-accent, data-coloroff and data-plain on the shell and every tool page; these rules turn
    them into colours. */
+:root:root[data-accent="grey"] {
+  --accent: #4b5563;
+  --accent-fg: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:root[data-accent="grey"]:not([data-theme="light"]) {
+    --accent: #b4bac3;
+    --accent-fg: #101418;
+  }
+}
+:root:root[data-accent="grey"][data-theme="dark"] {
+  --accent: #b4bac3;
+  --accent-fg: #101418;
+}
 :root:root[data-accent="teal"] {
   --accent: #0f7c6b;
   --accent-fg: #ffffff;

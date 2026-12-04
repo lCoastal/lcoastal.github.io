@@ -1,5 +1,6 @@
 // theme (auto follows the device or app, or force light/dark) and accent colour, both from Settings
 window.PT_ACCENTS = {
+  grey: ["Grey", "#4b5563", "#b4bac3"],
   teal: ["Teal", "#0f7c6b", "#3cc2a8"],
   blue: ["Blue", "#2563eb", "#60a5fa"],
   purple: ["Purple", "#7c3aed", "#a78bfa"],
@@ -75,7 +76,7 @@ const PT_COLOR_GROUPS = {
 };
 // the accent colour and the colour switches are attributes on each page's <html>; the stylesheet does the rest
 function ptThemeAttrs() {
-  const a = PT_ACCENTS[SET.accent] ? SET.accent : "teal";
+  const a = PT_ACCENTS[SET.accent] ? SET.accent : "grey";
   const plain = SET.color_all === false;
   const off = Object.keys(PT_COLOR_GROUPS).filter((key) => plain || SET["color_" + key] === false);
   return { "data-accent": a, "data-coloroff": off.length ? off.join(" ") : null, "data-plain": plain ? "" : null };

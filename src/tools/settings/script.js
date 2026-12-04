@@ -9,13 +9,13 @@ colorSettings.addEventListener("toggle",()=>{
 });
 const UN=[["Qi",1e18],["Qa",1e15],["T",1e12],["B",1e9],["M",1e6]];
 const sh=(n,d)=>{for(const [u,x] of UN)if(n>=x){let v=(n/x).toFixed(d);if(v.includes("."))v=v.replace(/0+$/,"").replace(/\.$/,"");return v+u}return n.toLocaleString("en-US")};
-const ACC=(()=>{try{return PW.PT_ACCENTS}catch(e){return null}})()||{teal:["Teal","#0f7c6b","#3cc2a8"]};
+const ACC=(()=>{try{return PW.PT_ACCENTS}catch(e){return null}})()||{grey:["Grey","#4b5563","#b4bac3"]};
 document.getElementById("acc").innerHTML=Object.entries(ACC).map(([k,[n,l,d]])=>`<button type="button" class="swb" role="radio" data-a="${k}" style="--l:${l};--d:${d}" aria-label="${n}" title="${n}"></button>`).join("");
 function draw(){const c=get();
   document.querySelectorAll("#imgm [data-m]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===(c.img||"save"))));
   document.querySelectorAll("#thm [data-t]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===(c.theme||"auto"))));
-  document.querySelectorAll("#acc [data-a]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.a===(c.accent||"teal"))));
-  document.getElementById("accN").textContent=(ACC[c.accent||"teal"]||ACC.teal)[0];
+  document.querySelectorAll("#acc [data-a]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.a===(c.accent||"grey"))));
+  document.getElementById("accN").textContent=(ACC[c.accent||"grey"]||ACC.grey)[0];
   document.querySelectorAll(".sw[data-k]").forEach(b=>b.setAttribute("aria-checked",String(c[b.dataset.k]!==false&&!!c[b.dataset.k]&&!(/^color_/.test(b.dataset.k)&&c.color_all===false))));
   document.getElementById("colAll").setAttribute("aria-checked",colAllState(c));
   document.querySelectorAll("#dec [data-d]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.d===+c.dec)));

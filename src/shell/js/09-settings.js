@@ -29,7 +29,7 @@ let SET = {
   recent: 8,
   hk: { ctrl: true, key: "k" },
   theme: "auto",
-  accent: "teal",
+  accent: "grey",
   img: "save",
 };
 try {
@@ -41,6 +41,12 @@ try {
     SET.color_stat = false;
     localStorage.setItem("pt-settings", JSON.stringify(SET));
     localStorage.setItem("pt-statcol-default", "1");
+  }
+  // grey became the default accent; teal was the old default, so it moves over once
+  if (!localStorage.getItem("pt-grey-default")) {
+    if (SET.accent === "teal") SET.accent = "grey";
+    localStorage.setItem("pt-settings", JSON.stringify(SET));
+    localStorage.setItem("pt-grey-default", "1");
   }
 } catch (e) {}
 syncResearchMenu();
