@@ -134,6 +134,7 @@ const FIND=[
  ["The toolkit's drop chances match the game's own weights in 34 of 35 zones.",["weights-1711"]],
 ];
 const OPEN=[
+ "The December update made the luck roll much faster at very high luck. Do the odds above about 100,000 luck still match? Needs new logs.",
  "Why Lapis Lazuli drops about 1.8× more often than its listed odds say.",
  "Why the very rare band gets about ×1.86. It's measured, not explained.",
  "Why the modifier rate at the same boost is about 40% in some sessions and 52–57% in others (zone, weather or a totem?).",
