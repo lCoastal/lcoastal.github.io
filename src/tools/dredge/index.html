@@ -31,6 +31,12 @@
     <div class="want" id="want"></div>
     <p class="hint">Only minerals with known drop rates can be planned. Leave a row empty if he asked for fewer things.</p>
   </section>
+  <section class="card dq">
+    <h2>Your quests</h2>
+    <label class="fld"><span class="lab">Quests you've done for him</span><input type="number" id="dqN" min="0" step="1" inputmode="numeric" placeholder="e.g. 120"></label>
+    <p id="dqOut" aria-live="polite"></p>
+    <p class="hint">Every quest gives +3 luck for good. He also gives a random relic every 5 quests below 100, every 4 below 250 and every 3 from then on.</p>
+  </section>
   <section class="card" aria-live="polite">
     <div data-lx="l-flex-between-center-g8-wrap"><h2 data-lx="l-m0">The plan</h2><button type="button" class="btn" id="toImg">Save as image</button></div>
     <div id="plan" data-export></div>
@@ -45,6 +51,7 @@
   <p class="foot">Last edited 24/11/26, Made by @__coastal</p>
 </div>
 <script data-file="script.js"></script>
+<script data-file="quests.js"></script>
 
 </body>
 </html>
