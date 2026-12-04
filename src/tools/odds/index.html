@@ -13,11 +13,6 @@
     <h1>Luck odds</h1>
     <p class="lede">Your chance of each mineral per pan, with your luck.</p>
   </header>
-  <details class="pt-warn"><summary>The luck formula is still an estimate</summary>
-    <p>It's fitted on testing, not the game's own formula. It matches most minerals closely, but some can still be off, especially the rarest ones. Treat the numbers here as a guide, not exact odds. Every test is in the Test Log.</p>
-    <p>The December update changed how luck is rolled at very high luck to cut lag. The odds should be the same, but above about 100,000 luck that hasn't been re-checked yet.</p>
-    <p>each mineral's base chance comes straight from the in-game zone weights; how luck turns those into rolls is fitted on testing. Shovel enchants that change drops (like Mythical), events other than the luck ones above, and weather aren't counted.</p>
-  </details>
   <section class="card">
     <div class="inputs">
       <label class="fld"><span class="lab">Your luck</span><input type="number" id="luck" min="1" value=""></label><label class="fld"><span class="lab">Luck event</span><select id="luckEv" data-native title="Meteor Showers multiply your final luck by 2, weather events (Nimue's Blessing, Blizzard, Swamp Fog, Starfall) by 1.5, and they stack."><option value="1">None</option><option value="2">Meteor Shower (×2)</option><option value="1.5">Weather event (×1.5)</option><option value="3">Meteor + weather (×3)</option></select></label><label class="ck" data-lx="l-9880f8" title="Autopan digs at 51% quality, which gives about two thirds of your luck, unless your shovel has the Mastered enchant."><input type="checkbox" id="luckAuto" data-lx="l-34d895"> Autopan without Mastered (⅔ luck)</label><span id="luckNote" data-lx="l-44484a"></span>

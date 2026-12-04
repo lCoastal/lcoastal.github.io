@@ -576,17 +576,17 @@ function ptEvidence() {
       box.className = "pt-surebox";
       d.appendChild(box);
       if (L.length) {
-        var p = document.createElement("p");
+        var p = document.createElement("ul");
         p.className = "pt-ev";
         L.forEach(function (x) {
-          var k = S.kinds[x[0]], c = document.createElement("span");
+          var k = S.kinds[x[0]] || ["", ""], c = document.createElement("li");
           c.className = "pt-evc";
           c.setAttribute("data-ev", x[0]);
           c.title = k[1];
           var b = document.createElement("b");
-          b.textContent = k[0];
+          b.textContent = k[0] + ": ";
           c.appendChild(b);
-          c.appendChild(document.createTextNode(" " + x[1]));
+          c.appendChild(document.createTextNode(x[1]));
           p.appendChild(c);
         });
         box.appendChild(p);
