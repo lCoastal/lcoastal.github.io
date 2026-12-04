@@ -208,7 +208,7 @@ export default {
         "Collect [random amount] [random ore].",
         "Collect [random amount] [random ore].",
       ],
-      rw: "$? • ? XP • ? Meteor Shards [scaled with level and number of quests completed] • additional rewards at milestones",
+      rw: "$? • ? XP • ? Meteor Shards [scaled with level and number of quests completed] • a random relic every 5 quests below 100, every 4 below 250 and every 3 after that • additional rewards at milestones",
       buff: "Dredge Master: +3 Luck per quest completed (Permanent)",
     },
     {

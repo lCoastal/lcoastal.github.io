@@ -5647,7 +5647,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   opacity:.5;
 }
 
-/* Build advisor: steps, questions, buffs, results */
+/* Find a build: steps, questions, buffs, results */
 :where(:root[data-tool="bestbuild"]) .wt {
   display:grid;
   grid-template-columns:130px minmax(0,1fr) 62px;

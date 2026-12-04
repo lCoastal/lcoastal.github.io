@@ -9,7 +9,7 @@ const eff=(b,L)=>{L=Math.max(1,L);const f=l=>1-Math.pow(1-b,l);return (.2891*f(1
 const MODW=[["Perfect",.0001],["Lunar",.00025],["Mutated",.001],["Cosmic",.005],["Iridescent",.02],["Irradiated",.1],["Scorching",.25],["Glowing",.5],["Pure",.8],["Shiny",1]];
 function modShares(mbx,night,luck){const list=MODW.filter(([k])=>night||k!=="Lunar"),tot=list.reduce((a,x)=>a+x[1],0);
   const f=N=>{let a=0;const o={};list.forEach(([k,w])=>{const q=w/tot;o[k]=Math.pow(1-a,N)-Math.pow(Math.max(0,1-a-q),N);a+=q});return o};
-  const L=Math.max(1,11.662*Math.pow(Math.max(0,mbx),.838)+1.96352*Math.max(0,luck||0)/1000),pt=[f(1),f(Math.max(1,L*.172)),f(L)],s={};
+  const L=Math.max(1,17.49*Math.pow(Math.max(0,mbx),.838)+0.49*Math.max(0,luck||0)/1000),pt=[f(1),f(Math.max(1,L*.172)),f(L)],s={};
   list.forEach(([k])=>s[k]=.313*pt[0][k]+.127*pt[1][k]+.559*pt[2][k]);return{s,list,tot}}
 function render(){
   ["luck","luck2"].forEach(id=>{const e=$(id);if(e&&document.activeElement!==e&&e.value!==String(S.luck))e.value=S.luck});

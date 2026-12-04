@@ -30,7 +30,7 @@ const panTime = (t) => digsOf(t) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]),
 const MODW = [["Perfect", 0.0001], ["Lunar", 0.00025], ["Mutated", 0.001], ["Cosmic", 0.005], ["Iridescent", 0.02], ["Irradiated", 0.1], ["Scorching", 0.25], ["Glowing", 0.5], ["Pure", 0.8], ["Shiny", 1]];
 const MOD_MIX = [0.313, 0.127, 0.559], MOD_PART = 0.172;
 const MPRICE = Object.fromEntries((P.modInfo || []).map((m) => [m[0], m[1]]));
-const modStrength = (mbx, luck) => Math.max(1, 11.662 * Math.pow(Math.max(0, +mbx || 0), 0.838) + 1.96352 * Math.max(0, +luck || 0) / 1000);
+const modStrength = (mbx, luck) => Math.max(1, 17.49 * Math.pow(Math.max(0, +mbx || 0), 0.838) + 0.49 * Math.max(0, +luck || 0) / 1000);
 function modShares(mb, luck, night) {
   const list = MODW.filter(([k]) => night || k !== "Lunar"), tot = list.reduce((a, x) => a + x[1], 0);
   const f = (N) => { let a = 0; const o = {}; list.forEach(([k, w]) => { const p = w / tot; o[k] = Math.pow(1 - a, N) - Math.pow(Math.max(0, 1 - a - p), N); a += p; }); return o; };

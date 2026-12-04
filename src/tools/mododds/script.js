@@ -15,10 +15,10 @@ const anyMod=ptAnyMod;
 const NAT_MOD=anyMod(926);
 const MODW=[["Perfect",.0001],["Lunar",.00025],["Mutated",.001],["Cosmic",.005],["Iridescent",.02],["Irradiated",.1],["Scorching",.25],["Glowing",.5],["Pure",.8],["Shiny",1]];
 // which modifier you get: rolled several times keeping the rarest (by the game's weights).
-// Rolls = 11.66 x boost^0.838 + 1.96 per 1,000 luck; 31% roll once, 13% at 17% strength, 56% at full strength.
+// Rolls = 17.49 x boost^0.838 + 0.49 per 1,000 luck (December update: boost counts more, luck far less; a rough guess from the old fit: boost x1.5, luck x0.25); 31% roll once, 13% at 17% strength, 56% at full strength.
 // Fitted on ~1.7M logged minerals (boost 1.1x-16.6x, luck 5k-267k), event modifiers left out.
 const MOD_MIX=[.313,.127,.559],MOD_PART=.172;
-const modStrength=(mbx,luck)=>Math.max(1,11.662*Math.pow(Math.max(0,+mbx||0),.838)+1.96352*Math.max(0,+luck||0)/1000);
+const modStrength=(mbx,luck)=>Math.max(1,17.49*Math.pow(Math.max(0,+mbx||0),.838)+0.49*Math.max(0,+luck||0)/1000);
 function modShares(eff,night,luck){const list=MODW.filter(([k])=>night||k!=="Lunar");const tot=list.reduce((a,x)=>a+x[1],0);
   const f=N=>{let a=0;const o={};list.forEach(([k,w])=>{const p=w/tot;o[k]=Math.pow(1-a,N)-Math.pow(Math.max(0,1-a-p),N);a+=p});return o};
   const L=modStrength(eff/100,luck),parts=[f(1),f(Math.max(1,L*MOD_PART)),f(L)];const s={};

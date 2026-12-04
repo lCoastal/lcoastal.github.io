@@ -29,6 +29,15 @@
 
   <div id="mats"></div>
 
+  <section class="card mf"><h2>6★ at the Magma Forge</h2>
+    <p class="hint">Merging two 5★ copies of an item makes it 6★. The 6★ quality is about the average of the two qualities.</p>
+    <div class="grid">
+      <label class="fld"><span class="lab">First item's quality (%)</span><input type="number" id="mfA" min="0" max="100" step="0.1" inputmode="decimal" placeholder="e.g. 50"></label>
+      <label class="fld"><span class="lab">Second item's quality (%)</span><input type="number" id="mfB" min="0" max="100" step="0.1" inputmode="decimal" placeholder="e.g. 70"></label>
+    </div>
+    <p id="mfOut" aria-live="polite"></p>
+  </section>
+
   <section class="card"><h2>How it works</h2>
     <ul class="hint" data-lx="l-cd8ff5">
       <li>Every ore you put in gets a quality score from its weight and modifier. The item's star rating comes from the average quality of all its ores, so one great ore can make up for weaker ones.</li>
@@ -51,5 +60,6 @@
   <p class="foot">Last edited 24/11/26, Made by @__coastal</p>
 </div>
 <script data-file="script.js"></script>
+<script data-file="magma.js"></script>
 </body>
 </html>
