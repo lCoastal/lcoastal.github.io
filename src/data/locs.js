@@ -236,7 +236,7 @@ export default [
   {
     rg: "Pharaoh's Tomb",
     n: "Tomb Vein I",
-    t: "?",
+    t: "10",
     npc: "Chief Archaeologist",
     d: "The first dig spot inside the Pyramid. The door opens for a Sun Seal, and one Seal lets your whole party in. The tomb collapses after a while, so get out in time.",
     x: [
@@ -250,7 +250,7 @@ export default [
   {
     rg: "Pharaoh's Tomb",
     n: "Tomb Vein II",
-    t: "?",
+    t: "10",
     npc: "-",
     d: "Deeper in the tomb. Better odds than Vein I for the tomb minerals (Blue Faience, Canopic Gold, Ushabti) and the rarer desert ones.",
     x: [
@@ -260,7 +260,7 @@ export default [
   {
     rg: "Pharaoh's Tomb",
     n: "Tomb Vein III",
-    t: "?",
+    t: "10",
     npc: "-",
     d: "The deepest part of the tomb, by the Sarcophagus. The only place Sky Iron and Eternal Lotus drop, and the best odds for every tomb mineral except Natron Salt, which is most common in Vein I.",
     x: [
