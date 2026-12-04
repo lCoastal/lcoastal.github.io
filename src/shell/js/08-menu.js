@@ -151,29 +151,22 @@ const pageGo = (gid) => {
   else show(x[0]);
 };
 window.ptPageGo = pageGo;
+// every tool, listed under its category
+GROUPS.filter((x) => x[0] !== "g-more").forEach(([gid, title, col, tabs, items]) => {
+  const g = document.createElement("div");
+  g.className = "dgrp";
+  g.id = gid;
+  g.style.setProperty("--gc", col || "var(--muted)");
+  g.innerHTML = `<div class="dsec">${title}</div>` + items.filter((x) => ENTRIES.includes(x)).map((x) => navHTML(x, true)).join("");
+  drawer.appendChild(g);
+});
 {
   const g = document.createElement("div");
   g.className = "dgrp";
-  g.id = "pages";
+  g.id = "g-more";
   g.style.setProperty("--gc", "var(--muted)");
-  g.innerHTML =
-    '<div class="dsec">Pages</div>' +
-    GROUPS.filter((x) => x[5])
-      .map(
-        ([gid, title, col, tabs, items, blurb]) =>
-          `<div class="navw" id="${gid}"><button type="button" class="nav" data-page="${gid}"><span class="ntx"><b>${title}</b><span>${blurb}</span></span></button></div>`,
-      )
-      .join("") +
-    '<div class="navw"><button type="button" class="nav" data-page="settings"><span class="ntx"><b>Settings</b><span>Theme, colours and display</span></span></button></div>';
+  g.innerHTML = '<div class="dsec">More</div>' + GROUPS.find((x) => x[0] === "g-more")[4].filter((x) => ENTRIES.includes(x)).map((x) => navHTML(x, true)).join("");
   drawer.appendChild(g);
-  g.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-page]");
-    if (!b) return;
-    e.stopPropagation();
-    if (b.dataset.page === "settings") show("settings");
-    else pageGo(b.dataset.page);
-    closeMenu();
-  });
 }
 const researchTools = new Set(GROUPS.find(([id]) => id === "g-research")[4].map(([tool]) => tool));
 function syncResearchMenu() {

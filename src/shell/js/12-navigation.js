@@ -32,7 +32,7 @@ function show(id) {
   if (gb && id === "settings") gb.setAttribute("aria-current", "page");
   // the tab strip for grouped tools
   const hb = document.getElementById("hubbar");
-  if (hub && (hub[0] !== "g-research" || SET.nerdy)) {
+  if (hub && hub[0] === "g-db") {
     const col = (GROUPS.find((g) => g[0] === hub[0]) || [])[2] || "";
     hb.style.setProperty("--hc", col);
     hb.innerHTML = hub[3]
@@ -112,10 +112,10 @@ document.getElementById("gBtn").onclick = () => show("settings");
     br.onclick = () => show("start");
   }
 }
-// the top bar names the page (My build, Museum…); the tab strip and the tool's title name the tool
+// the top bar names the tool (the Database keeps one name for all its lists)
 function ptPageTitle(id, ent) {
   const pg = pageOf(id, ent && ent[2]);
   const g = GROUPS.find((x) => x[0] === pg);
-  if (g && g[3]) return g[1];
+  if (g && g[0] === "g-db") return g[1];
   return ent ? entryName(ent) : (LIST.find((x) => x.id === id) || {}).name || "";
 }
