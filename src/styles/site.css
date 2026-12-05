@@ -20900,3 +20900,11 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 /* skipped list: folded unless opened */
 [data-tool] .skipbar .skipl { display: contents; }
 [data-tool] .skipbar:not(.open) .skipl { display: none; }
+
+/* Tier list: room for a two-line name's descenders (g, y, p) */
+:where(:root[data-tool="tierlist"]) .it span i { line-height: 1.25; padding-bottom: 1px; }
+:where(:root[data-tool="tierlist"]) .it img { width: 42px; height: 42px; }
+@media (max-width:560px) {
+  :where(:root[data-tool="tierlist"]) .it img { width: 28px; height: 28px; }
+  :where(:root[data-tool="tierlist"]) .it span { font-size: 9.5px; }
+}
