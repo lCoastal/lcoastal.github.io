@@ -173,4 +173,4 @@ document.addEventListener("click", (e) => {
   if (sh) { const st = sh.dataset.sheet === "F" ? LAST.F : LAST.SL; const txt = LAST.cw.ptBuildTextOf(st).replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Money maker: ${sh.dataset.sheet === "F" ? "farming" : "selling"} build\n`); try { PW.ptCallTool("builds", "ptAddBuildText", txt); ptToast("Saved to Build sheets"); } catch (err) { ptToast("Couldn't reach Build sheets"); } }
 });
 const drawSkips = () => {};
-document.addEventListener("pt-skips", (e) => { if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });
+document.addEventListener("pt-skips", (e) => { try { drawBoosts(); } catch (err) {} if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });

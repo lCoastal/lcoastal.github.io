@@ -418,7 +418,7 @@ document.addEventListener("click", (e) => {
 // a skipped part reruns the search
 const drawSkips = () => { const b = $("skipBar"); if (b) b.innerHTML = ptSkipBar(); };
 drawSkips();
-document.addEventListener("pt-skips", (e) => { drawSkips(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });
+document.addEventListener("pt-skips", (e) => { drawSkips(); drawForm(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });
 
 // the picked consumables that help: the goal with each one taken off, best first
 function consGains(A, st, c, fns) {
