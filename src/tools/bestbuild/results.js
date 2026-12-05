@@ -349,10 +349,15 @@ async function musHTML() {
     const noMod = {}; A.morder().forEach((r) => (noMod[r] = P.mins.filter((m) => m.r === r && m.mu && m.mu.b && canGetMin(m.n)).map((m) => ({ m: m.n, u: "None" }))));
     await runBoard("No modifiers needed", "Any copy of each mineral will do", { musPairs: noMod, musAvail: null });
   }
+  // boards that come out the same as another (same stats) are one row: the build's board already meets those
+  const sameT = (a, b) => Math.abs(a.v - b.v) <= Math.abs(a.v) * 1e-9 && ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Shake Strength"].every((k) => Math.abs((+a.t[k] || 0) - (+b.t[k] || 0)) < 1e-6);
+  const U = [];
+  BOARDS.forEach((b) => { const g = U.find((x) => sameT(x, b)); if (g) (g.also = g.also || []).push(b.lab); else U.push(b); });
+  BOARDS.length = 0; U.forEach((b) => BOARDS.push(b));
   BOARDS.sort((a, b) => b.v - a.v);
   const ks = usefulOf().filter((k) => !/Speed/.test(k)).slice(0, 4);
-  const best = BOARDS[0].v;
-  const boardsHTML = `<h4>Whole boards</h4><div class="tw"><table class="altt"><tr><th>Board</th><th>Goal</th>${ks.map((k) => `<th>${esc(k)}</th>`).join("")}<th></th></tr>${BOARDS.map((b, i) => `<tr><td><b>${esc(b.lab)}</b>${b.note ? `<br><small class="hint">${esc(b.note)}</small>` : ""}${Math.abs(b.v - best) < best * 1e-9 && i > 0 ? ' <span class="tg">tied</span>' : ""}</td><td>${pctTxt(pct(b.v, v0))}</td>${ks.map((k) => `<td>${fv(k, b.t[k])}</td>`).join("")}<td><button type="button" class="btn sm" data-board="${i}">Use</button></td></tr>`).join("")}</table></div>`;
+  const alsoTxt = (b) => b.also && b.also.length ? `<br><small class="hint">${b.lab === "This build's board" ? "Already" : "Also"}: ${b.also.map((x) => x.replace(/^Only minerals you own$/, "only minerals you own").replace(/^No Exotic or Mythic$/, "no Exotic or Mythic").replace(/^No modifiers needed$/, "no modifiers needed").replace(/^Your current museum$/, "same as your current museum")).map(esc).join(", ")}</small>` : "";
+  const boardsHTML = `<h4>Whole boards</h4><p class="hint">Other ways to fill the museum with the rest of the build kept, compared with this build's board. Ones that come out the same are shown once.</p><div class="tw"><table class="altt"><tr><th>Board</th><th>Goal</th>${ks.map((k) => `<th>${esc(k)}</th>`).join("")}<th></th></tr>${BOARDS.map((b, i) => { const base = b.lab === "This build's board"; return `<tr><td><b>${esc(b.lab)}</b>${b.note && !base ? `<br><small class="hint">${esc(b.note)}</small>` : ""}${alsoTxt(b)}</td><td>${base ? "" : pctTxt(pct(b.v, v0))}</td>${ks.map((k) => `<td>${fv(k, b.t[k])}</td>`).join("")}<td>${base ? "" : `<button type="button" class="btn sm" data-board="${i}">Use</button>`}</td></tr>`; }).join("")}</table></div>`;
   L.boards = BOARDS;
   // single displays
   const sw = A.museumSwaps(st, c, sf, 4);
