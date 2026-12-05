@@ -20908,3 +20908,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   :where(:root[data-tool="tierlist"]) .it img { width: 28px; height: 28px; }
   :where(:root[data-tool="tierlist"]) .it span { font-size: 9.5px; }
 }
+
+/* Build advisor: every tick's title and its explanation on their own lines */
+:where(:root[data-tool="bestbuild"]) .ck > span { display: flex; flex-direction: column; gap: 2px; }
+:where(:root[data-tool="bestbuild"]) .ck > span > small { color: var(--muted); font-size: 12.5px; }
