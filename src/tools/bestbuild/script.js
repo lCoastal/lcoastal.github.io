@@ -84,6 +84,11 @@ function goalFns() {
   const mixVal = (mx, z, L) => { let tot = 0, val = 0; mx.forEach((x) => { const p = x.f(L); tot += p; val += p * price(x.m) * (x.m.bw || 0); }); return tot > 0 ? (val / tot) * zoneSize(z) : 0; };
   const mix = Z ? mixOf(Z) : [];
   const zs = Z ? zoneSize(Z) : 1;
+  // events kept up (Always): Solar Flare ×2 weight (the game's figure, digging in its patches); Volcanic Eruption ×1.5 size and 1.5× items, in its zones only
+  const ez = (z) => !!z && ERUPT_ZONES.has(baseLoc(z));
+  const sizeX = (st, z) => ((st && st.b && st.b.flare) ? 2 : 1) * ((st && st.b && st.b.erupt && ez(z)) ? ERUPT_X : 1);
+  const itemX = (st, z) => ((st && st.b && st.b.erupt && ez(z)) ? 1.5 : 1);
+  const PI = (t, st, z) => panItems(t.Capacity) * itemX(st, z === undefined ? Z : z);
   // best zone: every zone you've unlocked and your shovel can dig, the richest mix at the build's luck (kept per luck step)
   const useBest = S.bestZone !== false && (S.goal === "money" || S.goal === "persell");
   const BZ = useBest ? bestZones() : [];
@@ -96,14 +101,14 @@ function goalFns() {
     BZ.forEach((x) => { if (x.t > tough) return; const v = mixVal(x.mx, x.z, L); if (v > b.v) b = { z: x.z, v }; });
     return (BZC[key] = b);
   };
-  const common = (t) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck, S.night) * (1 + t["Sell Boost"] / 100);
+  const common = (t, st, z) => sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck, S.night) * (1 + t["Sell Boost"] / 100);
   // the average value of one mineral you sell
-  const perMineral = (t, st) => zoneFor(t, st).v * common(t);
-  const moneyPerPan = (t, st) => panItems(t.Capacity) * perMineral(t, st);
+  const perMineral = (t, st) => { const zb = zoneFor(t, st); return zb.v * common(t, st, zb.z); };
+  const moneyPerPan = (t, st) => PI(t, st, zoneFor(t, st).z) * perMineral(t, st);
   const kg = +S.kg || 0;
-  const reach = (t) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
+  const reach = (t, st) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z)); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
   const perMin = (t) => 60 / panTime(t);
-  const rarePM = (t, st) => effL(t, st) * panItems(t.Capacity) * perMin(t);
+  const rarePM = (t, st) => effL(t, st) * PI(t, st) * perMin(t);
   // one tap with a little spare: up to 5% better for 10% spare Dig Strength, so a low roll or a lost buff still one-digs
   const spare = (t) => 1 + 0.05 * Math.min(1, Math.max(0, (t["Dig Strength"] - t.Capacity) / Math.max(1, 0.1 * t.Capacity)));
   // museum hunting: the target at its full-boost weight
@@ -112,37 +117,37 @@ function goalFns() {
   const reachKg = (t, w) => { if (!m || !w) return 1; const k = w / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
   // share of finds at museum weight (200× base, Sandsteel 150×), counted up to half: past that, Size Boost stops counting
   const MUS_HALF = 0.5;
-  const musK = (t) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs);
-  const musShare = (t) => wt(t.Capacity).sf(musK(t));
+  const musK = (t, st) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
+  const musShare = (t, st) => wt(t.Capacity).sf(musK(t, st));
   // out of reach (a top roll can't get there), a pull that grows steeply as Size Boost closes the gap
-  const musReach = (t) => { const k = musK(t), sh = musShare(t), pull = k > WT_MAX ? 1e-3 * Math.pow(WT_MAX / k, 8) : 1e-3; return Math.min(MUS_HALF, Math.max(sh, pull)) / MUS_HALF; };
+  const musReach = (t, st) => { const k = musK(t, st), sh = musShare(t, st), pull = k > WT_MAX ? 1e-3 * Math.pow(WT_MAX / k, 8) : 1e-3; return Math.min(MUS_HALF, Math.max(sh, pull)) / MUS_HALF; };
   // Dredge Master: each request in its best zone for the build
   const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: zonesOf(d.m).map((z) => ({ z, f: effFn(z, d.m) })).filter((x) => x.f) })).filter((d) => d.zs.length);
-  const drBest = (d, t, st) => { const L = effL(t, st); let b = null; d.zs.forEach((x) => { const r = x.f(L) * panItems(t.Capacity) * perMin(t); if (!b || r > b.r) b = { z: x.z, r }; }); return b; };
+  const drBest = (d, t, st) => { const L = effL(t, st); let b = null; d.zs.forEach((x) => { const r = x.f(L) * PI(t, st, x.z) * perMin(t); if (!b || r > b.r) b = { z: x.z, r }; }); return b; };
   const needsCap = (d) => { const L = 1e6; return d.zs.some((x) => { const hi = x.f(L); return CAPS.some((c) => c <= 100000 && x.f(c * CAP_EFF) > hi * 1.05); }); };
   const drMin = (t, st) => DR.reduce((a, d) => a + d.c / Math.max(1e-12, drBest(d, t, st).r), 0);
   const timeFmt = (mins) => (!isFinite(mins) ? "-" : mins < 1 ? fmt(mins * 60, 0) + " s" : mins < 90 ? fmt(mins, mins < 10 ? 1 : 0) + " min" : mins < 60 * 48 ? fmt(mins / 60, 1) + " h" : fmt(mins / 1440, 1) + " days");
   const F = {
-    onetap: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t) * spare(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => rarePM(t, st) * spare(t), lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
+    onetap: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t) * spare(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => rarePM(t, st) * spare(t), lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
-    dredge: S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * panItems(t.Capacity) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
-    tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, panItems(t.Capacity)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * panItems(t.Capacity), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
+    dredge: S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * PI(t, st) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
+    tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, PI(t, st)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * PI(t, st), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
     persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // Modifier Boost counts most (squared), Size Boost half as much as normal (square root)
     // museum hunting: Size Boost until half the finds reach museum weight, then Modifier Boost (counted twice)
-    hybrid: { val: (t, st) => (ef ? each(effL(t, st)).p * panItems(t.Capacity) * perMin(t) : rarePM(t, st)) * musReach(t) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 2), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
-    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
-    items: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
-    custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
+    hybrid: { val: (t, st) => (ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st)) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 2), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
+    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
+    items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
+    custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   const g = F[S.goal] || F.onetap;
   return { g, musShare, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
-const BUFF_B = [["luckTotem", "Luck Totem", "+1× luck"], ["strTotem", "Strength Totem", "+1× dig and shake strength"], ["lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["friendTotem", "Friendship Totem", "luck from players nearby"], ["daily", "Daily login luck", "2× luck"], ["dailyStr", "Daily login strength", "2× dig strength"], ["meteor", "Meteor Shower", "×2 luck"], ["weather", "Weather event", "×1.5 luck"]];
+const BUFF_B = [["luckTotem", "Luck Totem", "+1× luck"], ["strTotem", "Strength Totem", "+1× dig and shake strength"], ["lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["friendTotem", "Friendship Totem", "luck from players nearby"], ["daily", "Daily login luck", "2× luck"], ["dailyStr", "Daily login strength", "2× dig strength"], ["meteor", "Meteor Shower", "×2 luck"], ["weather", "Weather event", "×1.5 luck"], ["flare", "Solar Flare", "×2 weight digging in its patches (the game's figure); its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]];
 const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
 // potions you buy with money (their cost is in $), as one row
 const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
