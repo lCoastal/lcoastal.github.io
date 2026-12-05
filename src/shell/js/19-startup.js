@@ -19,11 +19,16 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !drawer.hidden) closeMenu();
 });
 drawRecent();
-// the site always opens on My setup; old tool links (#odds) and shared links (?b=, ?comparison=) open it too
+// a link to a tool (#odds, or #items/pot for a list's tab) opens that tool; shared build links (?b=, ?comparison=) aren't used any more
+const ptHashTool = () => {
+  const [id, sub] = decodeURIComponent((location.hash || "").slice(1)).split("/");
+  return TOOLS[id] ? [id, sub || ""] : null;
+};
+const ptLink = ptHashTool();
 try {
-  if (location.search || location.hash) history.replaceState(null, "", location.pathname);
+  if (location.search) history.replaceState(null, "", location.pathname + location.hash);
 } catch (e) {}
-// a refresh stays on the page you were on; opening the site fresh (or from a link) starts on My setup
+// otherwise a refresh stays on the page you were on; opening the site fresh starts on My setup
 let ptReload = false;
 try {
   const nv = performance.getEntriesByType("navigation")[0];
@@ -33,12 +38,9 @@ let ptLast = "";
 try {
   ptLast = localStorage.getItem("pt-tool") || "";
 } catch (e) {}
-show(ptReload && TOOLS[ptLast] ? ptLast : "calc");
-// a tool that sets location.hash to another tool's id opens that tool
+if (ptLink) ptLink[1] ? openHubTab(ptLink[0], ptLink[1]) : show(ptLink[0]);
+else show(ptReload && TOOLS[ptLast] ? ptLast : "calc");
 window.addEventListener("hashchange", () => {
-  const id = location.hash.slice(1);
-  if (TOOLS[id]) show(id);
-  try {
-    history.replaceState(null, "", location.pathname);
-  } catch (e) {}
+  const t = ptHashTool();
+  if (t) t[1] ? openHubTab(t[0], t[1]) : show(t[0]);
 });

@@ -11,6 +11,13 @@ if (false)
     };
     drawer.appendChild(b);
   });
+// the address shows the tool you're on (#odds, #items/pot), so it can be copied and sent
+function ptSetHash(id, sub) {
+  try {
+    const h = "#" + id + (sub ? "/" + sub : "");
+    if (location.hash !== h) history.replaceState(null, "", location.pathname + h);
+  } catch (e) {}
+}
 function show(id) {
   if (!TOOLS[id]) id = "calc";
   Object.values(pops).forEach((p) => (p.hidden = true));
@@ -26,6 +33,7 @@ function show(id) {
   const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (!x[2] || x[2] === curSub(id)));
   document.getElementById("curName").textContent = ptPageTitle(id, ent);
   ptMarkNav(id, curSub(id));
+  ptSetHash(id, curSub(id));
   window.ptToolSeen && ptToolSeen(id, curSub(id));
   const gb = document.getElementById("gBtn");
   if (gb) gb.toggleAttribute("aria-current", id === "settings");
@@ -71,6 +79,7 @@ function ptMarkNav(id, sub) {
 }
 window.ptSubChanged = (tid, sub) => {
   HUBSUB[tid] = sub;
+  if (frames[tid] && !frames[tid].hidden) ptSetHash(tid, sub);
   ptMarkNav(tid, sub);
   if (frames[tid] && !frames[tid].hidden && window.ptToolSeen) ptToolSeen(tid, sub);
   const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === tid && x[2] === sub);
