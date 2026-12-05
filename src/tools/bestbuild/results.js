@@ -23,6 +23,7 @@ function numbers(A, st, c, fns, both) {
   const v = fns.g.val(t, st);
   const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: t["Dig Strength"] - t.Capacity, marginNoStr: noStr["Dig Strength"] - noStr.Capacity, perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panItems(t.Capacity) * fns.perMin(t); r.cap = e.cap; }
+  r.mus = fns.musShare(t);
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
 }
@@ -176,7 +177,8 @@ function showRes() {
     ${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
     ${fns.useBest ? row("Best zone", (n) => esc(n.zone || "-")) : ""}
     ${S.goal === "persell" && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
-    ${S.goal !== "money" && (fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
+    ${S.goal === "hybrid" ? row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
+    ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
     ${row("Digs and shakes per pan", (n) => `${n.digs} / ${n.shakes}`)}
     ${row("One-tap margin", (n) => tap(n.margin))}

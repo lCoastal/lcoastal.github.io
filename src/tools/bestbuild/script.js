@@ -19,10 +19,10 @@ const PROG = () => ptInv.prog();
 // ---- presets: what each goal optimises ----
 const GOALS = [
   ["onetap", "One-tap luck efficiency", "Most finds per minute of your target mineral (or of rare minerals, with no target) while every pan still fills in one dig. Luck sets each mineral's chance, capacity how many a pan holds, and pan time counts every dig and shake."],
-  ["money", "Money farming", "Estimated money per pan in your zone: how many minerals a pan holds, times the zone's mineral mix at your luck, sell value, average size, what modifiers add and Sell Boost. Rough, but fair for comparing builds."],
+  ["money", "Money farming", "Estimated money per minute: money per pan (how many minerals a pan holds × the zone's mineral mix at your luck × sell value × average size × what modifiers add × Sell Boost) times pans per minute, so a faster build can beat a slightly richer one. Rough, but fair for comparing builds."],
   ["persell", "Money per sell", "The average value of what you sell: the zone's mineral mix at your luck, times sell value, average size (Size Boost and how your capacity spreads the rolls), the average modifier increase (how often you get one and which) and Sell Boost. Also shows a full backpack's worth."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
-  ["hybrid", "Hybrid", "For museum hunting. Modifier Boost first, then Size Boost, while keeping useful luck, capacity and speed: rare finds per minute × what modifiers add (counted twice) × size (counted half)."],
+  ["hybrid", "Hybrid", "For museum hunting. First enough Size Boost that half your finds come out at museum weight (200× base weight, the weight for max boost; 150× for Sandsteel), then Modifier Boost, while keeping rare finds per minute up. Size Boost past that half stops counting."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests to see which loadout each one needs."],
@@ -110,6 +110,12 @@ function goalFns() {
   const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
   // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it
   const reachKg = (t, w) => { if (!m || !w) return 1; const k = w / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
+  // share of finds at museum weight (200× base, Sandsteel 150×), counted up to half: past that, Size Boost stops counting
+  const MUS_HALF = 0.5;
+  const musK = (t) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs);
+  const musShare = (t) => wt(t.Capacity).sf(musK(t));
+  // out of reach (a top roll can't get there), a pull that grows steeply as Size Boost closes the gap
+  const musReach = (t) => { const k = musK(t), sh = musShare(t), pull = k > WT_MAX ? 1e-3 * Math.pow(WT_MAX / k, 8) : 1e-3; return Math.min(MUS_HALF, Math.max(sh, pull)) / MUS_HALF; };
   // Dredge Master: each request in its best zone for the build
   const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: zonesOf(d.m).map((z) => ({ z, f: effFn(z, d.m) })).filter((x) => x.f) })).filter((d) => d.zs.length);
   const drBest = (d, t, st) => { const L = effL(t, st); let b = null; d.zs.forEach((x) => { const r = x.f(L) * panItems(t.Capacity) * perMin(t); if (!b || r > b.r) b = { z: x.z, r }; }); return b; };
@@ -122,16 +128,17 @@ function goalFns() {
     dredge: S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * panItems(t.Capacity) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, panItems(t.Capacity)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * panItems(t.Capacity), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
     persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
-    money: { val: (t, st) => moneyPerPan(t, st), lab: "Money per pan (estimate)", fmt: (v) => "$" + fmt(v, 0) },
+    money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // Modifier Boost counts most (squared), Size Boost half as much as normal (square root)
-    hybrid: { val: (t, st) => rarePM(t, st) * Math.sqrt(1 + t["Size Boost"] / 100) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 2), lab: "Hybrid score", fmt: (v) => fmt(v, 0) },
+    // museum hunting: Size Boost until half the finds reach museum weight, then Modifier Boost (counted twice)
+    hybrid: { val: (t, st) => (ef ? each(effL(t, st)).p * panItems(t.Capacity) * perMin(t) : rarePM(t, st)) * musReach(t) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 2), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * reach(t) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * panItems(t.Capacity) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t) => panItems(t.Capacity) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? panItems(t.Capacity) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   const g = F[S.goal] || F.onetap;
-  return { g, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
+  return { g, musShare, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
@@ -281,7 +288,7 @@ function drawForm() {
   $("goal").innerHTML = GOALS.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("");
   $("goalTxt").textContent = (GOALS.find((g) => g[0] === S.goal) || GOALS[0])[2];
   $("custom").hidden = false;
-  $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "Roughly what this preset weighs. Move a slider to make your own: it switches to Custom, starting from these.";
+  $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider to make your own: it switches to Custom, starting from these.";
   $("kgFld").hidden = S.goal !== "size";
   $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
   $("drRow").hidden = S.goal !== "dredge";
@@ -325,6 +332,7 @@ function drawForm() {
   $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately.";
   drawHave();
   drawW();
+  formulaW();
 }
 function drawBuffs() {
   const rows = buffRows();
@@ -381,7 +389,34 @@ const PRESET_W = {
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
   tomb: { Luck: 1, Capacity: 0.6 },
 };
-const curW = () => (S.goal === "custom" ? S.w : PRESET_W[S.goal] || {});
+// what each stat really weighs in a preset: how much the score moves when the stat moves, at your build in My setup
+// (the same scale as Custom: score ∝ (1 + stat)^weight), scaled so the biggest is 5
+let FW = { key: "", w: null };
+const PCT_STATS = ["Size Boost", "Modifier Boost", "Sell Boost", "Dig Speed", "Shake Speed", "Walk Speed"];
+async function formulaW() {
+  if (S.goal === "custom") return;
+  let tot = null, st = null;
+  try { const cw = await PW.ptCalcWin(); tot = cw.ptAdv.totals(); st = cw.ptAdv.snapshot(); } catch (e) {}
+  if (!tot || !st) return;
+  const key = S.goal + "|" + JSON.stringify(tot) + "|" + (S.min || "") + "|" + (S.kg || "") + "|" + (zoneInfo().z || "") + "|" + S.drMode + "|" + S.bestZone;
+  if (FW.key === key && FW.w) return;
+  let g; try { g = goalFns().g; } catch (e) { return; }
+  const t0 = Object.assign({}, tot), v0 = g.val(t0, st);
+  if (!(v0 > 0) || !isFinite(v0)) return;
+  const e = {};
+  WSTATS.forEach((s2) => {
+    // % stats move as a multiplier (1 + x%), the rest as (1 + x)
+    const x = +t0[s2] || 0, pc = PCT_STATS.includes(s2), x1 = pc ? (100 + x) * 1.05 - 100 : (1 + x) * 1.05 - 1, t1 = Object.assign({}, t0, { [s2]: x1 });
+    let v1; try { v1 = g.val(t1, st); } catch (er) { return; }
+    const el = Math.log(v1 / v0) / Math.log(1.05);
+    if (isFinite(el) && el > 0.02) e[s2] = el;
+  });
+  const mx = Math.max(0, ...Object.values(e));
+  const w = {}; Object.entries(e).forEach(([k, v]) => (w[k] = mx > 0 ? (v / mx) * 5 : 0));
+  FW = { key, w };
+  drawW();
+}
+const curW = () => (S.goal === "custom" ? S.w : FW.w && FW.key.startsWith(S.goal + "|") ? FW.w : PRESET_W[S.goal] || {});
 function drawW(skip) { const W = curW(); WSTATS.concat(WDER).forEach((s) => { const v = r1(W[s]); document.querySelectorAll(`[data-w="${s}"]`).forEach((i) => { if (i !== skip) i.value = i.type === "number" ? v.toFixed(1) : v; }); document.querySelector(`[data-row="${s}"]`).classList.toggle("off", !(v > 0)); }); }
 $("weights").addEventListener("input", (e) => {
   const t = e.target.closest("[data-w]"); if (!t) return;
