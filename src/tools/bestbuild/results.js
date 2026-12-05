@@ -323,12 +323,19 @@ function assumeHTML() {
 function altsHTML() {
   const L = LAST, A = L.A, c = curCfg(), sf = (t, st) => lg(L.fns.g.val(t, st));
   const rk = A.rankParts(curBuild(), c, sf, 5);
-  const ks = usefulOf().slice(0, 4);
-  const tapC = (t) => { const m = t["Dig Strength"] - t.Capacity; return m >= 0 ? `<span class="pos">+${fmt(m, 0)}</span>` : `<span class="neg">${fmt(m, 0)}</span>`; };
-  return rk.parts.filter((p) => p.alts.length).map((p) => `<div class="altp"><h4>${esc(p.part)}: <span class="hint">${esc(p.cur)}</span></h4><div class="tw"><table class="altt"><tr><th>Instead</th><th>Goal</th>${ks.map((k) => `<th>${esc(k)}</th>`).join("")}<th>One-tap margin</th><th>Get it</th></tr>${p.alts.map((a) => {
-    const pc = (Math.exp(a.d) - 1) * 100;
-    return `<tr><td>${esc(a.label)} ${a.n ? statusTag(p.key === "panEn" || p.key === "shEn" ? "en" : "item", a.n) : ""}</td><td class="${pc > 0.05 ? "pos" : pc < -0.05 ? "neg" : ""}">${pctTxt(pc)}</td>${ks.map((k) => { const d = (a.tot[k] || 0) - (rk.tot[k] || 0); return `<td>${Math.abs(d) < 1e-6 ? "" : (d > 0 ? "+" : "") + fv(k, d)}</td>`; }).join("")}<td>${tapC(a.tot)}</td><td><small>${esc(a.n ? costOf(a.n) : "")}${a.fails.length ? `<br><span class="neg">misses: ${esc(a.fails.map(failTxt).join(", "))}</span>` : ""}</small></td></tr>`;
-  }).join("")}</table></div></div>`).join("");
+  // every stat that any swap in a part changes, and only those (the goal's stats first)
+  const ALL = [...new Set(usefulOf().concat(["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Walk Speed", "Inventory Size", "Toughness"]))];
+  const dOf = (a, k) => (+a.tot[k] || 0) - (+rk.tot[k] || 0);
+  const tap = (t) => t["Dig Strength"] - t.Capacity;
+  const tapC = (t) => { const m = tap(t); return m >= 0 ? `<span class="pos">+${fmt(m, 0)}</span>` : `<span class="neg">${fmt(m, 0)}</span>`; };
+  return rk.parts.filter((p) => p.alts.length).map((p) => {
+    const ks = ALL.filter((k) => p.alts.some((a) => Math.abs(dOf(a, k)) > 1e-6));
+    const tapChg = p.alts.some((a) => Math.abs(tap(a.tot) - tap(rk.tot)) > 1e-6);
+    return `<div class="altp"><h4>${esc(p.part)}: <span class="hint">${esc(p.cur)}</span></h4><div class="tw"><table class="altt"><tr><th>Instead</th><th>Goal</th>${ks.map((k) => `<th>${esc(k)}</th>`).join("")}${tapChg ? "<th>One-tap margin</th>" : ""}<th>Get it</th></tr>${p.alts.map((a) => {
+      const pc = (Math.exp(a.d) - 1) * 100;
+      return `<tr><td>${esc(a.label)} ${a.n ? statusTag(p.key === "panEn" || p.key === "shEn" ? "en" : "item", a.n) : ""}</td><td class="${pc > 0.05 ? "pos" : pc < -0.05 ? "neg" : ""}">${pctTxt(pc)}</td>${ks.map((k) => { const d = dOf(a, k); return `<td class="${d > 1e-6 ? "pos" : d < -1e-6 ? "neg" : ""}">${Math.abs(d) < 1e-6 ? "" : (d > 0 ? "+" : "") + fv(k, d)}</td>`; }).join("")}${tapChg ? `<td>${tapC(a.tot)}</td>` : ""}<td><small>${esc(a.n ? costOf(a.n) : "")}${a.fails.length ? `<br><span class="neg">misses: ${esc(a.fails.map(failTxt).join(", "))}</span>` : ""}</small></td></tr>`;
+    }).join("")}</table></div></div>`;
+  }).join("");
 }
 // ---- museum: whole boards, then single displays ----
 async function musHTML() {
