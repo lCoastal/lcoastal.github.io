@@ -162,6 +162,11 @@ const buffRows = () => {
 // a potion or relic skipped in What I have never counts, whatever it's set to here
 const skippedB = (k) => /^(pot|cons):/.test(k) && ptInv.status("item", k.replace(/^(pot|cons):/, "")) === "skip";
 const bState = (k) => (skippedB(k) ? "never" : S.buffs[k] || "never");
+// Solitude (a rune for playing alone) and the Friendship Totem (luck from players nearby) don't go together:
+// with the totem on, Solitude is never suggested; with Solitude required or kept, the totem doesn't count
+const friendOn = () => bState("friendTotem") !== "never";
+const soloForced = () => (S.must || []).includes("Solitude") || !!(S.locks && S.locks.runes && CUR && (CUR.runes || []).includes("Solitude"));
+const noSolo = (r) => !(r === "Solitude" && friendOn() && !soloForced());
 // the advisor picks consumables: every one of the ticked kinds you can use (only owned ones unless "Anything in the game")
 const TOT_K = [["luckTotem", "Luck Totem"], ["strTotem", "Strength Totem"], ["lumTotem", "Luminant Totem"]];
 const canUseC = (n) => ptInv.status("item", n) !== "skip" && (S.budget === "all" || ptInv.status("item", n) === "own");
@@ -178,7 +183,7 @@ function buffSet(scn) {
   const on = (k) => PK.b.includes(k) || PK.pots.includes(k.replace(/^pot:/, "")) && k.startsWith("pot:") || PK.cons.includes(k.replace(/^cons:/, "")) && k.startsWith("cons:") || bState(k) === "always" || (scn === "both" && bState(k) === "some");
   const b = {}; BUFF_B.forEach(([k]) => { if (k !== "friendTotem") b[k] = on(k); });
   return {
-    b, n: { friendTotem: on("friendTotem") ? 0 : -1 },
+    b, n: { friendTotem: on("friendTotem") && !soloForced() ? 0 : -1 },
     pots: potList().map(([n]) => n).filter((n) => on("pot:" + n)),
     cons: CONSL.map((c) => c.n).filter((n) => on("cons:" + n)),
   };
@@ -285,7 +290,7 @@ function cfg(kind, scn) {
     return Object.assign(cfgBase(kind, scn), {
       avail: nsk, availEn: (n) => ptInv.status("en", n) !== "skip", canNew: nsk,
       detail: (n) => (owns(n) ? detailOf(n) : null), countOf: (n) => (owns(n) ? copiesOf(n) : 0),
-      ringSlots: 8, runeSlots: 5, runes: RUNES.filter(nsk),
+      ringSlots: 8, runeSlots: 5, runes: RUNES.filter(nsk).filter(noSolo),
       musPairs: null, musAvail: (n) => ptInv.status("min", n) !== "skip",
     });
   }
@@ -301,7 +306,7 @@ function cfg(kind, scn) {
     muts: S.muts.length ? S.muts : ["None"],
     ringSlots: +prog.rings || 8,
     runeSlots: Math.max(0, +prog.runes ?? 5),
-    runes: RUNES.filter(allowRune),
+    runes: RUNES.filter(allowRune).filter(noSolo),
     lock,
     museum: true,
     musPairs: owned ? ownedPairs() : null,
