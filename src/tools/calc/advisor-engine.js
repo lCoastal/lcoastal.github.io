@@ -100,14 +100,16 @@
     });
     return { v, fails };
   }
-  // ties: when a choice does nothing for the goal, the one with the most in every other stat wins
+  // ties: when a choice does nothing for the goal, the one with the most of the stats the goal weighs wins, then the most of every other stat
   const SEC = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"];
   function scorer(c, sf) {
     const score0 = (st) => sf(totOf(st, c), st);
     const full = (st) => {
       const t = totOf(st, c);
       const q = checkReqs(st, t, c);
-      return sf(t, st) - 60 * q.v + 1e-6 * SEC.reduce((a, k) => a + Math.log(1 + Math.max(0, +t[k] || 0)), 0);
+      // tie-break: the goal's own stat weights first (c.tieW), then a little of every stat
+      const TW = c.tieW || {};
+      return sf(t, st) - 60 * q.v + 1e-6 * SEC.reduce((a, k) => a + ((+TW[k] || 0) / 5 + 0.05) * Math.log(1 + Math.max(0, +t[k] || 0)), 0);
     };
     return { score0, full };
   }

@@ -302,6 +302,7 @@ function cfg(kind, scn) {
     musPairs: owned ? ownedPairs() : null,
     musAvail: owned ? null : canGetMin,
     reqs, useful, musUseful: useful.filter((k) => k !== "Dig Speed" && k !== "Shake Speed"),
+    tieW: curW(),
     skip: ptSkipSet(),
     restarts: S.goal === "dredge" ? (owned ? 5 : 10) : owned ? 3 : 5,
   };
@@ -449,8 +450,9 @@ async function formulaW() {
   });
   const mx = Math.max(0, ...Object.values(e));
   const w = {}; Object.entries(e).forEach(([k, v]) => (w[k] = mx > 0 ? (v / mx) * 5 : 0));
-  FW = { key, w };
+  FW = { key, w, flat: mx < 0.05 };
   drawW();
+  if (FW.flat) $("wHint").textContent = "At your build in My setup, no stat moves this goal's score much any more, so these weights are relative and small changes don't matter. Move a slider to make your own: it switches to Custom.";
 }
 const curW = () => (S.goal === "custom" ? S.w : FW.w && FW.key.startsWith(S.goal + "|") ? FW.w : PRESET_W[S.goal] || {});
 function drawW(skip) { const W = curW(); WSTATS.concat(WDER).forEach((s) => { const v = r1(W[s]); document.querySelectorAll(`[data-w="${s}"]`).forEach((i) => { if (i !== skip) i.value = i.type === "number" ? v.toFixed(1) : v; }); document.querySelector(`[data-row="${s}"]`).classList.toggle("off", !(v > 0)); }); }
