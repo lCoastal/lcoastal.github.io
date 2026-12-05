@@ -20916,3 +20916,12 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 /* Build advisor: the Show row above the results table */
 :where(:root[data-tool="bestbuild"]) .colsh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
 :where(:root[data-tool="bestbuild"]) .colsh .lab { margin: 0 4px 0 0; padding: 0; font-size: 13px; line-height: 1; color: var(--muted); align-self: center; }
+
+/* Size Boost finder: every field and the button on one line, the zone row lined up */
+:where(:root[data-tool="sizefinder"]) .inputs { align-items: end; }
+:where(:root[data-tool="sizefinder"]) .inputs > .fld { display: flex; flex-direction: column; gap: 5px; grid-row: auto; padding-bottom: 0; }
+:where(:root[data-tool="sizefinder"]) .inputs > .fld > :is(input, select, .ac), :where(:root[data-tool="sizefinder"]) .inputs > #fromCalc { min-height: 40px; box-sizing: border-box; }
+:where(:root[data-tool="sizefinder"]) .inputs > #fromCalc { grid-row: auto; align-self: end; margin-top: 0; }
+:where(:root[data-tool="sizefinder"]) .tg2 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+:where(:root[data-tool="sizefinder"]) .tg2 .ck { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
+:where(:root[data-tool="sizefinder"]) .inputs { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
