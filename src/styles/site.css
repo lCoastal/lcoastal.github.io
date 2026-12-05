@@ -20927,3 +20927,16 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="sizefinder"]) .inputs { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 :where(:root[data-tool="sizefinder"]) .tg2 .fld.top { width: 110px; }
 :where(:root[data-tool="sizefinder"]) .tg2 .fld.top input { min-height: 40px; box-sizing: border-box; }
+
+/* My setup equipment rows: "Edit stats" as a small link under the slot name; on phones the item picker gets a full row */
+:where(:root[data-tool="calc"]) .slot .sl [data-edit-slot] {
+  width: auto; border: 0; padding: 0; margin-top: 3px;
+  font: 600 11px var(--f-body); color: var(--muted); text-align: left;
+  text-decoration: underline; text-underline-offset: 2px; background: none;
+}
+:where(:root[data-tool="calc"]) .slot .sl [data-edit-slot]:hover { color: var(--fg); }
+@media (max-width:560px) {
+  :where(:root[data-tool="calc"]) .slot .pick.it { grid-column: 1/4; }
+  :where(:root[data-tool="calc"]) .slot .sl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  :where(:root[data-tool="calc"]) .slot .sl small, :where(:root[data-tool="calc"]) .slot .sl [data-edit-slot] { display: inline; margin-top: 0; }
+}
