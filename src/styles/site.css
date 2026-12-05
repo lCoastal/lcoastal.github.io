@@ -20912,3 +20912,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 /* Build advisor: every tick's title and its explanation on their own lines */
 :where(:root[data-tool="bestbuild"]) .ck > span { display: flex; flex-direction: column; gap: 2px; }
 :where(:root[data-tool="bestbuild"]) .ck > span > small { color: var(--muted); font-size: 12.5px; }
+
+/* Build advisor: the Show row above the results table */
+:where(:root[data-tool="bestbuild"]) .colsh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+:where(:root[data-tool="bestbuild"]) .colsh .lab { margin: 0 4px 0 0; padding: 0; font-size: 13px; line-height: 1; color: var(--muted); align-self: center; }
