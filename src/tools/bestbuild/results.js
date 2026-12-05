@@ -162,7 +162,12 @@ function showRes() {
   // every main stat, so nothing that matters is missing (the goal's own stats first)
   const MAIN = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"].concat(S.goal === "persell" ? ["Inventory Size"] : []);
   const keyStats = [...new Set(usefulOf().filter((k) => MAIN.includes(k)).concat(MAIN))];
-  const cols = [["Now", L.nowSt, L.cO, "now"], ["With what you own", L.builds.owned, L.cO, "owned"]];
+  // Now and With what you own can be hidden (With what you own only when there's another build to show; hiding it hides the upgrade plan too)
+  const hideOwn = S.showOwn === false && !!L.U;
+  if (hideOwn && L.sel === "owned") L.sel = "up";
+  const cols = [];
+  if (S.showNow !== false) cols.push(["Now", L.nowSt, L.cO, "now"]);
+  if (!hideOwn) cols.push(["With what you own", L.builds.owned, L.cO, "owned"]);
   if (L.U) cols.push([S.budget === "all" ? "Anything in the game" : S.budget === "few" && L.UB ? `With ${Math.min(+S.nUp, L.plan.steps.length)} upgrade${+S.nUp > 1 ? "s" : ""}` : "With upgrades", L.builds.up, L.cU, "up"]);
   const N = cols.map(([, st, c]) => numbers(A, st, c, fns, false));
   const NB = L.some ? cols.map(([, st, c]) => numbers(A, st, c, fns, true)) : null;
@@ -217,17 +222,18 @@ function showRes() {
   $("res").innerHTML = `${head}
     ${emptyBox}
     ${notes.length ? `<p class="hint">${notes.map(esc).join(" ")}</p>` : ""}
+    <div class="chips colsh" role="group" aria-label="Columns to show"><span class="lab">Show</span><button type="button" class="chip" data-showcol="showNow" aria-pressed="${S.showNow !== false}">Now</button>${L.U ? `<button type="button" class="chip" data-showcol="showOwn" aria-pressed="${S.showOwn !== false}">With what you own and the upgrade plan</button>` : ""}</div>
     <div class="tw">${tbl}</div>
     <p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>
     ${failsOf(R)}
-    ${L.U ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">With upgrades</button></div>` : ""}
+    ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">With upgrades</button></div>` : ""}
     ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned" })}
     ${unownBar()}
     <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to What to craft</button>` : ""}</div>
     <div id="usePrev"></div>
     ${whyHTML()}
     ${bSec}
-    ${L.plan ? planHTML() : ""}
+    ${L.plan && !hideOwn ? planHTML() : ""}
     ${checklistHTML()}
     <details class="advd" id="altBox"><summary><b>Show alternatives</b> <span class="hint">the best swaps for every part, one at a time</span></summary><div id="alts"></div></details>
     <details class="advd" id="musBox"><summary><b>Museum options</b> <span class="hint">whole boards and single displays</span></summary><div id="mus"></div></details>
@@ -362,6 +368,7 @@ document.addEventListener("toggle", async (e) => {
 document.addEventListener("click", async (e) => {
   if (!LAST) return;
   const L = LAST;
+  const sc = e.target.closest("[data-showcol]"); if (sc && LAST) { const k = sc.dataset.showcol; S[k] = S[k] === false; save(); showRes(); return; }
   const sl = e.target.closest("[data-sel]");
   if (sl) { L.sel = sl.dataset.sel; showRes(); return; }
   const bd = e.target.closest("[data-board]");
