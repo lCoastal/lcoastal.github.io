@@ -6,7 +6,7 @@ const X2 = P.x2 || {};
 let S = {
   goal: "onetap", min: "", kg: "", bestZone: true, drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
-  curOwned: true, budget: "few", nUp: 3, musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
+  curOwned: true, pick: false, pickK: { tot: true, money: true, other: false, relic: false }, showCons: true, budget: "few", nUp: 3, musMax: "Mythic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); } catch (e) {}
@@ -157,8 +157,20 @@ const buffRows = () => {
 // a potion or relic skipped in What I have never counts, whatever it's set to here
 const skippedB = (k) => /^(pot|cons):/.test(k) && ptInv.status("item", k.replace(/^(pot|cons):/, "")) === "skip";
 const bState = (k) => (skippedB(k) ? "never" : S.buffs[k] || "never");
+// the advisor picks consumables: every one of the ticked kinds you can use (only owned ones unless "Anything in the game")
+const TOT_K = [["luckTotem", "Luck Totem"], ["strTotem", "Strength Totem"], ["lumTotem", "Luminant Totem"]];
+const canUseC = (n) => ptInv.status("item", n) !== "skip" && (S.budget === "all" || ptInv.status("item", n) === "own");
+function pickedSet() {
+  const K = S.pickK || {}, out = { b: [], pots: [], cons: [] };
+  if (!S.pick) return out;
+  if (K.tot) TOT_K.forEach(([k, n]) => { if (canUseC(n)) out.b.push(k); });
+  potList().forEach(([n]) => { const mo = MONEY_POTS.includes(n); if (((mo && K.money) || (!mo && K.other)) && canUseC(n)) out.pots.push(n); });
+  if (K.relic) CONSL.forEach((c) => { if (canUseC(c.n)) out.cons.push(c.n); });
+  return out;
+}
 function buffSet(scn) {
-  const on = (k) => bState(k) === "always" || (scn === "both" && bState(k) === "some");
+  const PK = pickedSet();
+  const on = (k) => PK.b.includes(k) || PK.pots.includes(k.replace(/^pot:/, "")) && k.startsWith("pot:") || PK.cons.includes(k.replace(/^cons:/, "")) && k.startsWith("cons:") || bState(k) === "always" || (scn === "both" && bState(k) === "some");
   const b = {}; BUFF_B.forEach(([k]) => { if (k !== "friendTotem") b[k] = on(k); });
   return {
     b, n: { friendTotem: on("friendTotem") ? 0 : -1 },
@@ -245,6 +257,7 @@ const RUNES = (X2.runes || []).map((r) => r.n);
 const copiesOf = (n) => { const d = null; const inSetup = S.curOwned && CUR ? Object.values(CUR.slots || {}).filter((x) => x && x.n === n).length : 0; return Math.max(d && d.c ? +d.c : 1, inSetup); };
 
 // the search setup for one scenario
+const cfgBase = (kind, scn) => cfg(kind === "up" ? "upbase" : kind, scn);
 function cfg(kind, scn) {
   const prog = PROG();
   const perfect = prog.play !== "auto" && S.perfect;
@@ -261,6 +274,16 @@ function cfg(kind, scn) {
   const lock = { slots: {} };
   Object.entries(S.locks || {}).forEach(([k, v]) => { if (!v) return; if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true; else lock[k] = true; });
   const allowRune = (r) => owns(r) || (!owned && ptInv.status("item", r) === "want");
+  // anything in the game: every piece, enchant, rune and mineral you haven't skipped
+  if (kind === "up" && S.budget === "all") {
+    const nsk = (n) => ptInv.status("item", n) !== "skip";
+    return Object.assign(cfgBase(kind, scn), {
+      avail: nsk, availEn: (n) => ptInv.status("en", n) !== "skip", canNew: nsk,
+      detail: (n) => (owns(n) ? detailOf(n) : null), countOf: (n) => (owns(n) ? copiesOf(n) : 0),
+      ringSlots: 8, runeSlots: 5, runes: RUNES.filter(nsk),
+      musPairs: null, musAvail: (n) => ptInv.status("min", n) !== "skip",
+    });
+  }
   return {
     buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: S.trkMax, night: S.night,
     avail: owned ? (n) => owns(n) || canMakeNow(n) : (n) => owns(n) || canGet(n),
@@ -318,9 +341,9 @@ function drawForm() {
   const Z = zoneInfo().z;
   $("toughTxt").textContent = Z ? `${Z} needs Toughness ${toughOf(Z) || "-"}` : "Set the zone you farm first";
   // budget
-  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Long-term target"]];
+  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Long-term target"], ["all", "Anything in the game"]];
   $("budget").innerHTML = BUD.map(([k, l]) => `<button type="button" class="chip" data-bud="${k}" aria-pressed="${S.budget === k}">${l}</button>`).join("");
-  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : "The best build you could work towards, and the order to get there.";
+  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "The best build with everything in the game, whatever you've unlocked, blueprints and limited-time items included. Anything you skipped in What I have still doesn't count." : "The best build you could work towards, and the order to get there.";
   $("budgetN").hidden = S.budget !== "few";
   $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option${+S.nUp === n ? " selected" : ""}>${n}</option>`).join("");
   $("musMax").innerHTML = MUS_R.slice().reverse().map((r) => `<option${S.musMax === r ? " selected" : ""}>${r}</option>`).join("");
@@ -336,10 +359,21 @@ function drawForm() {
   drawW();
   formulaW();
 }
+// the advisor picks consumables: which kinds
+const PICK_K = [["tot", "Totems"], ["money", "Money potions"], ["other", "Other potions"], ["relic", "Relics"]];
+function drawPick() {
+  $("pick").checked = !!S.pick; $("showCons").checked = S.showCons !== false;
+  $("pickK").hidden = !S.pick;
+  $("pickK").innerHTML = PICK_K.map(([k, l]) => `<button type="button" class="chip" data-pk="${k}" aria-pressed="${!!(S.pickK || {})[k]}">${l}</button>`).join("");
+}
+$("pick").addEventListener("change", () => { S.pick = $("pick").checked; save(); drawPick(); });
+$("showCons").addEventListener("change", () => { S.showCons = $("showCons").checked; save(); if (typeof LAST !== "undefined" && LAST) showRes(); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-pk]"); if (b) { S.pickK = Object.assign({}, S.pickK, { [b.dataset.pk]: !(S.pickK || {})[b.dataset.pk] }); save(); drawPick(); } });
 // buffs: one chip each, tap to go Off → Always → Sometimes → Off; each group can be set at once
 const B_NEXT = { never: "always", always: "some", some: "never" };
 const B_LAB = { always: "Always", some: "Sometimes", never: "Off" };
 function drawBuffs() {
+  drawPick();
   const rows = buffRows();
   const chip = (r) => { const st = bState(r.k); return `<button type="button" class="bchip" data-bcyc="${esc(r.k)}" data-st="${st}" title="${esc(r.fx || "")}"><b>${esc(r.n)}</b><small>${B_LAB[st]}</small></button>`; };
   const grps = [];

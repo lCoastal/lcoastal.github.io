@@ -163,7 +163,7 @@ function showRes() {
   const MAIN = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"].concat(S.goal === "persell" ? ["Inventory Size"] : []);
   const keyStats = [...new Set(usefulOf().filter((k) => MAIN.includes(k)).concat(MAIN))];
   const cols = [["Now", L.nowSt, L.cO, "now"], ["With what you own", L.builds.owned, L.cO, "owned"]];
-  if (L.U) cols.push([S.budget === "few" && L.UB ? `With ${Math.min(+S.nUp, L.plan.steps.length)} upgrade${+S.nUp > 1 ? "s" : ""}` : "With upgrades", L.builds.up, L.cU, "up"]);
+  if (L.U) cols.push([S.budget === "all" ? "Anything in the game" : S.budget === "few" && L.UB ? `With ${Math.min(+S.nUp, L.plan.steps.length)} upgrade${+S.nUp > 1 ? "s" : ""}` : "With upgrades", L.builds.up, L.cU, "up"]);
   const N = cols.map(([, st, c]) => numbers(A, st, c, fns, false));
   const NB = L.some ? cols.map(([, st, c]) => numbers(A, st, c, fns, true)) : null;
   const base = N[0].v;
@@ -277,9 +277,16 @@ function checklistHTML() {
   if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(`${d.c}× ${d.m.n}: ${cap ? "capped" : "uncapped"} loadout, farm in ${b.z}${cap === (S.drMode === "capped") ? ` (about ${fns.timeFmt(d.c / b.r)} with this build)` : ""}`); }); }
   else if (fns.useBest && n.zone) items.push(`Farm in ${n.zone} (the best zone for this build)`);
   else if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
-  const alw = buffRows().filter((r) => bState(r.k) === "always").map((r) => r.n);
-  if (alw.length) items.push("Keep these up: " + alw.join(", "));
-  if (L.some) items.push("When you have them, also use: " + someNames().join(", "));
+  if (S.showCons !== false) {
+    const PK = pickedSet(), picked = new Set([...PK.b.map((k) => (TOT_K.find((x) => x[0] === k) || [])[1]), ...PK.pots, ...PK.cons]);
+    const alw = buffRows().filter((r) => bState(r.k) === "always" && !picked.has(r.n)).map((r) => r.n);
+    if (alw.length) items.push("Keep these up: " + alw.join(", "));
+    if (L.some) items.push("When you have them, also use: " + someNames().join(", "));
+    if (S.pick) {
+      const use = consGains(L.A, st, curCfg(), fns);
+      items.push(use.length ? "Use these (what each adds): " + use.map((u) => `${u.n} (+${fmt(u.g * 100, u.g < 0.1 ? 1 : 0)}%)`).join(", ") : PK.b.length + PK.pots.length + PK.cons.length ? "None of the consumables you ticked helps this goal" : S.budget === "all" ? "Tick at least one kind of consumable for the advisor to pick from" : "You don't own any of the consumables you ticked (mark them in What I have)");
+    }
+  }
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
   if (n.margin < 0) items.push(`It takes ${n.digs} digs to fill the pan`);
@@ -400,3 +407,14 @@ document.addEventListener("click", (e) => {
 const drawSkips = () => { const b = $("skipBar"); if (b) b.innerHTML = ptSkipBar(); };
 drawSkips();
 document.addEventListener("pt-skips", (e) => { drawSkips(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });
+
+// the picked consumables that help: the goal with each one taken off, best first
+function consGains(A, st, c, fns) {
+  const PK = pickedSet(), v0 = fns.g.val(A.evalBuild(st, c), st), out = [];
+  if (!(v0 > 0)) return out;
+  const test = (n, mod) => { const s2 = JSON.parse(JSON.stringify(st)); mod(s2); const v = fns.g.val(A.evalBuild(s2, c), s2); const g = v0 / Math.max(1e-300, v) - 1; if (g > 0.001) out.push({ n, g }); };
+  PK.b.forEach((k) => test((TOT_K.find((x) => x[0] === k) || [])[1], (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
+  PK.pots.forEach((p) => test(p, (s2) => { s2.pots = (s2.pots || []).filter((x) => x !== p); }));
+  PK.cons.forEach((p) => test(p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); }));
+  return out.sort((a, b) => b.g - a.g);
+}
