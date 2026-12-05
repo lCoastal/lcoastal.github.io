@@ -20896,3 +20896,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) .bchip small { font-size: 11px; }
 :where(:root[data-tool="bestbuild"]) .bchip[data-st="always"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg, #fff); }
 :where(:root[data-tool="bestbuild"]) .bchip[data-st="some"] { border-style: dashed; border-color: var(--accent); color: var(--fg); }
+
+/* skipped list: folded unless opened */
+[data-tool] .skipbar .skipl { display: contents; }
+[data-tool] .skipbar:not(.open) .skipl { display: none; }

@@ -210,7 +210,9 @@ window.ptNeedsBp=e=>!!e&&(!!e.bp||/requires the\b[^.]*blueprint/i.test(e.d||""))
 window.ptMoneyPot=p=>!!p&&/^\$/.test(String(p.cost||"").trim())&&!/travel/i.test(p.where||"");
 // zones in the order you unlock them (the regions in the location data)
 window.ptRegions=()=>[...new Set((P.locs||[]).map(l=>l.rg))];
-window.ptSkipBar=()=>{const a=ptSkips();if(!a.length)return "";return `<div class="skipbar"><span class="lab">Skipped</span>${a.map(x=>`<button type="button" class="chip" data-bunskip="${esc(x)}" title="Use it again">${esc(x.slice(x.indexOf("|")+1))} ×</button>`).join("")}<button type="button" class="lnk" data-bunskip="*">Reset skips</button></div>`};
+// the skipped list: folded to one line (count, Show, Reset skips) unless opened; open or not is remembered
+window.ptSkipBar=()=>{const a=ptSkips();if(!a.length)return "";let op=false;try{op=localStorage.getItem("pt-skipopen")==="1"}catch(e){}return `<div class="skipbar${op?" open":""}"><span class="lab">Skipped (${a.length})</span><button type="button" class="lnk" data-skiptog aria-expanded="${op}">${op?"Hide":"Show"}</button><button type="button" class="lnk" data-bunskip="*">Reset skips</button><span class="skipl">${a.map(x=>`<button type="button" class="chip" data-bunskip="${esc(x)}" title="Use it again">${esc(x.slice(x.indexOf("|")+1))} ×</button>`).join("")}</span></div>`};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-skiptog]");if(!t)return;const bar=t.closest(".skipbar"),op=!bar.classList.contains("open");bar.classList.toggle("open",op);t.textContent=op?"Hide":"Show";t.setAttribute("aria-expanded",String(op));try{localStorage.setItem("pt-skipopen",op?"1":"0")}catch(err){}});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bskip],[data-bunskip]");if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.bskip)ptSetSkips(ptSkips().concat([b.dataset.bskip]));else ptSetSkips(b.dataset.bunskip==="*"?[]:ptSkips().filter(x=>x!==b.dataset.bunskip));
   document.dispatchEvent(new CustomEvent("pt-skips",{detail:{rerun:!!b.dataset.bskip||!!document.querySelector("#res .bk")}}))},true);
