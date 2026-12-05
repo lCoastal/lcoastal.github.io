@@ -296,6 +296,8 @@ function checklistHTML() {
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
   if (n.margin < 0) items.push(`It takes ${n.digs} digs to fill the pan`);
+  // why Toughened: it only adds Toughness, which counts for the zone's Toughness rule
+  if (st.shEn === "Toughened" || st.panEn === "Toughened") { const zt = fns.Z ? toughOf(fns.Z) : 0, tt = +n.t.Toughness || 0; items.push(S.rTough && zt > 0 ? `Toughened is there for ${fns.Z}'s Toughness ${zt}: you'd have ${fmt(tt - 2, 0)} without it` : "Toughened only adds Toughness, which this goal doesn't use: any other enchant does the same here"); }
   if (st.trinket === "Nomad's Compass") items.push("Stack Nomad's Compass before you start");
   if (/Pharaoh/.test(st.pan + st.shovel)) items.push("Keep Sun Blessing charged");
   return items.length ? `<div class="advrun"><h3 class="sec">Running it</h3><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
