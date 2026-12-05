@@ -1,6 +1,6 @@
 (()=>{
 const $=id=>document.getElementById(id);
-let S={min:"",kg:"",cap:"",sb:"",good:"0.1",mag:false,eruption:false};try{Object.assign(S,JSON.parse(localStorage.getItem("sf-s")||"{}"))}catch(e){}
+let S={min:"",kg:"",cap:"",sb:"",good:"0.1",mag:false,eruption:false,top:""};try{Object.assign(S,JSON.parse(localStorage.getItem("sf-s")||"{}"))}catch(e){}
 const youPush=ptYouLink(S,{sb:"sb",cap:"cap",mag:"mag"},()=>{["sb","cap"].forEach(k=>$(k).value=S[k]);$("mag").checked=!!S.mag;render()});
 const save=()=>{try{localStorage.setItem("sf-s",JSON.stringify(S))}catch(e){}youPush()};
 ptPageButtons($("acts"),()=>"Size Boost for "+(String(S.min).trim()||"a mineral"),()=>ptPageRead($("head"),[{h:"",el:$("sum")},{h:"Chance per mineral at each Size Boost",el:$("tbl")}]),"Estimates from a fitted model, so actual results can differ.");
@@ -21,11 +21,16 @@ $("wz").onchange=e=>{S.wz=e.target.value;save();render()};
 const EV=((P.x2&&P.x2.events)||[]).find(e=>e.n==="Volcanic Eruption");
 const ERUPT=new Set(EV?EV.fx.filter(t=>/^\s{2}/.test(t)).map(t=>t.trim()):["Volcanic Sands","Windswept Beach","Volcanic Springs","Magma Furnace","Infernal Heart"]);
 const erupts=()=>!!S.wz&&ERUPT.has(baseLoc(S.wz));
+$("top").value=S.top;$("top").addEventListener("input",e=>{S.top=e.target.value;save();render()});
 $("eruption").checked=!!S.eruption;$("eruption").onchange=e=>{S.eruption=e.target.checked;save();render()};$("mag").checked=!!S.mag;$("mag").onchange=e=>{S.mag=e.target.checked;save();render()};
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}if(!t)return;
   S.sb=String(Math.round((t["Size Boost"]||0)*10)/10);S.cap=String(Math.round(t.Capacity)||S.cap);$("sb").value=S.sb;$("cap").value=S.cap;save();render()};
 
 // Size Boost (panel %) needed so a share p of the mineral reaches the weight
+// the heaviest roll: 15.5 unless you type another; the whole spread above 0.75 stretches to match
+const TOP=()=>{const t=parseFloat(S.top);return t>WT_MIN?t:WT_MAX};
+const stretch=k=>WT_MIN+(k-WT_MIN)*(TOP()-WT_MIN)/(WT_MAX-WT_MIN),unstretch=k=>WT_MIN+(k-WT_MIN)*(WT_MAX-WT_MIN)/(TOP()-WT_MIN);
+const MODEL=c=>{const md=wtModel(c);return {q:p=>stretch(md.q(p)),sf:k=>md.sf(unstretch(k)),mean:md.mean}};
 const need=(w,B,M,k)=>Math.max(0,(w/(B*M*k)-1)*100);
 // chance one mineral reaches the weight at a Size Boost
 const chance=(w,B,M,sb,model)=>model.sf(w/(B*M*(1+sb/100)));
@@ -54,15 +59,15 @@ function chart(w,B,M,model,lo,hi,rec,mine,goal){
 
 // nothing picked: every mineral at the weight that maxes its museum boost
 // "Possible at all" (0): the heaviest roll
-const qOf=(md,p)=>p>0?md.q(p):WT_MAX;
+const qOf=(md,p)=>p>0?md.q(p):TOP();
 const RORD=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
 function all(cap,good,M){const mine=S.sb===""?null:Math.max(0,+S.sb||0),gl=esc($("good").selectedOptions[0].textContent);
   // every mineral maxes its museum boost at the same multiple of its base weight, so one answer covers them all
   const R={};MINS.filter(m=>m.mu&&m.mu.kg>0).forEach(m=>{const r=Math.round(m.mu.kg/m.bw*100)/100;(R[r]=R[r]||[]).push(m.n)});
   const rs=Object.keys(R).map(Number).sort((a,b)=>R[b].length-R[a].length),main=rs[0],odd=rs.slice(1);
   const caps=[...new Set([1000,2000,4000,6000,8000,10000].concat(cap?[cap]:[]))].sort((a,b)=>a-b);
-  const row=(c,ratio)=>{const md=wtModel(c),need2=k=>Math.max(0,(ratio/(M*k)-1)*100);
-    return `<tr${c===cap?' class="on"':""}><td>${fmt(c,0)}${c===cap?" (yours)":""}${c<1856||c>8700?" *":""}</td><td>${pc(need2(WT_MAX))}</td><td>${pc(need2(md.q(.01)))}</td><td>${pc(need2(qOf(md,good)))}</td><td>${pc(need2(md.q(.5)))}</td>${mine!=null?`<td>${oneIn(md.sf(ratio/(M*(1+mine/100))))}</td>`:""}</tr>`};
+  const row=(c,ratio)=>{const md=MODEL(c),need2=k=>Math.max(0,(ratio/(M*k)-1)*100);
+    return `<tr${c===cap?' class="on"':""}><td>${fmt(c,0)}${c===cap?" (yours)":""}${c<1856||c>8700?" *":""}</td><td>${pc(need2(TOP()))}</td><td>${pc(need2(md.q(.01)))}</td><td>${pc(need2(qOf(md,good)))}</td><td>${pc(need2(md.q(.5)))}</td>${mine!=null?`<td>${oneIn(md.sf(ratio/(M*(1+mine/100))))}</td>`:""}</tr>`};
   const head=`<tr><th>Capacity</th><th>Possible at all</th><th>1 in 100</th><th>${gl}</th><th>Half of them</th>${mine!=null?`<th>Your chance at ${pc(mine)}</th>`:""}</tr>`;
   $("uhead").innerHTML=`<div><b>Size Boost for a museum max-boost weight</b><br><span>Every mineral maxes its museum boost at ${fmt(main,0)}× its base weight${odd.length?` (${odd.map(r=>R[r].join(", ")+" at "+fmt(r,0)+"×").join("; ")})`:""}, so the Size Boost it takes is the same for all of them. It depends only on capacity${S.mag?", the Solar Magnifier":""}${S.eruption&&erupts()?", the eruption":""}${zoneSize(S.wz)!==1?` and the zone (×${zoneSize(S.wz).toFixed(2)})`:""}.</span></div>`;
   $("utbl").innerHTML=`<table class="t uc">${head}${caps.map(c=>row(c,main)).join("")}</table>
@@ -79,13 +84,13 @@ function render(){
   $("uout").hidden=!!m;if(!m){$("out").hidden=true;all(cap,good,M);return}
   if(!(w>0)){$("out").hidden=true;return}
   $("out").hidden=false;
-  const model=wtModel(cap||4000),B=m.bw;
-  const minSB=need(w,B,M,WT_MAX),recSB=need(w,B,M,qOf(model,good)),halfSB=need(w,B,M,model.q(.5));
+  const model=MODEL(cap||4000),B=m.bw;
+  const minSB=need(w,B,M,TOP()),recSB=need(w,B,M,qOf(model,good)),halfSB=need(w,B,M,model.q(.5));
   const mine=S.sb===""?null:Math.max(0,+S.sb||0);
   $("head").innerHTML=`${m.ic?`<img src="${m.ic}" alt="">`:""}<div><b class="mlink" data-mineral="${esc(m.n)}" title="Open ${esc(m.n)}">${esc(m.n)} at ${fmt(w,2)} kg</b>${S.mag?'<span class="magnifier">Solar Magnifier</span>':""}${S.eruption&&erupts()?'<span class="magnifier">Volcanic Eruption</span>':""}</div>`;
   const tile=(l,v,s,c)=>`<div${c?` class="${c}"`:""}><span class="lab">${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
   const goodTxt=$("good").selectedOptions[0].textContent;
-  let h=tile('Minimum Size Boost <span class="minimum-note">(not recommended)</span>',pc(minSB),minSB<=0?"no Size Boost needed to make it possible":"if 15.5× really is the top roll (best guess)")
+  let h=tile('Minimum Size Boost <span class="minimum-note">(not recommended)</span>',pc(minSB),minSB<=0?"no Size Boost needed to make it possible":TOP()===WT_MAX?"if 15.5× really is the top roll (best guess)":"with your top roll of "+fmt(TOP(),2)+"×")
     +tile("Recommended",pc(recSB),good>0?goodTxt+" reach it":"only the heaviest roll reaches it","rec");
   if(mine!=null)h+=tile("Your chance now",oneIn(chance(w,B,M,mine,model)),"per "+m.n+" at "+pc(mine));
   $("sum").innerHTML=h;

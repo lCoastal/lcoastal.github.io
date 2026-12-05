@@ -20925,3 +20925,5 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="sizefinder"]) .tg2 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
 :where(:root[data-tool="sizefinder"]) .tg2 .ck { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
 :where(:root[data-tool="sizefinder"]) .inputs { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+:where(:root[data-tool="sizefinder"]) .tg2 .fld.top { width: 110px; }
+:where(:root[data-tool="sizefinder"]) .tg2 .fld.top input { min-height: 40px; box-sizing: border-box; }

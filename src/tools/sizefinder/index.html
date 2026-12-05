@@ -21,7 +21,7 @@
       <label class="fld"><span class="lab" title="Recommended means at least this share of them reach your weight">Aim for</span><select id="good"><option value="0">Possible at all</option><option value="0.01">1 in 100 of them</option><option value="0.05">1 in 20 of them</option><option value="0.1">1 in 10 of them</option><option value="0.25">1 in 4 of them</option><option value="0.5">Half of them</option></select></label>
       <button type="button" class="btn" id="fromCalc">Use my setup</button>
     </div>
-    <div class="tg2"><label class="fld wz"><span class="lab">Zone</span><select id="wz" aria-label="Zone, for its weight factor"></select></label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier (×1.5 weight)</label><label class="ck" id="eruptionField" hidden><input type="checkbox" id="eruption"> Volcanic Eruption (×1.5 weight)</label></div>
+    <div class="tg2"><label class="fld wz"><span class="lab">Zone</span><select id="wz" aria-label="Zone, for its weight factor"></select></label><label class="fld top"><span class="lab" title="The heaviest a roll can be, × base weight. 15.5 is the top seen in our logs; type another to see what changes. Every roll above 0.75 stretches to match.">Top roll (×)</span><input type="number" id="top" min="1" step="0.1" inputmode="decimal" placeholder="15.5"></label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier (×1.5 weight)</label><label class="ck" id="eruptionField" hidden><input type="checkbox" id="eruption"> Volcanic Eruption (×1.5 weight)</label></div>
   </section>
   <section class="card" id="uout" hidden>
     <div class="acts" id="uacts" data-lx="l-end"></div>
@@ -39,7 +39,8 @@
   <section class="card"><h2>How it works</h2>
     <ul class="hint" data-lx="l-58d160">
       <li>A mineral's weight is <b>base weight × (1 + Size Boost) × zone factor × a roll between 0.75 and 15.5</b>, ×1.5 with the Solar Magnifier and ×1.5 in a Volcanic Eruption (its zones only; the game says 2×, every eruption logged was 1.5×). How the rolls spread is shown on Weight range.</li>
-      <li><b>Minimum:</b> the Size Boost where even the heaviest roll (k = 15.5, not confirmed) only just reaches your weight: Size Boost = weight ÷ (15.5 × base × magnifier) − 1. At the minimum it's possible, but almost never happens.</li>
+      <li><b>Top roll:</b> 15.5 by default, the heaviest seen in our logs. Type another and everything here follows: the spread of rolls above 0.75 stretches or shrinks to end there.</li>
+      <li><b>Minimum:</b> the Size Boost where even the heaviest roll (k = 15.5 unless you change it, not confirmed) only just reaches your weight: Size Boost = weight ÷ (15.5 × base × magnifier) − 1. At the minimum it's possible, but almost never happens.</li>
       <li><b>Recommended:</b> the Size Boost where at least the share you picked ("Possible at all" is the minimum) of that mineral comes out at your weight or heavier. More capacity makes heavy rolls more common, so it lowers the recommended boost but not the minimum.</li>
       <li>The chance is per mineral of that kind you pan, not per pan.</li>
     </ul>
