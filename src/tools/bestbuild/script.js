@@ -149,12 +149,14 @@ const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
 let CONSL = [];
 const buffRows = () => {
   const showAll = !!S.allPots;
-  const pots = potList().filter(([n]) => showAll || MONEY_POTS.includes(n) || ptInv.status("item", n) === "own" || ptInv.status("item", n) === "want" || (S.buffs["pot:" + n] && S.buffs["pot:" + n] !== "never"));
+  const pots = potList().filter(([n]) => !skippedB("pot:" + n)).filter(([n]) => showAll || MONEY_POTS.includes(n) || ptInv.status("item", n) === "own" || ptInv.status("item", n) === "want" || (S.buffs["pot:" + n] && S.buffs["pot:" + n] !== "never"));
   return BUFF_B.map(([k, n, fx]) => ({ k, n, fx, grp: "Totems, daily and events" }))
     .concat(pots.map(([n, fx]) => ({ k: "pot:" + n, n, fx, grp: "Potions" })))
-    .concat(CONSL.map((c) => ({ k: "cons:" + c.n, n: c.n, fx: c.fx, grp: "Relics" })));
+    .concat(CONSL.filter((c) => !skippedB("cons:" + c.n)).map((c) => ({ k: "cons:" + c.n, n: c.n, fx: c.fx, grp: "Relics" })));
 };
-const bState = (k) => S.buffs[k] || "never";
+// a potion or relic skipped in What I have never counts, whatever it's set to here
+const skippedB = (k) => /^(pot|cons):/.test(k) && ptInv.status("item", k.replace(/^(pot|cons):/, "")) === "skip";
+const bState = (k) => (skippedB(k) ? "never" : S.buffs[k] || "never");
 function buffSet(scn) {
   const on = (k) => bState(k) === "always" || (scn === "both" && bState(k) === "some");
   const b = {}; BUFF_B.forEach(([k]) => { if (k !== "friendTotem") b[k] = on(k); });
@@ -334,28 +336,28 @@ function drawForm() {
   drawW();
   formulaW();
 }
+// buffs: one chip each, tap to go Off → Always → Sometimes → Off; each group can be set at once
+const B_NEXT = { never: "always", always: "some", some: "never" };
+const B_LAB = { always: "Always", some: "Sometimes", never: "Off" };
 function drawBuffs() {
   const rows = buffRows();
-  let last = "";
-  // the two totems first; everything else folded away
-  const rowHTML = (r) => {
-    const st = bState(r.k);
-    return `<div class="brow"><span class="bnm"><b>${esc(r.n)}</b><small>${esc(r.fx || "")}</small></span><span class="iseg" role="group" aria-label="${esc(r.n)}">${[["always", "Always"], ["some", "Sometimes"], ["never", "Never"]].map(([v, l]) => `<button type="button" data-bk="${esc(r.k)}" data-bv="${v}" aria-pressed="${st === v}">${l}</button>`).join("")}</span></div>`;
-  };
-  const top = rows.filter((r) => r.k === "luckTotem" || r.k === "strTotem");
-  // the money potions, set all at once
-  const mpSt = MONEY_POTS.map((n) => bState("pot:" + n));
-  const mpAll = mpSt.every((x) => x === mpSt[0]) ? mpSt[0] : "";
-  const mpRow = `<div class="brow mprow"><span class="bnm" title="${esc(MONEY_POTS.join(", "))}"><b>Money potions</b><small>All ${MONEY_POTS.length} potions you buy with $ from an Alchemist (set one by one under More buffs)</small></span><span class="iseg" role="group" aria-label="Money potions">${[["always", "Always"], ["some", "Sometimes"], ["never", "Never"]].map(([v, l]) => `<button type="button" data-mpot="${v}" aria-pressed="${mpAll === v}">${l}</button>`).join("")}</span></div>`;
-  const rest = rows.filter((r) => !top.includes(r));
-  const restOn = rest.filter((r) => bState(r.k) !== "never").length;
-  const open = $("moreBuffs") ? $("moreBuffs").open : false;
-  $("buffs").innerHTML = top.map(rowHTML).join("") + mpRow + `<details id="moreBuffs"${open ? " open" : ""}><summary>More buffs: other totems, daily login, events, potions and relics${restOn ? ` <span class="hint">(${restOn} on)</span>` : ""}</summary>` + rest.map((r) => {
-    const h = r.grp !== last ? `<div class="bgh">${esc(r.grp)}${r.grp === "Potions" ? ` <button type="button" class="lnk" id="allPots">${S.allPots ? "Only mine" : "Show all potions"}</button>` : ""}</div>` : "";
-    last = r.grp;
-    return h + rowHTML(r);
-  }).join("") + "</details>";
+  const chip = (r) => { const st = bState(r.k); return `<button type="button" class="bchip" data-bcyc="${esc(r.k)}" data-st="${st}" title="${esc(r.fx || "")}"><b>${esc(r.n)}</b><small>${B_LAB[st]}</small></button>`; };
+  const grps = [];
+  rows.forEach((r) => { let g = grps.find((x) => x.n === r.grp); if (!g) grps.push((g = { n: r.grp, rows: [] })); g.rows.push(r); });
+  const on = rows.filter((r) => bState(r.k) !== "never");
+  const skipped = (X2.potions || []).filter((p) => skippedB("pot:" + p.n)).length + CONSL.filter((c) => skippedB("cons:" + c.n)).length;
+  const setAll = (gi) => `<span class="bset">${["always", "some", "never"].map((v) => `<button type="button" class="lnk" data-bgrp="${gi}" data-bv="${v}">${v === "never" ? "All off" : "All " + B_LAB[v].toLowerCase()}</button>`).join("")}</span>`;
+  $("buffs").innerHTML =
+    `<p class="bon">${on.length ? `<b>On:</b> ${on.map((r) => `<button type="button" class="bx" data-boff="${esc(r.k)}" title="Turn off">${esc(r.n)}${bState(r.k) === "some" ? " <small>(sometimes)</small>" : ""} ×</button>`).join(" ")}` : "Nothing on. Tap a boost below: once for Always, twice for Sometimes, three times for Off."}</p>` +
+    grps.map((g, gi) => `<div class="bgrp"><div class="bgh">${esc(g.n)}${g.n === "Potions" ? ` <button type="button" class="lnk" id="allPots">${S.allPots ? "Only money potions and mine" : "Show all potions"}</button> <button type="button" class="lnk" data-mpot="always">Money potions always</button>` : ""}${setAll(gi)}</div><div class="bchips">${g.rows.map(chip).join("")}</div></div>`).join("") +
+    (skipped ? `<p class="hint">${skipped} potion${skipped === 1 ? "" : "s"} or relic${skipped === 1 ? "" : "s"} you skipped in What I have ${skipped === 1 ? "isn't" : "aren't"} shown and never count${skipped === 1 ? "s" : ""}.</p>` : "");
+  drawBuffs.grps = grps;
 }
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-bcyc]"); if (c) { const k = c.dataset.bcyc; S.buffs[k] = B_NEXT[bState(k)]; save(); drawBuffs(); return; }
+  const o = e.target.closest("[data-boff]"); if (o) { S.buffs[o.dataset.boff] = "never"; save(); drawBuffs(); return; }
+  const g = e.target.closest("[data-bgrp]"); if (g) { const gr = (drawBuffs.grps || [])[+g.dataset.bgrp]; if (gr) gr.rows.forEach((r) => (S.buffs[r.k] = g.dataset.bv)); save(); drawBuffs(); }
+});
 function drawHave() {
   const c = ptInv.counts(), p = PROG();
   $("haveSum").textContent = c.own || c.want || c.skip ? `In your profile: ${c.own} things you have, ${c.want} you want, ${c.skip} skipped.` : "Nothing marked yet. Mark what you have in My setup › What I have, or keep “Count what's in My setup as owned” on.";

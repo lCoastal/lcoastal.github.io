@@ -20882,3 +20882,17 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root:root:is([data-tool="pans"], [data-tool="shovels"], [data-tool="sluices"]) {
   --grp: var(--line);
 }
+
+/* Build advisor: boosts as chips (tap to cycle Off, Always, Sometimes) */
+:where(:root[data-tool="bestbuild"]) .bon { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+:where(:root[data-tool="bestbuild"]) .bx { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--sunk); color: var(--fg); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+:where(:root[data-tool="bestbuild"]) .bx:hover { border-color: var(--neg, #c33); }
+:where(:root[data-tool="bestbuild"]) .bgrp { margin: 10px 0 4px; }
+:where(:root[data-tool="bestbuild"]) .bgrp .bgh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+:where(:root[data-tool="bestbuild"]) .bset { margin-left: auto; display: inline-flex; gap: 10px; }
+:where(:root[data-tool="bestbuild"]) .bchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+:where(:root[data-tool="bestbuild"]) .bchip { font: inherit; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 5px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
+:where(:root[data-tool="bestbuild"]) .bchip b { font-size: 13px; font-weight: 600; }
+:where(:root[data-tool="bestbuild"]) .bchip small { font-size: 11px; }
+:where(:root[data-tool="bestbuild"]) .bchip[data-st="always"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg, #fff); }
+:where(:root[data-tool="bestbuild"]) .bchip[data-st="some"] { border-style: dashed; border-color: var(--accent); color: var(--fg); }
