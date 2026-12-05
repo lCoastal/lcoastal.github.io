@@ -23,7 +23,8 @@ const MODS=PD.mods.filter(m=>m[0]!=="None").map(m=>[m[0],m[1].join(" + "),m[2],m
 function renderMods(){
   const R=[...ORDER].reverse();
   const f=v=>"+"+(+v.toFixed(4))+"×";
-  const rows=MODS.filter(([m])=>!pickOn||MPICK.has(m));
+  // with a stat picked, only the modifiers that boost it (on the page and in the saved image)
+  const rows=MODS.filter(([m])=>!pickOn||MPICK.has(m)).filter(([,st])=>stat==="All"||st.split(" + ").includes(stat));
   document.getElementById("mods").innerHTML=rows.length?`<table><thead><tr><th class="pk" aria-label="Pick"></th><th>Modifier</th><th>Boosts</th>${R.map(r=>`<th class="w" style="color:var(--c-${r.toLowerCase()})">${r}</th>`).join("")}<th>How to get</th></tr></thead><tbody>${rows.map(([m,s,k,h])=>`<tr><td class="pk"><button type="button" class="star" data-mpick="${m}" aria-pressed="${MPICK.has(m)}" title="${MPICK.has(m)?"Remove from":"Add to"} your picks" aria-label="${MPICK.has(m)?"Unpick":"Pick"} ${m}">${MPICK.has(m)?"★":"☆"}</button></td><td class="n">${m}</td><td class="s">${s}</td>${R.map(r=>`<td class="w">${f(MULT[r]*k)}</td>`).join("")}<td class="h">${h}</td></tr>`).join("")}</tbody></table>`:`<p class="empty" data-lx="l-9a3bf5">You haven't picked any mutations. Turn off “Only my picks” to star some.</p>`}
 const STATS=["All","Luck","Size Boost","Modifier Boost","Sell Boost","Capacity","Dig Strength","Dig Speed","Shake Strength","Shake Speed","Walk Speed"];
 let stat="All",q="",rev=false,zone="";
