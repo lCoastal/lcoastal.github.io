@@ -20940,3 +20940,15 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   :where(:root[data-tool="calc"]) .slot .sl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
   :where(:root[data-tool="calc"]) .slot .sl small, :where(:root[data-tool="calc"]) .slot .sl [data-edit-slot] { display: inline; margin-top: 0; }
 }
+
+/* My setup equipment rows: edit stats is a small pencil at the end of the row */
+:where(:root[data-tool="calc"]) .slot { grid-template-columns: 62px minmax(0,1fr) 58px 124px 58px 30px; }
+:where(:root[data-tool="calc"]) .slot .eds {
+  width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 8px;
+  background: none; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer;
+}
+:where(:root[data-tool="calc"]) .slot .eds:hover { color: var(--fg); border-color: var(--line); background: var(--sunk); }
+@media (max-width:560px) {
+  :where(:root[data-tool="calc"]) .slot { grid-template-columns: 1fr 1.4fr 1fr 30px; }
+  :where(:root[data-tool="calc"]) .slot .sl, :where(:root[data-tool="calc"]) .slot .pick.it { grid-column: 1/-1; }
+}

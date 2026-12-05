@@ -20,11 +20,11 @@ const own=n=>!!(Store.get(n)||{}).own;
 function fillSel(el,items,cur,blank){const list=items.filter(x=>!S.owned||own(x.name||x.n)||(x.name||x.n)===cur);
   el.innerHTML=(blank?`<option value="">${blank}</option>`:"")+list.map(x=>{const n=x.name||x.n;return `<option value="${esc(n)}"${n===cur?" selected":""}>${esc(n)}${x.r?", "+x.r:""}</option>`}).join("")}
 function buildSlots(){
-  $("slots").innerHTML=SLOTDEF.map(([k,l,slot])=>{const v=S.slots[k]||{};return `<div class="slot"><span class="sl">${l}<small data-source="${k}"></small><button type="button" class="qbtn" data-edit-slot="${k}" aria-label="Edit stats for ${l}">Edit stats</button></span>
+  $("slots").innerHTML=SLOTDEF.map(([k,l,slot])=>{const v=S.slots[k]||{};return `<div class="slot"><span class="sl">${l}<small data-source="${k}"></small></span>
     <button type="button" class="pick it" data-pick="${k}" aria-haspopup="listbox" aria-label="${l}"></button>
     <select data-lvl="${k}" aria-label="${l} stars"><option value="0">0★</option><option value="5">5★</option><option value="6">6★</option></select>
     <select data-mut="${k}" data-ptmut aria-label="${l} mutation">${MUTS.map(m=>`<option value="${m[0]}">${mutLabel(m)}</option>`).join("")}</select>
-    <span class="qw"><button type="button" class="qbtn" data-qopen="${k}" title="Quality: where the roll lands (100% = best). Click to change"${(v.q??100)!==100||v.l==="5"||v.l==="0"?" hidden":""}>${ptEnteredStats(v)?"Entered stats":"100%"}</button><input type="number" min="0" max="100" data-q="${k}" value="${v.q??100}" aria-label="${l} quality %" title="Quality %"${(v.q??100)!==100||v.l==="5"||v.l==="0"?"":" hidden"}></span></div>`}).join("");
+    <span class="qw"><button type="button" class="qbtn" data-qopen="${k}" title="Quality: where the roll lands (100% = best). Click to change"${(v.q??100)!==100||v.l==="5"||v.l==="0"?" hidden":""}>${ptEnteredStats(v)?"Entered stats":"100%"}</button><input type="number" min="0" max="100" data-q="${k}" value="${v.q??100}" aria-label="${l} quality %" title="Quality %"${(v.q??100)!==100||v.l==="5"||v.l==="0"?"":" hidden"}></span><button type="button" class="eds" data-edit-slot="${k}" title="Edit stats" aria-label="Edit stats for ${l}">✎</button></div>`}).join("");
   SLOTDEF.forEach(([k,,slot])=>{const v=S.slots[k]||{};document.querySelector(`[data-lvl="${k}"]`).value=v.l==="5"||v.l==="0"?v.l:"6";document.querySelector(`[data-mut="${k}"]`).value=v.m||"None"})}
 function fillTools(){}
 // museum sources: the planner's current board plus every saved loadout
@@ -505,8 +505,9 @@ document.addEventListener("click",e=>{if(!e.target.closest("#spSet"))return;try{
 function render(){try{$("sunWrap").hidden=sunGear(S).length<2}catch(e){}
   document.querySelectorAll("[data-source]").forEach(label=>{
     const item=S.slots[label.dataset.source],used=!!item?.n;
-    label.textContent=used?(ptEnteredStats(item)?"Entered stats":(item.q??100)+"% quality"):"";
-    label.nextElementSibling.hidden=!used;
+    // quality is already in its own box: the label only says when stats were typed in
+    label.textContent=used&&ptEnteredStats(item)?"Entered stats":"";
+    const ed=document.querySelector(`[data-edit-slot="${label.dataset.source}"]`);if(ed)ed.style.visibility=used?"":"hidden";
   });
   renderSpread();if(typeof fillProg==="function"&&$("progSum"))fillProg();
   renderIso();renderParts();renderUp();
