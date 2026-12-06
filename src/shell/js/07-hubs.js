@@ -1,7 +1,7 @@
 // menu groups: [group id, title, colour, tabs?, [tool id, tab label, sub page, menu name, menu text]...]
 // every tool is listed straight in the menu under its group; only the Database keeps a tab strip
 const GROUPS = [
-  ["g-setup", "My setup", "#14b8a6", false, [["calc", "My setup", "", "My setup", "Your gear, equipment, museum and boosts. Every page uses it"]],
+  ["g-setup", "My setup", "#14b8a6", false, [["calc", "My setup", "", "My setup", "Your gear, equipment, museum and boosts. Every page uses it"], ["calc", "What I have", "inv", "What I have", "Mark what you own: pans, blueprints, enchants, runes, museum"]],
     "Enter your gear once and every page uses it"],
   ["g-build", "My build", "#14b8a6", true, [
       ["bestbuild", "Build advisor", "", "Build advisor", "Tell it what you want and what you have, get a build and what to get first"],

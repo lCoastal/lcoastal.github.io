@@ -51,14 +51,34 @@
   const SEG = [["own", "Have"], ["want", "Want"], ["skip", "Skip"]];
   const segHTML = (k, n, s) => `<span class="iseg" role="group" aria-label="${esc(n)}">${SEG.map(([v, l]) => `<button type="button" data-ik="${k}" data-in="${esc(n)}" data-is="${v}" aria-pressed="${s === v}">${l}</button>`).join("")}</span>`;
   const muts = () => MUTS.map((m) => m[0]);
+  // rows whose Want / Skip menu is open, and whether the short stats line shows under each name
+  const more = new Set();
+  let det = false;
+  try { det = localStorage.getItem("pt-inv-det") === "1"; } catch (e) {}
+  // quick start: mark what comes from your furthest area and before as Have (only things not marked yet)
+  const REGS = ptRegions().filter((r) => !/limited/i.test(r));
+  const zoneRg = Object.fromEntries((P.locs || []).map((l) => [l.n, l.rg]));
+  function areaItems(top) {
+    const ti = REGS.indexOf(top);
+    if (ti < 0) return [];
+    const ok = (rg) => { const i = REGS.indexOf(rg); return i >= 0 && i <= ti; };
+    const gear = [...G.pans, ...G.shovels].filter((g) => ok(g.location)).map((g) => ["item", g.name]);
+    const mins = P.mins.filter((m) => m.mu && m.mu.b && m.mu.b.length && (m.ch || []).some((c) => ok(zoneRg[c[0]]))).map((m) => ["min", m.n]);
+    return gear.concat(mins);
+  }
+  function quickHTML() {
+    const p = ptInv.prog();
+    return `<div class="iquick"><b>Quick start</b><label class="fld"><span class="lab">Furthest area unlocked</span><select data-ip="top"><option value="">Not set</option>${REGS.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></label><button type="button" class="btn" data-iarea${p.top ? "" : " disabled"}>Mark everything up to here as Have</button><small class="hint">Marks the pans, shovels and museum minerals from this area and the ones before it. Things you already marked stay as they are. Then fix what's different below.</small></div>`;
+  }
   function rowHTML(x, o) {
     if (x.bpOnly) {
       const bp = ptInv.bp(x.n, o);
-      return `<label class="irow ibprow"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b><small>${esc(x.tag || "")}</small></span><span class="ck"><input type="checkbox" data-ibp="${esc(x.n)}"${bp ? " checked" : ""} aria-label="I have the ${esc(x.n)} blueprint"> I have the blueprint</span></label>`;
+      return `<label class="irow ibprow"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b>${det ? `<small>${esc(x.tag || "")}</small>` : ""}</span><span class="ck"><input type="checkbox" data-ibp="${esc(x.n)}"${bp ? " checked" : ""} aria-label="I have the ${esc(x.n)} blueprint"> I have the blueprint</span></label>`;
     }
     const s = ptInv.status(x.k, x.n, o);
-    let extra = "";
-    return `<div class="irow" data-st="${s}"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b><small title="${esc(x.tag || "")}">${x.html || esc(x.tag || "")}</small></span>${segHTML(x.k, x.n, s)}${extra}</div>`;
+    const key = x.k + "|" + x.n, mo = more.has(key);
+    const tag = s === "want" ? '<span class="itag">Want</span>' : s === "skip" ? '<span class="itag">Skipped</span>' : "";
+    return `<div class="irow" data-st="${s}"><button type="button" class="itap" data-itk="${x.k}" data-itn="${esc(x.n)}" aria-pressed="${s === "own"}"><span class="ibox" aria-hidden="true">${s === "own" ? "✓" : ""}</span><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b>${det ? `<small title="${esc(x.tag || "")}">${x.html || esc(x.tag || "")}</small>` : ""}</span>${tag}</button><button type="button" class="imore" data-imore="${esc(key)}" aria-expanded="${mo}" aria-label="More for ${esc(x.n)}" title="Want or skip">⋯</button>${mo ? `<span class="imenu">${segHTML(x.k, x.n, s)}</span>` : ""}</div>`;
   }
   function progHTML() {
     const p = ptInv.prog();
@@ -77,6 +97,8 @@
     const c = ptInv.counts();
     document.getElementById("invSum").textContent = c.own || c.want || c.skip ? `${c.own} have, ${c.want} want, ${c.skip} skipped` : "Nothing marked yet";
     if (!box.open) return;
+    document.getElementById("invQuick").innerHTML = quickHTML();
+    document.getElementById("invDet").checked = det;
     document.getElementById("invTabs").innerHTML = TABS.map(([k, l]) => `<button type="button" class="chip" role="tab" data-itab="${k}" aria-selected="${tab === k}" aria-pressed="${tab === k}">${l}</button>`).join("");
     const t = TABS.find((x) => x[0] === tab) || TABS[1];
     document.getElementById("invQ").hidden = !t[2];
@@ -94,13 +116,19 @@
     }).join("") || note + '<p class="hint">Nothing matches.</p>';
   }
   const listOf = (gi) => { const t = TABS.find((x) => x[0] === tab); const g = t && t[2] ? t[2]()[+gi] : null; const q = document.getElementById("invQ").value.trim().toLowerCase(); return g ? g[1].filter((x) => !q || x.n.toLowerCase().includes(q)) : []; };
-  box.addEventListener("toggle", draw);
+  box.addEventListener("toggle", () => { draw(); try { window.parent.ptSubChanged("calc", box.open ? "inv" : ""); } catch (e) {} });
   document.getElementById("invQ").addEventListener("input", draw);
   box.addEventListener("click", (e) => {
+    const tp = e.target.closest("[data-itk]");
+    if (tp) { const cur = ptInv.status(tp.dataset.itk, tp.dataset.itn); ptInv.set(tp.dataset.itk, tp.dataset.itn, cur === "own" ? "" : "own"); return; }
+    const mb = e.target.closest("[data-imore]");
+    if (mb) { const k = mb.dataset.imore; if (more.has(k)) more.delete(k); else more.add(k); draw(); return; }
+    const ar = e.target.closest("[data-iarea]");
+    if (ar) { const list = areaItems(ptInv.prog().top).filter(([k, n]) => !ptInv.status(k, n)); if (list.length) ptInv.setMany(list, "own"); try { window.parent.ptToast(list.length ? `Marked ${list.length} as Have` : "Everything up to here is already marked"); } catch (err) {} return; }
     const tb = e.target.closest("[data-itab]");
     if (tb) { tab = tb.dataset.itab; try { localStorage.setItem("pt-inv-tab", tab); } catch (err) {} draw(); return; }
     const sg = e.target.closest("[data-is]");
-    if (sg) { const cur = ptInv.status(sg.dataset.ik, sg.dataset.in); ptInv.set(sg.dataset.ik, sg.dataset.in, cur === sg.dataset.is ? "" : sg.dataset.is); return; }
+    if (sg) { more.delete(sg.dataset.ik + "|" + sg.dataset.in); const cur = ptInv.status(sg.dataset.ik, sg.dataset.in); ptInv.set(sg.dataset.ik, sg.dataset.in, cur === sg.dataset.is ? "" : sg.dataset.is); return; }
     const al = e.target.closest("[data-iall]");
     if (al) { ptInv.setMany(listOf(al.dataset.iall).map((x) => [x.k, x.n]), al.dataset.v); return; }
     const bpa = e.target.closest("[data-ibpall]");
@@ -108,6 +136,7 @@
   });
   box.addEventListener("change", (e) => {
     const t = e.target;
+    if (t.id === "invDet") { det = t.checked; try { localStorage.setItem("pt-inv-det", det ? "1" : "0"); } catch (err) {} draw(); return; }
     if (t.dataset.ibp) { ptInv.setBp([t.dataset.ibp], t.checked); return; }
     if (t.dataset.ip) { ptInv.setProg({ [t.dataset.ip]: t.dataset.ip === "rings" || t.dataset.ip === "runes" ? +t.value : t.value }); return; }
     const dn = t.dataset.idl || t.dataset.idm || t.dataset.idq || t.dataset.idc;
@@ -116,6 +145,7 @@
     if (mn) { const d = Object.assign({}, ptInv.min(mn) || {}); if (t.dataset.imu) d.u = t.value; if (t.dataset.imk) d.kg = t.value === "" ? null : +t.value; ptInv.setMin(mn, d); return; }
   });
   // other tools open this box (Build advisor › Edit what I have)
+  window.ptOpenTab = (t) => { if (t === "inv") window.ptOpenInventory(); };
   window.ptOpenInventory = () => { box.open = true; draw(); box.scrollIntoView({ block: "start" }); };
   window.ptPickBuildSheet = () => { const b = document.getElementById("fromBuild"); if (b) { const d = b.closest("details"); if (d) d.open = true; b.click(); } };
   window.ptInvChanged = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };

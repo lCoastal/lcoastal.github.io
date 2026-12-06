@@ -20952,3 +20952,100 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   :where(:root[data-tool="calc"]) .slot { grid-template-columns: 1fr 1.4fr 1fr 30px; }
   :where(:root[data-tool="calc"]) .slot .sl, :where(:root[data-tool="calc"]) .slot .pick.it { grid-column: 1/-1; }
 }
+
+/* What I have: tap a row to own it; Want and Skip behind ⋯ */
+:where(:root[data-tool="calc"]) .irow:not(.ibprow) {
+  grid-template-columns:minmax(0,1fr) auto;
+  padding:2px 0;
+}
+:where(:root[data-tool="calc"]) .itap {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  padding:7px 6px;
+  border:0;
+  border-radius:8px;
+  background:none;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+:where(:root[data-tool="calc"]) .itap:hover {
+  background:var(--panel2,rgba(127,127,127,.08));
+}
+:where(:root[data-tool="calc"]) .ibox {
+  flex:none;
+  width:20px;
+  height:20px;
+  display:grid;
+  place-items:center;
+  border:1.5px solid var(--line);
+  border-radius:6px;
+  font:700 13px/1 var(--f-body);
+  color:var(--accent-fg,#fff);
+}
+:where(:root[data-tool="calc"]) .itap[aria-pressed="true"] .ibox {
+  background:var(--accent);
+  border-color:var(--accent);
+}
+:where(:root[data-tool="calc"]) .irow[data-st="skip"] .inm {
+  opacity:.5;
+}
+:where(:root[data-tool="calc"]) .itag {
+  flex:none;
+  margin-left:auto;
+  font:600 11.5px var(--f-body);
+  color:var(--muted);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:1px 8px;
+}
+:where(:root[data-tool="calc"]) .imore {
+  width:32px;
+  height:32px;
+  border:0;
+  border-radius:8px;
+  background:none;
+  color:var(--muted);
+  font:700 16px/1 var(--f-body);
+  cursor:pointer;
+}
+:where(:root[data-tool="calc"]) .imore:hover,
+:where(:root[data-tool="calc"]) .imore[aria-expanded="true"] {
+  background:var(--panel2,rgba(127,127,127,.12));
+  color:var(--fg);
+}
+:where(:root[data-tool="calc"]) .imenu {
+  grid-column:1 / -1;
+  justify-self:end;
+  padding-bottom:6px;
+}
+:where(:root[data-tool="calc"]) .iquick {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:8px 12px;
+  padding:12px;
+  margin:4px 0 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+:where(:root[data-tool="calc"]) .iquick > b {
+  flex-basis:100%;
+}
+:where(:root[data-tool="calc"]) .iquick > small {
+  flex-basis:100%;
+  margin:0;
+}
+:where(:root[data-tool="calc"]) .ibar {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 16px;
+  margin:8px 0;
+}
+:where(:root[data-tool="calc"]) .ibar #invQ {
+  flex:1 1 220px;
+}

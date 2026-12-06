@@ -28,9 +28,11 @@ function show(id) {
   const curSub = (tid) => {
     const h = hubOf(tid);
     const e = h && h[3].find((x) => x[0] === tid && x[2]);
-    return e ? HUBSUB[tid] || e[2] : "";
+    // a tool that also has a plain entry (My setup and its What I have) starts on the plain one
+    const plain = h && h[3].some((x) => x[0] === tid && !x[2]);
+    return e ? HUBSUB[tid] || (plain ? "" : e[2]) : "";
   };
-  const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (!x[2] || x[2] === curSub(id)));
+  const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (x[2] || "") === curSub(id)) || GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (!x[2] || x[2] === curSub(id)));
   document.getElementById("curName").textContent = ptPageTitle(id, ent);
   ptMarkNav(id, curSub(id));
   ptSetHash(id, curSub(id));
@@ -73,7 +75,7 @@ function ptMarkNav(id, sub) {
     else n.removeAttribute("aria-current");
   });
   document.querySelectorAll(".nav[data-tool]").forEach((n) => {
-    if (n.dataset.tool === id && (!n.dataset.sub || n.dataset.sub === sub)) n.setAttribute("aria-current", "page");
+    if (n.dataset.tool === id && (n.dataset.sub || "") === (sub || "")) n.setAttribute("aria-current", "page");
     else n.removeAttribute("aria-current");
   });
 }
@@ -82,7 +84,7 @@ window.ptSubChanged = (tid, sub) => {
   if (frames[tid] && !frames[tid].hidden) ptSetHash(tid, sub);
   ptMarkNav(tid, sub);
   if (frames[tid] && !frames[tid].hidden && window.ptToolSeen) ptToolSeen(tid, sub);
-  const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === tid && x[2] === sub);
+  const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === tid && (x[2] || "") === (sub || ""));
   if (ent && frames[tid] && !frames[tid].hidden) document.getElementById("curName").textContent = ptPageTitle(tid, ent);
   document
     .querySelectorAll(`#hubbar [data-hub="${tid}"][data-sub]`)

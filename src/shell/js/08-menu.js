@@ -70,7 +70,7 @@ function drawQuick() {
 window.ptToolSeen = (id, sub) => {
   if (id === "start") return;
   CURNAV = [id, sub || ""];
-  const x = ENTRIES.find((e) => e[0] === id && (!e[2] || e[2] === sub));
+  const x = ENTRIES.find((e) => e[0] === id && (e[2] || "") === (sub || "")) || ENTRIES.find((e) => e[0] === id && (!e[2] || e[2] === sub));
   if (!x) return;
   const k = entKey(x);
   if (RTOOLS[0] === k) return;
