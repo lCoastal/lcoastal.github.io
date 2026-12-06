@@ -135,12 +135,17 @@
     let MC;
     if (c.musPairs) MC = c.musPairs;
     else {
-      const MODN = Object.keys(MODS).filter((u) => u === "None" || MODS[u][1].some((k) => musUseful.includes(k)));
+      const MODN0 = Object.keys(MODS).filter((u) => u === "None" || MODS[u][1].some((k) => musUseful.includes(k)));
+      // a modifier that another one beats or ties on every stat it gives is left out (Perfect gives Crystalline's Size Boost plus Luck and Capacity),
+      // so ties go to the one with more stats rather than to rounding in the model
+      const beats = (v, u) => v !== u && v !== "None" && MODS[v][2] >= MODS[u][2] && MODS[u][1].every((k) => MODS[v][1].includes(k)) && (MODS[v][1].length > MODS[u][1].length || MODS[v][2] > MODS[u][2]);
+      const okMod = (n, u) => { try { return window.parent.ptModAllowed ? window.parent.ptModAllowed(n, u) : true; } catch (e) { return true; } };
+      const modsFor = (n) => { const al = MODN0.filter((u) => u === "None" || okMod(n, u)); return al.filter((u) => u === "None" || !al.some((v) => beats(v, u))); };
       MC = {};
       MORDER.forEach((r) => {
         const list = [];
         P.mins.filter((m) => m.r === r && !skM.has(m.n) && (!c.musAvail || c.musAvail(m.n)) && m.mu && m.mu.b && m.mu.b.some(([k]) => musUseful.includes(k)))
-          .forEach((m) => MODN.forEach((u) => list.push({ m: m.n, u })));
+          .forEach((m) => modsFor(m.n).forEach((u) => list.push({ m: m.n, u })));
         MC[r] = list;
       });
     }
