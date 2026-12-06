@@ -38,16 +38,18 @@ const save=()=>{try{localStorage.setItem("pg-"+KIND,JSON.stringify({k:sortKey,d:
 const COLS=[["order","",""],["name","Name",""],["price","Price","n"],...CFG.stats.map(([k,l,sh])=>[k,sh||l,"n"]),...(CFG.passive?[["passive","Passive",""]]:[]),...(CFG.upg?[["pts","Upg.","n"]]:[]),["location","Location",""]];
 const val=(x,k)=>k==="order"?x.i:k==="name"?x.name.toLowerCase():k==="price"?(x.cur==="$"||x.cur==="free"?x.price:1e30+x.price):k==="pts"?(D.upg[x.name]?D.upg[x.name].points:-1):k==="passive"?(x.passive||"~"):k==="location"?x.location:x.s[k]??-1;
 
+// shorter column names for phones
+const SHORT={"Capacity":"Cap.","Efficiency":"Eff.","Toughness":"Tough.","Shake Str.":"Str.","Shake Spd.":"Spd.","Dig Str.":"Str.","Dig Spd.":"Spd.","Shake Strength":"Str.","Shake Speed":"Spd.","Dig Strength":"Str.","Dig Speed":"Spd."};
 function table(rows,ev){
   const max={};CFG.stats.forEach(([k])=>max[k]=Math.max(...rows.map(r=>r.s[k]??0)));
-  const head=COLS.map(([k,l,c])=>k==="order"?'<th scope="col" aria-label="Icon"></th>':`<th scope="col" class="${c}" aria-sort="${sortKey===k?(sortDir>0?"ascending":"descending"):"none"}"><button type="button" data-sort="${k}" title="Sort by ${l}">${l}${sortKey===k?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:'<span class="ar idle" aria-hidden="true">⇅</span>'}</button></th>`).join("");
+  const head=COLS.map(([k,l,c])=>k==="order"?'<th scope="col" aria-label="Icon"></th>':`<th scope="col" class="${c}" aria-sort="${sortKey===k?(sortDir>0?"ascending":"descending"):"none"}"><button type="button" data-sort="${k}" title="Sort by ${l}"><span class="hl">${l}</span><span class="hs">${SHORT[l]||l}</span>${sortKey===k?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:'<span class="ar idle" aria-hidden="true">⇅</span>'}</button></th>`).join("");
   const body=rows.map(x=>{const u=D.upg[x.name];return `<tr tabindex="0" data-open="${x.i}">
     <td class="ic"><div class="icon">${x.img?`<img src="${x.img}" alt="" width="42" height="42" loading="lazy">`:""}</div></td>
-    <td><div class="nm"><b>${esc(x.name)}</b>${ev?"<span>Limited-time</span>":""}${tgHtml(x.name)}</div></td>
+    <td><div class="nm"><b>${esc(x.name)}</b>${ev?"<span>Limited-time</span>":""}${tgHtml(x.name)}</div><div class="pho">${priceHtml(x)} · ${locHtml(x.location)}${CFG.passive&&x.passive?`<br>${passHtml(x.passive)}`:""}${CFG.upg&&u?`<br>${u.points} upgrade pts`:""}</div></td>
     <td class="pr">${priceHtml(x)}</td>
     ${CFG.stats.map(([k])=>{const v=x.s[k];const top=v!=null&&v===max[k]&&rows.length>1;return `<td class="n${top?" top":""}" data-l="${esc((CFG.stats.find(z=>z[0]===k)||[])[2]||(CFG.stats.find(z=>z[0]===k)||[])[1])}" ${top?'title="Highest in this list"':""}>${fmt(v)}${v!=null&&max[k]?`<span class="bar" style="width:${(v/max[k]*100).toFixed(1)}%"></span>`:""}</td>`}).join("")}
     ${CFG.passive?`<td class="ps">${passHtml(x.passive)}</td>`:""}
-    ${CFG.upg?`<td class="n" data-l="Upg.">${u?u.points+" pts":'<span class="none">-</span>'}</td>`:""}
+    ${CFG.upg?`<td class="n upgc" data-l="Upg.">${u?u.points+" pts":'<span class="none">-</span>'}</td>`:""}
     <td class="lc">${locHtml(x.location)}</td></tr>`}).join("");
   return `<section class="grp${ev?" ev":""}"><div class="gh"><b>${ev?"Limited-time "+KIND:"Shop "+KIND}</b><span>${rows.length} ${rows.length===1?"item":"items"}${ev?", event currency or past events":", in the order you unlock them"}</span></div>
     <div class="tw"><table class="gear"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></section>`}

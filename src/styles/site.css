@@ -8976,67 +8976,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--neg);
 }
 @media (max-width:700px) {
-  :where(:root[data-tool="pans"]) table.gear thead {
-    display:none;
-  }
-  :where(:root[data-tool="pans"]) table.gear,
-  :where(:root[data-tool="pans"]) table.gear tbody {
-    display:block;
-  }
-  :where(:root[data-tool="pans"]) table.gear tr {
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:6px 14px;
-    padding:10px;
-    border-bottom:1px solid var(--gc);
-  }
-  :where(:root[data-tool="pans"]) table.gear tr:last-child {
-    border-bottom:0;
-  }
-  :where(:root[data-tool="pans"]) table.gear td {
-    display:block;
-    height:auto;
-    border:0!important;
-    padding:0!important;
-  }
-  :where(:root[data-tool="pans"]) table.gear td.ic {
-    flex:0 0 40px;
-  }
-  :where(:root[data-tool="pans"]) table.gear td:nth-child(2) {
-    flex:1 1 calc(100% - 170px);
-    min-width:0;
-  }
-  :where(:root[data-tool="pans"]) table.gear td.ps:has(> .none:only-child) {
-    display:none;
-  }
-  :where(:root[data-tool="pans"]) table.gear td.n:nth-child(4) {
-    margin-left:54px;
-  }
-  :where(:root[data-tool="pans"]) table.gear td.pr {
-    flex:0 0 auto;
-  }
-  :where(:root[data-tool="pans"]) table.gear td.n {
-    flex:0 0 auto;
-    text-align:left;
-    font-size:12px;
-    min-width:0;
-  }
-  :where(:root[data-tool="pans"]) table.gear td.n::before {
-    content:attr(data-l)" ";
-    font-family:var(--f-body);
-    color:var(--muted);
-    font-size:11px;
-  }
-  :where(:root[data-tool="pans"]) table.gear td.n .bar {
-    display:none;
-  }
-  :where(:root[data-tool="pans"]) table.gear td.ps,
-  :where(:root[data-tool="pans"]) table.gear td.lc {
-    flex:1 1 100%;
-    min-width:0;
-    max-width:none;
-  }
   :where(:root[data-tool="pans"]) .mobsort {
     display:flex!important;
   }
@@ -9685,67 +9624,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--neg);
 }
 @media (max-width:700px) {
-  :where(:root[data-tool="shovels"]) table.gear thead {
-    display:none;
-  }
-  :where(:root[data-tool="shovels"]) table.gear,
-  :where(:root[data-tool="shovels"]) table.gear tbody {
-    display:block;
-  }
-  :where(:root[data-tool="shovels"]) table.gear tr {
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:6px 14px;
-    padding:10px;
-    border-bottom:1px solid var(--gc);
-  }
-  :where(:root[data-tool="shovels"]) table.gear tr:last-child {
-    border-bottom:0;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td {
-    display:block;
-    height:auto;
-    border:0!important;
-    padding:0!important;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td.ic {
-    flex:0 0 40px;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td:nth-child(2) {
-    flex:1 1 calc(100% - 170px);
-    min-width:0;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td.ps:has(> .none:only-child) {
-    display:none;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td.n:nth-child(4) {
-    margin-left:54px;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td.pr {
-    flex:0 0 auto;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td.n {
-    flex:0 0 auto;
-    text-align:left;
-    font-size:12px;
-    min-width:0;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td.n::before {
-    content:attr(data-l)" ";
-    font-family:var(--f-body);
-    color:var(--muted);
-    font-size:11px;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td.n .bar {
-    display:none;
-  }
-  :where(:root[data-tool="shovels"]) table.gear td.ps,
-  :where(:root[data-tool="shovels"]) table.gear td.lc {
-    flex:1 1 100%;
-    min-width:0;
-    max-width:none;
-  }
   :where(:root[data-tool="shovels"]) .mobsort {
     display:flex!important;
   }
@@ -10394,67 +10272,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--neg);
 }
 @media (max-width:700px) {
-  :where(:root[data-tool="sluices"]) table.gear thead {
-    display:none;
-  }
-  :where(:root[data-tool="sluices"]) table.gear,
-  :where(:root[data-tool="sluices"]) table.gear tbody {
-    display:block;
-  }
-  :where(:root[data-tool="sluices"]) table.gear tr {
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:6px 14px;
-    padding:10px;
-    border-bottom:1px solid var(--gc);
-  }
-  :where(:root[data-tool="sluices"]) table.gear tr:last-child {
-    border-bottom:0;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td {
-    display:block;
-    height:auto;
-    border:0!important;
-    padding:0!important;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td.ic {
-    flex:0 0 40px;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td:nth-child(2) {
-    flex:1 1 calc(100% - 170px);
-    min-width:0;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td.ps:has(> .none:only-child) {
-    display:none;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td.n:nth-child(4) {
-    margin-left:54px;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td.pr {
-    flex:0 0 auto;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td.n {
-    flex:0 0 auto;
-    text-align:left;
-    font-size:12px;
-    min-width:0;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td.n::before {
-    content:attr(data-l)" ";
-    font-family:var(--f-body);
-    color:var(--muted);
-    font-size:11px;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td.n .bar {
-    display:none;
-  }
-  :where(:root[data-tool="sluices"]) table.gear td.ps,
-  :where(:root[data-tool="sluices"]) table.gear td.lc {
-    flex:1 1 100%;
-    min-width:0;
-    max-width:none;
-  }
   :where(:root[data-tool="sluices"]) .mobsort {
     display:flex!important;
   }
@@ -21278,4 +21095,81 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   padding:0 1px;
   min-width:0;
   min-height:0;
+}
+
+/* Pans, Shovels, Sluices on phones: a real table. Price, location and passive go under the name; the stats keep their columns */
+:where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) .pho {
+  display:none;
+}
+@media (max-width:700px) {
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear {
+    width:100%;
+    table-layout:auto;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear :is(th,td) {
+    padding:8px 3px!important;
+    font-size:12px;
+    white-space:normal;
+    height:auto;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear th button {
+    font-size:11px;
+    white-space:normal;
+    text-align:inherit;
+    padding:0;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear :is(td.ic,th:first-child,td.pr,td.ps,td.lc,th:has([data-sort="price"]),th:has([data-sort="passive"]),th:has([data-sort="location"])) {
+    display:none;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear td.n {
+    white-space:nowrap;
+    vertical-align:top;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear td.n .bar {
+    display:none;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .nm {
+    flex-wrap:wrap;
+    gap:2px 4px;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .nm b {
+    font-size:13px;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .pho {
+    display:block;
+    margin-top:3px;
+    font-size:11px;
+    color:var(--muted);
+    line-height:1.4;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .pho :is(a,span,b) {
+    font-size:inherit;
+  }
+}
+@media (max-width:700px) {
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .pho small {
+    margin-left:3px;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .nm [data-tg] {
+    width:22px;
+    height:22px;
+    min-height:0;
+    padding:0;
+    font-size:11px;
+  }
+}
+:where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .hs {
+  display:none;
+}
+@media (max-width:700px) {
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .hl,
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear :is(td.upgc,th:has([data-sort="pts"])) {
+    display:none;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear .hs {
+    display:inline;
+  }
+  :where(:root:is([data-tool="pans"],[data-tool="shovels"],[data-tool="sluices"])) table.gear th .ar {
+    display:none;
+  }
 }
