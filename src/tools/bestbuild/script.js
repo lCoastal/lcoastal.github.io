@@ -22,7 +22,7 @@ const GOALS = [
   ["money", "Money farming", "Estimated money per minute: money per pan (how many minerals a pan holds × the zone's mineral mix at your luck × sell value × average size × what modifiers add × Sell Boost) times pans per minute, so a faster build can beat a slightly richer one. Rough, but fair for comparing builds."],
   ["persell", "Money per sell", "The average value of what you sell: the zone's mineral mix at your luck, times sell value, average size (Size Boost and how your capacity spreads the rolls), the average modifier increase (how often you get one and which) and Sell Boost. Also shows a full backpack's worth."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
-  ["hybrid", "Hybrid", "For museum hunting. First enough Size Boost that half your finds come out at museum weight (200× base weight, the weight for max boost; 150× for Sandsteel), then Modifier Boost, while keeping rare finds per minute up. Size Boost past that half stops counting."],
+  ["hybrid", "Hybrid", "For museum hunting. Modifier Boost counts most. Size Boost only counts until a quarter of your finds come out at museum weight (200× base weight, the weight for max boost; 150× for Sandsteel), while keeping rare finds per minute up."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests to see which loadout each one needs."],
@@ -116,8 +116,8 @@ function goalFns() {
   const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
   // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it
   const reachKg = (t, w) => { if (!m || !w) return 1; const k = w / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
-  // share of finds at museum weight (200× base, Sandsteel 150×), counted up to half: past that, Size Boost stops counting
-  const MUS_HALF = 0.5;
+  // share of finds at museum weight (200× base, Sandsteel 150×), counted up to a quarter: past that, Size Boost stops counting
+  const MUS_HALF = 0.25;
   const musK = (t, st) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
   const musShare = (t, st) => wt(t.Capacity).sf(musK(t, st));
   // out of reach (a top roll can't get there), a pull that grows steeply as Size Boost closes the gap
@@ -137,8 +137,8 @@ function goalFns() {
     money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // Modifier Boost counts most (squared), Size Boost half as much as normal (square root)
-    // museum hunting: Size Boost until half the finds reach museum weight, then Modifier Boost (counted twice)
-    hybrid: { val: (t, st) => (ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st)) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 2), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
+    // museum hunting: Modifier Boost first (counted three times), Size Boost only until a quarter of the finds reach museum weight
+    hybrid: { val: (t, st) => (ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st)) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 3), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
@@ -295,7 +295,7 @@ function cfg(kind, scn) {
     });
   }
   return {
-    buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: S.trkMax, night: S.night,
+    buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: false, night: S.night,
     avail: owned ? (n) => owns(n) || canMakeNow(n) : (n) => owns(n) || canGet(n),
     availEn: owned ? ownsEn : (n) => ownsEn(n) || canGetEn(n),
     detail: (n) => (owns(n) ? detailOf(n) : null),
@@ -346,7 +346,7 @@ function drawForm() {
   $("rings").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option${+p.rings === n ? " selected" : ""}>${n}</option>`).join("");
   $("runeN").innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<option${+p.runes === n ? " selected" : ""}>${n}</option>`).join("");
   $("play").value = p.play === "auto" ? "auto" : "manual";
-  ["perfect", "streak", "mastered", "trkMax", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap"].forEach((k) => ($(k).checked = !!S[k]));
+  ["perfect", "streak", "mastered", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap"].forEach((k) => ($(k).checked = !!S[k]));
   $("perfectFld").hidden = p.play === "auto"; $("masteredFld").hidden = p.play !== "auto"; $("streak").disabled = p.play === "auto" || !S.perfect;
   if (S.goal === "onetap") { $("rOneTap").checked = true; $("rOneTap").disabled = true; } else $("rOneTap").disabled = false;
   const Z = zoneInfo().z;
@@ -430,7 +430,7 @@ const PRESET_W = {
   money: { Luck: 1, Capacity: 1, "Size Boost": 1, "Modifier Boost": 1, "Sell Boost": 1 },
   sell: { "Sell Boost": 5 },
   persell: { "Size Boost": 2, "Modifier Boost": 2, "Sell Boost": 2, Luck: 0.5, Capacity: 0.3 },
-  hybrid: { "Rare finds per minute": 1, "Modifier Boost": 2, "Size Boost": 0.5 },
+  hybrid: { "Rare finds per minute": 1, "Modifier Boost": 3, "Size Boost": 0.25 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
@@ -448,7 +448,11 @@ async function formulaW() {
   const key = S.goal + "|" + JSON.stringify(tot) + "|" + (S.min || "") + "|" + (S.kg || "") + "|" + (zoneInfo().z || "") + "|" + S.drMode + "|" + S.bestZone;
   if (FW.key === key && FW.w) return;
   let g; try { g = goalFns().g; } catch (e) { return; }
-  const t0 = Object.assign({}, tot), v0 = g.val(t0, st);
+  const t0 = Object.assign({}, tot);
+  // Hybrid: read the weights once the museum target is met (Size Boost raised until it stops helping), so Modifier Boost leads; Size Boost then shows as a small fixed weight
+  let sbShort = false;
+  if (S.goal === "hybrid") { for (let i = 0; i < 24; i++) { const a0 = g.val(t0, st), t2 = Object.assign({}, t0, { "Size Boost": ((+t0["Size Boost"] || 0) + 100) * 1.5 - 100 }); if (!(g.val(t2, st) > a0 * 1.001)) break; t0["Size Boost"] = t2["Size Boost"]; sbShort = true; } }
+  const v0 = g.val(t0, st);
   if (!(v0 > 0) || !isFinite(v0)) return;
   const e = {};
   WSTATS.forEach((s2) => {
@@ -460,6 +464,7 @@ async function formulaW() {
   });
   const mx = Math.max(0, ...Object.values(e));
   const w = {}; Object.entries(e).forEach(([k, v]) => (w[k] = mx > 0 ? (v / mx) * 5 : 0));
+  if (S.goal === "hybrid") w["Size Boost"] = sbShort ? Math.max(w["Size Boost"] || 0, 0.5) : w["Size Boost"] || 0;
   FW = { key, w, flat: mx < 0.05 };
   drawW();
   if (FW.flat) $("wHint").textContent = "At your build in My setup, no stat moves this goal's score much any more, so these weights are relative and small changes don't matter. Move a slider to make your own: it switches to Custom.";
@@ -499,7 +504,7 @@ document.addEventListener("click", (e) => {
 });
 $("limAdd").onclick = () => { S.lims.push({ s: "Luck", min: "", max: "" }); save(); drawForm(); };
 $("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.dataset.ls ?? t.dataset.lmin ?? t.dataset.lmax); if (!S.lims[i]) return; if (t.dataset.ls != null) S.lims[i].s = t.value; if (t.dataset.lmin != null) S.lims[i].min = t.value; if (t.dataset.lmax != null) S.lims[i].max = t.value; save(); });
-["perfect", "streak", "mastered", "trkMax", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
+["perfect", "streak", "mastered", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
 $("bestZone").addEventListener("change", () => { S.bestZone = $("bestZone").checked; save(); });
 $("kg").addEventListener("change", () => { S.kg = $("kg").value; save(); });
 $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
