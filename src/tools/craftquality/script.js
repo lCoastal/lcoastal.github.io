@@ -91,7 +91,12 @@ function refresh(){const o=compute();
   }
   const pk=`<div class="pick5"><span>Auto-fill for</span><span class="sp" role="group" aria-label="Fill weights for a star rating">${[1,2,3,4,5].map(i=>`<button type="button" data-t="${i}"${lastPlan&&i<=lastPlan.T?' class="on"':""} aria-label="${i} star${i>1?"s":""}" title="Fill the lightest weights for ${i}&#9733;">&#9733;</button>`).join("")}</span>${lastPlan?`<small>Filled for ${lastPlan.T}&#9733; with a little to spare, using your modifiers. Heavier base-weight ores carry more, rarer ores are kept lighter.${lastPlan.over?` <span class="warn">Some weights are above the estimated max, so they might not be reachable.</span>`:""}</small>`:`<small>Click a star to fill in weights that reach it.</small>`}</div>`;
   $("verdict").innerHTML=body+pk;
+  // the slim bar that stays on screen once the full result has scrolled away
+  $("mini").innerHTML=`${starStr(o.stars)}<span>${o.remaining<=1e-9?"Makes 5-star":`Q ${fmt(o.avgQ,2)} · short ${fmt(o.remaining,2)}`}</span>`+pk.replace('<span>Auto-fill for</span>','<span>Fill</span>');
 }
+$("mini").addEventListener("click",e=>{const b=e.target.closest(".sp button");if(!b)return;
+  const res=plan(+b.dataset.t);if(!res)return;lastPlan=res;save();buildMats();refresh()});
+try{new IntersectionObserver(([en])=>{$("mini").hidden=en.isIntersecting||en.boundingClientRect.top>0}).observe(document.querySelector(".result"))}catch(e){}
 
 $("verdict").addEventListener("click",e=>{const b=e.target.closest(".sp button");if(!b)return;
   const res=plan(+b.dataset.t);if(!res)return;lastPlan=res;save();buildMats();refresh()});

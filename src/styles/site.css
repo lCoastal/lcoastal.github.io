@@ -13697,10 +13697,30 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 @media(max-width:560px) {
   .grid{grid-template-columns:1fr};
 }
-:where(:root[data-tool="craftquality"]) .result {
+/* the full result scrolls with the page; a slim bar (stars, gap, auto-fill) stays on screen instead */
+:where(:root[data-tool="craftquality"]) .cqmini {
   position:sticky;
-  top:8px;
+  top:6px;
   z-index:3;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px 12px;
+  margin:0 0 12px;
+  padding:6px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--panel);
+  box-shadow:0 2px 10px rgba(0,0,0,.12);
+  font-size:13.5px;
+}
+:where(:root[data-tool="craftquality"]) .cqmini[hidden] {
+  display:none;
+}
+:where(:root[data-tool="craftquality"]) .cqmini .pick5 {
+  margin:0 0 0 auto;
+  padding:0;
+  border:0;
 }
 :where(:root[data-tool="craftquality"]) #item {
   font-family:var(--f-body);
@@ -21166,4 +21186,20 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 }
 :where(:root[data-tool="bestbuild"]) #whyBox {
   scroll-margin-top:12px;
+}
+:where(:root[data-tool="craftquality"]) .cqmini .pick5 {
+  margin:0 0 0 auto;
+}
+:where(:root[data-tool="craftquality"]) .cqmini .pick5 small {
+  display:none;
+}
+:where(:root[data-tool="craftquality"]) .cqmini .stars {
+  font-size:15px;
+  letter-spacing:0;
+}
+:where(:root[data-tool="craftquality"]) .cqmini .sp button {
+  font-size:17px;
+  padding:0 1px;
+  min-width:0;
+  min-height:0;
 }
