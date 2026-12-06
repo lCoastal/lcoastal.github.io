@@ -68,20 +68,23 @@ function fxChips(e){const out=[];Object.entries(e.m).forEach(([k,v])=>out.push([
 let HID={pan:[],sh:[]};try{Object.assign(HID,JSON.parse(localStorage.getItem("pmu-hide")||"{}"))}catch(e){}
 const saveHid=()=>{try{localStorage.setItem("pmu-hide",JSON.stringify(HID))}catch(e){}};
 const hidBar=k=>HID[k].length?`<span>Hidden:</span>${HID[k].map(n=>`<button type="button" class="hb" data-show="${k}|${esc(n)}" title="Show ${esc(n)} again">${esc(n)} ✕</button>`).join("")}<button type="button" class="hb" data-showall="${k}">Show all</button>`:"";
-const hideBtn=(k,n)=>`<td class="hc"><button type="button" class="hb" data-hide="${k}|${esc(n)}" aria-label="Hide ${esc(n)}">Hide</button></td>`;
+const hideBtn=(k,n)=>`<td class="hc phx"><button type="button" class="hb" data-hide="${k}|${esc(n)}" aria-label="Hide ${esc(n)}" title="Hide"><span class="hl">Hide</span><span class="hs">✕</span></button></td>`;
+const phX=(k,n)=>`<button type="button" class="phb pho" data-hide="${k}|${esc(n)}" aria-label="Hide ${esc(n)}" title="Hide">✕</button>`;
+// a header with a shorter label for phones
+const hd=(l,s2)=>`<span class="hl">${l}</span><span class="hs">${s2}</span>`;
 function panRows(){const p=pans.find(x=>x.name===$("panSel").value);const only=$("onlyAeth").checked;const base=p?panBase(p):null;
   const rows=X.pan.filter(e=>(!only||parseFloat(e.ch[2])>0)&&!HID.pan.includes(e.n)).map(e=>{let res=null;if(base){res={};["Luck","Capacity","Shake Strength"].forEach(k=>res[k]=base[k]*(e.m[k]||1)+(e.a[k]||0))}return {e,res}});
   return {p,base,only,rows,bestLuck:base&&rows.length?Math.max(...rows.map(r=>r.res.Luck)):null}}
 function panTable(){const {base,rows,bestLuck}=panRows();
-  $("pans").innerHTML=`<thead><tr><th>Enchant</th><th>Effect</th>${base?`<th class="r">Pan Luck</th><th class="r">Pan Capacity</th>`:""}<th class="r">Aurorite</th><th class="r">Aetherite</th><th class="r">Aetherium</th><th>Book</th><th></th></tr></thead><tbody>${rows.map(({e,res})=>`<tr class="${res&&res.Luck===bestLuck?"best":""}"><td class="nm">${esc(e.n)}</td><td class="full">${fxChips(e)}</td>
-    ${res?`<td class="r" data-l="Luck">${fmt(base.Luck,2)} → <b>${fmt(res.Luck,1)}</b></td><td class="r" data-l="Capacity">${fmt(base.Capacity,2)} → <b>${fmt(res.Capacity,1)}</b></td>`:""}
-    <td class="r" data-l="Aurorite">${od(e.ch[0])}</td><td class="r" data-l="Aetherite">${od(e.ch[1])}</td><td class="r" data-l="Aetherium">${od(e.ch[2])}</td><td class="muted" data-lx="l-ea8bbc">${e.src?esc(e.src):"-"}</td>${hideBtn("pan",e.n)}</tr>`).join("")||`<tr><td colspan="10" class="muted">Every enchant here is hidden.</td></tr>`}</tbody>`;
+  $("pans").innerHTML=`<thead><tr><th>Enchant</th><th>Effect</th>${base?`<th class="r">${hd("Pan Luck","Luck")}</th><th class="r">${hd("Pan Capacity","Cap.")}</th>`:""}<th class="r">${hd("Aurorite","Aur.")}</th><th class="r">${hd("Aetherite","Aeth.")}</th><th class="r">${hd("Aetherium","Aethm.")}</th><th class="phx">Book</th><th class="phx"></th></tr></thead><tbody>${rows.map(({e,res})=>`<tr class="${res&&res.Luck===bestLuck?"best":""}"><td class="nm"><span class="nmw">${esc(e.n)}${phX("pan",e.n)}</span>${e.src?`<small class="pho">${esc(e.src)}</small>`:""}</td><td class="full">${fxChips(e)}</td>
+    ${res?`<td class="r" data-l="Luck"><span class="frm">${fmt(base.Luck,2)} → </span><b>${fmt(res.Luck,1)}</b></td><td class="r" data-l="Capacity"><span class="frm">${fmt(base.Capacity,2)} → </span><b>${fmt(res.Capacity,1)}</b></td>`:""}
+    <td class="r" data-l="Aurorite">${od(e.ch[0])}</td><td class="r" data-l="Aetherite">${od(e.ch[1])}</td><td class="r" data-l="Aetherium">${od(e.ch[2])}</td><td class="muted phx" data-lx="l-ea8bbc">${e.src?esc(e.src):"-"}</td>${hideBtn("pan",e.n)}</tr>`).join("")||`<tr><td colspan="10" class="muted">Every enchant here is hidden.</td></tr>`}</tbody>`;
   $("panHid").innerHTML=hidBar("pan");
   try{localStorage.setItem("pmu-pan",$("panSel").value)}catch(e){}}
 $("panSel").onchange=panTable;$("onlyAeth").onchange=panTable;panTable();
 // shovel enchants
 function shTable(){const rows=X.shovel.filter(e=>!HID.sh.includes(e.n));
-  $("shovels").innerHTML=`<thead><tr><th>Enchant</th><th>Effect</th><th class="r">Aetherite</th><th class="r">Aetherium</th><th>Unlock</th><th></th></tr></thead><tbody>${rows.map(e=>`<tr><td class="nm">${esc(e.n)}</td><td class="full">${esc(e.d)}</td><td class="r" data-l="Aetherite">${od(e.ch[0])}</td><td class="r" data-l="Aetherium">${od(e.ch[1])}</td><td><span class="lockt ${e.lock?"l":"u"}">${e.lock?"Seed of Light quest":"Always available"}</span></td>${hideBtn("sh",e.n)}</tr>`).join("")||`<tr><td colspan="6" class="muted">Every enchant here is hidden.</td></tr>`}</tbody>`;
+  $("shovels").innerHTML=`<thead><tr><th>Enchant</th><th>Effect</th><th class="r">${hd("Aetherite","Aeth.")}</th><th class="r">${hd("Aetherium","Aethm.")}</th><th class="phx">Unlock</th><th class="phx"></th></tr></thead><tbody>${rows.map(e=>`<tr><td class="nm"><span class="nmw">${esc(e.n)}${phX("sh",e.n)}</span><small class="pho lockt ${e.lock?"l":"u"}">${e.lock?"Seed of Light quest":"Always available"}</small></td><td class="full">${esc(e.d)}</td><td class="r" data-l="Aetherite">${od(e.ch[0])}</td><td class="r" data-l="Aetherium">${od(e.ch[1])}</td><td class="phx"><span class="lockt ${e.lock?"l":"u"}">${e.lock?"Seed of Light quest":"Always available"}</span></td>${hideBtn("sh",e.n)}</tr>`).join("")||`<tr><td colspan="6" class="muted">Every enchant here is hidden.</td></tr>`}</tbody>`;
   $("shHid").innerHTML=hidBar("sh")}
 shTable();
 document.addEventListener("click",e=>{const o=e.target.closest("[data-ofmt]");if(o){OF=o.dataset.ofmt;try{localStorage.setItem("pmu-ofmt",OF)}catch(x){}segSync();panTable();shTable();return}
