@@ -21117,3 +21117,38 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   margin:4px 0 8px;
   font:700 1.05rem var(--f-display);
 }
+
+/* My setup: jump bar, and What I have as its own page */
+:where(:root[data-tool="calc"]) .sjump {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  margin:0 0 12px;
+}
+:where(:root[data-tool="calc"]) .sjump .lab {
+  margin-right:2px;
+}
+:where(:root[data-tool="calc"]) :is(#toolsCard,#eqCard,#musCard,#progBox,#boostCard,#statsCard,#upCard) {
+  scroll-margin-top:12px;
+}
+:where(:root[data-tool="calc"]) .invback {
+  display:none;
+  margin:0 0 10px;
+}
+:where(:root[data-tool="calc"]) body.invonly .invback {
+  display:block;
+}
+:where(:root[data-tool="calc"]) body.invonly .wrap > :not(#invBox):not(.invback):not(.picker):not(.tip) {
+  display:none;
+}
+:where(:root[data-tool="calc"]) body.invonly #invBox > summary .pedit {
+  display:none;
+}
+:where(:root[data-tool="calc"]) #invBox:not([open]) > summary .pedit::after {
+  content:" ›";
+}
+:where(:root[data-tool="calc"]) #progBox .progg,
+:where(:root[data-tool="calc"]) #progBox > p {
+  margin:0 0 8px;
+}

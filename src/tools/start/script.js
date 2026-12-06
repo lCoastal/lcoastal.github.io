@@ -46,6 +46,6 @@ document.getElementById("jobs").innerHTML = TASKS.map(([h, list]) => {
 }).join("") + `<p class="hint">Something else? <button type="button" class="lnk" data-menu>See every tool</button> or use the search at the top.</p>`;
 document.getElementById("jobs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]");
-  if (b) { const [t, s] = b.dataset.go.split(":"); try { s ? PW.openHubTab(t, s) : PW.show(t); } catch (err) {} return; }
+  if (b) { const [t, s] = b.dataset.go.split(":"); try { PW.openHubTab(t, s || ""); } catch (err) {} return; }
   if (e.target.closest("[data-menu]")) try { PW.document.getElementById("menuBtn").click(); } catch (err) {}
 });

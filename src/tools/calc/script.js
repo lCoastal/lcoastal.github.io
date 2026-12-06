@@ -706,12 +706,11 @@ window.ptLoadState=st=>{const missed=[];
 function fillPots(){const PO=((P.x2||{}).potions||[]);S.pots=(S.pots||[]).filter(n=>PO.some(p=>p.n===n));
   const mp=moneyPots().filter(p=>!S.pots.includes(p.n)).length;
   $("potAdd").innerHTML=`<option value="">Add a potion…</option>${mp?`<option value="__money">＋ Every money potion (${mp})</option>`:""}`+PO.filter(p=>!S.pots.includes(p.n)).map(p=>`<option value="${esc(p.n)}">${esc(p.n)}, ${esc(p.fx)}</option>`).join("");
-  $("potSum").textContent=S.pots.length?`${S.pots.length} potion${S.pots.length===1?"":"s"} active (click to ${$("potBox").open?"hide":"show"})`:"No potions active";$("potBox").hidden=!S.pots.length;
+  $("potBox").hidden=!S.pots.length;
   $("potList").innerHTML=S.pots.map(n=>`<span class="bchip">${esc(n)}<button type="button" data-rmpot="${esc(n)}" aria-label="Remove ${esc(n)}">×</button></span>`).join("")}
 function toast(t){document.querySelectorAll(".ctoast").forEach(x=>x.remove());const d=document.createElement("div");d.className="ctoast";d.setAttribute("role","status");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13.5px;z-index:40";document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 // every potion bought with money, except the Traveling Merchant's (he isn't always around)
 const moneyPots=()=>((P.x2||{}).potions||[]).filter(p=>/\$/.test(p.cost)&&!/travel/i.test(p.where||""));
-$("potBox").addEventListener("toggle",fillPots);
 $("potClear").onclick=()=>{if(!(S.pots||[]).length)return;S.pots=[];save();fillPots();render();toast("Potions cleared")};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-rmpot]");if(!b)return;S.pots=(S.pots||[]).filter(n=>n!==b.dataset.rmpot);save();fillPots();render()});
 // boosts you turn on for a while: one dropdown to add them, chips to see and remove them (numbers stay editable on the chip)
@@ -981,3 +980,6 @@ document.getElementById("slots").addEventListener("click",event=>{
   const edit=event.target.closest("[data-edit-slot]");
   if(edit)editEquipmentSlot(edit.dataset.editSlot);
 });
+
+// jump bar: scroll to a part of the page (What I have opens as its own page)
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!b)return;if(b.dataset.sj==="invBox"){window.ptOpenInventory();return}const el=$(b.dataset.sj);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})});

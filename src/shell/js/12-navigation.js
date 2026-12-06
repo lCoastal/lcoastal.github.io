@@ -94,6 +94,14 @@ function openHubTab(tid, sub) {
   if (sub) {
     HUBSUB[tid] = sub;
     callTool(tid, "ptOpenTab", sub);
+  } else ptShowPlain(tid);
+}
+// a tool's plain entry when it also has tabbed ones (My setup and What I have): back to the plain view
+function ptShowPlain(tid) {
+  const subs = GROUPS.flatMap((g) => g[4]).filter((x) => x[0] === tid);
+  if (subs.some((x) => x[2]) && subs.some((x) => !x[2])) {
+    HUBSUB[tid] = "";
+    callTool(tid, "ptOpenTab", "");
   } else show(tid);
 }
 document.getElementById("hubbar").addEventListener("click", (e) => {

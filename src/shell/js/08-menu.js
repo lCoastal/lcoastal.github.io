@@ -108,8 +108,7 @@ drawer.addEventListener("click", (e) => {
   if (!g) return;
   const x = entByKey(g.dataset.go);
   if (!x) return;
-  if (x[2]) openHubTab(x[0], x[2]);
-  else show(x[0]);
+  openHubTab(x[0], x[2]);
   closeMenu();
 });
 {

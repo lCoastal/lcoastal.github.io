@@ -115,7 +115,16 @@
     document.getElementById("invBody").innerHTML = TABS.map(part).join("") || '<p class="hint">Nothing matches.</p>';
   }
   const listOf = (ref) => { const [tk, gi] = String(ref).split(":"); const t = TABS.find((x) => x[0] === tk); const g = t && t[2] ? t[2]()[+gi] : null; const q = document.getElementById("invQ").value.trim().toLowerCase(); return g ? g[1].filter((x) => !q || x.n.toLowerCase().includes(q)) : []; };
-  box.addEventListener("toggle", () => { draw(); try { window.parent.ptSubChanged("calc", box.open ? "inv" : ""); } catch (e) {} });
+  // What I have is a page of its own: opening it hides the rest of My setup, Back shows it again
+  const setMode = (on) => {
+    document.body.classList.toggle("invonly", on);
+    if (box.open !== on) box.open = on;
+    draw();
+    window.scrollTo(0, 0);
+    try { window.parent.ptSubChanged("calc", on ? "inv" : ""); } catch (e) {}
+  };
+  box.querySelector("summary").addEventListener("click", (e) => { e.preventDefault(); setMode(!document.body.classList.contains("invonly")); });
+  document.getElementById("invBack").addEventListener("click", () => setMode(false));
   document.getElementById("invQ").addEventListener("input", draw);
   box.addEventListener("click", (e) => {
     const tp = e.target.closest("[data-itk]");
@@ -144,8 +153,8 @@
     if (mn) { const d = Object.assign({}, ptInv.min(mn) || {}); if (t.dataset.imu) d.u = t.value; if (t.dataset.imk) d.kg = t.value === "" ? null : +t.value; ptInv.setMin(mn, d); return; }
   });
   // other tools open this box (Build advisor › Edit what I have)
-  window.ptOpenTab = (t) => { if (t === "inv") window.ptOpenInventory(); };
-  window.ptOpenInventory = () => { box.open = true; draw(); box.scrollIntoView({ block: "start" }); };
+  window.ptOpenTab = (t) => { const on = t === "inv"; if (on || document.body.classList.contains("invonly")) setMode(on); };
+  window.ptOpenInventory = () => setMode(true);
   window.ptPickBuildSheet = () => { const b = document.getElementById("fromBuild"); if (b) { const d = b.closest("details"); if (d) d.open = true; b.click(); } };
   window.ptInvChanged = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };
   draw();

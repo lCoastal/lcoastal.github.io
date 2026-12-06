@@ -38,9 +38,9 @@ let ptLast = "";
 try {
   ptLast = localStorage.getItem("pt-tool") || "";
 } catch (e) {}
-if (ptLink) ptLink[1] ? openHubTab(ptLink[0], ptLink[1]) : show(ptLink[0]);
+if (ptLink) openHubTab(ptLink[0], ptLink[1]);
 else show(ptReload && TOOLS[ptLast] ? ptLast : "start");
 window.addEventListener("hashchange", () => {
   const t = ptHashTool();
-  if (t) t[1] ? openHubTab(t[0], t[1]) : show(t[0]);
+  if (t) openHubTab(t[0], t[1]);
 });
