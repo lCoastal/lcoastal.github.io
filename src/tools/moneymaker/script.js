@@ -80,7 +80,7 @@ function cfg(cw, extra) {
   return Object.assign({
     buffs: S.boostMode === "none" ? noBoosts : buffSet(), perfect: true, streak: !!S.streak, sun: true, nomad: true, trkMax: false, night: S.boostMode === "mine" ? null : on("x:night"),
     avail: all ? (n) => ptInv.status("item", n) !== "skip" : (n) => own(n) || (P.equip.some((e) => e.n === n && !e.ev && (!ptNeedsBp(e) || ptInv.bp(n) === true))),
-    availEn: all ? (n) => ptInv.status("en", n) !== "skip" : (n) => ptInv.status("en", n) === "own",
+    availEn: all ? () => true : (n) => ptEnReach(n),
     canNew: all ? null : (n) => P.equip.some((e) => e.n === n && !e.ev && (!ptNeedsBp(e) || ptInv.bp(n) === true)),
     reforge: true, muts: ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Sunforged", "Prismatic"],
     ringSlots: all ? 8 : +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,

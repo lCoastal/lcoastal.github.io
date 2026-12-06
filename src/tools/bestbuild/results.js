@@ -14,7 +14,7 @@ function costOf(n) {
   return "";
 }
 // Have and Want tags (not with "Anything in the game", where what you own doesn't matter)
-const statusTag = (k, n) => { if (S.budget === "all") return ""; const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have</span>' : s === "want" ? '<span class="tg tg-want">Want</span>' : ""; };
+const statusTag = (k, n) => { if (S.budget === "all" || k === "en") return ""; const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have</span>' : s === "want" ? '<span class="tg tg-want">Want</span>' : ""; };
 
 // one build's numbers under a set of buffs
 function numbers(A, st, c, fns, both) {

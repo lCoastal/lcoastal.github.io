@@ -208,7 +208,7 @@ const curNames = () => {
 const unowned = (k, n) => (S.unown || []).includes(k + "|" + n);
 function canMakeNow(n) { if (unowned("item", n)) return false; const e = EQB[n]; return !!e && !e.ev && S.craft && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
 function owns(n) { if (unowned("item", n)) return false; return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
-function ownsEn(n) { if (unowned("en", n)) return false; return ptInv.status("en", n) === "own" || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
+function ownsEn(n) { if (unowned("en", n)) return false; return ptEnReach(n) || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
 // areas of What I have with nothing selected count as nothing unlocked (and the results say so)
 const TRINKETS = (X2.trinkets || []).map((t) => t.n);
 const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || [])].map((x) => x.n);
@@ -218,7 +218,6 @@ function emptyAreas() {
   if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one counts as not unlocked)");
   if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
   if (!TRINKETS.some((r) => ptInv.status("item", r, o))) out.push("Trinkets");
-  if (!ENCHANTS.some((r) => ptInv.status("en", r, o))) out.push("Enchants");
   if (![...P.gear.pans, ...P.gear.shovels].some((g) => ptInv.status("item", g.name, o))) out.push("Pans and shovels");
   if (!P.mins.some((m) => ptInv.status("min", m.n, o))) out.push("Museum minerals (none counted as owned)");
   return out;
@@ -239,7 +238,7 @@ function canGet(n) {
   if (TRINKETS.includes(n)) return TRINKETS.some((r) => ptInv.status("item", r)) && st !== "";
   return st !== "";
 }
-const canGetEn = (n) => { const st = ptInv.status("en", n); return st === "want" || st === "own"; };
+const canGetEn = (n) => ptEnReach(n);
 
 const MUS_R = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic"];
 const MINB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
@@ -289,7 +288,7 @@ function cfg(kind, scn) {
   if (kind === "up" && S.budget === "all") {
     const nsk = (n) => ptInv.status("item", n) !== "skip";
     return Object.assign(cfgBase(kind, scn), {
-      avail: nsk, availEn: (n) => ptInv.status("en", n) !== "skip", canNew: nsk,
+      avail: nsk, availEn: () => true, canNew: nsk,
       detail: (n) => (owns(n) ? detailOf(n) : null), countOf: (n) => (owns(n) ? copiesOf(n) : 0),
       ringSlots: 8, runeSlots: 5, runes: RUNES.filter(nsk).filter(noSolo),
       musPairs: null, musAvail: (n) => ptInv.status("min", n) !== "skip",

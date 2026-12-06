@@ -30,10 +30,6 @@
       ["Pans", G.pans.map((x) => ({ k: "item", n: x.name, tag: panLine(x) }))],
       ["Shovels", G.shovels.map((x) => ({ k: "item", n: x.name, tag: shovelLine(x) }))],
     ]],
-    ["en", "Enchants", () => [
-      ["Pan enchants", ((P.ench || {}).pan || []).map((x) => ({ k: "en", n: x.n, tag: enLine(x) }))],
-      ["Shovel enchants", ((P.ench || {}).shovel || []).map((x) => ({ k: "en", n: x.n, tag: enLine(x) }))],
-    ]],
     ["rt", "Runes & trinkets", () => [
       ["Runes", (X2.runes || []).map((r) => ({ k: "item", n: r.n, tag: r.d || "" }))],
       ["Trinkets", (X2.trinkets || []).map((t) => ({ k: "item", n: t.n, tag: t.fx || t.d || "" }))],
