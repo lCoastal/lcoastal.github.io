@@ -519,6 +519,7 @@ drawForm();
 // every step folds down to its title line: click the title, or Collapse all
 const STEPS = () => [...document.querySelectorAll("section.step")];
 function drawFolds() {
+  if (S.foldV !== 2) { S.fold = []; S.foldV = 2; save(); } // the steps were regrouped: start unfolded
   const f = S.fold || [];
   STEPS().forEach((sec, i) => {
     const h = sec.querySelector("h2");
