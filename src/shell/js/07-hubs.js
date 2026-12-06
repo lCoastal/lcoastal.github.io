@@ -23,6 +23,7 @@ const GROUPS = [
       ["museumfind", "Best museum", "", "Best museum", "Fills a whole museum for a goal"],
       ["planner", "Planner", "", "Museum planner", "Pick minerals, see the totals"],
       ["farmroute", "Farm route", "", "Museum farm route", "Which zones to farm, in order, to fill it"],
+      ["boosts", "Museum boosts", "", "Museum boosts", "Every mineral's boost and the weight for max boost"],
     ], "Fill and improve your museum"],
   ["g-weight", "Weight", "#f97316", true, [
       ["weightrange", "Weight range", "", "Weight range", "Lightest, typical and heaviest weight of a mineral"],
@@ -50,7 +51,6 @@ const GROUPS = [
       ["items", "Trinkets", "trn", "Trinkets", "Every trinket and what it does"],
       ["runes", "Runes"],
       ["minmuts", "Modifiers", "", "Modifiers", "Sell value, chance and museum boost of each"],
-      ["boosts", "Museum boosts", "", "Museum boosts", "Every mineral's boost and the weight for max boost"],
       ["locations", "Locations"],
       ["npcs", "NPCs"],
       ["quests", "Quests"],
