@@ -3,7 +3,7 @@ const PW = window.parent;
 const TASKS = [
   ["Get started", [
     ["Enter my gear", "Pan, shovel, equipment and museum. Every tool uses it", "calc"],
-    ["Mark what I own", "Pans, blueprints, enchants, runes and museum minerals", "calc:inv"],
+    ["Mark what I own", "Pans, blueprints, runes and museum minerals", "calc:inv"],
   ]],
   ["Get a better build", [
     ["Find my best build", "Says what to get first, and why", "bestbuild"],

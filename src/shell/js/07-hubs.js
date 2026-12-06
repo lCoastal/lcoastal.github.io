@@ -1,7 +1,7 @@
 // menu groups: [group id, title, colour, tabs?, [tool id, tab label, sub page, menu name, menu text]...]
 // every tool is listed straight in the menu under its group; only the Database keeps a tab strip
 const GROUPS = [
-  ["g-setup", "My setup", "#14b8a6", false, [["calc", "My setup", "", "My setup", "Your gear, equipment, museum and boosts. Every page uses it"], ["calc", "What I have", "inv", "What I have", "Mark what you own: pans, blueprints, enchants, runes, museum"]],
+  ["g-setup", "My setup", "#14b8a6", false, [["calc", "My setup", "", "My setup", "Your gear, equipment, museum and boosts. Every page uses it"], ["calc", "What I have", "inv", "What I have", "Mark what you own: pans, blueprints, runes, museum"]],
     "Enter your gear once and every page uses it"],
   ["g-build", "My build", "#14b8a6", true, [
       ["bestbuild", "Build advisor", "", "Build advisor", "Tell it what you want and what you have, get a build and what to get first"],
@@ -30,6 +30,7 @@ const GROUPS = [
       ["sizefinder", "Size Boost finder", "", "Size Boost finder", "The Size Boost you need for a weight"],
     ], "How heavy a mineral can get"],
   ["g-craft", "Gear & crafting", "#fb923c", true, [
+      ["equipment", "Equipment", "", "Equipment", "Every ring, necklace and charm"],
       ["checklist", "What to craft", "", "What to craft", "Every material for what you want to make"],
       ["craftquality", "5-star crafting", "", "5-star crafting", "Your star rating from your ores"],
       ["reforge", "Reforge", "", "Reforge odds", "Chance and cost of a good reroll"],
@@ -39,7 +40,6 @@ const GROUPS = [
     ], "Craft, reforge and plan upgrades"],
   ["g-db", "Database", "#60a5fa", true, [
       ["minerals", "Minerals"],
-      ["equipment", "Equipment"],
       ["pans", "Pans"],
       ["shovels", "Shovels"],
       ["sluices", "Sluices"],
