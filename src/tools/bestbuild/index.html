@@ -72,6 +72,7 @@
     <h2><span class="stn">4</span> What you can use</h2>
     <div class="chips" id="budget" role="group" aria-label="Grind budget"></div>
     <p class="hint" id="budgetTxt"></p>
+    <label class="ck" id="noConsFld" hidden><input type="checkbox" id="allNoCons"> <span><b>Everything but consumables</b><small>Gear, equipment and museum from the whole game, but only potions, cookies and other consumables you own</small></span></label>
     <div class="row" id="budgetN"><label class="fld"><span class="lab">Upgrades at most</span><select id="nUp"></select></label></div>
     <p class="hint" id="haveSum"></p>
     <p class="pt-emptybox" id="emptySum" hidden></p>
@@ -94,7 +95,7 @@
     <h2><span class="stn">5</span> Boosts and consumables</h2>
     <p class="hint"><b>Can you keep the Strength and Luck Totems going in a normal session?</b> Always counts in the build's normal stats. Sometimes gets a second set of stats with it on. Never leaves it out.</p>
     <div class="pickbox">
-      <label class="ck"><input type="checkbox" id="pick"> <span><b>Let the advisor pick consumables</b><small>It counts every one of the kinds you tick (only ones you own, unless step 4 is "Anything in the game") and tells you which are worth using</small></span></label>
+      <label class="ck"><input type="checkbox" id="pick"> <span><b>Let the advisor pick consumables</b><small>It counts every one of the kinds you tick (only ones you own, unless step 4 is "Anything in the game" without "Everything but consumables") and tells you which are worth using</small></span></label>
       <div class="chips" id="pickK" role="group" aria-label="Kinds to pick from"></div>
       <label class="ck"><input type="checkbox" id="showCons"> <span><b>Show consumables in the result</b><small>Off: the result only shows the gear</small></span></label>
     </div>

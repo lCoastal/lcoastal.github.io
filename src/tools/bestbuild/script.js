@@ -177,7 +177,7 @@ const soloForced = () => (S.must || []).includes("Solitude") || !!(S.locks && S.
 const noSolo = (r) => !(r === "Solitude" && friendOn() && !soloForced());
 // the advisor picks consumables: every one of the ticked kinds you can use (only owned ones unless "Anything in the game")
 const TOT_K = [["luckTotem", "Luck Totem"], ["strTotem", "Strength Totem"], ["lumTotem", "Luminant Totem"]];
-const canUseC = (n) => ptInv.status("item", n) !== "skip" && (S.budget === "all" || ptInv.status("item", n) === "own");
+const canUseC = (n) => ptInv.status("item", n) !== "skip" && ((S.budget === "all" && !S.allNoCons) || ptInv.status("item", n) === "own");
 function pickedSet() {
   const K = S.pickK || {}, out = { b: [], pots: [], cons: [] };
   if (!S.pick) return out;
@@ -362,6 +362,8 @@ function drawForm() {
   // budget
   const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Long-term target"], ["all", "Anything in the game"]];
   $("budget").innerHTML = BUD.map(([k, l]) => `<button type="button" class="chip" data-bud="${k}" aria-pressed="${S.budget === k}">${l}</button>`).join("");
+  $("noConsFld").hidden = S.budget !== "all";
+  $("allNoCons").checked = !!S.allNoCons;
   $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "The best build with everything in the game, whatever you've unlocked, blueprints and limited-time items included. Anything you skipped in What I have still doesn't count." : "The best build you could work towards, and the order to get there.";
   $("budgetN").hidden = S.budget !== "few";
   $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option${+S.nUp === n ? " selected" : ""}>${n}</option>`).join("");
@@ -526,6 +528,7 @@ $("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.
 ["perfect", "streak", "mastered", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
 $("bestZone").addEventListener("change", () => { S.bestZone = $("bestZone").checked; save(); });
 $("kg").addEventListener("change", () => { S.kg = $("kg").value; save(); });
+$("allNoCons").addEventListener("change", () => { S.allNoCons = $("allNoCons").checked; save(); drawForm(); });
 $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
 $("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });
 $("pSome").addEventListener("input", () => { S.pSome = +$("pSome").value; save(); $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately."; });
