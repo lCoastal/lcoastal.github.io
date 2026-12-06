@@ -15107,7 +15107,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   flex-wrap:wrap;
   gap:4px;
 }
-:where(:root[data-tool="quests"]) .rw span {
+:where(:root[data-tool="quests"]) .rw > span {
   padding:1px 8px;
   border-radius:999px;
   background:var(--sunk);
