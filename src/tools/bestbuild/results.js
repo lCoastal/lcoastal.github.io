@@ -219,7 +219,7 @@ function showRes() {
   }
   const sel = curBuild();
   const R = L.sel === "up" ? L.U : L.O;
-  const head = `<h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}</h2>`;
+  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}</h2><button type="button" class="btn" data-towhy>Why this build ↓</button></div>`;
   $("res").innerHTML = `${head}
     ${emptyBox}
     ${notes.length ? `<p class="hint">${notes.map(esc).join(" ")}</p>` : ""}
@@ -230,9 +230,9 @@ function showRes() {
     ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">With upgrades</button></div>` : ""}
     ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned" })}
     ${unownBar()}
+    ${whyHTML()}
     <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to What to craft</button>` : ""}</div>
     <div id="usePrev"></div>
-    ${whyHTML()}
     ${bSec}
     ${L.plan && !hideOwn ? planHTML() : ""}
     ${checklistHTML()}
@@ -256,15 +256,15 @@ function whyHTML() {
   const rk = A.rankParts(curBuild(), c, sf, 1);
   L.rank1 = rk;
   const rows = rk.parts.filter((p) => p.alts[0] && p.cur !== "Empty").map((p) => ({ p, a: p.alts[0], loss: (Math.exp(p.alts[0].d) - 1) * 100 })).sort((a, b) => a.loss - b.loss);
-  const imp = rows.filter((r) => r.loss < -0.5).slice(0, 6);
+  const imp = rows.filter((r) => r.loss < -0.5);
   const free = rows.filter((r) => Math.abs(r.loss) <= 0.5).map((r) => r.p.cur);
   if (!imp.length && !free.length) return "";
-  return `<div class="advwhy"><h3 class="sec">Why these pieces</h3><ul>${imp.map((r) => `<li><b>${esc(r.p.cur)}</b> (${esc(r.p.part.toLowerCase())}): the next best, ${esc(r.a.label)}, would be ${fmt(-r.loss, -r.loss < 10 ? 1 : 0)}% worse${keyDiff(r.a.tot, L.rank1.tot)}.</li>`).join("")}</ul>${free.length ? `<p class="hint">Near ties, so use whatever you have: ${free.map(esc).join(", ")}.</p>` : ""}</div>`;
+  return `<div class="advwhy" id="whyBox"><h3 class="sec">Why this build</h3><p class="hint">Each piece is the best the advisor found for your goal (${esc(L.fns.g.lab)}). Below: what you'd lose by swapping it for the next best, the biggest first.</p><ul>${imp.map((r) => `<li><b>${esc(r.p.cur)}</b> (${esc(r.p.part.toLowerCase())}): the next best, ${esc(r.a.label)}, would be ${fmt(-r.loss, -r.loss < 10 ? 1 : 0)}% worse${keyDiff(r.a.tot, L.rank1.tot)}.</li>`).join("")}</ul>${free.length ? `<p class="hint">Near ties, so use whatever you have: ${free.map(esc).join(", ")}.</p>` : ""}</div>`;
 }
 // the stats a swap changes most
 function keyDiff(t, t0) {
   const ks = usefulOf().filter((k) => Math.abs((t[k] || 0) - (t0[k] || 0)) > 1e-6).slice(0, 3);
-  return ks.length ? ": " + ks.map((k) => `${k} ${(t[k] - t0[k] > 0 ? "+" : "") + fv(k, t[k] - t0[k])}`).join(", ") : "";
+  return ks.length ? ": " + ks.map((k) => { const d = t[k] - t0[k]; return `${k} ${(d > 0 ? "+" : "") + (Math.abs(d) >= 100 && !/Speed|Boost/.test(k) ? fmt(d, 0) : fv(k, d))}`; }).join(", ") : "";
 }
 function planHTML() {
   const L = LAST, P0 = L.plan;
@@ -440,3 +440,5 @@ function consGains(A, st, c, fns) {
   PK.cons.forEach((p) => test(p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); }));
   return out.sort((a, b) => b.g - a.g);
 }
+
+document.addEventListener("click", (e) => { if (e.target.closest("[data-towhy]")) { const w = $("whyBox"); if (w) w.scrollIntoView({ block: "start", behavior: "smooth" }); } });

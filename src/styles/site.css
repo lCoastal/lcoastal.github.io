@@ -21152,3 +21152,18 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="calc"]) #progBox > p {
   margin:0 0 8px;
 }
+
+/* Build advisor: "Why this build" link next to the result's title */
+:where(:root[data-tool="bestbuild"]) .advhead {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 12px;
+}
+:where(:root[data-tool="bestbuild"]) .advhead h2 {
+  margin:0;
+}
+:where(:root[data-tool="bestbuild"]) #whyBox {
+  scroll-margin-top:12px;
+}
