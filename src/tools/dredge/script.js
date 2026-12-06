@@ -25,8 +25,8 @@ if(!Array.isArray(S.w)||S.w.length!==3)S.w=[{m:"",n:""},{m:"",n:""},{m:"",n:""}]
 // your luck / capacity / pans per hour are shared with every tool that asks for them
 const youGet=()=>{try{return window.parent.ptYou.get()}catch(e){return {}}};const youSet=p=>{try{window.parent.ptYou.set(p)}catch(e){}};
 const youPull=keys=>{const y=youGet();keys.forEach(k=>{if(y[k]!==undefined&&y[k]!==null&&y[k]!=="")S[k]=y[k]});};
-youPull(["luck","cap","pph"]);
-const save=()=>{try{localStorage.setItem("pt-dredge",JSON.stringify(S))}catch(e){}youSet({luck:S.luck,cap:S.cap,pph:S.pph})};
+// what you type here stays: other tools and My setup never fill it in (use the "Use my setup" button for that)
+const save=()=>{try{localStorage.setItem("pt-dredge",JSON.stringify(S))}catch(e){}0};
 const CAPS=[1,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
 // same drop model as Luck odds and Best luck cap
 const LOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(!(p>0))return;(LOC[c[0]]=LOC[c[0]]||[]).push({m,p})}));
@@ -108,7 +108,7 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;const i=S.w.findIndex(
 // ---- save the plan as an image: one block per stop, the items to pan there and how long each takes ----
 const RHX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
 $("toImg").onclick=()=>{const r=plan();if(!r||r.none){ptToast(r?"No zone drops these, nothing to save":"Type in a mineral and how many first");return}ptExportSave("Dredge Master plan",{subtitle:`Luck ${fmt(Math.max(1,effLuck()),0)} · Capacity ${fmt(+S.cap||1,0)}`})};
-window.ptRefresh=()=>{youPull(["luck","cap","pph"]);render()};
+window.ptRefresh=()=>{};
 renderWant();render();
 
 $("enchOn").checked=ENCH_ON;$("enchOn").addEventListener("change",()=>{ENCH_ON=$("enchOn").checked;try{localStorage.setItem("pt-ench",ENCH_ON?"1":"0")}catch(e){}render()});

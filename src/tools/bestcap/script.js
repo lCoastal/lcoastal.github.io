@@ -29,8 +29,8 @@ if(!(+S.luck>0)){try{S.luck=+JSON.parse(localStorage.getItem("po-s")||"{}").luck
 // your luck / capacity / pans per hour are shared with every tool that asks for them
 const youGet=()=>{try{return window.parent.ptYou.get()}catch(e){return {}}};const youSet=p=>{try{window.parent.ptYou.set(p)}catch(e){}};
 const youPull=keys=>{const y=youGet();keys.forEach(k=>{if(y[k]!==undefined&&y[k]!==null&&y[k]!=="")S[k]=y[k]});};
-youPull(["luck"]);
-const save=()=>{try{localStorage.setItem("pt-bestcap",JSON.stringify({sort:S.sort,hideR:S.hideR,luck:S.luck,bestOnly:!!S.bestOnly,desert:S.desert!==false}))}catch(e){}youSet({luck:S.luck})};
+// what you type here stays: other tools and My setup never fill it in (use the "Use my setup" button for that)
+const save=()=>{try{localStorage.setItem("pt-bestcap",JSON.stringify({sort:S.sort,hideR:S.hideR,luck:S.luck,bestOnly:!!S.bestOnly,desert:S.desert!==false}))}catch(e){}0};
 // the cap settings you can pick in game; no cap means you pan at your own luck
 const CAPS=[1,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
 // same drop model as Luck odds: location -> every mineral's listed share there
@@ -144,7 +144,7 @@ function imgName(){const q=S.q.trim();if(!q)return S.bestOnly?"Best zone for eac
   return q.replace(/\b\w/g,ch=>ch.toUpperCase())}
 $("toImg").onclick=()=>ptExportSave((S.q.trim()?imgName()+" luck caps":"Luck caps"),{toast,empty:"Nothing to save. Change the search or filters."});
 window.ptOpenFor=(kind,name)=>{S.q=name;$("q").value=name;LIMIT=60;render()};
-window.ptRefresh=()=>{const o=S.luck;youPull(["luck"]);if(+S.luck!==+o){$("luck").value=S.luck;render()}};
+window.ptRefresh=()=>{};
 render();
 
 luckxWire(()=>render());

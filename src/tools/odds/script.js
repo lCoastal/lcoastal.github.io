@@ -17,8 +17,8 @@ const ORD=["Ascended","Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Co
 // your luck / capacity / pans per hour are shared with every tool that asks for them
 const youGet=()=>{try{return window.parent.ptYou.get()}catch(e){return {}}};const youSet=p=>{try{window.parent.ptYou.set(p)}catch(e){}};
 const youPull=keys=>{const y=youGet();keys.forEach(k=>{if(y[k]!==undefined&&y[k]!==null&&y[k]!=="")S[k]=y[k]});};
-youPull(["luck","cap","pph"]);
-const save=()=>{try{localStorage.setItem("po-s",JSON.stringify(S))}catch(e){}youSet({luck:S.luck,cap:S.cap,pph:S.pph})};
+// what you type here stays: other tools and My setup never fill it in (use the "Use my setup" button for that)
+const save=()=>{try{localStorage.setItem("po-s",JSON.stringify(S))}catch(e){}0};
 // location -> [{m, p(base share), raw}] using every mineral's listed drop share there
 const LOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const l=c[0];const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(!(p>0))return;(LOC[l]=LOC[l]||[]).push({m,p,raw:c})}));
 const LOCS=Object.keys(LOC).filter(l=>fullList(l).length).sort((a,b)=>a.localeCompare(b));
@@ -99,7 +99,7 @@ function toast(t){const d=document.createElement("div");d.className="toast";d.se
 const HEX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
 $("toImg").onclick=()=>ptExportSave((S.by==="loc"?S.loc:S.min)+" odds",{toast});
 window.ptOpenFor=(kind,name)=>{if(kind==="mineral"){S.by="min";S.min=name}else{S.by="loc";S.loc=name}save();render()};
-window.ptRefresh=()=>{youPull(["luck","cap","pph"]);render()};
+window.ptRefresh=()=>{};
 render();
 
 luckxWire(()=>render());
