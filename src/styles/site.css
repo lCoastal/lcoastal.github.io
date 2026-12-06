@@ -21097,3 +21097,23 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--muted);
   font-size:12.5px;
 }
+
+/* What I have: every list on one page, with a jump bar */
+:where(:root[data-tool="calc"]) .invtabs {
+  align-items:center;
+}
+:where(:root[data-tool="calc"]) .invtabs .lab {
+  margin-right:2px;
+}
+:where(:root[data-tool="calc"]) .ipart {
+  scroll-margin-top:12px;
+  padding-top:10px;
+}
+:where(:root[data-tool="calc"]) .ipart + .ipart {
+  margin-top:8px;
+  border-top:2px solid var(--line);
+}
+:where(:root[data-tool="calc"]) .ipart > h3 {
+  margin:4px 0 8px;
+  font:700 1.05rem var(--f-display);
+}
