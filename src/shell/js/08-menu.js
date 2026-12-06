@@ -40,6 +40,15 @@ const quick = document.createElement("div");
 quick.className = "dgrp quick";
 quick.id = "quick";
 quick.style.setProperty("--gc", "var(--muted)");
+{
+  // Home, above everything: "I want to…" tasks that open the right tool
+  const h = document.createElement("button");
+  h.type = "button";
+  h.className = "dhome";
+  h.innerHTML = "<b>Home</b><span>Pick what you want to do</span>";
+  h.addEventListener("click", () => { show("start"); closeMenu(); });
+  drawer.appendChild(h);
+}
 drawer.appendChild(quick);
 function drawQuick() {
   let lim = 5;

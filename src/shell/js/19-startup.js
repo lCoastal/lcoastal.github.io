@@ -28,7 +28,7 @@ const ptLink = ptHashTool();
 try {
   if (location.search) history.replaceState(null, "", location.pathname + location.hash);
 } catch (e) {}
-// otherwise a refresh stays on the page you were on; opening the site fresh starts on My setup
+// otherwise a refresh stays on the page you were on; opening the site fresh starts on Home
 let ptReload = false;
 try {
   const nv = performance.getEntriesByType("navigation")[0];
@@ -39,7 +39,7 @@ try {
   ptLast = localStorage.getItem("pt-tool") || "";
 } catch (e) {}
 if (ptLink) ptLink[1] ? openHubTab(ptLink[0], ptLink[1]) : show(ptLink[0]);
-else show(ptReload && TOOLS[ptLast] ? ptLast : "calc");
+else show(ptReload && TOOLS[ptLast] ? ptLast : "start");
 window.addEventListener("hashchange", () => {
   const t = ptHashTool();
   if (t) t[1] ? openHubTab(t[0], t[1]) : show(t[0]);

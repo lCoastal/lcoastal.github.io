@@ -64,7 +64,7 @@ const GROUPS = [
       ["testlog", "Test log"],
       ["testdata", "Check your data"],
     ], "The maths behind the toolkit"],
-  ["g-more", "More", "#94a3b8", false, [["start", "Start", "", "Start", "Every page and what it's for"], ["settings", "Settings"]]],
+  ["g-more", "More", "#94a3b8", false, [["start", "Home", "", "Home", "Pick what you want to do"], ["settings", "Settings"]]],
 ];
 window.ptGroups = GROUPS;
 // groups with tabs, in the shape the tab strip uses: [id, title, text, [[tool, tab label, sub]...]]

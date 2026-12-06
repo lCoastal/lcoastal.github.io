@@ -44,7 +44,7 @@ const LIST = [
   { id: "codes", name: "Codes", desc: "Active codes with one-tap copy" },
   { id: "tierlist", name: "Tier list", desc: "Rank minerals, equipment or runes" },
   { id: "settings", name: "Settings", desc: "Your stats, theme and colour, display and browsing" },
-  { id: "start", name: "Start", desc: "Every page and what it's for" },
+  { id: "start", name: "Home", desc: "Pick what you want to do" },
 ];
 window.ptToolList = LIST;
 const main = document.getElementById("main"),

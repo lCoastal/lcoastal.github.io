@@ -21070,6 +21070,54 @@
   :where(:root[data-tool="calc"]) .ibar #invQ {
     flex:1 1 220px;
   }
+
+  /* Home: tasks grouped under short headings */
+  :where(:root:is([data-tool="start"])) .jobs {
+    display:flex;
+    flex-direction:column;
+    gap:22px;
+  }
+  :where(:root:is([data-tool="start"])) .tgrp h2 {
+    margin:0 0 8px;
+    font:700 1rem var(--f-display);
+    color:var(--muted);
+  }
+  :where(:root:is([data-tool="start"])) .tlist {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+    gap:10px;
+  }
+  :where(:root:is([data-tool="start"])) .job {
+    padding:12px 16px;
+  }
+  :where(:root:is([data-tool="start"])) .job b {
+    font-size:1rem;
+  }
+
+  /* the menu's Home button */
+  .drawer .dhome {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:2px;
+    width:100%;
+    margin:0 0 10px;
+    padding:12px 14px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--panel);
+    color:var(--fg);
+    font:inherit;
+    text-align:left;
+    cursor:pointer;
+  }
+  .drawer .dhome:hover {
+    border-color:var(--accent);
+  }
+  .drawer .dhome span {
+    color:var(--muted);
+    font-size:12.5px;
+  }
 </style>
 
 <header class="bar">
@@ -21786,7 +21834,7 @@
     codes:
       '<!doctype html>\n<html lang="en" data-tool="codes">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Prospecting Codes<\/title>\n\n%%COMMON%%\n<\/head>\n<body>\n<div class="wrap">\n  <header>\n    <h1>Codes<\/h1>\n    <p class="lede">Tap Copy, then paste the code into the game.<\/p>\n  <\/header>\n  <section class="card"><h2>How to redeem<\/h2>\n    <ol class="howto"><li>Open the Settings menu in Prospecting!<\/li><li>Scroll to the Codes box, paste the code and press Redeem.<\/li><li>Boosts are timed, so stack them with a totem or before a long session.<\/li><\/ol>\n    <p class="note" id="upd"><\/p><\/section>\n  <section><div class="lab" data-lx="l-d51702">Active codes<\/div><div class="cards" id="act"><\/div><\/section>\n  <details id="exp"><summary>Expired codes<\/summary><div class="tw"><table class="ex" id="ext"><\/table><\/div><\/details>\n  <p class="foot">Last edited 05/12/26, Made by @__coastal<\/p>\n<\/div>\n<script>\nconst C=P.codes||{};const A=C["Active Codes"]||{hdr:[],rows:[]},X=C["Expired Codes"]||{hdr:[],rows:[]};\nconst hn=h=>h.replace(/^!\\s*/,"").trim();\nconst up=C.updated?new Date(C.updated):null;\ndocument.getElementById("upd").textContent="Codes can expire without notice, so if one says it\'s invalid it has probably ended.";\nconst rewards=(hdr,r)=>hdr.slice(1).map((h,i)=>[hn(h),r[i+1]]).filter(([,v])=>v&&v!=="-"&&v!=="-");\nconst CC=C.custom||[];\ndocument.getElementById("act").innerHTML=(A.rows.length||CC.length)?CC.map(x=>`<div class="code" data-lx="l-3f91c5"><div class="ctop"><code>${esc(x.c)}<\/code><button type="button" class="btn pri" data-copy="${esc(x.c)}">Copy<\/button><\/div><div class="rw"><span>Added by you<\/span>${x.rw?`<span>${esc(x.rw)}<\/span>`:""}<\/div><\/div>`).join("")+A.rows.map(r=>`<div class="code"><div class="ctop"><code>${esc(r[0])}<\/code><button type="button" class="btn pri" data-copy="${esc(r[0])}">Copy<\/button><\/div>\n  <div class="rw">${rewards(A.hdr,r).map(([h,v])=>`<span>${esc(h)} <b>${esc(v)}<\/b><\/span>`).join("")}<\/div><\/div>`).join(""):\'<div class="empty">No active codes right now.<\/div>\';\ndocument.getElementById("ext").innerHTML=`<tr>${X.hdr.map(h=>`<th>${esc(hn(h))}<\/th>`).join("")}<\/tr>`+X.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}<\/td>`).join("")}<\/tr>`).join("");\ndocument.getElementById("exp").querySelector("summary").textContent=`Expired codes (${X.rows.length})`;\nfunction toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}\ndocument.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=b.dataset.copy;let ok=false;\n  ok=await ptCopyText(t);\n  toast(ok?`Copied “${t}”`:`Couldn\'t copy, the code is “${t}”`)});\n<\/script>\n\n<\/body>\n<\/html>\n',
     start:
-      '<!doctype html>\n<html lang="en" data-tool="start">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Prospecting Toolkit<\/title>\n\n%%COMMON%%\n<\/head>\n<body>\n<div class="wrap">\n  <header>\n    <h1>What do you want to do?<\/h1>\n    <p class="lede">Pick a page. Each one has a few tabs at the top.<\/p>\n  <\/header>\n  <div class="jobs" id="jobs"><\/div>\n  <p class="foot">Last edited 05/12/26, Made by @__coastal<\/p>\n<\/div>\n<script>// every page of the toolkit as a card, from the menu\'s page list (07-hubs.js)\nconst PW=window.parent,nerdy=!(PW.document.getElementById("g-research")||{}).hidden,G=(PW.ptGroups||[]).filter(g=>g[5]&&(nerdy||g[0]!=="g-research"));\nconst jobs=document.getElementById("jobs");\njobs.innerHTML=G.map(([gid,title,col,tabs,items,blurb])=>{\n  const sub=tabs?items.map(x=>esc(x[1])).join(" · "):"";\n  return `<button type="button" class="job" data-page="${gid}"><b>${esc(title)}<\/b><span>${esc(blurb)}<\/span>${sub?`<small>${sub}<\/small>`:""}<\/button>`}).join("");\njobs.addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)try{PW.ptPageGo(b.dataset.page)}catch(err){}});\n<\/script>\n<\/body>\n<\/html>\n',
+      '<!doctype html>\n<html lang="en" data-tool="start">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Prospecting Toolkit<\/title>\n\n%%COMMON%%\n<\/head>\n<body>\n<div class="wrap">\n  <header>\n    <h1>What do you want to do?<\/h1>\n    <p class="lede">Pick what you want to do and it opens the right tool.<\/p>\n  <\/header>\n  <div class="jobs" id="jobs"><\/div>\n  <p class="foot">Last edited 05/12/26, Made by @__coastal<\/p>\n<\/div>\n<script>// the home page: "I want to…" tasks, each opening the tool that does it. Keys are menu entries: "tool" or "tool:tab"\nconst PW = window.parent;\nconst TASKS = [\n  ["Get started", [\n    ["Enter my gear", "Pan, shovel, equipment and museum. Every tool uses it", "calc"],\n    ["Mark what I own", "Pans, blueprints, enchants, runes and museum minerals", "calc:inv"],\n  ]],\n  ["Get a better build", [\n    ["Find my best build", "Says what to get first, and why", "bestbuild"],\n    ["Make more money", "The best build for farming and selling", "moneymaker"],\n    ["Compare builds", "Several builds side by side for one mineral", "buildcmp"],\n    ["Write or share a build", "Build sheets", "builds"],\n  ]],\n  ["Farm", [\n    ["See my odds of a mineral", "Your chance of each mineral per pan", "odds"],\n    ["Pick a luck cap", "Which cap finds a mineral most often", "bestcap"],\n    ["Get a modifier", "Chance of each one, and how many pans it takes", "mododds"],\n    ["Do Dredge Master\'s requests", "Where to pan for his three requests", "dredge"],\n  ]],\n  ["Museum", [\n    ["Fill my museum", "A whole museum for a goal", "museumfind"],\n    ["Improve my museum", "Paste yours, find better swaps", "museumopt"],\n    ["Plan a farm route", "Which zones to farm, in order", "farmroute"],\n  ]],\n  ["Weight", [\n    ["Get a heavier mineral", "The Size Boost you need for a weight", "sizefinder"],\n    ["See how heavy a mineral gets", "Lightest, typical and heaviest", "weightrange"],\n  ]],\n  ["Craft and upgrade", [\n    ["Plan what to craft", "Every material for what you want to make", "checklist"],\n    ["Get 5-star crafts", "Your star rating from your ores", "craftquality"],\n    ["Reforge", "Chance and cost of a good reroll", "reforge"],\n    ["Upgrade my sluice", "Spend points, see stats and cost", "sluiceplan"],\n  ]],\n  ["Look something up", [\n    ["Minerals", "Value, rarity, where to find them", "minerals"],\n    ["Equipment", "Every ring, necklace and charm", "equipment"],\n    ["Codes", "Every code", "codes"],\n    ["Quests", "Every quest", "quests"],\n  ]],\n];\nconst known = (k) => { const [t, s] = k.split(":"); return !!(PW.ptGroups || []).some((g) => g[4].some((x) => x[0] === t && (x[2] || "") === (s || ""))); };\ndocument.getElementById("jobs").innerHTML = TASKS.map(([h, list]) => {\n  const items = list.filter((x) => known(x[2]));\n  return items.length ? `<section class="tgrp"><h2>${esc(h)}<\/h2><div class="tlist">${items.map(([n, d, k]) => `<button type="button" class="job" data-go="${k}"><b>${esc(n)}<\/b><span>${esc(d)}<\/span><\/button>`).join("")}<\/div><\/section>` : "";\n}).join("") + `<p class="hint">Something else? <button type="button" class="lnk" data-menu>See every tool<\/button> or use the search at the top.<\/p>`;\ndocument.getElementById("jobs").addEventListener("click", (e) => {\n  const b = e.target.closest("[data-go]");\n  if (b) { const [t, s] = b.dataset.go.split(":"); try { s ? PW.openHubTab(t, s) : PW.show(t); } catch (err) {} return; }\n  if (e.target.closest("[data-menu]")) try { PW.document.getElementById("menuBtn").click(); } catch (err) {}\n});\n<\/script>\n<\/body>\n<\/html>\n',
   };
   for (const k in TOOLS)
     TOOLS[k] = ptImg(
@@ -31225,7 +31273,7 @@
     { id: "codes", name: "Codes", desc: "Active codes with one-tap copy" },
     { id: "tierlist", name: "Tier list", desc: "Rank minerals, equipment or runes" },
     { id: "settings", name: "Settings", desc: "Your stats, theme and colour, display and browsing" },
-    { id: "start", name: "Start", desc: "Every page and what it's for" },
+    { id: "start", name: "Home", desc: "Pick what you want to do" },
   ];
   window.ptToolList = LIST;
   const main = document.getElementById("main"),
@@ -31724,7 +31772,7 @@
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 714<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 715<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -32203,7 +32251,7 @@
         ["testlog", "Test log"],
         ["testdata", "Check your data"],
       ], "The maths behind the toolkit"],
-    ["g-more", "More", "#94a3b8", false, [["start", "Start", "", "Start", "Every page and what it's for"], ["settings", "Settings"]]],
+    ["g-more", "More", "#94a3b8", false, [["start", "Home", "", "Home", "Pick what you want to do"], ["settings", "Settings"]]],
   ];
   window.ptGroups = GROUPS;
   // groups with tabs, in the shape the tab strip uses: [id, title, text, [[tool, tab label, sub]...]]
@@ -32254,6 +32302,15 @@
   quick.className = "dgrp quick";
   quick.id = "quick";
   quick.style.setProperty("--gc", "var(--muted)");
+  {
+    // Home, above everything: "I want to…" tasks that open the right tool
+    const h = document.createElement("button");
+    h.type = "button";
+    h.className = "dhome";
+    h.innerHTML = "<b>Home</b><span>Pick what you want to do</span>";
+    h.addEventListener("click", () => { show("start"); closeMenu(); });
+    drawer.appendChild(h);
+  }
   drawer.appendChild(quick);
   function drawQuick() {
     let lim = 5;
@@ -33541,7 +33598,7 @@
   try {
     if (location.search) history.replaceState(null, "", location.pathname + location.hash);
   } catch (e) {}
-  // otherwise a refresh stays on the page you were on; opening the site fresh starts on My setup
+  // otherwise a refresh stays on the page you were on; opening the site fresh starts on Home
   let ptReload = false;
   try {
     const nv = performance.getEntriesByType("navigation")[0];
@@ -33552,7 +33609,7 @@
     ptLast = localStorage.getItem("pt-tool") || "";
   } catch (e) {}
   if (ptLink) ptLink[1] ? openHubTab(ptLink[0], ptLink[1]) : show(ptLink[0]);
-  else show(ptReload && TOOLS[ptLast] ? ptLast : "calc");
+  else show(ptReload && TOOLS[ptLast] ? ptLast : "start");
   window.addEventListener("hashchange", () => {
     const t = ptHashTool();
     if (t) t[1] ? openHubTab(t[0], t[1]) : show(t[0]);
