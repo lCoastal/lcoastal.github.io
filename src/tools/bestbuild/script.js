@@ -73,7 +73,7 @@ const effL = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered
 const rateFmt = (v) => { if (!(v > 1e-9)) return "Out of reach"; if (v >= 0.1) return fmt(v, v < 10 ? 2 : 0); const m = 1 / v; return "1 every " + (m < 90 ? fmt(m, 0) + " min" : m < 60 * 48 ? fmt(m / 60, 1) + " h" : fmt(m / 1440, 1) + " days"); };
 
 // ---- the goal as a score (bigger is better) and its readable value ----
-function goalFns() {
+function goalFns(raw) {
   const m = minObj(), Z = zoneInfo().z;
   const ef = m && Z ? effFn(Z, m) : null;
   const capE = ef ? CAPS.map((c) => ef(c * CAP_EFF)) : [];
@@ -116,7 +116,7 @@ function goalFns() {
   const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
   // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it
   const reachKg = (t, w) => { if (!m || !w) return 1; const k = w / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
-  // share of finds at museum weight (200× base, Sandsteel 150×), counted up to a quarter: past that, Size Boost stops counting
+  // share of finds at museum weight (200× base, Sandsteel 150×), pulled hard up to a quarter
   const MUS_HALF = 0.25;
   const musK = (t, st) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
   const musShare = (t, st) => wt(t.Capacity).sf(musK(t, st));
@@ -136,14 +136,21 @@ function goalFns() {
     persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
-    // Modifier Boost counts most (squared), Size Boost half as much as normal (square root)
-    // museum hunting: Modifier Boost first (counted three times), Size Boost only until a quarter of the finds reach museum weight
-    hybrid: { val: (t, st) => (ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st)) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 3), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
+    // museum hunting: Modifier Boost first (counted three times), then Size Boost (a steady ¾ power, plus a strong pull until a quarter of finds reach museum weight),
+    // then luck and capacity (finds per minute at a ¼ power)
+    hybrid: { val: (t, st) => Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st), 0.25) * Math.pow(1 + Math.max(0, t["Size Boost"]) / 100, 0.75) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 3), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
-  const g = F[S.goal] || F.onetap;
+  let g = F[S.goal] || F.onetap;
+  // an edited preset keeps its own score, tilted by how far each slider moved from the preset: × (1 + stat)^(change / 5)
+  const adj = !raw && S.goal !== "custom" && S.adj && S.adj[S.goal];
+  if (adj && adj.base && adj.w) {
+    const g0 = g, sv = (t, st, k) => Math.max(0, k === "Minerals per minute" ? PI(t, st) * perMin(t) : k === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[k] || 0);
+    const d = Object.keys(adj.w).map((k) => [k, (r1(adj.w[k]) - r1(adj.base[k])) / 5]).filter(([, x]) => Math.abs(x) > 1e-9);
+    g = Object.assign({}, g0, { val: (t, st) => g0.val(t, st) * Math.exp(d.reduce((a, [k, x]) => a + x * Math.log(1 + sv(t, st, k)), 0)), lab: g0.lab + " (edited)", fmt: (v) => g0.fmt(v) });
+  }
   return { g, musShare, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
 }
 
@@ -324,7 +331,7 @@ function drawForm() {
   $("goal").innerHTML = GOALS.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("");
   $("goalTxt").textContent = (GOALS.find((g) => g[0] === S.goal) || GOALS[0])[2];
   $("custom").hidden = false;
-  $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider to make your own: it switches to Custom, starting from these.";
+  $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider to lean the preset towards or away from that stat; it keeps its own score.";
   $("kgFld").hidden = S.goal !== "size";
   $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
   $("drRow").hidden = S.goal !== "dredge";
@@ -368,7 +375,7 @@ function drawForm() {
   $("pSome").value = S.pSome;
   $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately.";
   drawHave();
-  drawW();
+  drawW(); drawEditNote();
   formulaW();
 }
 // the advisor picks consumables: which kinds
@@ -448,7 +455,7 @@ async function formulaW() {
   if (!tot || !st) return;
   const key = S.goal + "|" + JSON.stringify(tot) + "|" + (S.min || "") + "|" + (S.kg || "") + "|" + (zoneInfo().z || "") + "|" + S.drMode + "|" + S.bestZone;
   if (FW.key === key && FW.w) return;
-  let g; try { g = goalFns().g; } catch (e) { return; }
+  let g; try { g = goalFns(true).g; } catch (e) { return; }
   const t0 = Object.assign({}, tot);
   // Hybrid: read the weights once the museum target is met (Size Boost raised until it stops helping), so Modifier Boost leads; Size Boost then shows as a small fixed weight
   let sbShort = false;
@@ -467,15 +474,25 @@ async function formulaW() {
   const w = {}; Object.entries(e).forEach(([k, v]) => (w[k] = mx > 0 ? (v / mx) * 5 : 0));
   if (S.goal === "hybrid") w["Size Boost"] = sbShort ? Math.max(w["Size Boost"] || 0, 0.5) : w["Size Boost"] || 0;
   FW = { key, w, flat: mx < 0.05 };
-  drawW();
-  if (FW.flat) $("wHint").textContent = "At your build in My setup, no stat moves this goal's score much any more, so these weights are relative and small changes don't matter. Move a slider to make your own: it switches to Custom.";
+  drawW(); drawEditNote();
+  if (FW.flat && !editOf()) $("wHint").textContent = "At your build in My setup, no stat moves this goal's score much any more, so these weights are relative and small changes don't matter. Move a slider to lean the preset towards that stat.";
 }
-const curW = () => (S.goal === "custom" ? S.w : FW.w && FW.key.startsWith(S.goal + "|") ? FW.w : PRESET_W[S.goal] || {});
+const baseW = () => (FW.w && FW.key.startsWith(S.goal + "|") ? FW.w : PRESET_W[S.goal] || {});
+const editOf = () => (S.goal !== "custom" && S.adj && S.adj[S.goal] && S.adj[S.goal].w && Object.keys(S.adj[S.goal].w).length ? S.adj[S.goal] : null);
+const curW = () => (S.goal === "custom" ? S.w : Object.assign({}, baseW(), (editOf() || {}).w || {}));
 function drawW(skip) { const W = curW(); WSTATS.concat(WDER).forEach((s) => { const v = r1(W[s]); document.querySelectorAll(`[data-w="${s}"]`).forEach((i) => { if (i !== skip) i.value = i.type === "number" ? v.toFixed(1) : v; }); document.querySelector(`[data-row="${s}"]`).classList.toggle("off", !(v > 0)); }); }
+// "Edited" line with a reset, under the sliders of a preset you changed
+function drawEditNote() {
+  const ed = editOf(), el = $("wEdit");
+  if (!el) return;
+  el.hidden = !ed;
+  if (ed) el.innerHTML = `<b>Edited preset.</b> It still uses its own score, leaned by your changes: ${Object.entries(ed.w).filter(([k, v]) => r1(v) !== r1(ed.base[k])).map(([k, v]) => `${esc(k)} ${r1(ed.base[k]).toFixed(1)} → ${r1(v).toFixed(1)}`).join(", ") || "no changes"}. <button type="button" class="lnk" data-wreset>Reset to the preset</button>`;
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-wreset]")) { if (S.adj) delete S.adj[S.goal]; save(); drawW(); drawEditNote(); } });
 $("weights").addEventListener("input", (e) => {
   const t = e.target.closest("[data-w]"); if (!t) return;
-  // a preset becomes Custom, starting from its weights (One-tap keeps its one-dig rule)
-  if (S.goal !== "custom") { if (S.goal === "onetap") S.rOneTap = true; S.w = Object.assign({}, curW()); S.goal = "custom"; S.w[t.dataset.w] = r1(t.value); save(); drawForm(); return; }
+  // a preset stays itself: the slider tilts its score (its own score and museum share still show in the result)
+  if (S.goal !== "custom") { S.adj = S.adj || {}; const a = S.adj[S.goal] || (S.adj[S.goal] = { base: Object.assign({}, baseW()), w: {} }); a.w[t.dataset.w] = r1(t.value); save(); drawW(t); drawEditNote(); return; }
   S.w[t.dataset.w] = r1(t.value); save(); drawW(t);
 });
 
