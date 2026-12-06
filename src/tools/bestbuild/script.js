@@ -155,7 +155,7 @@ function goalFns(raw) {
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
-const BUFF_B = [["luckTotem", "Luck Totem", "+1× luck"], ["strTotem", "Strength Totem", "+1× dig and shake strength"], ["lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["friendTotem", "Friendship Totem", "luck from players nearby"], ["daily", "Daily login luck", "2× luck"], ["dailyStr", "Daily login strength", "2× dig strength"], ["meteor", "Meteor Shower", "×2 luck"], ["weather", "Weather event", "×1.5 luck"], ["flare", "Solar Flare", "×2 weight digging in its patches (the game's figure); its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]];
+const BUFF_B = [["luckTotem", "Luck Totem", "+1× luck"], ["strTotem", "Strength Totem", "+1× dig and shake strength"], ["lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"], ["friendTotem", "Friendship Totem", "luck from players nearby"], ["daily", "Daily login luck", "2× luck"], ["dailyStr", "Daily login strength", "2× dig strength"], ["meteor", "Meteor Shower", "×2 luck"], ["weather", "Weather event", "×1.5 luck"], ["flare", "Solar Flare", "×2 weight digging in its patches (the game's figure); its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]];
 const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
 // potions you buy with money (their cost is in $), as one row
 const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
@@ -184,6 +184,7 @@ function pickedSet() {
   if (K.tot) TOT_K.forEach(([k, n]) => { if (canUseC(n)) out.b.push(k); });
   potList().forEach(([n]) => { const mo = MONEY_POTS.includes(n); if (((mo && K.money) || (!mo && K.other)) && canUseC(n)) out.pots.push(n); });
   if (K.relic) CONSL.forEach((c) => { if (canUseC(c.n)) out.cons.push(c.n); });
+  if (K.other && canUseC("XP Cookie")) out.b.push("cookie");
   return out;
 }
 function buffSet(scn) {
