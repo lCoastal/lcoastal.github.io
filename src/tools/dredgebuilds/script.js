@@ -33,17 +33,21 @@ function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))
   const dirty=JSON.stringify([...S.skip].sort())!==JSON.stringify([...(D().skip||[])].sort());
   $("status").textContent=dirty?"Skips changed: recalculate to update the builds.":(S.data?"Recalculated with your skips.":"")}
 function drawBsel(){$("bsel").innerHTML=KEYS().map(k=>`<button type="button" class="bopt" data-b="${k}" aria-pressed="${S.show.includes(k)}"><span class="bk">${k}</span><span><b>${SHORT[k]?SHORT[k][0]:k}</b><span class="d">${SHORT[k]?SHORT[k][1]:""}</span></span></button>`).join("")}
-// lay out a group of slots (rings, runes, one museum rarity) so the same thing sits in the same row in every build
-function alignRows(ks,lists,key){
-  const cnt=ks.map(k=>{const m=new Map();lists[k].forEach(x=>{if(!x)return;const n=key(x);m.set(n,(m.get(n)||0)+1)});return m});
-  const names=new Map();cnt.forEach(m=>m.forEach((v,n)=>names.set(n,(names.get(n)||0)+1)));
-  const shared=[...names].filter(([,c])=>c>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([n])=>n);
-  const rows=[];
-  shared.forEach(n=>{const k=Math.max(...cnt.map(m=>m.get(n)||0));for(let i=0;i<k;i++)rows.push(ks.map(()=>null))});
-  const left=ks.map(()=>[]);
-  ks.forEach((k,j)=>{const used=new Map();lists[k].forEach(x=>{if(!x)return;const n=key(x);let r=0,seen=0;for(const sn of shared){const kk=Math.max(...cnt.map(m=>m.get(sn)||0));if(sn===n){const u=used.get(n)||0;if(u<kk){rows[r+u][j]=x;used.set(n,u+1);return}break}r+=kk}left[j].push(x)})});
-  left.forEach((L,j)=>L.forEach(x=>{let r=rows.findIndex(row=>row[j]===null);if(r<0){rows.push(ks.map(()=>null));r=rows.length-1}rows[r][j]=x}));
-  return rows;
+// lay out a group of slots (rings, runes, one museum rarity) in its usual number of rows, putting the same thing in the same row wherever it fits
+function alignRows(ks,lists,key,N){
+  N=Math.max(N||0,...ks.map(k=>lists[k].filter(Boolean).length));
+  const grid=Array.from({length:N},()=>ks.map(()=>null));
+  const left=ks.map(k=>lists[k].filter(Boolean).slice());
+  // things more builds share go first; each copy goes in the first row that's free in every build that has one left
+  const cnt=new Map();left.forEach(L=>new Set(L.map(key)).forEach(n=>cnt.set(n,(cnt.get(n)||0)+1)));
+  const shared=[...cnt].filter(([,c])=>c>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([n])=>n);
+  for(const n of shared){
+    for(;;){const js=ks.map((_,j)=>j).filter(j=>left[j].some(x=>key(x)===n));if(js.length<2)break;
+      const r=grid.findIndex(row=>js.every(j=>row[j]===null));if(r<0)break;
+      js.forEach(j=>{const i=left[j].findIndex(x=>key(x)===n);grid[r][j]=left[j][i];left[j].splice(i,1)})}
+  }
+  left.forEach((L,j)=>L.forEach(x=>{const r=grid.findIndex(row=>row[j]===null);grid[r][j]=x}));
+  return grid;
 }
 function drawBuilds(){
   const ks=KEYS().filter(k=>S.show.includes(k)),B=k=>D().builds[k];
@@ -59,14 +63,14 @@ function drawBuilds(){
   rows.push(["sec","Equipment"]);
   rows.push(["item","Necklace",j=>{const x=B(ks[j]).slots[0];return x?it("Equipment",x.n,x.m):"-"}]);
   rows.push(["item","Charm",j=>{const x=B(ks[j]).slots[1];return x?it("Equipment",x.n,x.m):"-"}]);
-  const grp=(label,lists,key,draw)=>{const R=alignRows(ks,lists,key);R.forEach((row,i)=>rows.push(["item",i===0?label:"",j=>row[j]?draw(row[j]):"-"]))};
+  const grp=(label,lists,key,draw,N)=>{const R=alignRows(ks,lists,key,N);R.forEach((row,i)=>rows.push(["item",i===0?label:"",j=>row[j]?draw(row[j]):"-"]))};
   const lists={};ks.forEach(k=>lists[k]=B(k).slots.slice(2));
-  grp("Rings",lists,x=>x.n,x=>it("Equipment",x.n,x.m));
+  grp("Rings",lists,x=>x.n,x=>it("Equipment",x.n,x.m),8);
   rows.push(["sec","Runes"]);
   const rl={};ks.forEach(k=>rl[k]=B(k).runes.slice());
-  grp("Runes",rl,x=>x,x=>it("Rune",x));
+  grp("Runes",rl,x=>x,x=>it("Rune",x),5);
   rows.push(["sec","Museum"]);
-  ORD.forEach(r=>{const ml={};ks.forEach(k=>ml[k]=(B(k).mus[r]||[]).filter(x=>x.m!=="Any"));grp(r,ml,x=>x.m,x=>it("Mineral",x.m,x.u))});
+  ORD.forEach(r=>{const ml={};ks.forEach(k=>ml[k]=(B(k).mus[r]||[]).filter(x=>x.m!=="Any"));grp(r,ml,x=>x.m,x=>it("Mineral",x.m,x.u),MS[r])});
   rows.push(["sec","Boosts"]);
   rows.push(["item","Totems",j=>ks[j]==="A"?"Luck, Strength, Luminant":"None"]);
   rows.push(["item","Potions",()=>"Every money potion"]);
