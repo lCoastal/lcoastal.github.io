@@ -11,14 +11,14 @@
 <div class="wrap">
   <header>
     <h1>Dredge builds</h1>
-    <p class="lede">Four builds that cover every mineral the Dredge Master can ask for, planned at his maximum ask. Find the request in the table to see its build, zone and luck cap.</p>
+    <p class="lede">Two builds that cover every mineral the Dredge Master can ask for, planned at his maximum ask. Find the request in the table to see its build, zone and luck cap.</p>
   </header>
 
   <section class="card">
     <div class="dbin">
       <label class="fld"><span class="lab">Dredge Master quests done</span><input type="number" id="q" min="0" step="1" placeholder="0"></label>
       <label class="fld"><span class="lab">Experience</span><input type="number" id="x" min="0" step="1" placeholder="0"></label>
-      <label class="fld"><span class="lab">Use build A over (min)</span><input type="number" id="th" min="0" step="1" value="15" title="A request uses build A (totems) only when it takes longer than this without totems"></label>
+      <label class="fld"><span class="lab">Totems over (min)</span><input type="number" id="th" min="0" step="1" value="15" title="Build 1 uses totems for a request only when it would take longer than this without them"></label>
     </div>
     <p class="hint" id="out"></p>
   </section>
@@ -62,8 +62,8 @@
     <h2>How it works</h2>
     <ul class="hint">
       <li>Only these deposits: Rubble Creek Sands and Deposits, Fortune River and its Delta, Sunset Beach, Crystal Cavern River, Azuralite Oasis, Volcanic Sands and Springs, Windswept Beach, Magma Furnace, Infernal Heart, Frostbite River and Waterfall, Frozen Peak, Overgrown Grotto, Deeproot Spring, Enchanted Ruins, Abyssal Depth, Rotwood Swamp, Fungal Marsh, Timelocked Sanctuary, Meteor Falls, Starfall River, Astral Caverns, Sandstone Stream, Mystic Floodplains and Lifespring Oasis. He never asks for minerals from Pharaoh's Tomb, The Void or limited zones.</li>
-      <li>Gear: anything except limited-time and anything you skip, crafted 6★ at 100%. Every money potion all the time. Luck, Strength and Luminant Totems only on build A. A request uses build A only when it would take longer than "Use build A over" minutes without totems (15 by default).</li>
-      <li>One enchanted pan and one enchanted shovel, picked for build A. B and D use the same pan and shovel. C uses the same pan with a second shovel enchanted with Excavating, and never goes to Lifespring Oasis.</li>
+      <li>Gear: anything except limited-time and anything you skip, crafted 6★ at 100%. Every money potion all the time. Luck, Strength and Luminant Totems only with build 1, and only for requests that would take longer than "Totems over" minutes without them (15 by default).</li>
+      <li>One enchanted pan and one enchanted shovel, picked for build 1. Build 2 uses the same pan, the enchanted shovel for Epics, and a second shovel enchanted with Excavating for Commons to Rares, which never goes to Lifespring Oasis.</li>
       <li>Chances use the drop model from Luck odds. A luck cap of C counts as C × 0.56 luck. Time is panning only (digs and shakes), not walking or selling.</li>
       <li>Seeker's Mark counts as 10% more of the requested mineral. Critical I/II give each dig a 20% chance of 2× strength, so digs per pan is an average. Mythical counts as 10% more Mythic and Exotic finds; Excavating as 0.75 extra Common to Rare ores per find.</li>
       <li>Museum modifiers add different stats: Treasured and Entombed 2× luck, Perfect luck + capacity, Mutated luck + dig strength, Cosmic capacity + shake strength, Voidtorn luck + capacity. Where a build barely uses luck, or needs dig strength to save a dig, a "worse" modifier can win.</li>

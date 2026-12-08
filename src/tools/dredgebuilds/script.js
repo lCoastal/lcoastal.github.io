@@ -2,21 +2,24 @@
 
 const ORD=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
 const RC={Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
-const SHORT={A:["Slow requests","Max luck with totems, for anything over your time limit"],B:["High luck","No totems: Mythics and Legendaries under your limit"],C:["Commons to Rares","Second shovel with Excavating, luck capped"],D:["Epics","Capped luck, more capacity"]};
+// two builds; each is used two ways (variants A/B and C/D in the data)
+const BUILDS={"1":["A","B"],"2":["C","D"]};
+const BN={"1":["High luck","Exotics, Mythics and Legendaries. Totems on only for requests over your time limit."],"2":["Capped luck","Commons to Epics. Commons to Rares on a second shovel with Excavating (never Lifespring Oasis), Epics on the enchanted shovel."]};
+const VN={A:"with totems",B:"",C:"Excavating shovel",D:""};
+const BOF=k=>k==="A"||k==="B"?"1":"2";
+const BKEYS=()=>Object.keys(BUILDS);
 const PW=window.parent;
 const ico=(kind,n)=>{let p="";try{p=PW.ptIcon(kind,n)}catch(e){}return p?`<img src="${p}" alt="">`:"<i></i>"};
 const it=(kind,n,extra)=>`<div class="it">${ico(kind,n)}<span>${he(n)}${extra?` <em>${he(extra)}</em>`:""}</span></div>`;
-const NAME={A:"A · Max luck + totems",B:"B · High luck",C:"C · Commons to Rares",D:"D · Capped-luck Epics"};
-const USE={A:"Anything that would take longer than your limit without totems (mostly Exotics and Mythics). Totems on.",B:"Requests that want all your luck but finish under your time limit without totems.",C:"Commons, Uncommons and Rares. Second shovel with Excavating; never Lifespring Oasis. Luck barely matters: the cap does the work.",D:"Epics and the Legendaries that want a luck cap."};
 const $=id=>document.getElementById(id);
 const nf=(v,d=0)=>Number(v).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
 const he=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const sm=()=>innerWidth<640;
 const cn=v=>sm()&&v>=1000?nf(v/1000,v<1e4?1:0)+"k":nf(v);
 const tm=m=>sm()?(m<1?nf(m*60)+"s":m<90?nf(m,m<10?1:0)+"m":nf(m/60,1)+"h"):m<1?nf(m*60)+" s":m<90?nf(m,m<10?1:0)+" min":nf(m/60,1)+" h";
-let S={v:2,fb:"",th:15,show:["A","B","C","D"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
+let S={v:3,fb:"",th:15,show:["1","2"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
 // nothing is filled in for you: older saves that had example quests, experience or skips start clean
-try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(o.v!==2){delete o.q;delete o.x;delete o.skip;delete o.data}Object.assign(S,o,{v:2})}catch(e){}
+try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(o.v!==2&&o.v!==3){delete o.q;delete o.x;delete o.skip}if(o.v!==3){delete o.data;delete o.show;delete o.fb}Object.assign(S,o,{v:3})}catch(e){}
 const save=()=>{try{localStorage.setItem("pt-dbuilds",JSON.stringify(S))}catch(e){}};
 const D=()=>S.data||D0;
 const KEYS=()=>Object.keys(D().builds);
@@ -32,7 +35,7 @@ function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))
   $("allNames").innerHTML=(D0.names||[]).map(n=>`<option value="${he(n)}">`).join("");
   const dirty=JSON.stringify([...S.skip].sort())!==JSON.stringify([...(D().skip||[])].sort());
   $("status").textContent=dirty?"Skips changed: recalculate to update the builds.":(S.data?"Recalculated with your skips.":"")}
-function drawBsel(){$("bsel").innerHTML=KEYS().map(k=>`<button type="button" class="bopt" data-b="${k}" aria-pressed="${S.show.includes(k)}"><span class="bk">${k}</span><span><b>${SHORT[k]?SHORT[k][0]:k}</b><span class="d">${SHORT[k]?SHORT[k][1]:""}</span></span></button>`).join("")}
+function drawBsel(){$("bsel").innerHTML=BKEYS().map(k=>`<button type="button" class="bopt" data-b="${k}" aria-pressed="${S.show.includes(k)}"><span class="bk">${k}</span><span><b>${BN[k][0]}</b><span class="d">${BN[k][1]}</span></span></button>`).join("")}
 // lay out a group of slots (rings, runes, one museum rarity) in its usual number of rows, putting the same thing in the same row wherever it fits
 function alignRows(ks,lists,key,N){
   N=Math.max(N||0,...ks.map(k=>lists[k].filter(Boolean).length));
@@ -50,58 +53,59 @@ function alignRows(ks,lists,key,N){
   return grid;
 }
 function drawBuilds(){
-  const ks=KEYS().filter(k=>S.show.includes(k)),B=k=>D().builds[k];
+  const bs=BKEYS().filter(k=>S.show.includes(k)),V=k=>D().builds[BUILDS[k][0]],W=k=>D().builds[BUILDS[k][1]];
   const MS={Exotic:1,Mythic:2,Legendary:3,Epic:3,Rare:3,Uncommon:3,Common:3};
-  const rows=[["head","",j=>{const k=ks[j];return `<div class="bh"><span class="bk">${k}</span> <b>${SHORT[k]?SHORT[k][0]:k}</b></div><div class="use">${USE[k]||""}</div>`}]];
-  const st=(l,f)=>rows.push(["stat",l,j=>f(ks[j])]);
-  st("Luck",k=>nf(luckOf(k)));st("Capacity",k=>nf(B(k).t.Capacity));st("Dig strength",k=>nf(B(k).t["Dig Strength"]));st("Shake strength",k=>nf(B(k).t["Shake Strength"]));
-  st("Dig speed",k=>nf(B(k).t["Dig Speed"])+"%");st("Shake speed",k=>nf(B(k).t["Shake Speed"])+"%");st("Digs / shakes",k=>`${nf(B(k).digs,1)} / ${B(k).shakes}`);st("Per pan",k=>nf(B(k).sec,2)+" s");
+  const two=(k,a,b)=>a===b?a:`${a} <span class="muted">/ ${b}</span>`;
+  const rows=[["head","",j=>{const k=bs[j];return `<div class="bh"><span class="bk">${k}</span> <b>${BN[k][0]}</b></div><div class="use">${BN[k][1]}</div>`}]];
+  rows.push(["note","",()=>bs.map(k=>`<td class="hint">${k==="1"?"Stats: with totems / without":"Stats: Excavating shovel / enchanted shovel"}</td>`).join("")]);
+  const st=(l,f)=>rows.push(["stat",l,j=>{const k=bs[j];const [a,b]=BUILDS[k];return two(k,f(a),f(b))}]);
+  const T=(v,s)=>D().builds[v].t[s];
+  st("Luck",v=>nf(luckOf(v)));st("Capacity",v=>nf(T(v,"Capacity")));st("Dig strength",v=>nf(T(v,"Dig Strength")));st("Shake strength",v=>nf(T(v,"Shake Strength")));
+  st("Dig speed",v=>nf(T(v,"Dig Speed"))+"%");st("Shake speed",v=>nf(T(v,"Shake Speed"))+"%");st("Digs / shakes",v=>`${nf(D().builds[v].digs,1)} / ${D().builds[v].shakes}`);st("Per pan",v=>nf(D().builds[v].sec,2)+" s");
   rows.push(["sec","Tools"]);
-  rows.push(["item","Pan",j=>{const b=B(ks[j]);return it("Pan",b.pan,b.panEn||"no enchant")}]);
-  rows.push(["item","Shovel",j=>{const b=B(ks[j]);return it("Shovel",b.shovel,b.shEn||"no enchant")}]);
-  rows.push(["item","Trinket",j=>{const b=B(ks[j]);return b.trinket?it("Trinket",b.trinket):"-"}]);
+  rows.push(["item","Pan",j=>{const b=V(bs[j]);return it("Pan",b.pan,b.panEn||"no enchant")}]);
+  rows.push(["item","Shovel",j=>{const k=bs[j],a=V(k),b=W(k);if(a.shovel===b.shovel&&a.shEn===b.shEn)return it("Shovel",a.shovel,a.shEn||"no enchant");
+    return it("Shovel",a.shovel,(a.shEn||"no enchant")+" · Commons to Rares")+it("Shovel",b.shovel,(b.shEn||"no enchant")+" · Epics")}]);
+  rows.push(["item","Trinket",j=>{const b=V(bs[j]);return b.trinket?it("Trinket",b.trinket):"-"}]);
   rows.push(["sec","Equipment"]);
-  rows.push(["item","Necklace",j=>{const x=B(ks[j]).slots[0];return x?it("Equipment",x.n,x.m):"-"}]);
-  rows.push(["item","Charm",j=>{const x=B(ks[j]).slots[1];return x?it("Equipment",x.n,x.m):"-"}]);
-  const grp=(label,lists,key,draw,N)=>{const R=alignRows(ks,lists,key,N);R.forEach((row,i)=>rows.push(["item",i===0?label:"",j=>row[j]?draw(row[j]):"-"]))};
-  const lists={};ks.forEach(k=>lists[k]=B(k).slots.slice(2));
+  rows.push(["item","Necklace",j=>{const x=V(bs[j]).slots[0];return x?it("Equipment",x.n,x.m):"-"}]);
+  rows.push(["item","Charm",j=>{const x=V(bs[j]).slots[1];return x?it("Equipment",x.n,x.m):"-"}]);
+  const grp=(label,lists,key,draw,N)=>{const R=alignRows(bs,lists,key,N);R.forEach((row,i)=>rows.push(["item",i===0?label:"",j=>row[j]?draw(row[j]):"-"]))};
+  const lists={};bs.forEach(k=>lists[k]=V(k).slots.slice(2));
   grp("Rings",lists,x=>x.n,x=>it("Equipment",x.n,x.m),8);
   rows.push(["sec","Runes"]);
-  const rl={};ks.forEach(k=>rl[k]=B(k).runes.slice());
+  const rl={};bs.forEach(k=>rl[k]=V(k).runes.slice());
   grp("Runes",rl,x=>x,x=>it("Rune",x),5);
-  // one museum for A and B, one for C and D: shown once across both columns, with backups
   rows.push(["sec","Museum"]);
-  const mg=[];ks.forEach((k,j)=>{const pair=k==="A"||k==="B"?"AB":"CD";const last=mg[mg.length-1];if(last&&last.pair===pair)last.span++;else mg.push({pair,k,j,span:1})});
   const MU=D().museums||{};
-  const cell=(g,r,i)=>{const x=(B(g.k).mus[r]||[])[i];const bk=((MU[g.pair]||{}).bk||{})[r];const b=bk&&bk[i];
+  const cell=(k,r,i)=>{const x=(V(k).mus[r]||[])[i];const bk=((MU[k]||{}).bk||{})[r];const b=bk&&bk[i];
     const main=x&&x.m!=="Any"?it("Mineral",x.m,x.u):`<div class="it"><i></i><span class="muted">Leave empty</span></div>`;
     const sub=[];if(b){if(b.mod&&x&&x.m!=="Any")sub.push(`Backup modifier: ${he(b.mod)}${b.modLoss>0.05?` (${nf(b.modLoss,1)}% slower)`:" (same)"}`);
       if(b.alt)sub.push(`Backup: ${he(b.alt.m)} ${he(b.alt.u)}${b.altLoss>0.05?` (${nf(b.altLoss,1)}% slower)`:" (same)"}`);
       if(x&&x.m==="Any"&&b.alt&&b.altLoss>0.05)sub.push("Filling it pushes a pan over a dig or shake");}
-    return `<td colspan="${g.span}" class="mus">${main}${sub.length?`<div class="bku">${sub.join("<br>")}</div>`:""}</td>`};
-  ORD.forEach(r=>{for(let i=0;i<MS[r];i++)rows.push(["raw",i===0?r:"",()=>mg.map(g=>cell(g,r,i)).join("")])});
-  if(ks.length>1&&mg.some(g=>g.span>1))rows.push(["note","",()=>`<td colspan="${ks.length}" class="hint">A and B share one museum, C and D share another.</td>`]);
+    return `<td class="mus">${main}${sub.length?`<div class="bku">${sub.join("<br>")}</div>`:""}</td>`};
+  ORD.forEach(r=>{for(let i=0;i<MS[r];i++)rows.push(["raw",i===0?r:"",()=>bs.map(k=>cell(k,r,i)).join("")])});
   rows.push(["sec","Boosts"]);
-  rows.push(["item","Totems",j=>ks[j]==="A"?"Luck, Strength, Luminant":"None"]);
+  rows.push(["item","Totems",j=>bs[j]==="1"?"Luck, Strength, Luminant: only for requests over your time limit":"None"]);
   rows.push(["item","Potions",()=>"Every money potion"]);
-  $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+ks.length*(sm()?190:230)}px"><colgroup><col style="width:${sm()?84:120}px">${ks.map(()=>"<col>").join("")}</colgroup><tbody>`+
-    rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${ks.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${ks.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
+  $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+bs.length*(sm()?220:260)}px"><colgroup><col style="width:${sm()?84:120}px">${bs.map(()=>"<col>").join("")}</colgroup><tbody>`+
+    rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${bs.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${bs.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
     `</tbody></table></div><p class="hint">All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
 }
 function drawTable(){
-  const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?x.k===S.fb:S.show.includes(x.k))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
-  const key={n:x=>x.m.n,r:x=>ORD.indexOf(x.m.r),b:x=>x.k,z:x=>x.z,c:x=>x.cap,p:x=>x.per,pm:x=>1/x.per,pa:x=>x.pans,t:x=>x.min}[S.sort]||(x=>x.min);
+  const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?(S.fb==="A"?x.k==="A":BOF(x.k)===S.fb):S.show.includes(BOF(x.k)))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
+  const key={n:x=>x.m.n,r:x=>ORD.indexOf(x.m.r),b:x=>BOF(x.k)+x.k,z:x=>x.z,c:x=>x.cap,p:x=>x.per,pm:x=>1/x.per,pa:x=>x.pans,t:x=>x.min}[S.sort]||(x=>x.min);
   rows.sort((a,b)=>{const u=key(a),v=key(b);return (u<v?-1:u>v?1:0)*S.dir});
   const th=(k,l,c="",sh)=>`<th data-s="${k}" class="${c} w-${k}">${sh?`<span class="hl">${l}</span><span class="hs">${sh}</span>`:l}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`;
   $("tbl").innerHTML=`<thead><tr>${th("n","Mineral")}${th("r","Rarity","hide-sm")}${th("b","Build","","B")}${th("z","Zone")}${th("c","Luck cap","r","Cap")}${th("p","Found per pan","r hide-sm")}${th("pm","Pans per mineral","r hide-xs")}${th("pa","Pans","r")}${th("t","Time","r")}</tr></thead><tbody>`+
-  rows.map(x=>`<tr><td><div class="mn">${ico("Mineral",x.m.n)}<span>${he(x.m.n)}<small>×${nf(x.m.N)}</small></span></div></td><td class="hide-sm">${x.m.r}</td><td><span class="bk">${x.k}</span></td><td>${he(x.z)}</td><td class="r">${x.cap?cn(x.cap):"-"}</td><td class="r hide-sm">${x.per<0.01?x.per.toExponential(2):nf(x.per,2)}</td><td class="r hide-xs">${nf(1/x.per,1/x.per<10?2:0)}</td><td class="r">${cn(x.pans)}</td><td class="r">${tm(x.min)}</td></tr>`).join("")+"</tbody>";
-  const by={},n={};KEYS().forEach(k=>{by[k]=0;n[k]=0});D().mins.map(pick).forEach(x=>{by[x.k]+=x.min;n[x.k]++});
-  $("out").innerHTML=`Flat luck from these: <b>${nf(3*(+S.q||0)+5*(+S.x||0))}</b> · Every request once: <b>${tm(Object.values(by).reduce((a,b)=>a+b,0))}</b> (${KEYS().map(k=>`${k} ${tm(by[k])} for ${n[k]}`).join(", ")})`;
+  rows.map(x=>`<tr><td><div class="mn">${ico("Mineral",x.m.n)}<span>${he(x.m.n)}<small>×${nf(x.m.N)}</small></span></div></td><td class="hide-sm">${x.m.r}</td><td><span class="bk">${BOF(x.k)}</span>${VN[x.k]?`<small class="vn">${VN[x.k]==="with totems"?"totems":"Excavating"}</small>`:""}</td><td>${he(x.z)}</td><td class="r">${x.cap?cn(x.cap):"-"}</td><td class="r hide-sm">${x.per<0.01?x.per.toExponential(2):nf(x.per,2)}</td><td class="r hide-xs">${nf(1/x.per,1/x.per<10?2:0)}</td><td class="r">${cn(x.pans)}</td><td class="r">${tm(x.min)}</td></tr>`).join("")+"</tbody>";
+  const by={},n={};BKEYS().forEach(k=>{by[k]=0;n[k]=0});let tot=0,nt=0;D().mins.map(pick).forEach(x=>{const k=BOF(x.k);by[k]+=x.min;n[k]++;if(x.k==="A")nt++});
+  $("out").innerHTML=`Flat luck from these: <b>${nf(3*(+S.q||0)+5*(+S.x||0))}</b> · Every request once: <b>${tm(by["1"]+by["2"])}</b> (build 1: ${tm(by["1"])} for ${n["1"]}, ${nt} of them with totems; build 2: ${tm(by["2"])} for ${n["2"]})`;
   $("how").textContent=D().log?("How each build was found: "+D().log.map(l=>`${l.k} by the ${l.how}`).join(", ")+"."):"";
 }
-function drawFb(){$("fb").innerHTML=`<span class="lab">Build</span>`+[""].concat(KEYS()).map(k=>`<button type="button" class="chip" data-fb="${k}" aria-pressed="${S.fb===k}">${k?`${k} · ${SHORT[k]?SHORT[k][0]:""}`:"All shown"}</button>`).join("")}
+function drawFb(){$("fb").innerHTML=`<span class="lab">Build</span>`+[["","All shown"],["1","1 · High luck"],["A","1 with totems"],["2","2 · Capped luck"]].map(([k,l])=>`<button type="button" class="chip" data-fb="${k}" aria-pressed="${S.fb===k}">${l}</button>`).join("")}
 function drawRar(){$("rar").innerHTML=[""].concat(ORD).map(r=>`<button type="button" class="chip" data-r="${r}" aria-pressed="${S.rar===r}">${r||"All"}</button>`).join("")}
-function all(){if(!S.show||!S.show.length)S.show=KEYS().slice();drawBsel();drawSkips();drawBuilds();drawTable()}
+function all(){if(!S.show||!S.show.length||S.show.some(k=>!BUILDS[k]))S.show=BKEYS().slice();drawBsel();drawSkips();drawBuilds();drawTable()}
 // ---- recalculating: the toolkit runs hidden in this page; nothing it does is saved ----
 function shim(W,mem){try{const P=W.Storage.prototype;if(P.__dm)return;const g=P.getItem,r=P.removeItem;P.getItem=function(k){return k in mem?mem[k]:g.call(this,k)};P.setItem=function(k,v){mem[k]=String(v)};P.removeItem=function(k){mem[k]=null};P.__dm=1}catch(e){}}
 function shimAll(W,mem){shim(W,mem);try{[...W.document.querySelectorAll("iframe")].forEach(f=>{try{shimAll(f.contentWindow,mem)}catch(e){}})}catch(e){}}
@@ -126,7 +130,7 @@ async function recalc(){
   let E=null;
   try{E=await engine();const H=E.bb.H;
     await H.setup({dredge:+S.q||0,xp:+S.x||0,fresh:true});
-    const r=await H.runAll({skip:S.skip.slice(),thorough:!!S.thorough,restarts:6,iters:20000,say:t=>{$("status").textContent=t+"…"}});
+    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,restarts:6,iters:20000,say:t=>{$("status").textContent=t+"…"}});
     r.skip=S.skip.slice();r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
     // the quick luck adjustment is relative to the inputs the builds were made at
     S.data=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done.";
@@ -142,7 +146,7 @@ $("thorough").addEventListener("change",()=>{S.thorough=$("thorough").checked;sa
 $("skips").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;const n=b.dataset.n;S.skip=S.skip.includes(n)?S.skip.filter(x=>x!==n):S.skip.concat([n]);save();drawSkips()});
 $("addSkip").addEventListener("change",()=>{const n=$("addSkip").value.trim();if(n&&!S.skip.includes(n)){S.skip.push(n);save();drawSkips()}$("addSkip").value=""});
 $("recalc").addEventListener("click",recalc);
-$("bsel").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const k=b.dataset.b;let n=S.show.includes(k)?S.show.filter(x=>x!==k):S.show.concat([k]);if(!n.length)n=[k];S.show=KEYS().filter(x=>n.includes(x));save();drawBsel();drawBuilds();drawTable()});
+$("bsel").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const k=b.dataset.b;let n=S.show.includes(k)?S.show.filter(x=>x!==k):S.show.concat([k]);if(!n.length)n=[k];S.show=BKEYS().filter(x=>n.includes(x));save();drawBsel();drawBuilds();drawTable()});
 $("rar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;S.rar=b.dataset.r;save();drawRar();drawTable()});
 $("tbl").addEventListener("click",e=>{const t=e.target.closest("[data-s]");if(!t)return;if(S.sort===t.dataset.s)S.dir*=-1;else{S.sort=t.dataset.s;S.dir=t.dataset.s==="n"||t.dataset.s==="z"?1:-1}save();drawTable()});
 drawRar();drawFb();all();
