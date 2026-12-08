@@ -17,6 +17,7 @@ const GROUPS = [
       ["rpm", "Pan speed", "", "Pan speed", "Minerals and rolls per minute from your stats"],
       ["pansize", "Minerals per pan", "", "Minerals per pan", "Fewest, average and most minerals per pan"],
       ["dredge", "Dredge Master", "", "Dredge Master", "Where to pan for his three requests"],
+      ["dredgebuilds", "Dredge builds", "", "Dredge builds", "Four builds that cover every request he can make"],
     ], "What to farm, where, and how often you'll get it"],
   ["g-museum", "Museum", "#a78bfa", true, [
       ["museumopt", "Improve", "", "Improve my museum", "Paste your museum, find better swaps"],

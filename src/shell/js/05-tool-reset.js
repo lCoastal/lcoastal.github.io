@@ -22,6 +22,7 @@ const PT_RESET = {
   loadcompare: { keys: ["pt-loadcompare"] },
   buildcmp: { keys: ["pt-bcmp"] },
   dredge: { keys: ["pt-dredge"] },
+  dredgebuilds: { keys: ["pt-dbuilds"], what: "the inputs, skips and recalculated builds" },
   eqload: { keys: ["pt-eqload"], keep: { "pt-eqload": ["list"] }, what: "the selection and comparison (saved loadouts stay)" },
   craftquality: { keys: ["c5-s"] },
   reforge: { keys: ["rf-s"] },

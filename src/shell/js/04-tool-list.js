@@ -25,6 +25,7 @@ const LIST = [
   { id: "sluiceplan", name: "Sluice upgrades", desc: "Spend upgrade points, see stats and cost" },
   { id: "quests", name: "Quests", desc: "Every quest with tickable steps" },
   { id: "dredge", name: "Dredge Master", desc: "Where to pan and what luck cap for his 3 requests" },
+  { id: "dredgebuilds", name: "Dredge builds", desc: "Four builds that cover every Dredge Master request" },
   { id: "items", name: "Potions, Totems & Trinkets", desc: "Effects, durations and where to get them" },
   { id: "runes", name: "Runes", desc: "Every rune, where it is, and a loadout builder" },
   { id: "events", name: "Events", desc: "Next event roll and timed areas, live" },

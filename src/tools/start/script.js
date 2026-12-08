@@ -16,6 +16,7 @@ const TASKS = [
     ["Pick a luck cap", "Which cap finds a mineral most often", "bestcap"],
     ["Get a modifier", "Chance of each one, and how many pans it takes", "mododds"],
     ["Do Dredge Master's requests", "Where to pan for his three requests", "dredge"],
+    ["Plan builds for Dredge Master", "Four builds for every request he can make", "dredgebuilds"],
   ]],
   ["Museum", [
     ["Fill my museum", "A whole museum for a goal", "museumfind"],

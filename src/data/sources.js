@@ -71,6 +71,10 @@ export default {
       ["fitted", "Drop chances come from the game's zone weights, with the fitted luck model. Modifiers, Size Boost, enchants, events and weather aren't counted."],
       ["unverified", "Relic rewards: the update only says every 5 quests below 100, every 4 below 250 and every 3 after. Where exactly the gap changes isn't known, so the count near quest 100 and 250 can be off by one."]
     ],
+    dredgebuilds: [
+      ["fitted", "Drop chances come from the game's zone weights with the fitted luck model, and pan time from the fitted pan-speed model. Walking and selling aren't counted."],
+      ["unverified", "Seeker's Mark is counted as 10% more of the requested mineral and Excavating as 0.75 extra Common to Rare ores per find, from their descriptions. Critical runes are counted as 20% of digs at 2× strength each."]
+    ],
     craftquality: [
       ["fitted", "Whether a weight is in reach at your Size Boost comes from the fitted weight model."],
       ["game", "6★ quality: the update says it's the average of the two items, and that 50% and 70% give about 60 to 65%, so it can come out a few % higher than the average shown."]
