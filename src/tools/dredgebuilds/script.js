@@ -14,7 +14,7 @@ const he=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'
 const sm=()=>innerWidth<640;
 const cn=v=>sm()&&v>=1000?nf(v/1000,v<1e4?1:0)+"k":nf(v);
 const tm=m=>sm()?(m<1?nf(m*60)+"s":m<90?nf(m,m<10?1:0)+"m":nf(m/60,1)+"h"):m<1?nf(m*60)+" s":m<90?nf(m,m<10?1:0)+" min":nf(m/60,1)+" h";
-let S={v:2,th:15,show:["A","B","C","D"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
+let S={v:2,fb:"",th:15,show:["A","B","C","D"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
 // nothing is filled in for you: older saves that had example quests, experience or skips start clean
 try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(o.v!==2){delete o.q;delete o.x;delete o.skip;delete o.data}Object.assign(S,o,{v:2})}catch(e){}
 const save=()=>{try{localStorage.setItem("pt-dbuilds",JSON.stringify(S))}catch(e){}};
@@ -89,7 +89,7 @@ function drawBuilds(){
     `</tbody></table></div><p class="hint">All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
 }
 function drawTable(){
-  const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>S.show.includes(x.k)&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
+  const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?x.k===S.fb:S.show.includes(x.k))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
   const key={n:x=>x.m.n,r:x=>ORD.indexOf(x.m.r),b:x=>x.k,z:x=>x.z,c:x=>x.cap,p:x=>x.per,pm:x=>1/x.per,pa:x=>x.pans,t:x=>x.min}[S.sort]||(x=>x.min);
   rows.sort((a,b)=>{const u=key(a),v=key(b);return (u<v?-1:u>v?1:0)*S.dir});
   const th=(k,l,c="",sh)=>`<th data-s="${k}" class="${c} w-${k}">${sh?`<span class="hl">${l}</span><span class="hs">${sh}</span>`:l}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`;
@@ -99,6 +99,7 @@ function drawTable(){
   $("out").innerHTML=`Flat luck from these: <b>${nf(3*(+S.q||0)+5*(+S.x||0))}</b> · Every request once: <b>${tm(Object.values(by).reduce((a,b)=>a+b,0))}</b> (${KEYS().map(k=>`${k} ${tm(by[k])} for ${n[k]}`).join(", ")})`;
   $("how").textContent=D().log?("How each build was found: "+D().log.map(l=>`${l.k} by the ${l.how}`).join(", ")+"."):"";
 }
+function drawFb(){$("fb").innerHTML=`<span class="lab">Build</span>`+[""].concat(KEYS()).map(k=>`<button type="button" class="chip" data-fb="${k}" aria-pressed="${S.fb===k}">${k?`${k} · ${SHORT[k]?SHORT[k][0]:""}`:"All shown"}</button>`).join("")}
 function drawRar(){$("rar").innerHTML=[""].concat(ORD).map(r=>`<button type="button" class="chip" data-r="${r}" aria-pressed="${S.rar===r}">${r||"All"}</button>`).join("")}
 function all(){if(!S.show||!S.show.length)S.show=KEYS().slice();drawBsel();drawSkips();drawBuilds();drawTable()}
 // ---- recalculating: the toolkit runs hidden in this page; nothing it does is saved ----
@@ -144,5 +145,6 @@ $("recalc").addEventListener("click",recalc);
 $("bsel").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const k=b.dataset.b;let n=S.show.includes(k)?S.show.filter(x=>x!==k):S.show.concat([k]);if(!n.length)n=[k];S.show=KEYS().filter(x=>n.includes(x));save();drawBsel();drawBuilds();drawTable()});
 $("rar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;S.rar=b.dataset.r;save();drawRar();drawTable()});
 $("tbl").addEventListener("click",e=>{const t=e.target.closest("[data-s]");if(!t)return;if(S.sort===t.dataset.s)S.dir*=-1;else{S.sort=t.dataset.s;S.dir=t.dataset.s==="n"||t.dataset.s==="z"?1:-1}save();drawTable()});
-drawRar();all();
+drawRar();drawFb();all();
+$("fb").addEventListener("click",e=>{const b=e.target.closest("[data-fb]");if(!b)return;S.fb=b.dataset.fb;save();drawFb();drawTable()});
 let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640)){lw=innerWidth;drawTable();drawBuilds()}});
