@@ -69,14 +69,24 @@ function drawBuilds(){
   rows.push(["sec","Runes"]);
   const rl={};ks.forEach(k=>rl[k]=B(k).runes.slice());
   grp("Runes",rl,x=>x,x=>it("Rune",x),5);
+  // one museum for A and B, one for C and D: shown once across both columns, with backups
   rows.push(["sec","Museum"]);
-  ORD.forEach(r=>{const ml={};ks.forEach(k=>ml[k]=(B(k).mus[r]||[]).filter(x=>x.m!=="Any"));grp(r,ml,x=>x.m,x=>it("Mineral",x.m,x.u),MS[r])});
+  const mg=[];ks.forEach((k,j)=>{const pair=k==="A"||k==="B"?"AB":"CD";const last=mg[mg.length-1];if(last&&last.pair===pair)last.span++;else mg.push({pair,k,j,span:1})});
+  const MU=D().museums||{};
+  const cell=(g,r,i)=>{const x=(B(g.k).mus[r]||[])[i];const bk=((MU[g.pair]||{}).bk||{})[r];const b=bk&&bk[i];
+    const main=x&&x.m!=="Any"?it("Mineral",x.m,x.u):`<div class="it"><i></i><span class="muted">Leave empty</span></div>`;
+    const sub=[];if(b){if(b.mod&&x&&x.m!=="Any")sub.push(`Backup modifier: ${he(b.mod)}${b.modLoss>0.05?` (${nf(b.modLoss,1)}% slower)`:" (same)"}`);
+      if(b.alt)sub.push(`Backup: ${he(b.alt.m)} ${he(b.alt.u)}${b.altLoss>0.05?` (${nf(b.altLoss,1)}% slower)`:" (same)"}`);
+      if(x&&x.m==="Any"&&b.alt&&b.altLoss>0.05)sub.push("Filling it pushes a pan over a dig or shake");}
+    return `<td colspan="${g.span}" class="mus">${main}${sub.length?`<div class="bku">${sub.join("<br>")}</div>`:""}</td>`};
+  ORD.forEach(r=>{for(let i=0;i<MS[r];i++)rows.push(["raw",i===0?r:"",()=>mg.map(g=>cell(g,r,i)).join("")])});
+  if(ks.length>1&&mg.some(g=>g.span>1))rows.push(["note","",()=>`<td colspan="${ks.length}" class="hint">A and B share one museum, C and D share another.</td>`]);
   rows.push(["sec","Boosts"]);
   rows.push(["item","Totems",j=>ks[j]==="A"?"Luck, Strength, Luminant":"None"]);
   rows.push(["item","Potions",()=>"Every money potion"]);
   $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+ks.length*(sm()?190:230)}px"><colgroup><col style="width:${sm()?84:120}px">${ks.map(()=>"<col>").join("")}</colgroup><tbody>`+
-    rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${ks.length+1}">${l}</th></tr>`:`<tr class="${t}"><th>${he(l)}</th>${ks.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
-    `</tbody></table></div><p class="hint">All gear 6★ at 100%. The same ring, rune or museum mineral sits in the same row in every build. Digs are an average where Critical runes give some digs 2× strength.</p>`;
+    rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${ks.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${ks.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
+    `</tbody></table></div><p class="hint">All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
 }
 function drawTable(){
   const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>S.show.includes(x.k)&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));

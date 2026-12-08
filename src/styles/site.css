@@ -21227,3 +21227,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   :where(:root[data-tool="dredgebuilds"]) .mn small { display:block; font-size:11px; margin-left:0; }
   :where(:root[data-tool="dredgebuilds"]) .mn img { width:22px; height:22px; }
 }
+:where(:root[data-tool="dredgebuilds"]) table.bt td.mus { padding-top:6px; padding-bottom:6px; }
+:where(:root[data-tool="dredgebuilds"]) table.bt .bku { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tr.note td { height:auto; padding:8px 10px; }
