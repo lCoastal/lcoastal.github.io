@@ -14,12 +14,13 @@ const he=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'
 const sm=()=>innerWidth<640;
 const cn=v=>sm()&&v>=1000?nf(v/1000,v<1e4?1:0)+"k":nf(v);
 const tm=m=>sm()?(m<1?nf(m*60)+"s":m<90?nf(m,m<10?1:0)+"m":nf(m/60,1)+"h"):m<1?nf(m*60)+" s":m<90?nf(m,m<10?1:0)+" min":nf(m/60,1)+" h";
-let S={th:15,show:["A","B","C","D"],q:500,x:10,rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
-try{Object.assign(S,JSON.parse(localStorage.getItem("pt-dbuilds")||"{}"))}catch(e){}
+let S={v:2,th:15,show:["A","B","C","D"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
+// nothing is filled in for you: older saves that had example quests, experience or skips start clean
+try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(o.v!==2){delete o.q;delete o.x;delete o.skip;delete o.data}Object.assign(S,o,{v:2})}catch(e){}
 const save=()=>{try{localStorage.setItem("pt-dbuilds",JSON.stringify(S))}catch(e){}};
 const D=()=>S.data||D0;
 const KEYS=()=>Object.keys(D().builds);
-const dFlat=()=>3*(+S.q||0)+5*(+S.x||0)-(D().flat||1550);
+const dFlat=()=>3*(+S.q||0)+5*(+S.x||0)-(D().flat||0);
 const luckOf=k=>D().builds[k].t.Luck+D().builds[k].M*dFlat();
 function chance(L,lo,hi,sn,rb){const f=l=>Math.pow(1-lo,l)-Math.pow(1-hi,l);return (0.2891*f(1)+0.028*f(Math.max(1,0.04317*L))+0.1905*f(Math.max(1,0.40579*L))+0.4924*f(Math.max(1,1.74153*L)))/sn*rb}
 function on(m,k){const [z,zt,cap,items,sec,lo,hi,sn,rb]=m[k];if(!z)return {k,z:"",cap:0,p:0,items,per:0,pans:Infinity,min:Infinity,sec};const L0=Math.max(1,luckOf(k)),L=cap>0&&cap<L0?cap*0.56:L0;const p=chance(L,lo,hi,sn,rb),per=p*items;return {k,z,cap,L,p,items,per,pans:m.N/per,min:m.N/per*sec/60,sec}}
