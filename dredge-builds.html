@@ -34,6 +34,15 @@ table.m th,table.m td{height:40px;padding:0 8px;border-bottom:1px solid var(--li
 .bopt[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .bopt .bk{flex:none;margin-top:1px}.bopt[aria-pressed=true] .bk{background:var(--acc);color:#111;border-color:var(--acc)}
 .bopt b{display:block;font-size:14px}.bopt span.d{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+table.bt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
+table.bt th,table.bt td{height:38px;padding:0 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.bt tbody th{color:var(--muted);font-weight:400;padding-left:0}
+table.bt tr.head td{height:auto;padding:4px 10px 10px;vertical-align:top;white-space:normal}
+table.bt tr.head .use{color:var(--muted);font-size:12.5px;line-height:1.35;margin-top:4px}
+table.bt tr.head .bh{display:flex;align-items:center;gap:8px;font-size:15px}
+table.bt tr.stat td{font-weight:600}
+table.bt tr.sec th{height:34px;padding:12px 0 4px;color:var(--fg);font-weight:600;border-bottom:1px solid var(--line);vertical-align:bottom}
+table.bt .it{min-width:0}table.bt .it span{white-space:normal;line-height:1.25}table.bt td{white-space:normal}
 .it{display:flex;align-items:center;gap:8px;min-height:30px}.it img,.it i{width:26px;height:26px;object-fit:contain;flex:none}.it i{display:inline-block}.it em{font-style:normal;color:var(--muted)}
 .b td:last-child{padding:3px 0}.mus .it{min-height:28px}
 .bk{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--line);border-radius:6px;text-align:center;font-weight:600}
@@ -45,7 +54,8 @@ ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
 .stats div{background:var(--bg);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--muted)}.stats b{display:block;color:var(--fg);font-size:14px}
 table.m .w-n{width:24%}table.m .w-r{width:10%}table.m .w-b{width:7%}table.m .w-z{width:19%}table.m .w-c,table.m .w-pm,table.m .w-pa,table.m .w-t{width:9%}table.m .w-p{width:10%}
-@media (max-width:640px){table.m .w-n{width:32%}table.m .w-z{width:23%}table.m .w-b{width:10%}table.m .w-c{width:10%}table.m .w-pa{width:12%}table.m .w-t{width:13%}table.m th,table.m td{padding:0 3px}.bk{min-width:18px;padding:1px 3px}table.m td.r{white-space:nowrap;font-size:11.5px}.hl{display:none}.hs{display:inline}table.m td{white-space:normal;height:48px;line-height:1.25}.mn{align-items:center}.mn span{display:flex;flex-direction:column}.mn small{display:block;font-size:11px;margin-left:0}.hide-xs{display:none}
+@media (max-width:640px){table.bt{font-size:12px}table.bt th,table.bt td{padding:0 6px}table.bt .it img{width:22px;height:22px}
+table.m .w-n{width:32%}table.m .w-z{width:23%}table.m .w-b{width:10%}table.m .w-c{width:10%}table.m .w-pa{width:12%}table.m .w-t{width:13%}table.m th,table.m td{padding:0 3px}.bk{min-width:18px;padding:1px 3px}table.m td.r{white-space:nowrap;font-size:11.5px}.hl{display:none}.hs{display:inline}table.m td{white-space:normal;height:48px;line-height:1.25}.mn{align-items:center}.mn span{display:flex;flex-direction:column}.mn small{display:block;font-size:11px;margin-left:0}.hide-xs{display:none}
 .stats{grid-template-columns:repeat(2,1fr)}table.m{font-size:12px}table.m th,table.m td{padding:0 4px}.hide-sm{display:none}.mn img{width:22px;height:22px}}
 </style>
 </head>
@@ -80,7 +90,7 @@ table.m .w-n{width:24%}table.m .w-r{width:10%}table.m .w-b{width:7%}table.m .w-z
 </div>
 
 <h2>The builds</h2>
-<div class="builds" id="builds"></div>
+<div class="card" id="builds"></div>
 
 <h2>Every mineral</h2>
 <div class="card">
@@ -142,16 +152,31 @@ function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))
   $("status").textContent=dirty?"Skips changed: recalculate to update the builds.":(S.data?"Recalculated with your skips.":"")}
 function drawBsel(){$("bsel").innerHTML=KEYS().map(k=>`<button type="button" class="bopt" data-b="${k}" aria-pressed="${S.show.includes(k)}"><span class="bk">${k}</span><span><b>${SHORT[k]?SHORT[k][0]:k}</b><span class="d">${SHORT[k]?SHORT[k][1]:""}</span></span></button>`).join("")}
 function drawBuilds(){
+  const ks=KEYS().filter(k=>S.show.includes(k)),B=k=>D().builds[k];
   const sl=["Necklace","Charm"].concat([1,2,3,4,5,6,7,8].map(i=>"Ring "+i));
-  $("builds").innerHTML=KEYS().filter(k=>S.show.includes(k)).map(k=>{const b=D().builds[k],t=b.t;
-    const rows=[["Pan",it("Pan",b.pan,b.panEn||"no enchant")],["Shovel",it("Shovel",b.shovel,b.shEn||"no enchant")],["Trinket",b.trinket?it("Trinket",b.trinket):"-"]]
-      .concat(b.slots.map((s,i)=>[sl[i],s?it("Equipment",s.n,s.m):"-"]))
-      .concat([["Runes",b.runes.map(r=>it("Rune",r)).join("")]])
-      .concat([["Museum",`<div class="mus">${ORD.map(r=>(b.mus[r]||[]).filter(x=>x.m!=="Any").map(x=>it("Mineral",x.m,x.u)).join("")).join("")}</div>`]])
-      .concat([["Totems",k==="A"?"Luck, Strength, Luminant":"None"],["Potions","Every money potion"]]);
-    return `<div class="card b"><h3><span class="bk">${k}</span> ${SHORT[k]?SHORT[k][0]:k}</h3><div class="use">${USE[k]||""}</div>
-    <div class="stats"><div>Luck<b>${fmt(luckOf(k))}</b></div><div>Capacity<b>${fmt(t.Capacity)}</b></div><div>Dig str.<b>${fmt(t["Dig Strength"])}</b></div><div>Shake str.<b>${fmt(t["Shake Strength"])}</b></div><div>Dig speed<b>${fmt(t["Dig Speed"])}%</b></div><div>Shake speed<b>${fmt(t["Shake Speed"])}%</b></div><div>Taps<b>${fmt(b.digs,1)} digs, ${b.shakes} shakes</b></div><div>Per pan<b>${fmt(b.sec,2)} s</b></div></div>
-    <table>${rows.map(([a,v])=>`<tr><td>${esc(a)}</td><td>${v}</td></tr>`).join("")}</table><p class="muted" style="font-size:12px;margin-top:8px">All gear 6★ at 100%. Toughness ${t.Toughness}.${b.crit?` Digs are an average: ${fmt(b.crit*100)}% of digs hit for 2×.`:""}</p></div>`}).join("")}
+  const MS={Exotic:1,Mythic:2,Legendary:3,Epic:3,Rare:3,Uncommon:3,Common:3};
+  // one row per slot so every build lines up
+  const rows=[["head","",k=>`<div class="bh"><span class="bk">${k}</span> <b>${SHORT[k]?SHORT[k][0]:k}</b></div><div class="use">${USE[k]||""}</div>`]];
+  const st=(l,f)=>rows.push(["stat",l,f]);
+  st("Luck",k=>fmt(luckOf(k)));st("Capacity",k=>fmt(B(k).t.Capacity));st("Dig strength",k=>fmt(B(k).t["Dig Strength"]));st("Shake strength",k=>fmt(B(k).t["Shake Strength"]));
+  st("Dig speed",k=>fmt(B(k).t["Dig Speed"])+"%");st("Shake speed",k=>fmt(B(k).t["Shake Speed"])+"%");st("Digs / shakes",k=>`${fmt(B(k).digs,1)} / ${B(k).shakes}`);st("Per pan",k=>fmt(B(k).sec,2)+" s");
+  rows.push(["sec","Tools"]);
+  rows.push(["item","Pan",k=>it("Pan",B(k).pan,B(k).panEn||"no enchant")]);
+  rows.push(["item","Shovel",k=>it("Shovel",B(k).shovel,B(k).shEn||"no enchant")]);
+  rows.push(["item","Trinket",k=>B(k).trinket?it("Trinket",B(k).trinket):"-"]);
+  rows.push(["sec","Equipment"]);
+  sl.forEach((l,i)=>rows.push(["item",l,k=>{const x=B(k).slots[i];return x?it("Equipment",x.n,x.m):"-"}]));
+  rows.push(["sec","Runes"]);
+  [0,1,2,3,4].forEach(i=>rows.push(["item","Rune "+(i+1),k=>B(k).runes[i]?it("Rune",B(k).runes[i]):"-"]));
+  rows.push(["sec","Museum"]);
+  ORD.forEach(r=>{for(let i=0;i<MS[r];i++)rows.push(["item",`${r} ${i+1}`,k=>{const x=(B(k).mus[r]||[])[i];return x&&x.m!=="Any"?it("Mineral",x.m,x.u):"-"}])});
+  rows.push(["sec","Boosts"]);
+  rows.push(["item","Totems",k=>k==="A"?"Luck, Strength, Luminant":"None"]);
+  rows.push(["item","Potions",()=>"Every money potion"]);
+  $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+ks.length*(sm()?190:230)}px"><colgroup><col style="width:${sm()?84:120}px">${ks.map(()=>"<col>").join("")}</colgroup><tbody>`+
+    rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${ks.length+1}">${l}</th></tr>`:`<tr class="${t}"><th>${esc(l)}</th>${ks.map(k=>`<td>${f(k)}</td>`).join("")}</tr>`).join("")+
+    `</tbody></table></div><p class="muted" style="font-size:12px;margin-top:8px">All gear 6★ at 100%. Digs are an average where Critical runes give some digs 2× strength.</p>`;
+}
 function drawTable(){
   const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>S.show.includes(x.k)&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
   const key={n:x=>x.m.n,r:x=>ORD.indexOf(x.m.r),b:x=>x.k,z:x=>x.z,c:x=>x.cap,p:x=>x.per,pm:x=>1/x.per,pa:x=>x.pans,t:x=>x.min}[S.sort]||(x=>x.min);
@@ -206,7 +231,7 @@ $("bsel").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!
 $("rar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;S.rar=b.dataset.r;save();drawRar();drawTable()});
 $("tbl").addEventListener("click",e=>{const t=e.target.closest("[data-s]");if(!t)return;if(S.sort===t.dataset.s)S.dir*=-1;else{S.sort=t.dataset.s;S.dir=t.dataset.s==="n"||t.dataset.s==="z"?1:-1}save();drawTable()});
 drawRar();all();
-let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640)){lw=innerWidth;drawTable()}});
+let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640)){lw=innerWidth;drawTable();drawBuilds()}});
 </script>
 </body>
 </html>
