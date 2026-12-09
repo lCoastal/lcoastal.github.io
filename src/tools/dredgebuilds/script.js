@@ -82,10 +82,10 @@ function drawBuilds(){
   rows.push(["sec","Museum"]);
   const MU=D().museums||{};
   const cell=(k,r,i)=>{const x=(V(k).mus[r]||[])[i];const bk=((MU[k]||{}).bk||{})[r];const b=bk&&bk[i];
-    const main=x&&x.m!=="Any"?it("Mineral",x.m,x.u):`<div class="it"><i></i><span class="muted">Leave empty</span></div>`;
+    const main=x&&x.m!=="Any"?it("Mineral",x.m,x.u):`<div class="it"><i></i><span class="muted">Any ${he(r)} (none left that helps)</span></div>`;
     const sub=[];if(b){if(b.mod&&x&&x.m!=="Any")sub.push(`Backup modifier: ${he(b.mod)}${b.modLoss>0.05?` (${nf(b.modLoss,1)}% slower)`:" (same)"}`);
       if(b.alt)sub.push(`Backup: ${he(b.alt.m)} ${he(b.alt.u)}${b.altLoss>0.05?` (${nf(b.altLoss,1)}% slower)`:" (same)"}`);
-      if(x&&x.m==="Any"&&b.alt&&b.altLoss>0.05)sub.push("Filling it pushes a pan over a dig or shake");}
+}
     return `<td class="mus">${main}${sub.length?`<div class="bku">${sub.join("<br>")}</div>`:""}</td>`};
   ORD.forEach(r=>{for(let i=0;i<MS[r];i++)rows.push(["raw",i===0?r:"",()=>bs.map(k=>cell(k,r,i)).join("")])});
   rows.push(["sec","Boosts"]);
@@ -101,7 +101,7 @@ function drawTable(){
   rows.sort((a,b)=>{const u=key(a),v=key(b);return (u<v?-1:u>v?1:0)*S.dir});
   const th=(k,l,c="",sh)=>`<th data-s="${k}" class="${c} w-${k}">${sh?`<span class="hl">${l}</span><span class="hs">${sh}</span>`:l}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`;
   $("tbl").innerHTML=`<thead><tr>${th("n","Mineral")}${th("r","Rarity","hide-sm")}${th("b","Build","","B")}${th("z","Zone")}${th("c","Luck cap","r","Cap")}${th("p","Found per pan","r hide-sm")}${th("pm","Pans per mineral","r hide-xs")}${th("pa","Pans","r")}${th("t","Time","r")}</tr></thead><tbody>`+
-  rows.map(x=>`<tr><td><div class="mn">${ico("Mineral",x.m.n)}<span>${he(x.m.n)}<small>×${nf(x.m.N)}</small></span></div></td><td class="hide-sm">${x.m.r}</td><td><span class="bk">${BOF(x.k)}</span>${VN[x.k]?`<small class="vn">${VN[x.k]==="with totems"?"totems":"Excavating"}</small>`:""}</td><td>${he(x.z)}</td><td class="r">${x.cap?cn(x.cap):"-"}</td><td class="r hide-sm">${x.per<0.01?x.per.toExponential(2):nf(x.per,2)}</td><td class="r hide-xs">${nf(1/x.per,1/x.per<10?2:0)}</td><td class="r">${cn(x.pans)}</td><td class="r">${tm(x.min)}</td></tr>`).join("")+"</tbody>";
+  rows.map(x=>`<tr><td><div class="mn">${ico("Mineral",x.m.n)}<span>${he(x.m.n)}<small>×${nf(x.m.N)}</small></span></div></td><td class="hide-sm">${x.m.r}</td><td class="bc"><span class="bk">${BOF(x.k)}</span>${VN[x.k]?`<small class="vn">${VN[x.k]==="with totems"?(sm()?"Tot.":"Totems"):(sm()?"Exc.":"Excavating")}</small>`:""}</td><td>${he(x.z)}</td><td class="r">${x.cap?cn(x.cap):"-"}</td><td class="r hide-sm">${x.per<0.01?x.per.toExponential(2):nf(x.per,2)}</td><td class="r hide-xs">${nf(1/x.per,1/x.per<10?2:0)}</td><td class="r">${cn(x.pans)}</td><td class="r">${tm(x.min)}</td></tr>`).join("")+"</tbody>";
   const by={},n={};BKEYS().forEach(k=>{by[k]=0;n[k]=0});let tot=0,nt=0;D().mins.map(pick).forEach(x=>{const k=BOF(x.k);by[k]+=x.min;n[k]++;if(x.k==="A")nt++});
   $("out").innerHTML=`Flat luck from these: <b>${nf(3*(+S.q||0)+5*(+S.x||0))}</b> · Every request once: <b>${tm(by["1"]+by["2"])}</b> (build 1: ${tm(by["1"])} for ${n["1"]}, ${nt} of them with totems; build 2: ${tm(by["2"])} for ${n["2"]})`;
   $("how").textContent=D().log?("How each build was found: "+D().log.map(l=>`${l.k} by the ${l.how}`).join(", ")+"."):"";

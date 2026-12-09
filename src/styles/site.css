@@ -21210,7 +21210,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="dredgebuilds"]) .mn span { overflow:hidden; text-overflow:ellipsis; }
 :where(:root[data-tool="dredgebuilds"]) .mn small { color:var(--muted); margin-left:6px; font-size:12px; }
 :where(:root[data-tool="dredgebuilds"]) .hs { display:none; }
-:where(:root[data-tool="dredgebuilds"]) table.m .w-n { width:24%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-r { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-b { width:7%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-z { width:19%; }
+:where(:root[data-tool="dredgebuilds"]) table.m .w-n { width:21%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-r { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-b { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-z { width:19%; }
 :where(:root[data-tool="dredgebuilds"]) table.m :is(.w-c,.w-pm,.w-pa,.w-t) { width:9%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-p { width:10%; }
 @media (max-width:640px) {
   :where(:root[data-tool="dredgebuilds"]) table.bt { font-size:12px; }
@@ -21218,6 +21218,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   :where(:root[data-tool="dredgebuilds"]) table.bt .it img { width:22px; height:22px; }
   :where(:root[data-tool="dredgebuilds"]) table.m .w-n { width:32%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-z { width:23%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-b { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-c { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-pa { width:12%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-t { width:13%; }
   :where(:root[data-tool="dredgebuilds"]) table.m :is(th,td) { padding:0 3px; }
+  :where(:root[data-tool="dredgebuilds"]) table.m .vn { font-size:10px; }
   :where(:root[data-tool="dredgebuilds"]) table.m td { white-space:normal; height:48px; line-height:1.25; }
   :where(:root[data-tool="dredgebuilds"]) table.m td.r { white-space:nowrap; font-size:11.5px; }
   :where(:root[data-tool="dredgebuilds"]) .bk { min-width:18px; padding:1px 3px; }
@@ -21232,5 +21233,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="dredgebuilds"]) table.bt tr.note td { height:auto; padding:8px 10px; }
 :where(:root[data-tool="dredgebuilds"]) .fbr { align-items:center; margin:0 0 10px; }
 :where(:root[data-tool="dredgebuilds"]) .fbr .lab { margin-right:4px; }
-:where(:root[data-tool="dredgebuilds"]) table.m .vn { margin-left:6px; color:var(--muted); font-size:11.5px; }
+:where(:root[data-tool="dredgebuilds"]) table.m .vn { display:block; margin-top:2px; color:var(--muted); font-size:11px; line-height:1.2; white-space:nowrap; }
+:where(:root[data-tool="dredgebuilds"]) table.m td.bc { white-space:normal; height:auto; padding-top:5px; padding-bottom:5px; }
 :where(:root[data-tool="dredgebuilds"]) table.bt tr.note td { color:var(--muted); font-size:12px; }
