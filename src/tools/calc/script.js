@@ -776,7 +776,7 @@ const BF_UNIQ=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the S
 const BF_GOALS=[["rare","Rare finds per pan"],["luck","Luck only"]];
 const BF_SKIPMUS=new Set();
 function bfCfg(){S.bf=Object.assign({goal:"rare",muts:MUTS.map(m=>m[0]).filter(m=>m!=="Festive"),tools:true,trinket:true,museum:true,owned:false,perfect:true},S.bf||{});return S.bf}
-function bfScore(st,goal){const t=compute(st).tot;const L=Math.max(1e-9,t.Luck),C=Math.max(1e-9,t.Capacity);return goal==="luck"?Math.log(L):Math.log(L)+Math.log(panItems(C))}
+function bfScore(st,goal){const t=compute(st).tot;const L=Math.max(1e-9,t.Luck),C=Math.max(1e-9,t.Capacity);return goal==="luck"?Math.log(L):Math.log(L)+Math.log(panKept(panItems(C),st.trinket))}
 function renderBf(){const c=bfCfg();const on=S.showBf===true;$("showBf").checked=on;$("bfBody").hidden=!on;if(!on)return;
   $("bfGoal").innerHTML=BF_GOALS.map(([k,l])=>`<button type="button" class="chip" data-bfg="${k}" aria-pressed="${c.goal===k}">${l}</button>`).join("");
   $("bfMuts").innerHTML=MUTS.map(m=>`<button type="button" class="chip" data-bfm="${esc(m[0])}" aria-pressed="${c.muts.includes(m[0])}">${esc(m[0])}</button>`).join("");
@@ -920,7 +920,7 @@ window.ptWhyHTML=R=>{if(!R||!R.why)return "";const f=w=>w.pct===0?(w.none?`<span
   <details class="bfwhy"><summary><b>What this assumes</b></summary><ul class="bfas">${R.assume.map(a=>`<li>${esc(a)}</li>`).join("")}</ul><p class="hint">How it's worked out: <button type="button" class="lnk" data-opentool="mechanics">How It Works</button>, <button type="button" class="lnk" data-opentool="formulas">Formulas</button></p></details>`};
 async function runBf(){const c=bfCfg();if(!c.muts.length){ptToast("Pick at least one mutation");return}
   const btn=$("bfRun");btn.disabled=true;const prog=$("bfProg");const goal=c.goal;
-  const sf=goal==="luck"?t=>Math.log(Math.max(1e-9,t.Luck)):t=>Math.log(Math.max(1e-9,t.Luck))+Math.log(panItems(t.Capacity));
+  const sf=goal==="luck"?t=>Math.log(Math.max(1e-9,t.Luck)):(t,st)=>Math.log(Math.max(1e-9,t.Luck))+Math.log(panKept(panItems(t.Capacity),st&&st.trinket));
   const R=await bfEngine(Object.assign({},c,{useful:goal==="luck"?["Luck"]:["Luck","Capacity"]}),sf,(i,n)=>prog.textContent=`Searching… ${i+1} of ${n}`);
   btn.disabled=false;prog.textContent="";BF_LAST={st:R.st,goal,before:R.before,beforeSc:R.beforeSc,sc:R.sc,tot:R.tot,museum:c.museum,why:R.why,assume:R.assume};showBf()}
 // for the Best Build tool and other tools

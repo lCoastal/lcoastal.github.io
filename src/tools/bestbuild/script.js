@@ -89,7 +89,7 @@ function goalFns(raw) {
   const sizeX = (st, z) => ((st && st.b && st.b.flare) ? 2 : 1) * ((st && st.b && st.b.erupt && ez(z)) ? ERUPT_X : 1);
   const itemX = (st, z) => ((st && st.b && st.b.erupt && ez(z)) ? 1.5 : 1);
   // minerals per pan, with the eruption and Tempered (+5% per Toughness above the zone's, up to 5)
-  const PI = (t, st, z) => { const zz = z === undefined ? Z : z; return panItems(t.Capacity) * itemX(st, zz) * temperedX(st, t, zz); };
+  const PI = (t, st, z) => { const zz = z === undefined ? Z : z; return panKept(panItems(t.Capacity) * itemX(st, zz) * temperedX(st, t, zz), st && st.trinket); };
   // best zone: every zone you've unlocked and your shovel can dig, the richest mix at the build's luck (kept per luck step)
   const useBest = S.bestZone !== false && (S.goal === "money" || S.goal === "persell");
   const BZ = useBest ? bestZones() : [];

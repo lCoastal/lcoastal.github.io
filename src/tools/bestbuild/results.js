@@ -23,7 +23,7 @@ function numbers(A, st, c, fns, both) {
   const noStr = A.evalBuild(st, c, { strTotem: false });
   const v = fns.g.val(t, st);
   const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: t["Dig Strength"] - t.Capacity, marginNoStr: noStr["Dig Strength"] - noStr.Capacity, perMin: fns.perMin(t) };
-  if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panItems(t.Capacity) * fns.perMin(t); r.cap = e.cap; }
+  if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panKept(panItems(t.Capacity), st && st.trinket) * fns.perMin(t); r.cap = e.cap; }
   r.mus = fns.musShare(t, st);
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
@@ -55,7 +55,7 @@ $("run").onclick = async () => {
   const prog = (lab) => (i, n) => ($("prog").textContent = `${lab}… ${i + 1} of ${n}`);
   const cO = cfg("owned", "always"), sfO = mkSf(cO, "always");
   // the capped Dredge loadout can get stuck short of the luck target; a balanced search is tried too and the better one kept
-  const rareSf = (t, st) => lg(effL(t, st) * panItems(t.Capacity) * 60 / panTime(t));
+  const rareSf = (t, st) => lg(effL(t, st) * panKept(panItems(t.Capacity), st && st.trinket) * 60 / panTime(t));
   const best2 = async (c, sf, lab) => {
     let R = await A.search(c, sf, prog(lab));
     if (S.goal === "dredge" && S.drMode === "capped") {
