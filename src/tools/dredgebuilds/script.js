@@ -61,7 +61,10 @@ function drawBuilds(){
   const st=(l,f)=>rows.push(["stat",l,j=>{const k=bs[j];const [a,b]=BUILDS[k];return two(k,f(a),f(b))}]);
   const T=(v,s)=>D().builds[v].t[s];
   st("Luck",v=>nf(luckOf(v)));st("Capacity",v=>nf(T(v,"Capacity")));st("Dig strength",v=>nf(T(v,"Dig Strength")));st("Shake strength",v=>nf(T(v,"Shake Strength")));
-  st("Dig speed",v=>nf(T(v,"Dig Speed"))+"%");st("Shake speed",v=>nf(T(v,"Shake Speed"))+"%");st("Digs / shakes",v=>`${nf(D().builds[v].digs,1)} / ${D().builds[v].shakes}`);st("Per pan",v=>nf(D().builds[v].sec,2)+" s");
+  st("Dig speed",v=>nf(T(v,"Dig Speed"))+"%");st("Shake speed",v=>nf(T(v,"Shake Speed"))+"%");const GR={A:["Exotic","Mythic"],B:["Legendary"],C:["Common","Uncommon","Rare"],D:["Epic"]};
+  const ipp=v=>{const xs=D().mins.filter(m=>GR[v].includes(m.r)&&m[v]&&m[v][0]).map(m=>m[v][3]).sort((a,b)=>a-b);return xs.length?xs[xs.length>>1]:0};
+  st("Items per pan",v=>nf(ipp(v))+(v==="C"?" <span class=\"muted\">(Excavating ×1.75)</span>":""));
+  st("Digs / shakes",v=>`${nf(D().builds[v].digs,1)} / ${D().builds[v].shakes}`);st("Per pan",v=>nf(D().builds[v].sec,2)+" s");
   rows.push(["sec","Tools"]);
   rows.push(["item","Pan",j=>{const b=V(bs[j]);return it("Pan",b.pan,b.panEn||"no enchant")}]);
   rows.push(["item","Shovel",j=>{const k=bs[j],a=V(k),b=W(k);if(a.shovel===b.shovel&&a.shEn===b.shEn)return it("Shovel",a.shovel,a.shEn||"no enchant");
@@ -90,7 +93,7 @@ function drawBuilds(){
   rows.push(["item","Potions",()=>"Every money potion"]);
   $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+bs.length*(sm()?220:260)}px"><colgroup><col style="width:${sm()?84:120}px">${bs.map(()=>"<col>").join("")}</colgroup><tbody>`+
     rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${bs.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${bs.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
-    `</tbody></table></div><p class="hint">All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
+    `</tbody></table></div><p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
 }
 function drawTable(){
   const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?(S.fb==="A"?x.k==="A":BOF(x.k)===S.fb):S.show.includes(BOF(x.k)))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
