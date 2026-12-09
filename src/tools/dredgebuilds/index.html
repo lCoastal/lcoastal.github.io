@@ -31,17 +31,17 @@
 
   <section class="card">
     <h2>Things you don't have</h2>
-    <p class="hint">Tap anything the builds use to skip it, then recalculate. Skipped things are never used.</p>
+    <p class="hint">Tap anything you don't have to skip it, then calculate. Skipped things are never used.</p>
     <div class="chips" id="skips"></div>
     <div class="dbin">
       <label class="fld"><span class="lab">Skip something else</span><input type="search" id="addSkip" list="allNames" placeholder="Item, rune or mineral"></label>
       <datalist id="allNames"></datalist>
       <label class="ck"><input type="checkbox" id="thorough"> <span>Thorough <small class="muted">(slower; sometimes a slightly faster build)</small></span></label>
-      <button type="button" class="btn" id="recalc">Recalculate builds</button>
+      <button type="button" class="btn" id="recalc">Calculate builds</button>
       <span class="hint" id="status"></span>
     </div>
     <div class="prog" id="prog" hidden>
-      <div class="pbar" id="pbar" role="progressbar" aria-label="Recalculating builds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="pfill"></i></div>
+      <div class="pbar" id="pbar" role="progressbar" aria-label="Calculating builds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="pfill"></i></div>
       <div class="pline"><span id="plab"></span><span class="pr"><span id="ppct">0%</span> · <span id="peta"></span></span></div>
       <div class="pline"><span class="muted" id="pel"></span><button type="button" class="btn" id="pstop">Stop</button></div>
     </div>
@@ -49,8 +49,8 @@
 
   <section class="card">
     <h2>The builds</h2>
-    <label class="ck"><input type="checkbox" id="whyOn"> <span>Show why each piece was picked</span></label>
-    <p class="hint">Under each piece: how much faster it makes that build than the best thing you could swap in for it, and what it does differently (digs and shakes a pan, luck, minerals a pan, pan time). These can be downsides too, when the piece wins on something else.</p>
+    <label class="ck"><input type="checkbox" id="whyOn"> <span>Show why each piece beats its backup</span></label>
+    <p class="hint">Under each piece: its backup (the best thing to use if you don't have it) and how much slower that is, plus the next best mutation. Museum slots show a backup modifier and a backup mineral. "Why not the backup" says what the piece does differently: digs and shakes a pan, luck, minerals a pan, pan time. Some of these are downsides it makes up for elsewhere.</p>
     <div id="builds"></div>
   </section>
 
@@ -75,7 +75,7 @@
       <li>Seeker's Mark counts as 10% more of the requested mineral. Critical I/II give each dig a 20% chance of 2× strength, so digs per pan is an average. Mythical counts as 10% more Mythic and Exotic finds; Excavating as 0.75 extra Common to Rare ores per find.</li>
       <li>Museum modifiers add different stats: Treasured and Entombed 2× luck, Perfect luck + capacity, Mutated luck + dig strength, Cosmic capacity + shake strength, Voidtorn luck + capacity. Where a build barely uses luck, or needs dig strength to save a dig, a "worse" modifier can win.</li>
       <li>Veteran assumes your regions are fully mastered. Purity stops modifiers. Solitude assumes a private server. Quests: +3 luck each, experience +5 luck each.</li>
-      <li>Recalculating runs the Build advisor's search with your skips (and a second, slower search when Thorough is on). It doesn't change anything in your other tools.</li>
+      <li>Calculating runs the Build advisor's search with your skips (and a second, slower search when Thorough is on). It doesn't change anything in your other tools.</li>
     </ul>
     <p class="hint" id="how"></p>
   </section>

@@ -1,4 +1,4 @@
-// Dredge builds: four builds for every Dredge Master request, with skips that recalculate them
+// Dredge builds: two builds for every Dredge Master request, worked out from your skips when you calculate them
 
 const ORD=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
 const RC={Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
@@ -20,8 +20,10 @@ const tm=m=>sm()?(m<1?nf(m*60)+"s":m<90?nf(m,m<10?1:0)+"m":nf(m/60,1)+"h"):m<1?n
 let S={v:3,fb:"",th:15,show:["1","2"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
 // nothing is filled in for you: older saves that had example quests, experience or skips start clean
 try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(o.v!==2&&o.v!==3){delete o.q;delete o.x;delete o.skip}if(o.v!==3){delete o.data;delete o.show;delete o.fb}Object.assign(S,o,{v:3})}catch(e){}
-const save=()=>{try{localStorage.setItem("pt-dbuilds",JSON.stringify(S))}catch(e){}};
-const D=()=>S.data||D0;
+const save=()=>{try{const o=Object.assign({},S);delete o.data;localStorage.setItem("pt-dbuilds",JSON.stringify(o))}catch(e){}};
+// builds only exist once you calculate them, and only until the page is reloaded
+let DATA=null;delete S.data;
+const D=()=>DATA;
 const KEYS=()=>Object.keys(D().builds);
 const dFlat=()=>3*(+S.q||0)+5*(+S.x||0)-(D().flat||0);
 const luckOf=k=>D().builds[k].t.Luck+D().builds[k].M*dFlat();
@@ -29,12 +31,12 @@ function chance(L,lo,hi,sn,rb){const f=l=>Math.pow(1-lo,l)-Math.pow(1-hi,l);retu
 function on(m,k){const [z,zt,cap,items,sec,lo,hi,sn,rb]=m[k];if(!z)return {k,z:"",cap:0,p:0,items,per:0,pans:Infinity,min:Infinity,sec};const L0=Math.max(1,luckOf(k)),L=cap>0&&cap<L0?cap*0.56:L0;const p=chance(L,lo,hi,sn,rb),per=p*items;return {k,z,cap,L,p,items,per,pans:m.N/per,min:m.N/per*sec/60,sec}}
 // build A (totems) only when the best build without totems would take longer than your limit
 function pick(m){const o=KEYS().filter(k=>k!=="A").map(k=>on(m,k)).sort((a,b)=>a.min-b.min)[0];const th=S.th===""||S.th==null?15:+S.th;return !o||!isFinite(o.min)||o.min>th?on(m,"A"):o}
-function usedNames(){const set=new Set();Object.values(D().builds).forEach(b=>{[b.pan,b.shovel,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
+function usedNames(){const set=new Set();Object.values(Object.assign({},D0.builds,DATA?Object.fromEntries(Object.entries(DATA.builds).map(([k,v])=>["x"+k,v])):{})).forEach(b=>{[b.pan,b.shovel,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
 function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))].sort();
   $("skips").innerHTML=all.map(n=>`<button type="button" class="chip${S.skip.includes(n)?" sk":""}" data-n="${he(n)}" aria-pressed="${S.skip.includes(n)}">${he(n)}</button>`).join("");
   $("allNames").innerHTML=(D0.names||[]).map(n=>`<option value="${he(n)}">`).join("");
-  const dirty=JSON.stringify([...S.skip].sort())!==JSON.stringify([...(D().skip||[])].sort());
-  $("status").textContent=dirty?"Skips changed: recalculate to update the builds.":(S.data?"Recalculated with your skips.":"")}
+  const dirty=DATA&&JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort());
+  $("status").textContent=!DATA?"":dirty?"Skips changed: calculate again to update the builds.":""}
 function drawBsel(){$("bsel").innerHTML=BKEYS().map(k=>`<button type="button" class="bopt" data-b="${k}" aria-pressed="${S.show.includes(k)}"><span class="bk">${k}</span><span><b>${BN[k][0]}</b><span class="d">${BN[k][1]}</span></span></button>`).join("")}
 // lay out a group of slots (rings, runes, one museum rarity) in its usual number of rows, putting the same thing in the same row wherever it fits
 function alignRows(ks,lists,key,N){
@@ -67,11 +69,18 @@ function whyTxt(w){if(!w||!w.alt)return "";
   // the first way the build is used leads; the other is only mentioned when its digs or shakes differ
   const taps=v=>{const t=[];if(v.dd>=0.3)t.push(pl(+v.dd.toFixed(1),"fewer dig"));else if(v.dd<=-0.3)t.push(pl(+(-v.dd).toFixed(1),"more dig"));if(v.ds>0)t.push(pl(v.ds,"fewer shake"));else if(v.ds<0)t.push(pl(-v.ds,"more shake"));return t.length?t.join(" and ")+" a pan":"same digs and shakes"};
   let body=one(w.v[0]);if(w.v[1]&&taps(w.v[1])!==taps(w.v[0]))body=(body?`${w.v[0].lab}: ${body}; `:"")+`${w.v[1].lab}: ${taps(w.v[1])}`;
-  const alt=he(w.alt)+(w.altM&&w.altM!=="None"?" "+he(w.altM):"");
-  if(w.loss<0.05)return `Ties with ${alt}; kept for more of the other stats`+(body?` (${he(body)})`:"");
-  return `${nf(w.loss,1)}% faster than ${alt}`+(body?`: ${he(body)}`:"")}
-const whyDiv=w=>{const t=S.why===false?"":whyTxt(w);return t?`<div class="why">${t}</div>`:""};
-function drawBuilds(){
+  return body}
+// backup lines under a piece: the best swap (and the next best mutation), plus why this beats the backup
+const pct=l=>l>0.05?nf(l,1)+"% slower":"same";
+function bkDiv(w,o){o=o||{};const L=[],lab=o.lab||"Backup";
+  if(w&&w.alt){const alt=he(w.alt)+(w.altM&&w.altM!=="None"?" "+he(w.altM):"");
+    if(!isFinite(w.loss)||w.loss>1000)L.push(`${lab}: none, ${o.zone||"no other shovel is tough enough for every zone these use"}`);
+    else if(w.loss<-0.05&&o.shared)L.push(`${lab}: ${alt} would be ${nf(-w.loss,1)}% faster for this build alone, but this is shared with build 1`);
+    else L.push(`${lab}: ${alt} (${pct(w.loss)})`);
+    if(S.why!==false&&isFinite(w.loss)&&w.loss<=1000&&w.loss>0.05&&w.v&&w.v.length){const r=whyTxt(w);if(r)L.push(`<span class="wy">Why not the backup: ${he(r)}</span>`)}}
+  if(o.mut)L.push(`Backup mutation: ${he(o.mut.m)} (${pct(o.mut.loss)})`);
+  return L.length?`<div class="why">${L.join("<br>")}</div>`:""}
+function drawBuilds(){if(!DATA)return all();
   const WH=k=>((D().why||{})[k])||{slots:{},runes:{}};const bs=BKEYS().filter(k=>S.show.includes(k)),V=k=>D().builds[BUILDS[k][0]],W=k=>D().builds[BUILDS[k][1]];
   const MS={Exotic:1,Mythic:2,Legendary:3,Epic:3,Rare:3,Uncommon:3,Common:3};
   const two=(k,a,b)=>a===b?a:`${a} <span class="muted">/ ${b}</span>`;
@@ -85,19 +94,21 @@ function drawBuilds(){
   st("Items per pan",v=>nf(ipp(v))+(v==="C"?" <span class=\"muted\">(Excavating ×1.75)</span>":""));
   st("Digs / shakes",v=>`${nf(D().builds[v].digs,1)} / ${D().builds[v].shakes}`);st("Per pan",v=>nf(D().builds[v].sec,2)+" s");
   rows.push(["sec","Tools"]);
-  rows.push(["item","Pan",j=>{const b=V(bs[j]);return it("Pan",b.pan,b.panEn||"no enchant")}]);
-  rows.push(["item","Shovel",j=>{const k=bs[j],a=V(k),b=W(k);if(a.shovel===b.shovel&&a.shEn===b.shEn)return it("Shovel",a.shovel,a.shEn||"no enchant");
-    return it("Shovel",a.shovel,(a.shEn||"no enchant")+" · Commons to Rares")+it("Shovel",b.shovel,(b.shEn||"no enchant")+" · Epics")}]);
-  rows.push(["item","Trinket",j=>{const b=V(bs[j]),W=WH(bs[j]);return b.trinket?it("Trinket",b.trinket)+whyDiv(W.trinket):"-"}]);
+  const TL=k=>(WH(k).tools||{}),sh=k=>k==="2";
+  rows.push(["item","Pan",j=>{const k=bs[j],b=V(k),t=TL(k);return it("Pan",b.pan,b.panEn||"no enchant")+bkDiv(t.pan,{lab:"Backup pan",shared:sh(k),zone:"nothing else works"})+bkDiv(t.panEn,{lab:"Backup enchant",shared:sh(k),zone:"nothing else works"})}]);
+  rows.push(["item","Shovel",j=>{const k=bs[j],a=V(k),b=W(k),t=TL(k);const enc=bkDiv(t.shovel,{lab:"Backup shovel",shared:sh(k)})+bkDiv(t.shEn,{lab:"Backup enchant",shared:sh(k),zone:"nothing else works"});
+    if(a.shovel===b.shovel&&a.shEn===b.shEn)return it("Shovel",a.shovel,a.shEn||"no enchant")+enc;
+    return it("Shovel",a.shovel,(a.shEn||"no enchant")+" · Commons to Rares")+bkDiv(t.exShovel,{lab:"Backup shovel for Excavating"})+it("Shovel",b.shovel,(b.shEn||"no enchant")+" · Epics")+enc}]);
+  rows.push(["item","Trinket",j=>{const b=V(bs[j]),W=WH(bs[j]);return b.trinket?it("Trinket",b.trinket)+bkDiv(W.trinket):"-"}]);
   rows.push(["sec","Equipment"]);
-  rows.push(["item","Necklace",j=>{const x=V(bs[j]).slots[0];return x?it("Equipment",x.n,x.m)+whyDiv((WH(bs[j]).slots.neck||{}).alt):"-"}]);
-  rows.push(["item","Charm",j=>{const x=V(bs[j]).slots[1];return x?it("Equipment",x.n,x.m)+whyDiv((WH(bs[j]).slots.charm||{}).alt):"-"}]);
+  rows.push(["item","Necklace",j=>{const x=V(bs[j]).slots[0];const w=WH(bs[j]).slots.neck||{};return x?it("Equipment",x.n,x.m)+bkDiv(w.alt,{mut:w.mut}):"-"}]);
+  rows.push(["item","Charm",j=>{const x=V(bs[j]).slots[1];const w=WH(bs[j]).slots.charm||{};return x?it("Equipment",x.n,x.m)+bkDiv(w.alt,{mut:w.mut}):"-"}]);
   const grp=(label,lists,key,draw,N)=>{const R=alignRows(bs,lists,key,N);R.forEach((row,i)=>rows.push(["item",i===0?label:"",j=>row[j]?draw(row[j]):"-"]))};
-  const lists={};bs.forEach(k=>lists[k]=V(k).slots.slice(2).map((x,i)=>x&&Object.assign({},x,{w:(WH(k).slots["r"+i]||{}).alt})));
-  grp("Rings",lists,x=>x.n,x=>it("Equipment",x.n,x.m)+whyDiv(x.w),8);
+  const lists={};bs.forEach(k=>lists[k]=V(k).slots.slice(2).map((x,i)=>x&&Object.assign({},x,{w:WH(k).slots["r"+i]||{}})));
+  grp("Rings",lists,x=>x.n,x=>it("Equipment",x.n,x.m)+bkDiv(x.w.alt,{mut:x.w.mut}),8);
   rows.push(["sec","Runes"]);
   const rl={};bs.forEach(k=>rl[k]=V(k).runes.map(r=>({r,w:WH(k).runes[r]})));
-  grp("Runes",rl,x=>x.r,x=>it("Rune",x.r)+whyDiv(x.w),5);
+  grp("Runes",rl,x=>x.r,x=>it("Rune",x.r)+bkDiv(x.w),5);
   rows.push(["sec","Museum"]);
   const MU=D().museums||{};
   const cell=(k,r,i)=>{const x=(V(k).mus[r]||[])[i];const bk=((MU[k]||{}).bk||{})[r];const b=bk&&bk[i];
@@ -112,9 +123,9 @@ function drawBuilds(){
   rows.push(["item","Potions",()=>"Every money potion"]);
   $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+bs.length*(sm()?220:260)}px"><colgroup><col style="width:${sm()?84:120}px">${bs.map(()=>"<col>").join("")}</colgroup><tbody>`+
     rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${bs.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${bs.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
-    `</tbody></table></div>${S.why!==false&&!D().why?`<p class="hint">Recalculate to see why each piece was picked.</p>`:""}<p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
+    `</tbody></table></div><p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
 }
-function drawTable(){
+function drawTable(){if(!DATA)return all();
   const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?(S.fb==="A"?x.k==="A":BOF(x.k)===S.fb):S.show.includes(BOF(x.k)))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
   const key={n:x=>x.m.n,r:x=>ORD.indexOf(x.m.r),b:x=>BOF(x.k)+x.k,z:x=>x.z,c:x=>x.cap,p:x=>x.per,pm:x=>1/x.per,pa:x=>x.pans,t:x=>x.min}[S.sort]||(x=>x.min);
   rows.sort((a,b)=>{const u=key(a),v=key(b);return (u<v?-1:u>v?1:0)*S.dir});
@@ -127,7 +138,9 @@ function drawTable(){
 }
 function drawFb(){$("fb").innerHTML=`<span class="lab">Build</span>`+[["","All shown"],["1","1 · High luck"],["A","1 with totems"],["2","2 · Capped luck"]].map(([k,l])=>`<button type="button" class="chip" data-fb="${k}" aria-pressed="${S.fb===k}">${l}</button>`).join("")}
 function drawRar(){$("rar").innerHTML=[""].concat(ORD).map(r=>`<button type="button" class="chip" data-r="${r}" aria-pressed="${S.rar===r}">${r||"All"}</button>`).join("")}
-function all(){if(!S.show||!S.show.length||S.show.some(k=>!BUILDS[k]))S.show=BKEYS().slice();drawBsel();drawSkips();drawBuilds();drawTable()}
+function all(){if(!S.show||!S.show.length||S.show.some(k=>!BUILDS[k]))S.show=BKEYS().slice();drawBsel();drawSkips();
+  if(!DATA){const e=`<p class="empty">No builds yet. Fill in your quests and experience, skip what you don't have, then press <b>Calculate builds</b>.</p>`;$("builds").innerHTML=e;$("tbl").innerHTML=`<tbody><tr><td class="muted">Calculate your builds to see every mineral here.</td></tr></tbody>`;$("out").textContent="Flat luck from these: "+nf(3*(+S.q||0)+5*(+S.x||0));return}
+  drawBuilds();drawTable()}
 // ---- recalculating: the toolkit runs hidden in this page; nothing it does is saved ----
 function shim(W,mem){try{const P=W.Storage.prototype;if(P.__dm)return;const g=P.getItem,r=P.removeItem;P.getItem=function(k){return k in mem?mem[k]:g.call(this,k)};P.setItem=function(k,v){mem[k]=String(v)};P.removeItem=function(k){mem[k]=null};P.__dm=1}catch(e){}}
 function shimAll(W,mem){shim(W,mem);try{[...W.document.querySelectorAll("iframe")].forEach(f=>{try{shimAll(f.contentWindow,mem)}catch(e){}})}catch(e){}}
@@ -170,8 +183,8 @@ async function recalc(){
     const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,restarts:6,iters:20000,say:()=>{},prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
     r.skip=S.skip.slice();r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
     S.dur=Object.assign({},S.dur,{[mode]:Math.round((performance.now()-RUN.t0)/1000)});
-    S.data=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done in "+dur(S.dur[mode])+".";
-  }catch(e){$("status").textContent=RUN&&RUN.stop||/stopped/.test(e.message)?"Stopped. The builds are unchanged.":"Couldn't recalculate: "+e.message}
+    DATA=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done in "+dur(S.dur[mode])+".";
+  }catch(e){$("status").textContent=RUN&&RUN.stop||/stopped/.test(e.message)?"Stopped.":"Couldn't calculate: "+e.message}
   finally{clearInterval(tick);RUN=null;$("prog").hidden=true;if(E)E.done();btn.disabled=false}
 }
 $("pstop").addEventListener("click",()=>{if(!RUN)return;RUN.stop=true;if(RUN.H)RUN.H._stop=true;$("pstop").disabled=true;RUN.lab="Stopping";progShow()});
