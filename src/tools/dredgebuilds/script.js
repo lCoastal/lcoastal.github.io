@@ -52,8 +52,27 @@ function alignRows(ks,lists,key,N){
   left.forEach((L,j)=>L.forEach(x=>{const r=grid.findIndex(row=>row[j]===null);grid[r][j]=x}));
   return grid;
 }
+// why a piece was picked: how much slower the best swap is, and what would change
+function whyTxt(w){if(!w||!w.alt)return "";
+  const pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+  const one=v=>{const p=[];const t=[];
+    if(v.dd>=0.3)t.push(pl(+v.dd.toFixed(1),"fewer dig"));else if(v.dd<=-0.3)t.push(pl(+(-v.dd).toFixed(1),"more dig"));
+    if(v.ds>0)t.push(pl(v.ds,"fewer shake"));else if(v.ds<0)t.push(pl(-v.ds,"more shake"));
+    if(t.length)p.push(t.join(" and ")+" a pan");
+    if(Math.abs(v.L)>=0.5)p.push(`${v.L>0?"+":"−"}${nf(Math.abs(v.L),1)}% luck`);
+    const it=v.it!=null?v.it:v.C;if(Math.abs(it)>=0.5)p.push(`${it>0?"+":"−"}${nf(Math.abs(it),1)}% minerals a pan`);
+    if(v.sp!=null&&Math.abs(v.sp)>=1)p.push(`pans ${nf(Math.abs(v.sp))}% ${v.sp>0?"quicker":"slower"}`);
+    if(v.T)p.push(`${v.T>0?"+":"−"}${nf(Math.abs(v.T))} toughness`);
+    return p.join(", ")};
+  // the first way the build is used leads; the other is only mentioned when its digs or shakes differ
+  const taps=v=>{const t=[];if(v.dd>=0.3)t.push(pl(+v.dd.toFixed(1),"fewer dig"));else if(v.dd<=-0.3)t.push(pl(+(-v.dd).toFixed(1),"more dig"));if(v.ds>0)t.push(pl(v.ds,"fewer shake"));else if(v.ds<0)t.push(pl(-v.ds,"more shake"));return t.length?t.join(" and ")+" a pan":"same digs and shakes"};
+  let body=one(w.v[0]);if(w.v[1]&&taps(w.v[1])!==taps(w.v[0]))body=(body?`${w.v[0].lab}: ${body}; `:"")+`${w.v[1].lab}: ${taps(w.v[1])}`;
+  const alt=he(w.alt)+(w.altM&&w.altM!=="None"?" "+he(w.altM):"");
+  if(w.loss<0.05)return `Ties with ${alt}; kept for more of the other stats`+(body?` (${he(body)})`:"");
+  return `${nf(w.loss,1)}% faster than ${alt}`+(body?`: ${he(body)}`:"")}
+const whyDiv=w=>{const t=S.why===false?"":whyTxt(w);return t?`<div class="why">${t}</div>`:""};
 function drawBuilds(){
-  const bs=BKEYS().filter(k=>S.show.includes(k)),V=k=>D().builds[BUILDS[k][0]],W=k=>D().builds[BUILDS[k][1]];
+  const WH=k=>((D().why||{})[k])||{slots:{},runes:{}};const bs=BKEYS().filter(k=>S.show.includes(k)),V=k=>D().builds[BUILDS[k][0]],W=k=>D().builds[BUILDS[k][1]];
   const MS={Exotic:1,Mythic:2,Legendary:3,Epic:3,Rare:3,Uncommon:3,Common:3};
   const two=(k,a,b)=>a===b?a:`${a} <span class="muted">/ ${b}</span>`;
   const rows=[["head","",j=>{const k=bs[j];return `<div class="bh"><span class="bk">${k}</span> <b>${BN[k][0]}</b></div><div class="use">${BN[k][1]}</div>`}]];
@@ -69,16 +88,16 @@ function drawBuilds(){
   rows.push(["item","Pan",j=>{const b=V(bs[j]);return it("Pan",b.pan,b.panEn||"no enchant")}]);
   rows.push(["item","Shovel",j=>{const k=bs[j],a=V(k),b=W(k);if(a.shovel===b.shovel&&a.shEn===b.shEn)return it("Shovel",a.shovel,a.shEn||"no enchant");
     return it("Shovel",a.shovel,(a.shEn||"no enchant")+" · Commons to Rares")+it("Shovel",b.shovel,(b.shEn||"no enchant")+" · Epics")}]);
-  rows.push(["item","Trinket",j=>{const b=V(bs[j]);return b.trinket?it("Trinket",b.trinket):"-"}]);
+  rows.push(["item","Trinket",j=>{const b=V(bs[j]),W=WH(bs[j]);return b.trinket?it("Trinket",b.trinket)+whyDiv(W.trinket):"-"}]);
   rows.push(["sec","Equipment"]);
-  rows.push(["item","Necklace",j=>{const x=V(bs[j]).slots[0];return x?it("Equipment",x.n,x.m):"-"}]);
-  rows.push(["item","Charm",j=>{const x=V(bs[j]).slots[1];return x?it("Equipment",x.n,x.m):"-"}]);
+  rows.push(["item","Necklace",j=>{const x=V(bs[j]).slots[0];return x?it("Equipment",x.n,x.m)+whyDiv((WH(bs[j]).slots.neck||{}).alt):"-"}]);
+  rows.push(["item","Charm",j=>{const x=V(bs[j]).slots[1];return x?it("Equipment",x.n,x.m)+whyDiv((WH(bs[j]).slots.charm||{}).alt):"-"}]);
   const grp=(label,lists,key,draw,N)=>{const R=alignRows(bs,lists,key,N);R.forEach((row,i)=>rows.push(["item",i===0?label:"",j=>row[j]?draw(row[j]):"-"]))};
-  const lists={};bs.forEach(k=>lists[k]=V(k).slots.slice(2));
-  grp("Rings",lists,x=>x.n,x=>it("Equipment",x.n,x.m),8);
+  const lists={};bs.forEach(k=>lists[k]=V(k).slots.slice(2).map((x,i)=>x&&Object.assign({},x,{w:(WH(k).slots["r"+i]||{}).alt})));
+  grp("Rings",lists,x=>x.n,x=>it("Equipment",x.n,x.m)+whyDiv(x.w),8);
   rows.push(["sec","Runes"]);
-  const rl={};bs.forEach(k=>rl[k]=V(k).runes.slice());
-  grp("Runes",rl,x=>x,x=>it("Rune",x),5);
+  const rl={};bs.forEach(k=>rl[k]=V(k).runes.map(r=>({r,w:WH(k).runes[r]})));
+  grp("Runes",rl,x=>x.r,x=>it("Rune",x.r)+whyDiv(x.w),5);
   rows.push(["sec","Museum"]);
   const MU=D().museums||{};
   const cell=(k,r,i)=>{const x=(V(k).mus[r]||[])[i];const bk=((MU[k]||{}).bk||{})[r];const b=bk&&bk[i];
@@ -93,7 +112,7 @@ function drawBuilds(){
   rows.push(["item","Potions",()=>"Every money potion"]);
   $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+bs.length*(sm()?220:260)}px"><colgroup><col style="width:${sm()?84:120}px">${bs.map(()=>"<col>").join("")}</colgroup><tbody>`+
     rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${bs.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${bs.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
-    `</tbody></table></div><p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
+    `</tbody></table></div>${S.why!==false&&!D().why?`<p class="hint">Recalculate to see why each piece was picked.</p>`:""}<p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
 }
 function drawTable(){
   const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?(S.fb==="A"?x.k==="A":BOF(x.k)===S.fb):S.show.includes(BOF(x.k)))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
@@ -162,6 +181,7 @@ $("q").addEventListener("input",()=>{S.q=$("q").value;save();drawBuilds();drawTa
 $("x").addEventListener("input",()=>{S.x=$("x").value;save();drawBuilds();drawTable()});
 $("find").addEventListener("input",()=>{S.find=$("find").value;save();drawTable()});
 $("thorough").addEventListener("change",()=>{S.thorough=$("thorough").checked;save()});
+$("whyOn").checked=S.why!==false;$("whyOn").addEventListener("change",()=>{S.why=$("whyOn").checked;save();drawBuilds()});
 $("skips").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;const n=b.dataset.n;S.skip=S.skip.includes(n)?S.skip.filter(x=>x!==n):S.skip.concat([n]);save();drawSkips()});
 $("addSkip").addEventListener("change",()=>{const n=$("addSkip").value.trim();if(n&&!S.skip.includes(n)){S.skip.push(n);save();drawSkips()}$("addSkip").value=""});
 $("recalc").addEventListener("click",recalc);
