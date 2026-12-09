@@ -40,6 +40,11 @@
       <button type="button" class="btn" id="recalc">Recalculate builds</button>
       <span class="hint" id="status"></span>
     </div>
+    <div class="prog" id="prog" hidden>
+      <div class="pbar" id="pbar" role="progressbar" aria-label="Recalculating builds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="pfill"></i></div>
+      <div class="pline"><span id="plab"></span><span class="pr"><span id="ppct">0%</span> · <span id="peta"></span></span></div>
+      <div class="pline"><span class="muted" id="pel"></span><button type="button" class="btn" id="pstop">Stop</button></div>
+    </div>
   </section>
 
   <section class="card">

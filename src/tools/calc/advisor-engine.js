@@ -219,6 +219,8 @@
       const tryState = (o) => { const v = full(o); return v; };
       while (changed && it++ < 25) {
         changed = false;
+        // let the page breathe between rounds; c.onSub (optional) gets how far this restart has got
+        await new Promise((r) => setTimeout(r, 0)); if (c.onSub) c.onSub(rep, it, RESTARTS);
         if (c.tools !== false) {
           if (!lock.pan) { let bb = null; for (const p of PL.pans) for (const e of PL.panEns) { const v = tryState(Object.assign({}, st, { pan: p, panEn: e })); if (!bb || v > bb.v) bb = { v, p, e }; } if (bb && bb.v > cur + 1e-12) { st.pan = bb.p; st.panEn = bb.e; cur = bb.v; changed = true; } }
           if (!lock.shovel) { let bb = null; for (const p of PL.shovels) for (const e of PL.shEns) { const v = tryState(Object.assign({}, st, { shovel: p, shEn: e })); if (!bb || v > bb.v) bb = { v, p, e }; } if (bb && bb.v > cur + 1e-12) { st.shovel = bb.p; st.shEn = bb.e; cur = bb.v; changed = true; } }
@@ -227,6 +229,7 @@
         if (c.trinket !== false && !lock.trinket) { let bb = null; for (const n of ["", ...PL.TRN]) { const v = tryState(Object.assign({}, st, { trinket: n })); if (!bb || v > bb.v) bb = { v, n }; } if (bb && bb.v > cur + 1e-12) { st.trinket = bb.n; cur = bb.v; changed = true; } }
         for (const [k, , slot] of SL) {
           if (lock.slots[k]) continue;
+          if (c.onSub) { await new Promise((r) => setTimeout(r, 0)); c.onSub(rep, it, RESTARTS); }
           const keep = st.slots[k];
           const others = Object.entries(st.slots).filter(([kk]) => kk !== k).map(([, v]) => v && v.n);
           let bb = null;

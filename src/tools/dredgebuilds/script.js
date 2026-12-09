@@ -128,18 +128,34 @@ async function engine(){
   bb.eval(HARNESS);
   return {bb,done:()=>{clearInterval(keep);ifr.remove()}};
 }
+// progress for a recalculation: a bar, the step it's on, time so far and an estimate of what's left
+const dur=t=>{t=Math.max(0,Math.round(t));if(t<60)return t+" s";const m=Math.floor(t/60),r=t%60;return m+" min"+(r?" "+r+" s":"")};
+let RUN=null;
+function progShow(){const R=RUN;if(!R)return;const el=(performance.now()-R.t0)/1000,f=Math.max(0,Math.min(1,R.f));
+  $("pfill").style.width=(f*100).toFixed(1)+"%";$("pbar").setAttribute("aria-valuenow",Math.round(f*100));$("ppct").textContent=Math.floor(f*100)+"%";
+  $("plab").textContent=R.lab;$("pel").textContent=dur(el)+" so far";
+  // until there's enough to go on, use how long the last run in this mode took (or a typical run)
+  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?180:105);let left;
+  if(f>0.08&&el>5){const est=el*(1-f)/f;R.eta=R.eta==null?est:R.eta*0.5+est*0.5;left=R.eta}else left=Math.max(5,prev-el);
+  $("peta").textContent=f>=1?"finishing":left<10?"a few seconds left":"about "+dur(left<60?Math.ceil(left/5)*5:Math.ceil(left/15)*15)+" left"}
+function progSet(f,lab){if(!RUN)return;RUN.f=Math.max(RUN.f,f);if(lab)RUN.lab=lab;progShow()}
 async function recalc(){
-  const btn=$("recalc");btn.disabled=true;$("status").textContent="Loading the toolkit…";
+  const btn=$("recalc");btn.disabled=true;$("status").textContent="";
+  const mode=S.thorough?"thorough":"normal";
+  RUN={t0:performance.now(),f:0,lab:"Loading the toolkit",mode,eta:null,H:null,stop:false};$("prog").hidden=false;$("pstop").disabled=false;progShow();
+  const tick=setInterval(progShow,500);
   let E=null;
-  try{E=await engine();const H=E.bb.H;
-    await H.setup({dredge:+S.q||0,xp:+S.x||0,fresh:true});
-    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,restarts:6,iters:20000,say:t=>{$("status").textContent=t+"…"}});
+  try{E=await engine();const H=E.bb.H;RUN.H=H;if(RUN.stop)throw new Error("stopped");progSet(0.03,"Setting up");
+    await H.setup({dredge:+S.q||0,xp:+S.x||0,fresh:true});progSet(0.04);
+    // loading takes the first 4%, the search the rest
+    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,restarts:6,iters:20000,say:()=>{},prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
     r.skip=S.skip.slice();r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
-    // the quick luck adjustment is relative to the inputs the builds were made at
-    S.data=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done.";
-  }catch(e){$("status").textContent="Couldn't recalculate: "+e.message}
-  finally{if(E)E.done();btn.disabled=false}
+    S.dur=Object.assign({},S.dur,{[mode]:Math.round((performance.now()-RUN.t0)/1000)});
+    S.data=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done in "+dur(S.dur[mode])+".";
+  }catch(e){$("status").textContent=RUN&&RUN.stop||/stopped/.test(e.message)?"Stopped. The builds are unchanged.":"Couldn't recalculate: "+e.message}
+  finally{clearInterval(tick);RUN=null;$("prog").hidden=true;if(E)E.done();btn.disabled=false}
 }
+$("pstop").addEventListener("click",()=>{if(!RUN)return;RUN.stop=true;if(RUN.H)RUN.H._stop=true;$("pstop").disabled=true;RUN.lab="Stopping";progShow()});
 $("th").value=S.th;$("th").addEventListener("input",()=>{S.th=$("th").value;save();drawTable()});
 $("q").value=S.q;$("x").value=S.x;$("find").value=S.find;$("thorough").checked=!!S.thorough;
 $("q").addEventListener("input",()=>{S.q=$("q").value;save();drawBuilds();drawTable()});
