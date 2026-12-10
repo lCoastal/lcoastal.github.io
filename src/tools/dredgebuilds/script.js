@@ -31,12 +31,13 @@ function chance(L,lo,hi,sn,rb){const f=l=>Math.pow(1-lo,l)-Math.pow(1-hi,l);retu
 function on(m,k){const [z,zt,cap,items,sec,lo,hi,sn,rb]=m[k];if(!z)return {k,z:"",cap:0,p:0,items,per:0,pans:Infinity,min:Infinity,sec};const L0=Math.max(1,luckOf(k)),L=cap>0&&cap<L0?cap*0.56:L0;const p=chance(L,lo,hi,sn,rb),per=p*items;return {k,z,cap,L,p,items,per,pans:m.N/per,min:m.N/per*sec/60,sec}}
 // build A (totems) only when the best build without totems would take longer than your limit
 function pick(m){const o=KEYS().filter(k=>k!=="A").map(k=>on(m,k)).sort((a,b)=>a.min-b.min)[0];const th=S.th===""||S.th==null?15:+S.th;return !o||!isFinite(o.min)||o.min>th?on(m,"A"):o}
-function usedNames(){const set=new Set();Object.values(Object.assign({},D0.builds,DATA?Object.fromEntries(Object.entries(DATA.builds).map(([k,v])=>["x"+k,v])):{})).forEach(b=>{[b.pan,b.shovel,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
+function usedNames(){const set=new Set();Object.values(Object.assign({},D0.builds,DATA?Object.fromEntries(Object.entries(DATA.builds).map(([k,v])=>["x"+k,v])):{})).forEach(b=>{[b.pan,b.panEn,b.shovel,b.shEn,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
 function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))].sort();
   $("skips").innerHTML=all.map(n=>`<button type="button" class="chip${S.skip.includes(n)?" sk":""}" data-n="${he(n)}" aria-pressed="${S.skip.includes(n)}">${he(n)}</button>`).join("");
   $("allNames").innerHTML=(D0.names||[]).map(n=>`<option value="${he(n)}">`).join("");
   const dirty=DATA&&JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort());
-  $("status").textContent=!DATA?"":dirty?"Skips changed: calculate again to update the builds.":""}
+  $("status").textContent=!DATA?"":dirty?"Skips changed: calculate again to update the builds.":"";
+  const sb=$("stale");if(sb)sb.hidden=!dirty}
 function drawBsel(){$("bsel").innerHTML=BKEYS().map(k=>`<button type="button" class="bopt" data-b="${k}" aria-pressed="${S.show.includes(k)}"><span class="bk">${k}</span><span><b>${BN[k][0]}</b><span class="d">${BN[k][1]}</span></span></button>`).join("")}
 // lay out a group of slots (rings, runes, one museum rarity) in its usual number of rows, putting the same thing in the same row wherever it fits
 function alignRows(ks,lists,key,N){
@@ -167,7 +168,7 @@ function progShow(){const R=RUN;if(!R)return;const el=(performance.now()-R.t0)/1
   $("pfill").style.width=(f*100).toFixed(1)+"%";$("pbar").setAttribute("aria-valuenow",Math.round(f*100));$("ppct").textContent=Math.floor(f*100)+"%";
   $("plab").textContent=R.lab;$("pel").textContent=dur(el)+" so far";
   // until there's enough to go on, use how long the last run in this mode took (or a typical run)
-  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?180:105);let left;
+  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?60:35);let left;
   if(f>0.08&&el>5){const est=el*(1-f)/f;R.eta=R.eta==null?est:R.eta*0.5+est*0.5;left=R.eta}else left=Math.max(5,prev-el);
   $("peta").textContent=f>=1?"finishing":left<10?"a few seconds left":"about "+dur(left<60?Math.ceil(left/5)*5:Math.ceil(left/15)*15)+" left"}
 function progSet(f,lab){if(!RUN)return;RUN.f=Math.max(RUN.f,f);if(lab)RUN.lab=lab;progShow()}

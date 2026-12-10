@@ -21244,3 +21244,5 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="dredgebuilds"]) .pline .pr { font-variant-numeric:tabular-nums; color:var(--muted); }
 :where(:root[data-tool="dredgebuilds"]) table.bt .why { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; white-space:normal; }
 :where(:root[data-tool="dredgebuilds"]) #whyOn + span { font-size:13px; }
+:where(:root[data-tool="dredgebuilds"]) .stale { margin:8px 0; padding:8px 12px; border:1px solid var(--warn, #d9a441); border-radius:8px; color:var(--warn, #d9a441); font-size:13px; }
+:where(:root[data-tool="dredgebuilds"]) .stale[hidden] { display:none; }
