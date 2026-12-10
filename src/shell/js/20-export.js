@@ -287,6 +287,72 @@ function ptExportKit() {
     }
   }
   // lays the copy out in a hidden page at the export width and paints it
+  // o.split: a selector for the blocks the picture may be split between (whole sections, or table rows inside them).
+  // Only pictures taller than about 1.4 times their width are split; a block cut between rows keeps its heading
+  // and table header in the second column.
+  async function splitCols(f, d, main, o, CW) {
+    var H = main.getBoundingClientRect().height;
+    if (H < CW * (o.splitAt || 1.4)) return;
+    var top = main.getBoundingClientRect().top;
+    var blocks = Array.from(main.querySelectorAll(o.split)).filter(function (b, i, all) {
+      return !all.some(function (x) { return x !== b && x.contains(b); });
+    });
+    if (!blocks.length) return;
+    var cands = [];
+    blocks.forEach(function (b, i) {
+      b.setAttribute("data-xb", i);
+      if (i) cands.push({ i: i, j: -1, y: b.getBoundingClientRect().top - top });
+      var rows = b.querySelectorAll("tbody > tr");
+      var head = b.querySelector("thead") ? b.querySelector("thead").getBoundingClientRect().bottom - b.getBoundingClientRect().top : 0;
+      Array.from(rows).forEach(function (r, j) {
+        r.setAttribute("data-xr", j);
+        if (j >= 3 && rows.length - j >= 3) cands.push({ i: i, j: j, y: r.getBoundingClientRect().top - top, extra: head });
+      });
+    });
+    var best = null;
+    cands.forEach(function (c) {
+      var h = Math.max(c.y, H - c.y + (c.extra || 0));
+      if (!best || h < best.h) best = { c: c, h: h };
+    });
+    if (!best || best.h > H * 0.8) return;
+    var c = best.c,
+      A = main.cloneNode(true),
+      B = main.cloneNode(true);
+    var drop = function (root, keep) {
+      root.querySelectorAll("[data-xb]").forEach(function (b) {
+        var i = +b.getAttribute("data-xb");
+        if (!keep(i, -1)) return b.remove();
+        if (i === c.i && c.j >= 0)
+          b.querySelectorAll("[data-xr]").forEach(function (r) {
+            if (!keep(i, +r.getAttribute("data-xr"))) r.remove();
+          });
+      });
+    };
+    drop(A, function (i, j) { return j < 0 ? (c.j < 0 ? i < c.i : i <= c.i) : j < c.j; });
+    drop(B, function (i, j) { return j < 0 ? i >= c.i : j >= c.j; });
+    // anything before the first block (shared headings and the like) only needs to be in the first column
+    var first = B.querySelector("[data-xb]");
+    if (first) for (var n = first; n && n !== B; n = n.parentElement) while (n.previousSibling) n.parentElement.removeChild(n.previousSibling);
+    var GAP = 32;
+    f.style.width = CW * 2 + GAP + "px";
+    main.innerHTML = "";
+    main.style.cssText = "display:grid;grid-template-columns:" + CW + "px " + CW + "px;column-gap:" + GAP + "px;align-items:start;width:" + (CW * 2 + GAP) + "px";
+    [A, B].forEach(function (x) {
+      var col = d.createElement("div");
+      col.className = "pt-export pt-export-col";
+      col.style.marginTop = "0";
+      while (x.firstChild) col.appendChild(x.firstChild);
+      main.appendChild(col);
+      // both columns start level: nothing above a column's first block keeps a top margin
+      var fb = col.querySelector("[data-xb]");
+      for (var n = fb; n && n !== col; n = n.parentElement) n.style.marginTop = "0";
+    });
+    await new Promise(function (r) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(r);
+      });
+    });
+  }
   window.ptExportImage = async function (el, o) {
     o = o || {};
     var P = window.parent,
@@ -354,7 +420,13 @@ function ptExportKit() {
         requestAnimationFrame(r);
       });
     });
-    var W = EXPORT_W,
+    // a table wider than the page widens the picture instead of being cut off
+    var wide = Math.max.apply(null, [0].concat(Array.from(main.querySelectorAll("table")).map(function (t) { return Math.ceil(t.scrollWidth); })));
+    var colW = Math.min(1400, Math.max(EXPORT_W, wide));
+    if (colW > EXPORT_W) { f.style.width = colW + "px"; await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); }
+    // too long for one column: lay it out as two side by side, split where the two halves come out most even
+    if (o.split) await splitCols(f, d, main, o, colW);
+    var W = Math.ceil(main.getBoundingClientRect().width) || EXPORT_W,
       PAD = 28,
       HEAD = o.title ? 62 : 16,
       FOOT = 40;

@@ -98,5 +98,5 @@ function toast(t){const d=document.createElement("div");d.className="toast";d.se
 const IMGC={Common:"#a3adb8",Uncommon:"#6cc46e",Rare:"#68a6f0",Epic:"#b880ee",Legendary:"#f2b53a",Mythic:"#f0687f",Exotic:"#f17ad6"};
 const autoTitle=()=>(stat==="All"?(rar?rar+" mineral max boosts":"Mineral max boosts"):"Max "+stat+" boosts"+(rar?", "+rar:""))+(zone?", "+zone:"")+(pickOn?", my picks":"");
 const imgTitle=()=>nameCustom||autoTitle();
-imgB.onclick=()=>ptExportSave(imgTitle(),{toast,empty:"Nothing to save. Change the search, zone or stat filter.",els:[document.getElementById("list"),incMut.checked?document.querySelector(".modsec"):null]});
+imgB.onclick=()=>ptExportSave(imgTitle(),{toast,empty:"Nothing to save. Change the search, zone or stat filter.",split:"#list > section, .modsec",els:[document.getElementById("list"),incMut.checked?document.querySelector(".modsec"):null]});
 render();
