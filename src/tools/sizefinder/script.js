@@ -17,7 +17,7 @@ const AC=makeAC({inp:$("min"),items:MINS.map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m
 $("min").value=S.min;$("min").addEventListener("input",e=>{S.min=e.target.value;save();render()});
 $("good").value=S.good;$("good").onchange=e=>{S.good=e.target.value;save();render()};
 $("wz").onchange=e=>{S.wz=e.target.value;save();render()};
-// Volcanic Eruption: ×1.5 weight (logged; the game says 2×), only in its zones
+// Volcanic Eruption: ×1.5 weight, only in its zones
 const EV=((P.x2&&P.x2.events)||[]).find(e=>e.n==="Volcanic Eruption");
 const ERUPT=new Set(EV?EV.fx.filter(t=>/^\s{2}/.test(t)).map(t=>t.trim()):["Volcanic Sands","Windswept Beach","Volcanic Springs","Magma Furnace","Infernal Heart"]);
 const erupts=()=>!!S.wz&&ERUPT.has(baseLoc(S.wz));

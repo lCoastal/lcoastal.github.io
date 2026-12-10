@@ -20755,7 +20755,7 @@ const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return W
 const price = (m) => parseFloat(String(m.v || "0").replace(/,/g, "")) || 0;
 // Pharaoh's Tomb zones (limited pans, so never a farming zone)
 const isTomb = (z) => /tomb/i.test(z) || /tomb/i.test(((P.locs || []).find((l) => l.n === z || l.n === baseLoc(z)) || {}).rg || "");
-// zones a Volcanic Eruption covers (every eruption logged made minerals exactly 1.5× heavier; the game text says 2×)
+// zones a Volcanic Eruption covers (it makes minerals 1.5× heavier)
 const ERUPT_EV = ((P.x2 && P.x2.events) || []).find((e) => e.n === "Volcanic Eruption");
 const ERUPT_ZONES = new Set(ERUPT_EV ? ERUPT_EV.fx.filter((t) => /^\\s{2}/.test(t)).map((t) => t.trim()) : ["Volcanic Sands", "Windswept Beach", "Volcanic Springs", "Magma Furnace", "Infernal Heart"]);
 const ERUPT_X = 1.5;
@@ -25949,7 +25949,7 @@ window.ptYouChanged=()=>window.ptRefresh();
       <li><b>Zones:<\/b> each zone multiplies every weight by its factor (table above). A zone's lightest mineral is exactly 0.75 × its factor, which is how the factors were measured.<\/li>
       <li><b>Capacity matters:<\/b> about a quarter of minerals always come out small, near the lightest weight. The rest are spread evenly at low capacity, and the bigger your pan, the more of them lean towards the heavy end. The heaviest possible doesn't change.<\/li>
       <li><b>What doesn't matter:<\/b> luck, the modifier, which mineral it is and where in the pan it lands make no difference.<\/li>
-      <li>The Solar Magnifier is ×1.5 on the final weight, and a Volcanic Eruption makes every mineral 1.5× heavier in its zones (the game says 2×, but every eruption logged so far was exactly 1.5×).<\/li>
+      <li>The Solar Magnifier is ×1.5 on the final weight, and a Volcanic Eruption makes every mineral 1.5× heavier in its zones.<\/li>
     <\/ul>
   <\/section>
   <p class="foot">Last edited 05/12/26, Made by @__coastal<\/p>
@@ -25967,8 +25967,7 @@ const BY=Object.fromEntries(MINS.map(m=>[m.n.toLowerCase(),m]));
 // zone -> [{m, p}] from each mineral's drop table
 const ZONES={};MINS.forEach(m=>(m.ch||[]).forEach(c=>{const z=baseLoc(c[0]),p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;const l=ZONES[z]=ZONES[z]||[];const o=l.find(x=>x.m===m);if(o)o.p=Math.max(o.p,p||0);else l.push({m,p:p||0})}));
 const ZBY=Object.fromEntries(Object.keys(ZONES).map(z=>[z.toLowerCase(),z]));
-// zones a Volcanic Eruption covers. The game text says 2× size, but every eruption logged so far (Windswept Beach,
-// Magma Furnace, Infernal Heart; 27/11/26) made every mineral exactly 1.5× heavier, lightest and heaviest alike
+// zones a Volcanic Eruption covers. It makes every mineral 1.5× heavier, lightest and heaviest alike
 const ERX=1.5;
 const EV=((P.x2&&P.x2.events)||[]).find(e=>e.n==="Volcanic Eruption");
 const ERUPT=new Set(EV?EV.fx.filter(t=>/^\\s{2}/.test(t)).map(t=>t.trim()):["Volcanic Sands","Windswept Beach","Volcanic Springs","Magma Furnace","Infernal Heart"]);
@@ -26107,7 +26106,7 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;S.min=name;$("min").va
   <\/section>
   <section class="card"><h2>How it works<\/h2>
     <ul class="hint" data-lx="l-58d160">
-      <li>A mineral's weight is <b>base weight × (1 + Size Boost) × zone factor × a roll between 0.75 and 15.5<\/b>, ×1.5 with the Solar Magnifier and ×1.5 in a Volcanic Eruption (its zones only; the game says 2×, every eruption logged was 1.5×). How the rolls spread is shown on Weight range.<\/li>
+      <li>A mineral's weight is <b>base weight × (1 + Size Boost) × zone factor × a roll between 0.75 and 15.5<\/b>, ×1.5 with the Solar Magnifier and ×1.5 in a Volcanic Eruption (its zones only). How the rolls spread is shown on Weight range.<\/li>
       <li><b>Top roll:<\/b> 15.5 by default, the heaviest seen in our logs. Type another and everything here follows: the spread of rolls above 0.75 stretches or shrinks to end there.<\/li>
       <li><b>Minimum:<\/b> the Size Boost where even the heaviest roll (k = 15.5 unless you change it, not confirmed) only just reaches your weight: Size Boost = weight ÷ (15.5 × base × magnifier) − 1. At the minimum it's possible, but almost never happens.<\/li>
       <li><b>Recommended:<\/b> the Size Boost where at least the share you picked ("Possible at all" is the minimum) of that mineral comes out at your weight or heavier. More capacity makes heavy rolls more common, so it lowers the recommended boost but not the minimum.<\/li>
@@ -26135,7 +26134,7 @@ const AC=makeAC({inp:$("min"),items:MINS.map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m
 $("min").value=S.min;$("min").addEventListener("input",e=>{S.min=e.target.value;save();render()});
 $("good").value=S.good;$("good").onchange=e=>{S.good=e.target.value;save();render()};
 $("wz").onchange=e=>{S.wz=e.target.value;save();render()};
-// Volcanic Eruption: ×1.5 weight (logged; the game says 2×), only in its zones
+// Volcanic Eruption: ×1.5 weight, only in its zones
 const EV=((P.x2&&P.x2.events)||[]).find(e=>e.n==="Volcanic Eruption");
 const ERUPT=new Set(EV?EV.fx.filter(t=>/^\\s{2}/.test(t)).map(t=>t.trim()):["Volcanic Sands","Windswept Beach","Volcanic Springs","Magma Furnace","Infernal Heart"]);
 const erupts=()=>!!S.wz&&ERUPT.has(baseLoc(S.wz));
@@ -33847,7 +33846,7 @@ render();
 
   <section class="card">
     <h2>Weight: how heavy a mineral comes out<\/h2>
-    <p class="txt">A mineral's weight is <b>base weight × (1 + Size Boost) × zone factor × a roll between 0.75 and 15.5<\/b>, with Size Boost as a number (1,476% is 14.76). So the lightest is about 0.75 × base × (1 + Size Boost) and the heaviest about 15.5 × base × (1 + Size Boost). Both are best guesses from the lowest and highest rolls in our test logs, not confirmed limits. The Solar Magnifier multiplies the final weight by 1.5, and so does a Volcanic Eruption in its zones (the game says 2×, but every eruption logged so far was exactly 1.5×).<\/p>
+    <p class="txt">A mineral's weight is <b>base weight × (1 + Size Boost) × zone factor × a roll between 0.75 and 15.5<\/b>, with Size Boost as a number (1,476% is 14.76). So the lightest is about 0.75 × base × (1 + Size Boost) and the heaviest about 15.5 × base × (1 + Size Boost). Both are best guesses from the lowest and highest rolls in our test logs, not confirmed limits. The Solar Magnifier multiplies the final weight by 1.5, and so does a Volcanic Eruption in its zones.<\/p>
     <p class="txt"><b>The zone matters too.<\/b> Every zone multiplies weights by its own factor, from <b>×0.80 in Rubble Creek<\/b> to <b>×1.20 in Timelocked Sanctuary<\/b>; most zones are within a few percent of ×1. Pick the zone below to include it.<\/p>
     <p class="txt">The roll isn't spread evenly. About <b>a quarter<\/b> of minerals always roll small, right near the bottom. The rest spread across the whole range, evenly at low capacity, and the bigger your pan, the more of them lean towards the heavy end. The heaviest possible doesn't change with capacity, only how often you get close to it. <b>Luck, the modifier and which mineral it is make no difference.<\/b><\/p>
     <div class="row"><label class="fld"><span class="lab">Base weight (kg)<\/span><input type="number" id="bw" min="0" step="0.01" value="0.2"><\/label><label class="fld"><span class="lab">Size Boost (%)<\/span><input type="number" id="sb" min="0" step="1" value="1476"><\/label><label class="fld"><span class="lab">Capacity<\/span><input type="number" id="wcap" min="1" value="7240"><\/label><label class="fld"><span class="lab">Zone<\/span><select id="wz"><\/select><\/label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier<\/label><\/div>
@@ -34301,7 +34300,7 @@ const S=[
  setup:{Luck:"Caps 1 – 100,000, and 28,000 – 119,000 uncapped",Capacity:"4,904 – 11,513",["Size Boost"]:"8.4×, 8.8×, 14.8× and 33.3×",["Modifier Boost"]:"842%, 1,053% and 1,917%"},
  amount:{Minerals:2794365,Pans:19818},
  tested:["Each zone's factor and the heaviest roll in every zone","Volcanic eruptions: which zones, how much heavier, when","Minerals past 15.5: which ones and when","How weights spread from 9,800 to 11,500 capacity, and at Size Boost 33.3×","Luck caps, and uncapped luck","Modifier chance at 842% and 1,053% Modifier Boost"],
- found:["Every zone's lightest was 0.75 × its factor again, in all 28 zones","Five Volcanic Eruptions, in Magma Furnace and Infernal Heart (before, only Windswept Beach): every mineral exactly 1.5× heavier (lightest 0.75 × 1.5, heaviest 17 × 1.5) and about 1.5× more minerals per pan. The game's text says 2× size; the logs say 1.5× every time. They started on the hour or half hour (00:00, 01:00, 07:00 and 13:30) and ended 15 minutes later",
+ found:["Every zone's lightest was 0.75 × its factor again, in all 28 zones","Five Volcanic Eruptions, in Magma Furnace and Infernal Heart (before, only Windswept Beach): every mineral exactly 1.5× heavier (lightest 0.75 × 1.5, heaviest 17 × 1.5) and about 1.5× more minerals per pan. They started on the hour or half hour (00:00, 01:00, 07:00 and 13:30) and ended 15 minutes later",
   "Minerals past 15.5 come from one mineral at a time: now and then one or a few minerals in a zone come out exactly 1.1× heavier for a while (lightest 0.825, about 20% of them past 15.5, top 17.05), while the rest of the same pans stay between 0.75 and 15.5. Diamond (84,000 logged) and Aetherite (43,000) never went past 15.5; Pyrelith did on 20%. It happened more while luck was capped (14% of mineral-minutes) than uncapped (5%). Cause unknown",
   "Weights from 9,800 to 11,500 capacity fit the model within about 1.5% (typical, average and top 10%), so the fit holds well past the 9,245 it was checked to. It also holds at Size Boost 33.3×",
   "Luck caps again behaved like 57% of their number (53–61% in 25 cap and zone pairs, 935,000 capped minerals). Uncapped luck came out at about 0.88× the luck shown in most zones; Enchanted Ruins, Magma Furnace, Sunset Beach, Windswept Beach and Overgrown Grotto came out much lower at high luck (0.3–0.7×), so their drop tables are off at high luck",
@@ -34426,7 +34425,7 @@ const OPEN=[
  "The Void: fixed table (Voidstone 1 in 91.4M) or rotating pool (1 in 138M)?",
  "Modifier Boost above 16.6× and luck above 267,000 are untested.",
  "How weights spread below 1,856 or above 11,500 capacity, and whether a Volcanic Eruption stacks with the Solar Magnifier.",
- "What makes a single mineral come out 1.1× heavier for a while, and why the game says an eruption doubles sizes when every logged one was 1.5×.",
+ "What makes a single mineral come out 1.1× heavier for a while.",
  "Why zones change weights (×0.80 to ×1.20), and the factor for zones not logged yet (Meteor Falls is assumed ×1).",
  "How much the Solar Magnifier really changes weights: the toolkit says ×1.5, no log has shown it yet.",
 ];

@@ -11,8 +11,7 @@ const BY=Object.fromEntries(MINS.map(m=>[m.n.toLowerCase(),m]));
 // zone -> [{m, p}] from each mineral's drop table
 const ZONES={};MINS.forEach(m=>(m.ch||[]).forEach(c=>{const z=baseLoc(c[0]),p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;const l=ZONES[z]=ZONES[z]||[];const o=l.find(x=>x.m===m);if(o)o.p=Math.max(o.p,p||0);else l.push({m,p:p||0})}));
 const ZBY=Object.fromEntries(Object.keys(ZONES).map(z=>[z.toLowerCase(),z]));
-// zones a Volcanic Eruption covers. The game text says 2× size, but every eruption logged so far (Windswept Beach,
-// Magma Furnace, Infernal Heart; 27/11/26) made every mineral exactly 1.5× heavier, lightest and heaviest alike
+// zones a Volcanic Eruption covers. It makes every mineral 1.5× heavier, lightest and heaviest alike
 const ERX=1.5;
 const EV=((P.x2&&P.x2.events)||[]).find(e=>e.n==="Volcanic Eruption");
 const ERUPT=new Set(EV?EV.fx.filter(t=>/^\s{2}/.test(t)).map(t=>t.trim()):["Volcanic Sands","Windswept Beach","Volcanic Springs","Magma Furnace","Infernal Heart"]);

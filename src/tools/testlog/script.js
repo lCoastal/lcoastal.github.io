@@ -17,7 +17,7 @@ const S=[
  setup:{Luck:"Caps 1 – 100,000, and 28,000 – 119,000 uncapped",Capacity:"4,904 – 11,513",["Size Boost"]:"8.4×, 8.8×, 14.8× and 33.3×",["Modifier Boost"]:"842%, 1,053% and 1,917%"},
  amount:{Minerals:2794365,Pans:19818},
  tested:["Each zone's factor and the heaviest roll in every zone","Volcanic eruptions: which zones, how much heavier, when","Minerals past 15.5: which ones and when","How weights spread from 9,800 to 11,500 capacity, and at Size Boost 33.3×","Luck caps, and uncapped luck","Modifier chance at 842% and 1,053% Modifier Boost"],
- found:["Every zone's lightest was 0.75 × its factor again, in all 28 zones","Five Volcanic Eruptions, in Magma Furnace and Infernal Heart (before, only Windswept Beach): every mineral exactly 1.5× heavier (lightest 0.75 × 1.5, heaviest 17 × 1.5) and about 1.5× more minerals per pan. The game's text says 2× size; the logs say 1.5× every time. They started on the hour or half hour (00:00, 01:00, 07:00 and 13:30) and ended 15 minutes later",
+ found:["Every zone's lightest was 0.75 × its factor again, in all 28 zones","Five Volcanic Eruptions, in Magma Furnace and Infernal Heart (before, only Windswept Beach): every mineral exactly 1.5× heavier (lightest 0.75 × 1.5, heaviest 17 × 1.5) and about 1.5× more minerals per pan. They started on the hour or half hour (00:00, 01:00, 07:00 and 13:30) and ended 15 minutes later",
   "Minerals past 15.5 come from one mineral at a time: now and then one or a few minerals in a zone come out exactly 1.1× heavier for a while (lightest 0.825, about 20% of them past 15.5, top 17.05), while the rest of the same pans stay between 0.75 and 15.5. Diamond (84,000 logged) and Aetherite (43,000) never went past 15.5; Pyrelith did on 20%. It happened more while luck was capped (14% of mineral-minutes) than uncapped (5%). Cause unknown",
   "Weights from 9,800 to 11,500 capacity fit the model within about 1.5% (typical, average and top 10%), so the fit holds well past the 9,245 it was checked to. It also holds at Size Boost 33.3×",
   "Luck caps again behaved like 57% of their number (53–61% in 25 cap and zone pairs, 935,000 capped minerals). Uncapped luck came out at about 0.88× the luck shown in most zones; Enchanted Ruins, Magma Furnace, Sunset Beach, Windswept Beach and Overgrown Grotto came out much lower at high luck (0.3–0.7×), so their drop tables are off at high luck",
@@ -142,7 +142,7 @@ const OPEN=[
  "The Void: fixed table (Voidstone 1 in 91.4M) or rotating pool (1 in 138M)?",
  "Modifier Boost above 16.6× and luck above 267,000 are untested.",
  "How weights spread below 1,856 or above 11,500 capacity, and whether a Volcanic Eruption stacks with the Solar Magnifier.",
- "What makes a single mineral come out 1.1× heavier for a while, and why the game says an eruption doubles sizes when every logged one was 1.5×.",
+ "What makes a single mineral come out 1.1× heavier for a while.",
  "Why zones change weights (×0.80 to ×1.20), and the factor for zones not logged yet (Meteor Falls is assumed ×1).",
  "How much the Solar Magnifier really changes weights: the toolkit says ×1.5, no log has shown it yet.",
 ];
