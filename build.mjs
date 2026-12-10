@@ -23,18 +23,19 @@ const indent = (text, n) =>
 
 const VERSION = read("version.txt").trim();
 
-// A JS string literal, written the same way the page has always had them:
-// JSON-style escapes, "</" written as "<\/" so it can't end the <script>, and
-// whichever quote mark needs fewer escapes.
+// A JS string literal for a whole file (a tool's page, a shared piece), written as a
+// template literal so the file keeps its own lines and stays readable in index.html.
+// Escapes: \ ` and ${ so the text comes out exactly as written, "</" as "<\/" so it
+// can't end the <script>, and "<!--" as "<\!--".
 function jsString(s) {
-  let body = JSON.stringify(s).slice(1, -1).replace(/<\//g, "<\\/").replace(/<!--/g, "<\\!--");
-  const dq = (body.match(/"/g) || []).length; // each \" counts once
-  const sq = (body.match(/'/g) || []).length;
-  if (dq > sq) {
-    body = body.replace(/\\"/g, '"').replace(/'/g, "\\'");
-    return "'" + body + "'";
-  }
-  return '"' + body + '"';
+  const body = s
+    .replace(/\\/g, "\\\\")
+    .replace(/`/g, "\\`")
+    .replace(/\$\{/g, "\\${")
+    .replace(/\r/g, "\\r")
+    .replace(/<\//g, "<\\/")
+    .replace(/<!--/g, "<\\!--");
+  return "`" + body + "`";
 }
 
 // "key: value," on one line when the key is short, otherwise the value goes on the next line
@@ -52,7 +53,8 @@ function images() {
 
 // pieces that many tools share; tools mention them as %%COMMON%%, %%ROUTE%%, %%MINS%%
 function parts() {
-  const mins = JSON.stringify(readJson("data/minerals-list.json"));
+  // one mineral per line
+  const mins = "[\n" + readJson("data/minerals-list.json").map((m) => JSON.stringify(m)).join(",\n") + "\n]";
   return [
     entry("COMMON", jsString(read("shared/common.html"))),
     entry("EQUIPMENT_ENTRY", jsString(read("shared/equipment-entry.html"))),
