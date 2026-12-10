@@ -1745,7 +1745,7 @@ export default {
       n: "Volcanic Eruption",
       d: "The Volcanic Eruption is an every-30-minute event lasting 15 minutes on Caldera Island. It can also be spawned using the Infernal Idol relic.",
       fx: [
-        "Increases mineral size by 2× and grants 1.5× items from panning at the following locations:",
+        "Increases mineral size by 1.5× and grants 1.5× items from panning at the following locations:",
         "  Volcanic Sands",
         "  Windswept Beach",
         "  Volcanic Springs",
