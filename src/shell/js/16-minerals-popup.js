@@ -8,7 +8,7 @@ function popFrame(id) {
   pop.title = id === "minerals" ? "Mineral" : "Equipment";
   pop.hidden = true;
   pop.setAttribute("allowtransparency", "true");
-  pop.srcdoc = TOOLS[id].replace(/<head>/i, "<head>" + PRE + "<script>window.PT_POPUP=1<\/script>");
+  pop.srcdoc = TOOLS[id].replace(/<head>/i, () => "<head>" + preFor(id) + "<script>window.PT_POPUP=1<\/script>");
   popReady[id] = new Promise((res) =>
     pop.addEventListener(
       "load",

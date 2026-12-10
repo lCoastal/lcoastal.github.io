@@ -24,7 +24,7 @@ window.ptOpenWho = (w) => {
   } catch (e) {}
   if (w.kind === "Mineral") ptOpen("mineral", w.name);
   else if (w.kind === "Equipment") callTool("equipment", "ptOpenItem", w.name);
-  else if (GEARTOOL[w.kind]) callTool(GEARTOOL[w.kind], "ptOpenItem", w.name);
+  else if (GEARTOOL[w.kind]) callTool("gear", "ptOpenGear", GEARTOOL[w.kind], w.name);
   else if (w.kind === "Rune") callTool("runes", "ptOpenItem", w.name);
   else if (w.kind === "Location") ptOpen("location", w.name);
 };

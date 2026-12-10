@@ -17,7 +17,7 @@ const entByKey = (k) => ENTRIES.find((x) => entKey(x) === k);
 const ldKeys = (k) => {
   try {
     const v = JSON.parse(localStorage.getItem(k) || "[]");
-    return Array.isArray(v) ? v.filter(entByKey) : [];
+    return Array.isArray(v) ? [...new Set(v.map((x) => PT_MOVED[x] || x))].filter(entByKey) : [];
   } catch (e) {
     return [];
   }

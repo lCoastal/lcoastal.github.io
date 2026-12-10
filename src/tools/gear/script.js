@@ -1,27 +1,37 @@
-// Pans, Shovels and Sluices: one list page, three tools. Each tool sets KIND ("pans", "shovels" or "sluices") first.
+// Pans, Shovels and Sluices: one page with three tabs (the Database tab strip switches them).
 // the items and their pictures come from the shared data (src/data/gear.js, locs.js)
 const PD=(()=>{try{return window.parent.PTDATA||null}catch(e){return null}})()||{gear:{pans:[],shovels:[],sluices:[],img:{},upg:{}},locs:[]};
-const D={items:PD.gear[KIND],img:PD.gear.img,upg:KIND==="sluices"?PD.gear.upg:{},mins:{},locs:PD.locs.map(x=>x.n)};
-try{((window.parent.PTCUSTOM||{})[KIND]||[]).forEach(x=>D.items.push(x))}catch(e){}
-const CFG={
+const KINDS=["pans","shovels","sluices"];
+const PAGE={
+  pans:["Pans","Every pan with its luck, capacity, shake stats and passive.","Pan"],
+  shovels:["Shovels","Every shovel with its dig strength, dig speed and toughness.","Shovel"],
+  sluices:["Sluices","Every sluice with its luck, capacity and Mad Scientist upgrades.","Sluice"]
+};
+const CFGS={
   pans:{stats:[["luck","Luck"],["capacity","Capacity"],["strength","Shake Strength","Shake Str."],["speed","Shake Speed","Shake Spd."]],passive:true},
   shovels:{stats:[["strength","Dig Strength","Dig Str."],["speed","Dig Speed","Dig Spd."],["toughness","Toughness"]],passive:true},
   sluices:{stats:[["luck","Luck"],["capacity","Capacity"],["efficiency","Efficiency"],["toughness","Toughness"]],passive:false,upg:true}
-}[KIND];
+};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const num=v=>{const s=String(v??"").replace(/,/g,"");const n=parseFloat(s);return isNaN(n)?null:(s.endsWith("%")?n/100:n)};
 const fmt=n=>n==null?"-":n.toLocaleString("en-US",{maximumFractionDigits:2});
 const rc=r=>"var(--c-"+String(r).toLowerCase()+")";
-const LOCS=new Set(D.locs);
+const LOCS=new Set(PD.locs.map(x=>x.n));
 const ALIAS={"Rubble Creek":"Rubble Creek Sands","The Magma Furnace":"Magma Furnace","Crystal Caverns":"Crystal Cavern River"};
 const locHtml=l=>{const t=ALIAS[l]||l;return LOCS.has(t)?`<span class="lk" data-location="${esc(t)}" title="Ctrl+click to open this location">${esc(l)}</span>`:esc(l)};
 const CUR=[["candy","Candy"],["ornament","Ornaments"],["heart crystal","Heart Crystals"],["heart crystals","Heart Crystals"],["eggs","Eggs"]];
-// one record per item with numbers parsed once
-const ITEMS=D.items.map((x,i)=>{if(/^Given to the player/.test(x.location))x={...x,location:"Starter item"};const ev=!/^(List of|Main)/.test(x.section);let price=num(x.price),cur="$";
-  if(x.price==="Free"){price=0;cur="free"}
-  if(price==null){const c=CUR.find(([k])=>x[k]!=null);if(c){price=num(x[c[0]]);cur=c[1]}}
-  const s={};CFG.stats.forEach(([k])=>s[k]=num(x[k]));
-  return {...x,i,ev,price,cur,s,img:D.img[x.image]||""}});
+// one record per item with numbers parsed once, per kind, made the first time that kind is shown
+const ITEMS_BY={};
+function itemsOf(kind){
+  if(ITEMS_BY[kind])return ITEMS_BY[kind];
+  const cfg=CFGS[kind];let raw=(PD.gear[kind]||[]).slice();
+  try{raw=raw.concat((window.parent.PTCUSTOM||{})[kind]||[])}catch(e){}
+  return ITEMS_BY[kind]=raw.map((x,i)=>{if(/^Given to the player/.test(x.location))x={...x,location:"Starter item"};const ev=!/^(List of|Main)/.test(x.section);let price=num(x.price),cur="$";
+    if(x.price==="Free"){price=0;cur="free"}
+    if(price==null){const c=CUR.find(([k])=>x[k]!=null);if(c){price=num(x[c[0]]);cur=c[1]}}
+    const s={};cfg.stats.forEach(([k])=>s[k]=num(x[k]));
+    return {...x,i,ev,price,cur,s,img:PD.gear.img[x.image]||""}});
+}
 const priceHtml=x=>x.cur==="free"?'Free<small>starter</small>':x.cur==="$"?"$"+fmt(x.price):`${fmt(x.price)}<small>${esc(x.cur)}</small>`;
 const passHtml=p=>p?p.split(/,\s*(?![^(]*\))/).map(t=>t.replace(/^([+\-−]?\d+(?:\.\d+)?%)/,(m)=>`<em>${m.replace("-","−")}</em>`)).map(t=>`<span class="${/^<em>−/.test(t)?"neg":""}">${t}</span>`).join(", "):'<span class="none">-</span>';
 
@@ -30,20 +40,19 @@ const tgHtml=n=>{const s=Store.get(n);return `<span class="tg"><button type="but
 document.addEventListener("click",e=>{const b=e.target.closest("[data-tg]");if(!b)return;e.stopPropagation();Store.toggle(b.dataset.name,b.dataset.tg)},true);
 let onlyFav=false,onlyOwn=false;
 window.ptStoreChanged=()=>{document.querySelectorAll("[data-tg]").forEach(b=>b.setAttribute("aria-pressed",String(!!Store.get(b.dataset.name)[b.dataset.tg])));if(onlyFav||onlyOwn)render()};
-let sortKey="order",sortDir=1,showEv=true;
-try{const f=JSON.parse(localStorage.getItem("pg-"+KIND)||"{}");if(f.k)sortKey=f.k;if(f.d)sortDir=f.d;if(f.ev===false)showEv=false}catch(e){}
+
+// the kind being shown, and its sort and filter (each kind keeps its own, saved as before under pg-pans, pg-shovels, pg-sluices)
+let KIND="pans",CFG=CFGS.pans,ITEMS=[],UPG={},COLS=[],sortKey="order",sortDir=1,showEv=true;
 const q=document.getElementById("q"),list=document.getElementById("list"),evBtn=document.getElementById("evBtn");
-evBtn.setAttribute("aria-pressed",String(showEv));
 const save=()=>{try{localStorage.setItem("pg-"+KIND,JSON.stringify({k:sortKey,d:sortDir,ev:showEv}))}catch(e){}};
-const COLS=[["order","",""],["name","Name",""],["price","Price","n"],...CFG.stats.map(([k,l,sh])=>[k,sh||l,"n"]),...(CFG.passive?[["passive","Passive",""]]:[]),...(CFG.upg?[["pts","Upg.","n"]]:[]),["location","Location",""]];
-const val=(x,k)=>k==="order"?x.i:k==="name"?x.name.toLowerCase():k==="price"?(x.cur==="$"||x.cur==="free"?x.price:1e30+x.price):k==="pts"?(D.upg[x.name]?D.upg[x.name].points:-1):k==="passive"?(x.passive||"~"):k==="location"?x.location:x.s[k]??-1;
+const val=(x,k)=>k==="order"?x.i:k==="name"?x.name.toLowerCase():k==="price"?(x.cur==="$"||x.cur==="free"?x.price:1e30+x.price):k==="pts"?(UPG[x.name]?UPG[x.name].points:-1):k==="passive"?(x.passive||"~"):k==="location"?x.location:x.s[k]??-1;
 
 // shorter column names for phones
 const SHORT={"Capacity":"Cap.","Efficiency":"Eff.","Toughness":"Tough.","Shake Str.":"Str.","Shake Spd.":"Spd.","Dig Str.":"Str.","Dig Spd.":"Spd.","Shake Strength":"Str.","Shake Speed":"Spd.","Dig Strength":"Str.","Dig Speed":"Spd."};
 function table(rows,ev){
   const max={};CFG.stats.forEach(([k])=>max[k]=Math.max(...rows.map(r=>r.s[k]??0)));
   const head=COLS.map(([k,l,c])=>k==="order"?'<th scope="col" aria-label="Icon"></th>':`<th scope="col" class="${c}" aria-sort="${sortKey===k?(sortDir>0?"ascending":"descending"):"none"}"><button type="button" data-sort="${k}" title="Sort by ${l}"><span class="hl">${l}</span><span class="hs">${SHORT[l]||l}</span>${sortKey===k?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:'<span class="ar idle" aria-hidden="true">⇅</span>'}</button></th>`).join("");
-  const body=rows.map(x=>{const u=D.upg[x.name];return `<tr tabindex="0" data-open="${x.i}">
+  const body=rows.map(x=>{const u=UPG[x.name];return `<tr tabindex="0" data-open="${x.i}">
     <td class="ic"><div class="icon">${x.img?`<img src="${x.img}" alt="" width="42" height="42" loading="lazy">`:""}</div></td>
     <td><div class="nm"><b>${esc(x.name)}</b>${ev?"<span>Limited-time</span>":""}${tgHtml(x.name)}</div><div class="pho">${priceHtml(x)} · ${locHtml(x.location)}${CFG.passive&&x.passive?`<br>${passHtml(x.passive)}`:""}${CFG.upg&&u?`<br>${u.points} upgrade pts`:""}</div></td>
     <td class="pr">${priceHtml(x)}</td>
@@ -67,8 +76,6 @@ q.addEventListener("input",render);
 const favBtn=document.getElementById("favBtn"),ownBtn=document.getElementById("ownBtn"),mSort=document.getElementById("mSort");
 favBtn.onclick=()=>{onlyFav=!onlyFav;favBtn.setAttribute("aria-pressed",String(onlyFav));render()};
 ownBtn.onclick=()=>{onlyOwn=!onlyOwn;ownBtn.setAttribute("aria-pressed",String(onlyOwn));render()};
-// phone sort picker (table headers are hidden on phones)
-mSort.innerHTML=COLS.filter(c=>c[0]!=="name"&&c[0]!=="location"&&c[0]!=="passive").map(([k,l])=>k==="order"?`<option value="order">Shop order</option>`:`<option value="${k}">${l}</option>`).join("");
 const defDir=k=>CFG.stats.some(x=>x[0]===k)||k==="pts"?-1:1;
 function syncMob(){if([...mSort.options].some(o=>o.value===sortKey))mSort.value=sortKey;const b=document.getElementById("dirBtn");b.innerHTML=sortDir>0?"<b>↑</b> Ascending":"<b>↓</b> Descending";b.title="Click to sort "+(sortDir>0?"descending":"ascending")}
 document.getElementById("dirBtn").onclick=()=>{sortDir=-sortDir;save();render()};
@@ -76,17 +83,40 @@ mSort.onchange=()=>{sortKey=mSort.value;sortDir=defDir(sortKey);save();render()}
 evBtn.addEventListener("click",()=>{showEv=!showEv;evBtn.setAttribute("aria-pressed",String(showEv));save();render()});
 list.addEventListener("click",e=>{
   if(e.ctrlKey||e.metaKey)return;
-  const s=e.target.closest("[data-sort]");if(s){const k=s.dataset.sort;const def=CFG.stats.some(x=>x[0]===k)||k==="pts"||k==="price"&&false?-1:1;if(sortKey===k){if(sortDir===def)sortDir=-def;else{sortKey="order";sortDir=1}}else{sortKey=k;sortDir=def}save();render();
+  const s=e.target.closest("[data-sort]");if(s){const k=s.dataset.sort;const def=CFG.stats.some(x=>x[0]===k)||k==="pts"?-1:1;if(sortKey===k){if(sortDir===def)sortDir=-def;else{sortKey="order";sortDir=1}}else{sortKey=k;sortDir=def}save();render();
     const nb=list.querySelector(`[data-sort="${k}"]`);nb&&nb.focus();return}
   const r=e.target.closest("[data-open]");if(r)openItem(+r.dataset.open)});
 list.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("tr[data-open]")){e.preventDefault();openItem(+e.target.dataset.open)}});
 
+// switching tabs: Pans, Shovels or Sluices
+const tabsEl=document.querySelector(".tabs");
+function setKind(k){
+  if(!KINDS.includes(k))k="pans";
+  if(!scrim.hidden)closeItem();
+  KIND=k;CFG=CFGS[k];ITEMS=itemsOf(k);UPG=k==="sluices"?PD.gear.upg:{};
+  sortKey="order";sortDir=1;showEv=true;
+  try{const f=JSON.parse(localStorage.getItem("pg-"+k)||"{}");if(f.k)sortKey=f.k;if(f.d)sortDir=f.d;if(f.ev===false)showEv=false}catch(e){}
+  evBtn.setAttribute("aria-pressed",String(showEv));
+  COLS=[["order","",""],["name","Name",""],["price","Price","n"],...CFG.stats.map(([s,l,sh])=>[s,sh||l,"n"]),...(CFG.passive?[["passive","Passive",""]]:[]),...(CFG.upg?[["pts","Upg.","n"]]:[]),["location","Location",""]];
+  // phone sort picker (table headers are hidden on phones)
+  mSort.innerHTML=COLS.filter(c=>c[0]!=="name"&&c[0]!=="location"&&c[0]!=="passive").map(([s,l])=>s==="order"?`<option value="order">Shop order</option>`:`<option value="${s}">${l}</option>`).join("");
+  const [title,lede]=PAGE[k];
+  document.getElementById("ttl").textContent=title;document.getElementById("lede").textContent=lede;document.title="Prospecting "+title;
+  q.placeholder="Search "+k+"…";q.setAttribute("aria-label","Search "+k);
+  KINDS.forEach(x=>{const b=document.getElementById("t-"+x);b.setAttribute("aria-selected",String(x===k));b.tabIndex=x===k?0:-1});
+  try{localStorage.setItem("pgr-tab",k)}catch(e){}
+  try{window.parent.ptSubChanged&&window.parent.ptSubChanged("gear",k)}catch(e){}
+  render();
+}
+tabsEl.addEventListener("click",e=>{const b=e.target.closest("[role=tab]");if(b)setKind(b.id.slice(2))});
+window.ptOpenTab=k=>{if(k!==KIND||!ITEMS.length)setKind(k)};
+
 // pop-up
 const scrim=document.getElementById("scrim"),page=document.getElementById("page");let lastFocus=null;
 function openItem(i){
-  const x=ITEMS[i];if(!x)return;try{window.ptRecent&&ptRecent({pans:"Pan",shovels:"Shovel",sluices:"Sluice"}[KIND],x.name)}catch(e){}
+  const x=ITEMS[i];if(!x)return;try{window.ptRecent&&ptRecent(PAGE[KIND][2],x.name)}catch(e){}
   const prev=x.ev?null:ITEMS.filter(y=>!y.ev&&y.i<x.i).pop();
-  const u=D.upg[x.name];
+  const u=UPG[x.name];
   page.className="page"+(x.ev?" ev":"");
   page.innerHTML=`<div class="ph"><div class="icon">${x.img?`<img src="${window.ptBig?ptBig(x.img):x.img}" alt="" width="120" height="120">`:""}</div>
       <div><span class="sub">${x.ev?"Limited-time":"Shop"}</span><h2 id="pname">${esc(x.name)}</h2></div>
@@ -100,8 +130,8 @@ function openItem(i){
     ${CFG.passive?`<div class="psec"><h3>Passive</h3>${x.passive?`<ul class="pas">${x.passive.split(/,\s*(?![^(]*\))/).map(t=>`<li>${passHtml(t)}</li>`).join("")}</ul>`:'<span class="none">No passive</span>'}</div>`:""}
     ${CFG.upg?`<div class="psec"><h3>Upgrades at the Mad Scientist</h3>${u?`<p class="note">${u.points} upgrade points to spend. Most stats cost 1 point per tier for up to 10 tiers; Size Boost costs 2 per tier and Autocollect/Self-Propulsion are one-off perks.</p>
       <div class="tw"><table class="upg"><tr><th>Stat</th><th class="r">Per tier / max</th><th class="r">Cost per tier</th><th>Material</th><th class="r">Points</th></tr>
-      ${u.rows.map(([st,cost,mat,pc,gain])=>{const m=D.mins[mat.toLowerCase()];return `<tr><td>${esc(st)}</td><td class="r">${esc(gain)}</td><td class="r">${esc(cost)}</td>
-        <td><span class="mat"${m?` data-mineral="${esc(m.n)}" title="Ctrl+click to open this mineral"`:""}>${m&&m.ic?`<img src="${m.ic}" alt="" width="22" height="22">`:""}<span class="${m?"lk":""}">${esc(mat)}</span>${m?`<span class="rr" style="--rc:${rc(m.r)}">${esc(m.r)}</span>`:""}</span></td><td class="r">${esc(pc)}</td></tr>`}).join("")}</table></div>`:'<span class="none">This sluice can’t be upgraded.</span>'}</div>`:""}
+      ${u.rows.map(([st,cost,mat,pc,gain])=>`<tr><td>${esc(st)}</td><td class="r">${esc(gain)}</td><td class="r">${esc(cost)}</td>
+        <td><span class="mat"><span>${esc(mat)}</span></span></td><td class="r">${esc(pc)}</td></tr>`).join("")}</table></div>`:'<span class="none">This sluice can’t be upgraded.</span>'}</div>`:""}
     <div class="psec"><h3>Compare</h3><div class="cmp"><select id="cmpWith" aria-label="Compare with"><option value="">Compare with another ${KIND.slice(0,-1)}…</option>${ITEMS.filter(y=>y!==x).map(y=>`<option value="${y.i}">${esc(y.name)}</option>`).join("")}</select></div><div class="tw" id="cmpOut"></div></div>`;
   document.getElementById("cmpWith").onchange=e=>{const y=ITEMS[+e.target.value];const o=document.getElementById("cmpOut");if(!e.target.value){o.innerHTML="";return}
     const rowsC=[["Price",x.cur==="$"||x.cur==="free"?x.price:null,y.cur==="$"||y.cur==="free"?y.price:null,true],...CFG.stats.map(([k,l])=>[l,x.s[k],y.s[k]])];
@@ -113,5 +143,10 @@ function openItem(i){
 function closeItem(){scrim.hidden=true;lastFocus&&lastFocus.focus&&lastFocus.focus()}
 scrim.addEventListener("click",e=>{if(e.target===scrim)closeItem()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!scrim.hidden)closeItem()});
-window.openGear=window.ptOpenItem=name=>{const x=ITEMS.find(y=>y.name.toLowerCase()===String(name).toLowerCase());if(x)openItem(x.i)};
-render();
+// open one item by name: ptOpenGear("shovels","Iron Shovel"); ptOpenItem looks in the tab you're on first
+window.ptOpenGear=(kind,name)=>{if(KINDS.includes(kind)&&kind!==KIND)setKind(kind);window.ptOpenItem(name)};
+window.ptOpenItem=window.openGear=name=>{const n=String(name).toLowerCase();let x=ITEMS.find(y=>y.name.toLowerCase()===n);
+  if(!x){const k=KINDS.find(k=>itemsOf(k).some(y=>y.name.toLowerCase()===n));if(k){setKind(k);x=ITEMS.find(y=>y.name.toLowerCase()===n)}}
+  if(x)openItem(x.i)};
+let first="pans";try{const t=localStorage.getItem("pgr-tab");if(KINDS.includes(t))first=t}catch(e){}
+setKind(first);

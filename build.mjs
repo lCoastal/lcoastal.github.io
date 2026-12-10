@@ -7,7 +7,7 @@
 // No dependencies: plain Node 18+.
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, "src");
@@ -51,15 +51,17 @@ function images() {
     .join("\n");
 }
 
+// the minerals, read from src/data/mins.js (the one copy: PTDATA.mins and %%MINS%% both come from it)
+const MINERALS = (await import(pathToFileURL(path.join(SRC, "data/mins.js")).href)).default;
+
 // pieces that many tools share; tools mention them as %%COMMON%%, %%ROUTE%%, %%MINS%%
 function parts() {
   // one mineral per line
-  const mins = "[\n" + readJson("data/minerals-list.json").map((m) => JSON.stringify(m)).join(",\n") + "\n]";
+  const mins = "[\n" + MINERALS.map((m) => JSON.stringify(m)).join(",\n") + "\n]";
   return [
     entry("COMMON", jsString(read("shared/common.html"))),
     entry("EQUIPMENT_ENTRY", jsString(read("shared/equipment-entry.html"))),
     entry("ROUTE", jsString(read("shared/route.html"))),
-    entry("GEARLIST", jsString(read("shared/gear-list.js"))),
     entry("MONEYMODEL", jsString(read("shared/money-model.js"))),
     entry("MINS", jsString(mins)),
   ].join("\n");

@@ -1,5 +1,6 @@
+<!doctype html>
+<html lang="en" data-shell>
 <meta charset="utf-8" />
-<html data-shell>
 <!--
   Prospecting Toolkit, all the tools I use for the Roblox game Prospecting, in one page.
   Minerals, equipment, pans/shovels/sluices, museum boosts, build sheets, luck + modifier
@@ -17,6 +18,10 @@
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Prospecting Toolkit</title>
+<meta name="description" content="Every tool for the Roblox game Prospecting in one page: minerals, equipment, builds, museum, luck and modifier odds, farm routes. Works offline." />
+<meta property="og:title" content="Prospecting Toolkit" />
+<meta property="og:description" content="Every tool for the Roblox game Prospecting in one page: minerals, equipment, builds, museum, luck and modifier odds, farm routes." />
+<meta property="og:type" content="website" />
 
 <style id="site-css">
 @@css styles/site.css@@
@@ -98,8 +103,6 @@
         .join(PT_PARTS.EQUIPMENT_ENTRY)
         .split("%%ROUTE%%")
         .join(PT_PARTS.ROUTE)
-        .split("%%GEARLIST%%")
-        .join(PT_PARTS.GEARLIST)
         .split("%%MONEYMODEL%%")
         .join(PT_PARTS.MONEYMODEL)
         .split("%%MINS%%")

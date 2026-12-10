@@ -1,16 +1,3 @@
-if (false)
-  LIST.forEach((t) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "nav";
-    b.id = "nav-" + t.id;
-    b.innerHTML = `<b>${t.name}</b><span>${t.desc}</span>`;
-    b.onclick = () => {
-      show(t.id);
-      closeMenu();
-    };
-    drawer.appendChild(b);
-  });
 // the address shows the tool you're on (#odds, #items/pot), so it can be copied and sent
 function ptSetHash(id, sub) {
   try {

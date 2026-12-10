@@ -21,7 +21,8 @@ document.addEventListener("keydown", (e) => {
 drawRecent();
 // a link to a tool (#odds, or #items/pot for a list's tab) opens that tool; shared build links (?b=, ?comparison=) aren't used any more
 const ptHashTool = () => {
-  const [id, sub] = decodeURIComponent((location.hash || "").slice(1)).split("/");
+  let [id, sub] = decodeURIComponent((location.hash || "").slice(1)).split("/");
+  if (PT_MOVED[id]) [id, sub] = PT_MOVED[id].split(":");
   return TOOLS[id] ? [id, sub || ""] : null;
 };
 const ptLink = ptHashTool();
@@ -38,6 +39,7 @@ let ptLast = "";
 try {
   ptLast = localStorage.getItem("pt-tool") || "";
 } catch (e) {}
+if (PT_MOVED[ptLast]) ptLast = PT_MOVED[ptLast].split(":")[0];
 if (ptLink) openHubTab(ptLink[0], ptLink[1]);
 else show(ptReload && TOOLS[ptLast] ? ptLast : "start");
 window.addEventListener("hashchange", () => {

@@ -1,3 +1,0 @@
-
-const KIND="pans";
-%%GEARLIST%%

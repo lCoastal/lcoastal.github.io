@@ -37,9 +37,9 @@ const KW = {
   equipment: "rings necklace charm equipment stats recipe",
   eqcompare: "compare rings necklaces charms which better",
   eqload: "loadout equipment rings slots totals",
-  pans: "pan stats luck capacity passive",
-  shovels: "shovel dig strength dig speed toughness",
-  sluices: "sluice stats upgrades",
+  "gear:pans": "pan pans stats luck capacity passive",
+  "gear:shovels": "shovel shovels dig strength dig speed toughness",
+  "gear:sluices": "sluice sluices stats upgrades",
   sluiceplan: "sluice upgrade points cost mad scientist",
   mutations: "mutation enchant gear pan shovel",
   runes: "rune runes loadout where",
@@ -74,7 +74,7 @@ D.equip.forEach((x) =>
   ["shovels", "Shovel"],
   ["sluices", "Sluice"],
 ].forEach(([k, t]) =>
-  D.gear[k].forEach((x) => add(x.name, t, x.location, D.gear.img[x.image], () => callTool(k, "ptOpenItem", x.name))),
+  D.gear[k].forEach((x) => add(x.name, t, x.location, D.gear.img[x.image], () => callTool("gear", "ptOpenGear", k, x.name))),
 );
 D.locs.forEach((l) =>
   add(l.n, "Location", l.rg + (l.t !== "None" ? ", toughness " + l.t : ""), "", () => ptOpen("location", l.n)),

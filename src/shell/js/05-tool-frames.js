@@ -663,9 +663,66 @@ window.ptCopyShare=function(text){const pr=window.ptPackText(text).then(window.p
   try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)return navigator.clipboard.write([new ClipboardItem({"text/plain":pr.then(u=>new Blob([u],{type:"text/plain"}))})]).then(()=>pr,plain)}catch(e){}
   return plain().catch(()=>null)}
 }
-// every tool page gets the site stylesheet (the same text as the <style id="site-css"> in this page)
+// every tool page gets the site stylesheet (the same text as the <style id="site-css"> in this page),
+// minus the rules written only for other tools, so each frame parses a fraction of it
 const SITE_CSS = (document.getElementById("site-css") || {}).textContent || "";
-const PRE = PRE0 + "<style data-site>" + SITE_CSS + "</style><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+// the stylesheet's top-level pieces (rules, @media blocks, comments), each with the tools it is for (null: any page)
+let CSS_UNITS = null;
+function cssUnits() {
+  if (CSS_UNITS) return CSS_UNITS;
+  const s = SITE_CSS, units = [];
+  // tools a selector is limited to: the list right after :root (":root[data-tool=x]", ":root:is(...)", ":root:where(:is(...))")
+  const forSel = (sel) => {
+    const m = sel.match(/:root(?::where\()?(?::is\()?((?:\[data-tool="[a-z]+"\],?)+)/);
+    return m ? [...m[1].matchAll(/"([a-z]+)"/g)].map((x) => x[1]) : null;
+  };
+  const forText = (prelude, body, at) => {
+    if (at) {
+      // an @media block is for the tools its rules are for
+      const inner = [];
+      body.replace(/([^{}]+)\{[^{}]*\}/g, (_, p) => inner.push(p));
+      const sets = inner.map((p) => forText(p, "", false));
+      return sets.length && sets.every(Boolean) ? [].concat(...sets) : null;
+    }
+    const sels = prelude.split(/,(?![^()]*\))/);
+    const sets = sels.map(forSel);
+    return sets.every(Boolean) ? [].concat(...sets) : null;
+  };
+  let i = 0;
+  while (i < s.length) {
+    if (/\s/.test(s[i])) { i++; continue; }
+    if (s.startsWith("/*", i)) { const e = s.indexOf("*/", i + 2) + 2; units.push([s.slice(i, e), null]); i = e; continue; }
+    let j = i, q = null;
+    while (j < s.length) {
+      const c = s[j];
+      if (q) { if (c === "\\") j++; else if (c === q) q = null; }
+      else if (c === '"' || c === "'") q = c;
+      else if (c === "{" || c === ";") break;
+      j++;
+    }
+    if (s[j] === ";") { units.push([s.slice(i, j + 1), null]); i = j + 1; continue; }
+    let k = j + 1, depth = 1; q = null;
+    while (k < s.length && depth) {
+      const c = s[k];
+      if (q) { if (c === "\\") k++; else if (c === q) q = null; }
+      else if (c === '"' || c === "'") q = c;
+      else if (s.startsWith("/*", k)) k = s.indexOf("*/", k + 2) + 1;
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      k++;
+    }
+    const prelude = s.slice(i, j);
+    const at = /^@/.test(prelude);
+    const tools = /^@(media|supports|container)\b/.test(prelude) ? forText(prelude, s.slice(j + 1, k - 1), true) : at ? null : forText(prelude, "", false);
+    units.push([s.slice(i, k), tools]);
+    i = k;
+  }
+  return (CSS_UNITS = units);
+}
+const CSS_FOR = {};
+const cssFor = (id) => CSS_FOR[id] || (CSS_FOR[id] = cssUnits().filter(([, t]) => !t || t.includes(id)).map(([x]) => x).join("\n"));
+const PRE_JS = "<script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+const preFor = (id) => PRE0 + "<style data-site>" + cssFor(id) + "</style>" + PRE_JS;
 
 function syncTheme(f) {
   try {
@@ -680,7 +737,7 @@ function frameFor(id) {
   if (frames[id]) return frames[id];
   const f = document.createElement("iframe");
   f.title = LIST.find((x) => x.id === id).name;
-  f.srcdoc = TOOLS[id].replace(/<head>/i, "<head>" + PRE);
+  f.srcdoc = TOOLS[id].replace(/<head>/i, () => "<head>" + preFor(id));
   f.addEventListener("load", () => {
     syncTheme(f);
     f.dataset.ok = "1";
