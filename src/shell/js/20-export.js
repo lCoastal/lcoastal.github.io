@@ -461,15 +461,12 @@ function ptExportKit() {
     }
     var jobs = paint(ctx, main, PAD, PAD + HEAD);
     await drawJobs(ctx, jobs, main.getBoundingClientRect(), PAD, PAD + HEAD);
-    // credit line at the bottom
+    // credit at the bottom
     var y = PAD + HEAD + H + 26;
     ctx.font = "600 13px " + fam;
     ctx.fillStyle = ac;
     ctx.textBaseline = "alphabetic";
     ctx.fillText("Made by @__coastal", PAD, y);
-    ctx.fillStyle = mu;
-    var right = "Prospecting Toolkit · lcoastal.github.io";
-    ctx.fillText(right, W + PAD - ctx.measureText(right).width, y);
     if (!o.keep) f.remove();
     return await new Promise(function (r) {
       cv.toBlob(r, "image/png");
