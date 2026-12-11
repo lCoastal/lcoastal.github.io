@@ -22723,12 +22723,26 @@ function whyHTML() {
   const imp = rows.filter((r) => r.loss < -0.5);
   const free = rows.filter((r) => Math.abs(r.loss) <= 0.5).map((r) => r.p.cur);
   if (!imp.length && !free.length) return "";
-  return \`<div class="advwhy" id="whyBox"><h3 class="sec">Why this build<\/h3><p class="hint">Each piece is the best the advisor found for your goal (\${esc(L.fns.g.lab)}). Below: what you'd lose by swapping it for the next best, the biggest first.<\/p><ul>\${imp.map((r) => \`<li><b>\${esc(r.p.cur)}<\/b> (\${esc(r.p.part.toLowerCase())}): the next best, \${esc(r.a.label)}, would be \${fmt(-r.loss, -r.loss < 10 ? 1 : 0)}% worse\${keyDiff(r.a.tot, L.rank1.tot)}.<\/li>\`).join("")}<\/ul>\${free.length ? \`<p class="hint">Near ties, so use whatever you have: \${free.map(esc).join(", ")}.<\/p>\` : ""}<\/div>\`;
+  const runes0 = curBuild().advRunes || [];
+  // Summit Seeker in the build both before and after the swap (a swap of Summit Seeker itself changes speed directly)
+  const summit = (r) => runes0.includes("Summit Seeker") && !(r.p.part === "Rune" && r.p.cur === "Summit Seeker");
+  return \`<div class="advwhy" id="whyBox"><h3 class="sec">Why this build<\/h3><p class="hint">Each piece is the best the advisor found for your goal (\${esc(L.fns.g.lab)}). Below: what you'd lose by swapping it for the next best, the biggest first, and how the whole build's stats would change (including knock-on effects from other parts).<\/p><ul>\${imp.map((r) => \`<li><b>\${esc(r.p.cur)}<\/b> (\${esc(r.p.part.toLowerCase())}): the next best, \${esc(r.a.label)}, would be \${fmt(-r.loss, -r.loss < 10 ? 1 : 0)}% worse\${keyDiff(r.a.tot, L.rank1.tot, summit(r), r.p.cur)}.<\/li>\`).join("")}<\/ul>\${free.length ? \`<p class="hint">Near ties, so use whatever you have: \${free.map(esc).join(", ")}.<\/p>\` : ""}<\/div>\`;
 }
-// the stats a swap changes most
-function keyDiff(t, t0) {
-  const ks = usefulOf().filter((k) => Math.abs((t[k] || 0) - (t0[k] || 0)) > 1e-6).slice(0, 3);
-  return ks.length ? ": " + ks.map((k) => { const d = t[k] - t0[k]; return \`\${k} \${(d > 0 ? "+" : "") + (Math.abs(d) >= 100 && !/Speed|Boost/.test(k) ? fmt(d, 0) : fv(k, d))}\`; }).join(", ") : "";
+// the stats a swap changes most. With Summit Seeker (+5% dig and shake speed per walk speed), a walk speed change is
+// shown as that, instead of as speed changes the swapped piece doesn't have. When every stat shown goes up and the swap
+// is still worse, the piece being replaced does something that isn't a stat (like Tempered's minerals per pan).
+function keyDiff(t, t0, summit, cur) {
+  const dv = (k) => (t[k] || 0) - (t0[k] || 0);
+  const show = (k, d) => \`\${k} \${(d > 0 ? "+" : "") + (Math.abs(d) >= 100 && !/Speed|Boost/.test(k) ? fmt(d, 0) : fv(k, d))}\`;
+  const dW = dv("Walk Speed"), viaWalk = summit && Math.abs(dW) > 1e-6 ? 5 * dW : 0;
+  // speed changes that are only Summit Seeker's share of the walk speed change aren't listed on their own
+  const own = (k) => (viaWalk && /^(Dig|Shake) Speed$/.test(k) ? dv(k) - viaWalk : dv(k));
+  const ks = usefulOf().filter((k) => Math.abs(own(k)) > (viaWalk && /Speed$/.test(k) ? 0.5 : 1e-6)).slice(0, 3);
+  const parts = ks.map((k) => show(k, own(k)));
+  if (viaWalk && Math.abs(viaWalk) >= 0.5) parts.push(\`Walk Speed \${(dW > 0 ? "+" : "") + fmt(dW, 2)}, which Summit Seeker turns into Dig and Shake Speed \${(viaWalk > 0 ? "+" : "") + fv("Dig Speed", viaWalk)}\`);
+  let s = parts.length ? ": " + parts.join(", ") : "";
+  if (ks.length && ks.every((k) => own(k) > 0) && !(viaWalk < 0)) s += \` (all better, but it loses what \${cur} does that isn't a stat)\`;
+  return s;
 }
 function planHTML() {
   const L = LAST, P0 = L.plan;
