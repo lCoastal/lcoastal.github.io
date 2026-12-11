@@ -9,6 +9,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 import { execFileSync } from "child_process";
+import crypto from "crypto";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, "src");
@@ -82,12 +83,14 @@ function jsString(s) {
 // "key: value," on one line when the key is short, otherwise the value goes on the next line
 const entry = (key, value) => (key.length <= 4 ? `    ${key}: ${value},` : `    ${key}:\n      ${value},`);
 
-// every picture, as "Kind: Name": "data:image/webp;base64,..."
+// every picture, as "Kind: Name": "src/images/kind/name.webp?v=<hash>". The pictures stay separate files
+// (the page loads them as needed and sw.js keeps them for offline); ?v= changes when a picture does,
+// so browsers never show an old copy.
 function images() {
   return readJson("images/images.json")
     .map(([label, file]) => {
-      const b64 = fs.readFileSync(path.join(SRC, "images", file)).toString("base64");
-      return `    ${JSON.stringify(label)}:\n      "data:image/webp;base64,${b64}",`;
+      const hash = crypto.createHash("sha1").update(fs.readFileSync(path.join(SRC, "images", file))).digest("hex").slice(0, 8);
+      return `    ${JSON.stringify(label)}: "src/images/${file}?v=${hash}",`;
     })
     .join("\n");
 }

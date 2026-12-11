@@ -664,7 +664,11 @@ document.getElementById("bImg").onclick=async()=>{
   try{const b=getB();await ptExportSave((plainC(b.name)||"Build").replace(/\.+$/,"")||"Build",{toast,els:box,title:""})}
   finally{box.remove();btn.disabled=false;btn.textContent=old}};
 let dlcap=null;(async()=>{try{if(window.hostBridge&&hostBridge.use)dlcap=await hostBridge.use("downloads")}catch(e){dlcap=null}})();
-document.getElementById("bDl").onclick=async()=>{const b=getB();const html=fileHTML(b);const filename=((plainC(b.name)||"Build").replace(/[\\/:*?"<>|]+/g," ").trim()||"Build")+" - Prospecting Build.html";if(await saveFile(filename,html))toast("Download started")};
+// the toolkit's pictures are separate files; a downloaded build must open anywhere, so they go inside it
+async function inlinePics(html){const urls=[...new Set([...html.matchAll(/src="(https?:[^"]+)"/g)].map(m=>m[1]))];const map={};
+  await Promise.all(urls.map(async u=>{try{const bl=await (await fetch(u)).blob();map[u]=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(bl)})}catch(e){}}));
+  return html.replace(/src="(https?:[^"]+)"/g,(m,u)=>map[u]?`src="${map[u]}"`:m)}
+document.getElementById("bDl").onclick=async()=>{const b=getB();const html=await inlinePics(fileHTML(b));const filename=((plainC(b.name)||"Build").replace(/[\\/:*?"<>|]+/g," ").trim()||"Build")+" - Prospecting Build.html";if(await saveFile(filename,html))toast("Download started")};
 document.getElementById("imp").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const m=String(rd.result).match(/<script type="application\/json" id="build-data">([\s\S]*?)<\/script>/);const o=m&&JSON.parse(m[1]);if(!o||o.app!=="prospecting-build-sheets"||!o.build||!o.build.museum)throw 0;const nb=Object.assign(blankBuild(),o.build,{id:uid()});ORDER.forEach(r=>{if(!Array.isArray(nb.museum[r])||nb.museum[r].length!==SLOTS[r])nb.museum[r]=blankBuild().museum[r]});if(!Array.isArray(nb.rings6))nb.rings6=[];ORDER.forEach(r=>nb.museum[r].forEach(x=>{if(!x.span)x.span=1}));B.push(nb);cur=nb.id;persist();renderAll();toast(`Imported “${nb.name}”`)}catch(err){toast("That file isn't a build sheet from this page")}};rd.readAsText(f)});
 
 // ---------- view tabs, toast ----------

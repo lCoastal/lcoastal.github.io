@@ -80,11 +80,13 @@
 </nav>
 
 <script>
-  // Every picture in the toolkit, one per line as  "Kind: Name": "data:image/...",
+  // Every picture in the toolkit, one per line as  "Kind: Name": "src/images/...",
   // Tools and data below refer to them as %%IMG:Kind: Name%%, filled in when the page loads.
   const PT_IMG = {
 @@images@@
   };
+  // full addresses, so they work inside the tool frames and match an <img>'s .src
+  for (const k in PT_IMG) PT_IMG[k] = new URL(PT_IMG[k], document.baseURI).href;
 </script>
 <script>
   const ptImg = (s) => s.replace(/%%IMG:([^%]+)%%/g, (m, k) => PT_IMG[k] || "");

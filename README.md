@@ -33,9 +33,10 @@ src/
                      mins.js is the one list of minerals: the build also hands it to Minerals and Locations as %%MINS%%
   images/
     images.json      every picture's label ("Mineral: Copper") and file, in order
-    <kind>/*.webp    the pictures; tools refer to them as %%IMG:Mineral: Copper%%
+    <kind>/*.webp    the pictures; tools refer to them as %%IMG:Mineral: Copper%%. They stay separate files
+                     (the site loads them from src/images/, sw.js keeps them for offline)
 build.mjs            builds index.html from src/  (node build.mjs --check: is index.html up to date?)
-sw.js                keeps a copy of the site so it opens offline (registered in 19-startup.js)
+sw.js                keeps a copy of the site and its pictures so it opens offline (registered in 19-startup.js)
 research/            test logs, findings and sources behind the numbers (not part of the site; see research/README.md)
 ```
 

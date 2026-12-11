@@ -408,13 +408,21 @@ function ptExportKit() {
       });
       main.appendChild(nt);
     }
-    await Promise.all(
-      Array.from(d.images).map(function (im) {
-        return im.complete ? 0 : new Promise(function (r) {
-          im.onload = im.onerror = r;
-        });
+    // pictures are files: load them all now (this frame is never "in view", so lazy ones would wait forever),
+    // and give up on any that take longer than 10 s rather than hang
+    await Promise.race([
+      Promise.all(
+        Array.from(d.images).map(function (im) {
+          im.loading = "eager";
+          return im.complete ? 0 : new Promise(function (r) {
+            im.onload = im.onerror = r;
+          });
+        }),
+      ),
+      new Promise(function (r) {
+        setTimeout(r, 10000);
       }),
-    );
+    ]);
     await new Promise(function (r) {
       requestAnimationFrame(function () {
         requestAnimationFrame(r);
