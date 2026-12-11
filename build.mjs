@@ -8,6 +8,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
+import { execFileSync } from "child_process";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, "src");
@@ -22,6 +23,46 @@ const indent = (text, n) =>
     .join("\n");
 
 const VERSION = read("version.txt").trim();
+
+// ---- checks: stop the build when the pieces don't line up ----
+// (every tool is listed, named and in the menu; every picture and %%PART%% a tool mentions exists)
+function checks() {
+  const problems = [];
+  const toolIds = readJson("tools/tools.json");
+  const listSrc = read("shell/js/04-tool-list.js");
+  const hubSrc = read("shell/js/07-hubs.js");
+  const listIds = [...listSrc.matchAll(/\{\s*id:\s*"([a-z0-9]+)"/g)].map((m) => m[1]);
+  const names = [...listSrc.matchAll(/\{\s*id:\s*"[a-z0-9]+",\s*name:\s*"([^"]+)"/g)].map((m) => m[1]);
+  const menuIds = new Set([...hubSrc.matchAll(/\[\s*"([a-z0-9]+)",\s*"/g)].map((m) => m[1]));
+  const dupes = (a) => [...new Set(a.filter((x, i) => a.indexOf(x) !== i))];
+  dupes(toolIds).forEach((id) => problems.push(`tools.json lists "${id}" twice`));
+  dupes(names).forEach((n) => problems.push(`two tools are called "${n}" in 04-tool-list.js`));
+  for (const id of toolIds) {
+    if (!fs.existsSync(path.join(SRC, "tools", id, "index.html"))) problems.push(`tool "${id}" has no src/tools/${id}/index.html`);
+    if (!listIds.includes(id)) problems.push(`tool "${id}" has no name in 04-tool-list.js`);
+    if (!menuIds.has(id)) problems.push(`tool "${id}" isn't in a menu group in 07-hubs.js`);
+  }
+  for (const id of listIds) if (!toolIds.includes(id)) problems.push(`04-tool-list.js names "${id}", which isn't in tools.json`);
+  for (const id of menuIds) if (!toolIds.includes(id)) problems.push(`07-hubs.js has "${id}" in the menu, which isn't in tools.json`);
+  // pictures
+  const imgs = readJson("images/images.json");
+  const labels = new Set(imgs.map(([l]) => l));
+  dupes(imgs.map(([l]) => l)).forEach((l) => problems.push(`images.json has "${l}" twice`));
+  for (const [l, f] of imgs) if (!fs.existsSync(path.join(SRC, "images", f))) problems.push(`images.json: "${l}" points to missing file ${f}`);
+  // every %%IMG:...%% and %%PART%% in the tools, shared pieces and data
+  const PARTS = new Set(["COMMON", "EQUIPMENT_ENTRY", "ROUTE", "MONEYMODEL", "MINS", "PTVER", "EDITED"]);
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  for (const f of ["tools", "shared", "data"].flatMap((d) => walk(path.join(SRC, d))).filter((f) => /\.(js|html|json)$/.test(f))) {
+    const t = fs.readFileSync(f, "utf8"), rel = path.relative(ROOT, f).replace(/\\/g, "/");
+    for (const m of t.matchAll(/%%IMG:([^%]+)%%/g)) if (!labels.has(m[1])) problems.push(`${rel}: no picture called "${m[1]}" in images.json`);
+    for (const m of t.matchAll(/%%([A-Z_]+)%%/g)) if (!PARTS.has(m[1])) problems.push(`${rel}: unknown piece %%${m[1]}%%`);
+  }
+  if (problems.length) {
+    console.error("The build found problems:\n  - " + [...new Set(problems)].join("\n  - "));
+    process.exit(1);
+  }
+}
+checks();
 
 // A JS string literal for a whole file (a tool's page, a shared piece), written as a
 // template literal so the file keeps its own lines and stays readable in index.html.
@@ -67,6 +108,25 @@ function parts() {
   ].join("\n");
 }
 
+// a tool's "Last edited" date, as DD/MM/YY: the last commit that changed src/tools/<id>/,
+// or today while that folder has changes not yet committed. Without git, today.
+const ddmmyy = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
+const today = () => {
+  const d = new Date();
+  return ddmmyy(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+};
+function edited(id) {
+  const dir = `src/tools/${id}`;
+  try {
+    const git = (args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (git(["status", "--porcelain", "--", dir])) return today();
+    const iso = git(["log", "-1", "--format=%cs", "--", dir]);
+    return iso ? ddmmyy(iso) : today();
+  } catch (e) {
+    return today();
+  }
+}
+
 // each tool's page, with its <style data-file="..."> / <script data-file="..."> filled in
 function tools() {
   return readJson("tools/tools.json")
@@ -78,6 +138,8 @@ function tools() {
       );
       // the page's <html> says which tool it is; the stylesheet's rules for this tool hang off it
       html = html.replace(/<html([^>]*)>/i, `<html$1 data-tool="${id}">`);
+      // "Last edited %%EDITED%%": when the tool's folder last changed
+      html = html.replace(/%%EDITED%%/g, edited(id));
       return entry(id, jsString(html));
     })
     .join("\n");

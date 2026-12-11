@@ -35,6 +35,7 @@ src/
     images.json      every picture's label ("Mineral: Copper") and file, in order
     <kind>/*.webp    the pictures; tools refer to them as %%IMG:Mineral: Copper%%
 build.mjs            builds index.html from src/  (node build.mjs --check: is index.html up to date?)
+sw.js                keeps a copy of the site so it opens offline (registered in 19-startup.js)
 research/            test logs, findings and sources behind the numbers (not part of the site; see research/README.md)
 ```
 
@@ -46,4 +47,11 @@ research/            test logs, findings and sources behind the numbers (not par
   2. give it a name and one-line description in `src/shell/js/04-tool-list.js` (the menu, search, top bar and Home page all read it from there);
   3. put it in a menu group in `src/shell/js/07-hubs.js`;
   4. add its styles to `src/styles/site.css`, scoped with `:where(:root[data-tool="<id>"])`.
+
+  The footer's `Last edited %%EDITED%%` fills itself in: the date of the last commit that changed the tool's folder
+  (today, while it has uncommitted changes). Don't type dates by hand.
 - **Data:** edit the matching file in `src/data/`.
+
+The build stops with a list of problems if the pieces don't line up: a tool missing from `tools.json`, the tool
+list or the menu, two tools with the same name, a `%%IMG:...%%` with no picture, a picture file that doesn't
+exist, or an unknown `%%PIECE%%`.

@@ -19,7 +19,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # the whole history (the build reads each tool's "Last edited" date from it), but only the
+      # files of this commit: old file versions, like the research logs, aren't downloaded
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@v4
         with:
           node-version: 22
