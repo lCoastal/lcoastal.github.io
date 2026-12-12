@@ -1,7 +1,7 @@
 // ---- Build advisor: the search runs, the results, alternatives, museum options, upgrade plan and hand-offs ----
 let LAST = null;
 const pct = (a, b) => (b > 0 ? (a / b - 1) * 100 : 0);
-const pctTxt = (p) => (Math.abs(p) < 0.05 ? "same" : (p > 0 ? "+" : "") + fmt(p, Math.abs(p) < 10 ? 1 : 0) + "%");
+const pctTxt = (p) => (Math.abs(p) < 0.05 ? "same" : p >= 1e6 ? "over ×10,000" : p >= 1000 ? "×" + fmt(p / 100 + 1, 0) : (p > 0 ? "+" : "") + fmt(p, Math.abs(p) < 10 ? 1 : 0) + "%");
 const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
 const itemLabel = (v) => (v && v.n ? v.n + (v.m && v.m !== "None" ? ` (${v.m})` : "") : "Empty");
 const maxKg = (m) => (m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0);
@@ -27,6 +27,7 @@ function numbers(A, st, c, fns, both) {
   const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: tapSpare(t), marginNoStr: tapSpare(noStr), perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panKept(panItems(t.Capacity), st && st.trinket) * fns.perMin(t); r.cap = e.cap; }
   r.mus = fns.musShare(t, st);
+  if (S.goal === "hybrid") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
 }
@@ -185,7 +186,7 @@ function showRes() {
     ${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
     ${fns.useBest ? row("Best zone", (n) => esc(n.zone || "-")) : ""}
     ${S.goal === "persell" && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
-    ${S.goal === "hybrid" ? row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
+    ${S.goal === "hybrid" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
     ${row("Digs and shakes per pan", (n) => `${n.digs} / ${n.shakes}`)}

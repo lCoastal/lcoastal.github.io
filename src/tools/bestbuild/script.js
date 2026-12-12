@@ -12,6 +12,8 @@ let S = {
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); } catch (e) {}
 if (S.goal === "museum") S.goal = "hybrid";
 const save = () => { try { localStorage.setItem("pt-advisor", JSON.stringify(S)); } catch (e) {} };
+// Hybrid got a new score: slider changes saved against the old one no longer mean the same, so they start over once
+if (S.hybV !== 2) { if (S.adj) delete S.adj.hybrid; S.hybV = 2; save(); }
 const lg = (v) => Math.log(Math.max(1e-300, v));
 %%MONEYMODEL%%
 const PROG = () => ptInv.prog();
@@ -22,7 +24,7 @@ const GOALS = [
   ["money", "Money farming", "Estimated money per minute: money per pan (how many minerals a pan holds × the zone's mineral mix at your luck × sell value × average size × what modifiers add × Sell Boost) times pans per minute, so a faster build can beat a slightly richer one. Rough, but fair for comparing builds."],
   ["persell", "Money per sell", "The average value of what you sell: the zone's mineral mix at your luck, times sell value, average size (Size Boost and how your capacity spreads the rolls), the average modifier increase (how often you get one and which) and Sell Boost. Also shows a full backpack's worth."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
-  ["hybrid", "Hybrid", "For museum hunting. Modifier Boost counts most. Size Boost only counts until a quarter of your finds come out at museum weight (200× base weight, the weight for max boost; 150× for Sandsteel), while keeping rare finds per minute up."],
+  ["hybrid", "Hybrid", "For museum hunting: finds that are rare, have a strong modifier (Cosmic or better) and are heavy enough for a good museum boost. Modifier Boost counts most. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel), then luck, capacity and speed take over."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests to see which loadout each one needs."],
@@ -73,6 +75,9 @@ const effL = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered
 const rateFmt = (v) => { if (!(v > 1e-9)) return "Out of reach"; if (v >= 0.1) return fmt(v, v < 10 ? 2 : 0); const m = 1 / v; return "1 every " + (m < 90 ? fmt(m, 0) + " min" : m < 60 * 48 ? fmt(m / 60, 1) + " h" : fmt(m / 1440, 1) + " days"); };
 
 // ---- the goal as a score (bigger is better) and its readable value ----
+const PCT_STATS = ["Size Boost", "Modifier Boost", "Sell Boost", "Dig Speed", "Shake Speed", "Walk Speed"];
+// what a stat is held at when its slider is moved down to 0 (a strong build's values)
+const W_REF = { Luck: 80000, Capacity: 4000, "Dig Strength": 3000, "Shake Strength": 600, "Size Boost": 2000, "Modifier Boost": 3000, "Sell Boost": 1000, "Dig Speed": 1500, "Shake Speed": 1500 };
 function goalFns(raw) {
   const m = minObj(), Z = zoneInfo().z;
   const ef = m && Z ? effFn(Z, m) : null;
@@ -117,12 +122,16 @@ function goalFns(raw) {
   const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
   // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it
   const reachKg = (t, w) => { if (!m || !w) return 1; const k = w / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
-  // share of finds at museum weight (200× base, Sandsteel 150×), pulled hard up to a quarter
-  const MUS_HALF = 0.25;
+  // share of finds at museum weight (200× base, Sandsteel 150×)
   const musK = (t, st) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
   const musShare = (t, st) => sfV(t, musK(t, st));
-  // out of reach (a top roll can't get there), a pull that grows steeply as Size Boost closes the gap
-  const musReach = (t, st) => { const k = musK(t, st), sh = musShare(t, st), pull = k > WT_MAX ? 1e-3 * Math.pow(WT_MAX / k, 8) : 1e-3; return Math.min(MUS_HALF, Math.max(sh, pull)) / MUS_HALF; };
+  // the share of its full museum boost an average find gives: (weight ÷ full-boost weight)^0.42, never over 1 (the curve in Formulas).
+  // Grows steadily with Size Boost and levels off as finds reach museum weight; Scorching ones are 25% bigger with the Volcanic rune
+  const musAvgOf = (w, k) => { const N = 40, lo = WT_MIN, hi = Math.min(WT_MAX, Math.max(lo, k)); let a = w.sf(hi), h = (hi - lo) / N; for (let i = 0; i < N; i++) { const x = lo + h * i; a += Math.pow(Math.min(1, (x + h / 2) / k), 0.42) * (w.sf(x) - w.sf(x + h)); } return a; };
+  const musAvgAt = (w, k) => (w.musC || (w.musC = lukCurve((x) => musAvgOf(w, x / 1000))))(k * 1000); // kept per capacity step: it is slow to add up
+  const musAvg = (t, st) => { const w = wt(t.Capacity), k = musK(t, st), s = t.scorch || 0; return (1 - s) * musAvgAt(w, k) + (s ? s * musAvgAt(w, k / VOLC_X) : 0); };
+  // the chance a find has a modifier worth displaying: Cosmic or better
+  const musMod = (t, st) => { if (st && st.b && st.b.purity) return 0; const sh = modShares(t["Modifier Boost"], t.Luck, S.night); return ptAnyMod(t["Modifier Boost"]) * ["Perfect", "Lunar", "Mutated", "Cosmic"].reduce((a, k) => a + (sh[k] || 0), 0); };
   // Dredge Master: each request in its best zone for the build
   const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: zonesOf(d.m).map((z) => ({ z, f: effFn(z, d.m) })).filter((x) => x.f) })).filter((d) => d.zs.length);
   const drBest = (d, t, st) => { const L = effL(t, st); let b = null; d.zs.forEach((x) => { const r = x.f(L) * PI(t, st, x.z) * perMin(t); if (!b || r > b.r) b = { z: x.z, r }; }); return b; };
@@ -137,22 +146,25 @@ function goalFns(raw) {
     persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
-    // museum hunting: Modifier Boost first (counted three times), then Size Boost (a steady ¾ power, plus a strong pull until a quarter of finds reach museum weight),
-    // then luck and capacity (finds per minute at a ¼ power)
-    hybrid: { val: (t, st) => Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st), 0.25) * Math.pow((1 + Math.max(0, t["Size Boost"]) / 100) * volcSize(t), 0.75) * musReach(t, st) * Math.pow(modValSt(t, st, S.night), 3), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
+    // museum hunting: finds per minute × the chance of a strong modifier × the average museum boost, weighed so Modifier Boost leads,
+    // then Size Boost until finds reach museum weight, then luck, capacity and speed
+    hybrid: { val: (t, st) => 1000 * Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.5) * Math.pow(musAvg(t, st), 2) * Math.pow(musMod(t, st) + 1e-9, 1.5), lab: ef ? `${m.n} hybrid score` : "Hybrid score", fmt: (v) => (v >= 10 ? fmt(v, 0) : v >= 0.01 ? fmt(v, 2) : v > 0 ? "Under 0.01" : "0") },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * volcSize(t) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : s === "Size Boost" ? sizeEff(t) : s === "Modifier Boost" && st && st.b && st.b.purity ? 0 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   let g = F[S.goal] || F.onetap;
-  // an edited preset keeps its own score, tilted by how far each slider moved from the preset: × (1 + stat)^(change / 5)
+  // an edited preset keeps its own score. A slider moved up leans it towards the stat: × (1 + stat)^(change / 5).
+  // Moved down, the stat counts for less: changes in it are shrunk by slider ÷ preset, so at 0 it's ignored, never avoided
   const adj = !raw && S.goal !== "custom" && S.adj && S.adj[S.goal];
   if (adj && adj.base && adj.w) {
     const g0 = g, sv = (t, st, k) => Math.max(0, k === "Minerals per minute" ? PI(t, st) * perMin(t) : k === "Rare finds per minute" ? rarePM(t, st) / 1e6 : k === "Size Boost" ? sizeEff(t) : k === "Modifier Boost" && st && st.b && st.b.purity ? 0 : +t[k] || 0);
-    const d = Object.keys(adj.w).map((k) => [k, (r1(adj.w[k]) - r1(adj.base[k])) / 5]).filter(([, x]) => Math.abs(x) > 1e-9);
-    g = Object.assign({}, g0, { val: (t, st) => g0.val(t, st) * Math.exp(d.reduce((a, [k, x]) => a + x * Math.log(1 + sv(t, st, k)), 0)), lab: g0.lab + " (edited)", fmt: (v) => g0.fmt(v) });
+    const d = Object.keys(adj.w).map((k) => [k, (r1(adj.w[k]) - r1(adj.base[k])) / 5]).filter(([, x]) => x > 1e-9);
+    const lo = Object.keys(adj.w).filter((k) => W_REF[k] && r1(adj.w[k]) < r1(adj.base[k])).map((k) => [k, r1(adj.w[k]) / r1(adj.base[k]), W_REF[k], PCT_STATS.includes(k) ? 100 : 0]);
+    const eased = (t) => { if (!lo.length) return t; const o = Object.assign({}, t); lo.forEach(([k, r, ref, p]) => (o[k] = (ref + p) * Math.pow(Math.max(1, (+t[k] || 0) + p) / (ref + p), r) - p)); return o; };
+    g = Object.assign({}, g0, { val: (t, st) => g0.val(eased(t), st) * Math.exp(d.reduce((a, [k, x]) => a + x * Math.log(1 + sv(t, st, k)), 0)), lab: g0.lab + " (edited)", fmt: (v) => g0.fmt(v) });
   }
-  return { g, musShare, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
+  return { g, musShare, musAvg, musMod, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
@@ -333,7 +345,7 @@ function drawForm() {
   $("goal").innerHTML = GOALS.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("");
   $("goalTxt").textContent = (GOALS.find((g) => g[0] === S.goal) || GOALS[0])[2];
   $("custom").hidden = false;
-  $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider to lean the preset towards or away from that stat; it keeps its own score.";
+  $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider up to lean the preset towards that stat, or down to make it count less (0 ignores it); it keeps its own score.";
   $("kgFld").hidden = S.goal !== "size";
   $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
   $("drRow").hidden = S.goal !== "dredge";
@@ -442,7 +454,7 @@ const PRESET_W = {
   money: { Luck: 1, Capacity: 1, "Size Boost": 1, "Modifier Boost": 1, "Sell Boost": 1 },
   sell: { "Sell Boost": 5 },
   persell: { "Size Boost": 2, "Modifier Boost": 2, "Sell Boost": 2, Luck: 0.5, Capacity: 0.3 },
-  hybrid: { "Rare finds per minute": 1, "Modifier Boost": 3, "Size Boost": 0.25 },
+  hybrid: { "Rare finds per minute": 2, "Modifier Boost": 5, "Size Boost": 2.5 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
@@ -451,7 +463,6 @@ const PRESET_W = {
 // what each stat really weighs in a preset: how much the score moves when the stat moves, at your build in My setup
 // (the same scale as Custom: score ∝ (1 + stat)^weight), scaled so the biggest is 5
 let FW = { key: "", w: null };
-const PCT_STATS = ["Size Boost", "Modifier Boost", "Sell Boost", "Dig Speed", "Shake Speed", "Walk Speed"];
 async function formulaW() {
   if (S.goal === "custom") return;
   let tot = null, st = null;
@@ -461,9 +472,8 @@ async function formulaW() {
   if (FW.key === key && FW.w) return;
   let g; try { g = goalFns(true).g; } catch (e) { return; }
   const t0 = Object.assign({}, tot);
-  // Hybrid: read the weights once the museum target is met (Size Boost raised until it stops helping), so Modifier Boost leads; Size Boost then shows as a small fixed weight
-  let sbShort = false;
-  if (S.goal === "hybrid") { for (let i = 0; i < 24; i++) { const a0 = g.val(t0, st), t2 = Object.assign({}, t0, { "Size Boost": ((+t0["Size Boost"] || 0) + 100) * 1.5 - 100 }); if (!(g.val(t2, st) > a0 * 1.001)) break; t0["Size Boost"] = t2["Size Boost"]; sbShort = true; } }
+  // with hardly any Modifier Boost, every bit of it changes the odds so much that all other weights would read 0: read Hybrid from 800% up
+  if (S.goal === "hybrid") t0["Modifier Boost"] = Math.max(800, +t0["Modifier Boost"] || 0);
   const v0 = g.val(t0, st);
   if (!(v0 > 0) || !isFinite(v0)) return;
   const e = {};
@@ -476,7 +486,6 @@ async function formulaW() {
   });
   const mx = Math.max(0, ...Object.values(e));
   const w = {}; Object.entries(e).forEach(([k, v]) => (w[k] = mx > 0 ? (v / mx) * 5 : 0));
-  if (S.goal === "hybrid") w["Size Boost"] = sbShort ? Math.max(w["Size Boost"] || 0, 0.5) : w["Size Boost"] || 0;
   FW = { key, w, flat: mx < 0.05 };
   drawW(); drawEditNote();
   if (FW.flat && !editOf()) $("wHint").textContent = "At your build in My setup, no stat moves this goal's score much any more, so these weights are relative and small changes don't matter. Move a slider to lean the preset towards that stat.";
