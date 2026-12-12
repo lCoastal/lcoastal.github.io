@@ -1314,7 +1314,7 @@ export default [
       [8, "Tinsel Quartz", ""],
     ],
     // 6★ range worked out from a formula, not seen in game
-    cat: null,
+    cat: "Candy Cane",
     st: [
       ["Luck", 10, 25, 10, 27.5, 0],
       ["Dig Speed", 6, 20, 6, 22, 1],
@@ -1405,7 +1405,7 @@ export default [
       [6, "Candy Cane", ""],
     ],
     // 6★ range worked out from a formula, not seen in game
-    cat: null,
+    cat: "Frostshard",
     st: [
       ["Luck", 30, 100, 30, 110, 0],
       ["Capacity", 30, 100, 30, 112.5, 0],
@@ -1428,7 +1428,7 @@ export default [
       [5, "Peppermint Prism", ""],
     ],
     // 6★ range worked out from a formula, not seen in game
-    cat: null,
+    cat: "Frostshard",
     st: [
       ["Luck", 120, 320, 120, 350, 0],
       ["Capacity", 80, 250, 80, 275, 0],
@@ -1597,7 +1597,7 @@ export default [
       [5, "Hollystone", ""],
     ],
     // 6★ range worked out from a formula, not seen in game
-    cat: null,
+    cat: "Eternium",
     st: [
       ["Luck", 160, 320, 160, 350, 0],
       ["Capacity", 80, 180, 80, 195, 0],
@@ -1622,7 +1622,7 @@ export default [
       [3, "Frostshard", ""],
     ],
     // 6★ range worked out from a formula, not seen in game
-    cat: null,
+    cat: "Krampus Coal",
     st: [
       ["Luck", 360, 600, 360, 650, 0],
       ["Capacity", 340, 800, 340, 885, 0],
