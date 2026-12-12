@@ -2752,7 +2752,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const useful = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Toughness"];
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u === "None" || okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); });
+    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u === "None" || okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const UNIQ = new Set(["Dredge Master's Ring", "Ring of Champions", "Ring of the Stars", "Scarab Signet", "Embalmer's Ring", "Ring of Ra"]);
     const lockPan = c.lock && c.lock.pan, lockSh = c.lock && c.lock.shovel;
     const rnd = (() => { let s = o.seed || 777; return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648); })();
@@ -2833,7 +2833,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
     const MO = A.morder(), MS = A.mslots();
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u !== "None" && okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); });
+    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u !== "None" && okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
     let cur = clone(st), g0 = goal(cur), s0 = sec(cur);
@@ -2841,7 +2841,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     for (let pass = 0; pass < 3; pass++) {
       for (let si = 0; si < SL.length; si++) { const [sk, , sl] = SL[si]; await H._y((pass + (si / SL.length) * 0.8) / 3); for (const n of POOL[sl]) for (const m of MUTS) { if (UNIQ.has(n) && Object.entries(cur.slots).some(([k2, v]) => k2 !== sk && v && v.n === n)) continue; const s = clone(cur); s.slots[sk] = { n, l: "6", m, q: 100 }; tryS(s); } }
       await H._y((pass + 0.8) / 3);
-      for (const r of MO) for (let i = 0; i < MS[r]; i++) for (const p of MC[r]) { const used = new Set(Object.values(cur.museumBoard).flat().map((x) => x.m)); if (used.has(p.m) && cur.museumBoard[r][i].m !== p.m) continue; const s = clone(cur); s.museumBoard[r][i] = { m: p.m, u: p.u }; tryS(s); }
+      for (const r of MO) for (let i = 0; i < MS[r]; i++) for (const p of MC[r]) { const used = new Set(Object.values(cur.museumBoard).flat().map((x) => x.m)); if (p.m !== "Any" && used.has(p.m) && cur.museumBoard[r][i].m !== p.m) continue; const s = clone(cur); s.museumBoard[r][i] = { m: p.m, u: p.u }; tryS(s); }
       for (const n of ["", ...((P.x2 || {}).trinkets || []).map((t) => t.n).filter(c.avail)]) tryS(Object.assign(clone(cur), { trinket: n }));
     }
     return { st: cur, min: g0 };
@@ -2902,7 +2902,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const MODL = (P.mods || []).filter((m) => (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
     const MO = A.morder(), MS = A.mslots(), c0 = cs[0];
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c0.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); });
+    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c0.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c0.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const sts = list.map(([st]) => clone(st));
     let board = clone(sts[0].museumBoard);
     MO.forEach((r) => { board[r] = board[r] || []; while (board[r].length < MS[r]) board[r].push({ m: "Any", u: "None" }); });
@@ -2923,9 +2923,9 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     }
     // no slot stays empty: a filled slot is never slower now that a pan can stop short of full
     for (const r of MO) for (let i = 0; i < MS[r]; i++) {
-      if (board[r][i].m !== "Any") continue;
+      if (board[r][i].m !== "Any" || board[r][i].u !== "None") continue;
       const used = new Set(Object.values(board).flat().map((x) => x.m)); let best = null;
-      for (const p of MC[r]) { if (used.has(p.m)) continue; const b2 = clone(board); b2[r][i] = { m: p.m, u: p.u }; const v = cost(b2); if (!best || v < best.v) best = { b2, v }; }
+      for (const p of MC[r]) { if (p.m !== "Any" && used.has(p.m)) continue; const b2 = clone(board); b2[r][i] = { m: p.m, u: p.u }; const v = cost(b2); if (!best || v < best.v) best = { b2, v }; }
       if (best && best.v <= cur * (1 + 1e-9)) { board = best.b2; cur = Math.min(cur, best.v); }
     }
     // backups: for each slot, the next best modifier for the same mineral, and the best other mineral that isn't already on the board
@@ -2934,6 +2934,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
       const me = board[r][i], used = new Set(Object.values(board).flat().map((x) => x.m));
       let mod = null, alt = null;
       for (const p of MC[r]) {
+        if (p.m === "Any" && me.m !== "Any") continue;
         const b2 = clone(board); b2[r][i] = { m: p.m, u: p.u }; const v = cost(b2);
         if (p.m === me.m) { if (p.u !== me.u && (!mod || v < mod.v)) mod = { u: p.u, v }; }
         else if (!used.has(p.m) && (!alt || v < alt.v)) alt = { m: p.m, u: p.u, v };

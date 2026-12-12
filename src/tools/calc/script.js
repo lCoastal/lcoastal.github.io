@@ -171,6 +171,8 @@ function shares(base,full){const P=parts(base),n=P.length,memo=new Map();
 const TMB=B=>{const sh=G.shovels.find(x=>x.name===B.shovel);return sh&&/25% buffs from Totems/i.test(sh.passive||"")?1.25:1};
 // rune switches (S.b.sun etc.) and the runes they stand for, so the breakdown names the rune instead of "sun"
 const RUNEFLAG={Sunblessed:"sun",Abyssal:"sun",Solitude:"solo",Purity:"purity",Veteran:"vet"};
+// the other runes that change a stat in the totals
+const RUNECALC=["Solitude","Purity","Veteran","Bunny","Summit Seeker","Speed I","Mountain Climber","Equalizer"];
 const runeCovers=(B,k)=>(B.runes||[]).some(n=>RUNEFLAG[n]===k);
 const BLAB={sun:"Sunblessed / Abyssal rune",solo:"Solitude rune",purity:"Purity rune",vet:"Veteran rune",trader:"Trader's Recommendation",lighthouse:"Lighthouse Blessing",ancient:"Ancient Blessing",spirits:"Blessing of the Spirits",daily:"Daily login luck",dailyStr:"Daily login strength",empower:"Empowering sluice",egg:"Easter Sluice (Egg Hunter)"};
 function brkSources(B){const L=[];const sunB=sunOn(B);const lab=k=>{if(BLAB[k])return BLAB[k];const e=document.querySelector(`[data-b="${k}"]`);return e?e.parentElement.textContent.trim():k};
@@ -392,6 +394,17 @@ function upCandidates(){
   // totems and the XP Cookie (the cookie only comes from Cookie Time and the Christmas shop, so it counts as event)
   [["luckTotem","Luck Totem","2× luck, 300 Meteor Shards"],["strTotem","Strength Totem","2× dig and shake strength, 180 Meteor Shards"],["lumTotem","Luminant Totem","1.5× capacity, +50% speeds, 600 Meteor Shards"],["cookie","XP Cookie","+1× most stats, 1 min",true]].forEach(([k,n,fx,ev])=>{
     if((base.b||{})[k])return;const st=clone(base);st.b=Object.assign({},st.b,{[k]:true});add({kind:ev?"Consumable":"Totem",name:n,where:fx,money:0,pans:0,limited:!!ev,state:st,apply:()=>{S.b[k]=true}})});
+  // runes that change your stats and that you don't have on. With every rune slot used, each one is a swap for the counted rune you'd
+  // miss least; runes the totals can't count (Critical, Annihilation, Explorer...) are never taken off. Sunblessed and Abyssal share one switch.
+  const worn=[...new Set((S.runes||[]).concat(["Sunblessed","Solitude","Purity","Veteran"].filter(n=>S.b[RUNEFLAG[n]]&&!runeCovers(S,RUNEFLAG[n]))))];
+  const sunN=base.b&&base.b.night?"Abyssal":"Sunblessed",runeFull=worn.length>=(+ptInv.prog().runes||5);
+  const runeSwap=(st,o,n)=>{st.runes=(st.runes||[]).filter(x=>x!==o&&x!==n).concat(n);st.b=Object.assign({},st.b);[o,n].forEach(x=>{const k=RUNEFLAG[x];if(k)st.b[k]=st.runes.some(y=>RUNEFLAG[y]===k)})};
+  [sunN,...RUNECALC].forEach(n=>{if(worn.includes(n)||(n===sunN&&(worn.includes("Sunblessed")||worn.includes("Abyssal")))||ptInv.status("item",n)==="skip")return;
+    // Purity stops modifiers, so it's no help to a goal that wants Modifier Boost
+    if(n==="Purity"&&w["Modifier Boost"]>0)return;
+    let b=null;(runeFull?worn.filter(o=>RUNEFLAG[o]||RUNECALC.includes(o)):[""]).forEach(o=>{const st=clone(base);runeSwap(st,o,n);const g=uScore(compute(st).tot,w);if(!b||g>b.g)b={g,o,st}});
+    if(!b)return;const R=((P.x2||{}).runes||[]).find(x=>x.n===n)||{};
+    add({kind:"Rune",name:n,replaces:b.o,where:[R.d,R.w].filter(Boolean).join(" ").replace(/\.$/,""),money:0,pans:0,limited:false,state:b.st,apply:()=>{worn.forEach(x=>{if(!(S.runes||[]).includes(x)&&S.b[RUNEFLAG[x]])S.runes=(S.runes||[]).concat(x)});runeSwap(S,b.o,n)}})});
   const CEV={"Candy Corn":1,"Ghost Gummy":1,"Gingerbread Cookie":1};
   CONS.forEach(c=>{if((base.cons||[]).includes(c.n))return;const st=clone(base);st.cons=[...(base.cons||[]),c.n];
     add({kind:"Consumable",name:c.n,where:c.fx,money:0,pans:0,limited:!!CEV[c.n],state:st,apply:()=>{S.cons=[...(S.cons||[]),c.n]}})});
@@ -404,30 +417,33 @@ function upCandidates(){
   // (at full size and no modifier; effort = pans to find one at your luck)
   // no museum yet (or "No museum"): start from an empty one, so its slots still get suggestions
   const mb=(base.mus&&base.mus!=="none"?musBoard(base):null)||blankBoard();
+  const noMin=new Set(); // rarities with an empty display that no mineral left helps
   if(mb){const shown=new Set();MORDER.forEach(r=>(mb[r]||[]).forEach(sl=>{if(sl&&sl.m&&sl.m!=="Any")shown.add(String(sl.m).toLowerCase())}));
     MORDER.forEach(r=>{const row=Array.from({length:MSLOTS[r]},(_,i)=>(mb[r]||[])[i]||{m:null,u:"None"});
       // weakest slot: empty first, else the one whose removal costs the least for this goal
       let wi=row.findIndex(sl=>!sl.m);if(wi<0){let lo=Infinity;row.forEach((sl,i)=>{const b2=JSON.parse(JSON.stringify(mb));b2[r]=row.map((q,j)=>j===i?{m:null,u:"None"}:q);const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;const sc=uScore(compute(t2).tot,w);if(s0-sc<lo){lo=s0-sc;wi=i}})}
       let bestM=null;P.mins.filter(m=>m.r===r&&!shown.has(m.n.toLowerCase())).forEach(m=>{const b2=JSON.parse(JSON.stringify(mb));b2[r]=row.map((q,j)=>j===wi?{m:m.n,u:"None"}:q);const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
         const g=uScore(compute(t2).tot,w)-s0;if(g>1e-9&&(!bestM||g>bestM.g))bestM={m,g,st:t2,b2}});
-      if(!bestM)return;const pn=pansFor(bestM.m.n),was=row[wi].m;
+      if(!bestM){if(!row[wi].m)noMin.add(r);return}const pn=pansFor(bestM.m.n),was=row[wi].m;
       add({kind:`Museum (${r})`,name:bestM.m.n,replaces:was?(was==="Any"?"Any "+r:was):"",rarity:r,money:0,pans:pn==null?0:pn,unknown:pn==null,limited:false,state:bestM.st,
         apply:()=>{S.mus="custom";S.museumBoard=bestM.b2},where:[pn==null?"not panned":"",base.mus!=="custom"?"Try it copies your museum into a custom one":""].filter(Boolean).join(", ")})})}
   // museum modifiers: for every display, the best modifier for this goal. Effort = pans to find the mineral ÷ the chance it
   // rolls that modifier at your Modifier Boost and luck (same model as Modifier odds and the farm routes)
   if(mb){const T=compute(base).tot,mbx=Math.max(0,T["Modifier Boost"]||0),lk=T.Luck||0;
-    MORDER.forEach(r=>(mb[r]||[]).forEach((sl,i)=>{if(!sl||!sl.m)return;const curU=sl.u||"None";let bestU=null;
-      Object.keys(MODS).forEach(u=>{if(u===curU||u==="None"||u==="Lunar")return;const b2=JSON.parse(JSON.stringify(mb));b2[r][i]={m:sl.m,u};const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
+    // an empty display no mineral helps still gets one: any mineral of that rarity, for its modifier (one suggestion per rarity)
+    MORDER.forEach(r=>Array.from({length:MSLOTS[r]},(_,i)=>(mb[r]||[])[i]).forEach((sl0,i)=>{const empty=!sl0||!sl0.m;if(empty&&!noMin.has(r))return;if(empty)noMin.delete(r);
+      const sl=empty?{m:"Any",u:"None"}:sl0,curU=sl.u||"None";let bestU=null;const okU=sl.m==="Any"?new Set(ptAdv.anyMods(r)):null;
+      Object.keys(MODS).forEach(u=>{if(u===curU||u==="None"||u==="Lunar"||(okU&&!okU.has(u)))return;const b2=JSON.parse(JSON.stringify(mb));b2[r]=b2[r]||[];while(b2[r].length<i)b2[r].push({m:null,u:"None"});b2[r][i]={m:sl.m,u};const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
         const ch=modChanceCalc(u,mbx,lk);if(ch<=0&&!S.upEvent)return;const g=uScore(compute(t2).tot,w)-s0;if(g<=1e-9)return;const find=sl.m==="Any"?Math.min(...P.mins.filter(m=>m.r===r).map(m=>pansFor(m.n)).filter(v=>v!=null)):pansFor(sl.m);
-        const pn=find!=null&&isFinite(find)&&ch>0?find/ch:null;const c={g,u,pn,st:t2,b2,ch};const val=g;if(!bestU||val>bestU.val)bestU={...c,val}});
+        const pn=find!=null&&isFinite(find)&&ch>0?find/ch:null;const c={g,u,pn,st:t2,b2,ch};const val=g,eff=pn==null?Infinity:pn;if(!bestU||val>bestU.val+1e-9||(val>bestU.val-1e-9&&eff<(bestU.pn==null?Infinity:bestU.pn)))bestU={...c,val}});
       if(!bestU)return;
       // the mineral itself adds nothing to this goal: suggest "Any" of that rarity, so any mineral with the modifier will do
       if(sl.m!=="Any"){const b3=JSON.parse(JSON.stringify(bestU.b2));b3[r][i]={m:"Any",u:bestU.u};const t3=clone(base);t3.mus="custom";t3.museumBoard=b3;
         if(uScore(compute(t3).tot,w)>=uScore(compute(bestU.st).tot,w)-1e-9){const fa=Math.min(...P.mins.filter(m=>m.r===r).map(m=>pansFor(m.n)).filter(v=>v!=null));
           bestU={...bestU,b2:b3,st:t3,any:true,pn:isFinite(fa)&&bestU.ch>0?fa/bestU.ch:bestU.pn}}}
       const nm=bestU.any||sl.m==="Any"?`Any ${r}`:sl.m;
-      add({kind:`Museum modifier (${r})`,name:`${bestU.u} ${nm}`,replaces:(bestU.any?sl.m+", ":"")+(curU==="None"?"no modifier":curU),rarity:r,money:0,pans:bestU.pn==null?0:bestU.pn,unknown:bestU.pn==null,limited:false,state:bestU.st,
-        apply:()=>{S.mus="custom";S.museumBoard=bestU.b2},where:[bestU.ch>0?`${bestU.u} on ~1 in ${fmt(1/bestU.ch,0)} ores`:"",base.mus!=="custom"?"Try it copies your museum into a custom one":""].filter(Boolean).join(", ")})}))}
+      add({kind:empty?`Museum (${r})`:`Museum modifier (${r})`,name:`${bestU.u} ${nm}`,replaces:empty?"":(bestU.any?sl.m+", ":"")+(curU==="None"?"no modifier":curU),rarity:r,money:0,pans:bestU.pn==null?0:bestU.pn,unknown:bestU.pn==null,limited:false,state:bestU.st,
+        apply:()=>{S.mus="custom";S.museumBoard=bestU.b2},where:[empty?"fills an empty display, any mineral will do":"",bestU.ch>0?`${bestU.u} on ~1 in ${fmt(1/bestU.ch,0)} ores`:"",base.mus!=="custom"?"Try it copies your museum into a custom one":""].filter(Boolean).join(", ")})}))}
   const effort=c=>Math.max(1,(c.pans||0)+(c.money||0)/1000)*(c.unknown?20:1);
   out.forEach(c=>{c.effort=effort(c);c.value=c.gain/c.effort});
   const keep=S.upEvent?out:out.filter(c=>!c.limited);
@@ -465,8 +481,8 @@ function renderPath(){const steps=upPath(8);const sk=(S.upSkip||[]).length;
     +`<div class="uptot"><span>Whole path</span><span class="upb">${steps.length>1?`<button type="button" class="btn sm" data-upto="${steps.length-1}" title="Applies every step at once">Do all ${steps.length}</button>`:""}</span></div>`;
   UPLAST=steps}
 // what kind of suggestion it is, for the filter
-const UCAT=[["all","All"],["gear","Gear"],["museum","Museum"],["mut","Mutations & enchants"],["boost","Potions & boosts"]];
-const ucat=c=>/^Museum/.test(c.kind)?"museum":/^(Mutation|Pan enchant)/.test(c.kind)?"mut":/^(Potion|Consumable|Totem)$/.test(c.kind)?"boost":"gear";
+const UCAT=[["all","All"],["gear","Gear"],["museum","Museum"],["mut","Mutations & enchants"],["boost","Potions, runes & boosts"]];
+const ucat=c=>/^Museum/.test(c.kind)?"museum":/^(Mutation|Pan enchant)/.test(c.kind)?"mut":/^(Potion|Consumable|Totem|Rune)$/.test(c.kind)?"boost":"gear";
 function renderUpList(){
   if(S.upMode==="path")return renderPath();
   const cf=S.upCat||"all";const list=upCandidates().filter(c=>cf==="all"||ucat(c)===cf).slice(0,10);

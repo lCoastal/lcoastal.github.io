@@ -133,6 +133,7 @@
     const RUN = c.runes ? c.runes.filter((r) => RUNE_LIST.includes(r) && !skI.has(r)) : null;
     const musUseful = c.musUseful || c.useful || ["Luck", "Capacity"];
     let MC;
+    const AM = {};
     if (c.musPairs) MC = c.musPairs;
     else {
       const MODN0 = Object.keys(MODS).filter((u) => u === "None" || MODS[u][1].some((k) => musUseful.includes(k)));
@@ -147,9 +148,18 @@
         P.mins.filter((m) => m.r === r && !skM.has(m.n) && (!c.musAvail || c.musAvail(m.n)) && m.mu && m.mu.b && m.mu.b.some(([k]) => musUseful.includes(k)))
           .forEach((m) => modsFor(m.n).forEach((u) => list.push({ m: m.n, u })));
         MC[r] = list;
+        // when no mineral left helps, any mineral of that rarity still brings a modifier
+        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n))).filter((u) => MODN0.includes(u));
+        AM[r] = am.filter((u) => !am.some((v) => beats(v, u))).map((u) => ({ m: "Any", u }));
       });
     }
-    return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, skI, skE, skM };
+    return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, AM, skI, skE, skM };
+  }
+  // modifiers that "Any <rarity>" can carry: at least as many minerals as that rarity has displays can roll it, so there's always one left
+  function anyMods(r, avail) {
+    const okMod = (n, u) => { try { return window.parent.ptModAllowed ? window.parent.ptModAllowed(n, u) : true; } catch (e) { return true; } };
+    const L = P.mins.filter((m) => m.r === r && m.mu && (!avail || avail(m.n)));
+    return Object.keys(MODS).filter((u) => u !== "None" && L.filter((m) => okMod(m.n, u)).length >= MSLOTS[r]);
   }
   // the ways a piece can go in a slot: as you own it, or new (6★ and a 100% roll when reforging is allowed)
   // usedOwn: how many of your own copies other slots already use. You can only wear as many as you own;
@@ -264,7 +274,7 @@
               const keep = brd[r][i];
               const used = new Set(Object.values(brd).flat().filter((x) => x && x.m && x.m !== "Any").map((x) => x.m));
               let bb = null;
-              for (const p of PL.MC[r].concat([{ m: "Any", u: "None" }])) {
+              for (const p of PL.MC[r].concat(PL.AM[r] || [], [{ m: "Any", u: "None" }])) {
                 if (p.m !== "Any" && used.has(p.m) && !(keep && keep.m === p.m)) continue;
                 brd[r][i] = { m: p.m, u: p.u };
                 const v = full(st);
@@ -284,7 +294,7 @@
     const same = () => Math.abs(ref() - r0) < 1e-9;
     const any = (f.anyParts = { slots: {} });
     const needRings = (c.reqs || []).some((r) => r.k === "rings");
-    if (c.museum && !lock.museum) MORDER.forEach((r) => ((f.museumBoard || {})[r] || []).forEach((x, i, a) => { if (!x || x.m === "Any") return; const keep = x; a[i] = { m: "Any", u: "None" }; if (!same()) { a[i] = { m: x.m, u: "None" }; if (!same()) a[i] = keep; } }));
+    if (c.museum && !lock.museum) MORDER.forEach((r) => ((f.museumBoard || {})[r] || []).forEach((x, i, a) => { if (!x || x.m === "Any") return; const keep = x; a[i] = { m: "Any", u: "None" }; if (same()) return; if (x.u && x.u !== "None" && !c.musPairs && anyMods(r, c.musAvail).includes(x.u)) { a[i] = { m: "Any", u: x.u }; if (same()) return; } { a[i] = { m: x.m, u: "None" }; if (!same()) a[i] = keep; } }));
     if (c.tools !== false) {
       for (const k of ["panEn", "shEn"]) { if (!f[k] || lock[k === "panEn" ? "pan" : "shovel"]) continue; const keep = f[k]; f[k] = ""; if (same()) any[k] = true; else f[k] = keep; }
     }
@@ -367,7 +377,7 @@
       for (let i = 0; i < MSLOTS[r]; i++) {
         const cur = (brd[r] || [])[i] || { m: "Any", u: "None" };
         const alts = [];
-        PL.MC[r].concat([{ m: "Any", u: "None" }]).forEach((p) => {
+        PL.MC[r].concat(PL.AM[r] || [], [{ m: "Any", u: "None" }]).forEach((p) => {
           if (p.m === cur.m && p.u === cur.u) return;
           if (p.m !== "Any" && used.has(p.m) && p.m !== cur.m) return;
           const nb = clone(brd);
@@ -394,6 +404,7 @@
     evalBuild,
     rankParts,
     museumSwaps,
+    anyMods,
     checkReqs: (st, c) => checkReqs(st, totOf(st, c), c),
     base: (c) => advBase(c),
     withRunes,

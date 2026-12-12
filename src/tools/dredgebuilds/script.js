@@ -113,8 +113,9 @@ function drawBuilds(){if(!DATA)return all();
   rows.push(["sec","Museum"]);
   const MU=D().museums||{};
   const cell=(k,r,i)=>{const x=(V(k).mus[r]||[])[i];const bk=((MU[k]||{}).bk||{})[r];const b=bk&&bk[i];
-    const main=x&&x.m!=="Any"?it("Mineral",x.m,x.u):`<div class="it"><i></i><span class="muted">Any ${he(r)} (none left that helps)</span></div>`;
-    const sub=[];if(b){if(b.mod&&x&&x.m!=="Any")sub.push(`Backup modifier: ${he(b.mod)}${b.modLoss>0.05?` (${nf(b.modLoss,1)}% slower)`:" (same)"}`);
+    const anyU=x&&x.m==="Any"&&x.u&&x.u!=="None";
+    const main=anyU?`<div class="it"><i></i><span>Any ${he(r)} <em>${he(x.u)}</em></span></div>`:x&&x.m!=="Any"?it("Mineral",x.m,x.u):`<div class="it"><i></i><span class="muted">Any ${he(r)} (none left that helps)</span></div>`;
+    const sub=[];if(b){if(b.mod&&x&&(x.m!=="Any"||anyU))sub.push(`Backup modifier: ${he(b.mod)}${b.modLoss>0.05?` (${nf(b.modLoss,1)}% slower)`:" (same)"}`);
       if(b.alt)sub.push(`Backup: ${he(b.alt.m)} ${he(b.alt.u)}${b.altLoss>0.05?` (${nf(b.altLoss,1)}% slower)`:" (same)"}`);
 }
     return `<td class="mus">${main}${sub.length?`<div class="bku">${sub.join("<br>")}</div>`:""}</td>`};

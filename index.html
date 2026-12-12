@@ -22602,8 +22602,8 @@ function diffParts(a, b) {
       if (x.m === y.m && (x.u || "None") === (y.u || "None")) continue;
       const mm = MINB[y.m];
       P0.push({ k: \`mus:\${r}:\${i}\`, apply: (s) => { s.museumBoard = clone(s.museumBoard || {}); s.museumBoard[r] = (s.museumBoard[r] || []).slice(); s.museumBoard[r][i] = { m: y.m, u: y.u }; s.mus = "custom"; },
-        txt: () => (y.m === "Any" ? \`Empty \${r} display \${i + 1}\` : \`Museum \${r} \${i + 1}: \${y.m}\${y.u && y.u !== "None" ? " (" + y.u + ")" : ""}\` + (mm ? \`, \${fmt(maxKg(mm), 1)} kg for the full boost\` : "")),
-        cost: () => (y.m !== "Any" && !ownsMin(y.m) ? "Find one" : ""), names: [], mus: true });
+        txt: () => (y.m === "Any" ? (y.u && y.u !== "None" ? \`Museum \${r} \${i + 1}: any \${r} mineral with \${y.u}\` : \`Empty \${r} display \${i + 1}\`) : \`Museum \${r} \${i + 1}: \${y.m}\${y.u && y.u !== "None" ? " (" + y.u + ")" : ""}\` + (mm ? \`, \${fmt(maxKg(mm), 1)} kg for the full boost\` : "")),
+        cost: () => ((y.m === "Any" ? y.u && y.u !== "None" : !ownsMin(y.m)) ? "Find one" : ""), names: [], mus: true });
     }
   });
   return P0;
@@ -22867,8 +22867,8 @@ async function musHTML() {
   L.boards = BOARDS;
   // single displays
   const sw = A.museumSwaps(st, c, sf, 4);
-  const mrow = (a) => { const m = MINB[a.m]; const sec = m && m.mu ? m.mu.b.map(([s, v]) => \`\${s} +\${fmt(v, 2)}\`).join(", ") : ""; return \`<tr><td>\${a.m === "Any" ? "Empty" : esc(a.m)}\${a.u && a.u !== "None" ? \` <small>(\${esc(a.u)})<\/small>\` : ""} \${a.m !== "Any" ? statusTag("min", a.m) : ""}\${a.tie ? ' <span class="tg">tied<\/span>' : ""}<\/td><td class="\${a.d > 1e-9 ? "pos" : a.d < -1e-9 ? "neg" : ""}">\${pctTxt((Math.exp(a.d) - 1) * 100)}<\/td><td><small>\${esc(sec)}<\/small><\/td><td>\${m ? fmt(maxKg(m), 1) + " kg" : ""}<\/td><td>\${m ? esc(m.r) : ""}<\/td><td>\${a.m !== "Any" ? \`<button type="button" class="btn sm" data-swap="\${esc(JSON.stringify([a.r, a.i, a.m, a.u]))}">Swap<\/button>\` : ""}<\/td><\/tr>\`; };
-  const slotsHTML = \`<h4>Single displays<\/h4><p class="hint">Each display's best replacements with the rest of the board kept. Tied ones give the same boost for this goal: pick by weight, what you have, or the other stats. Swapping works the suggestions out again.<\/p>\${sw.slots.filter((s) => s.alts.length).map((s) => \`<div class="altp"><h4>\${esc(s.r)} \${s.i + 1}: <span class="hint">\${s.cur.m === "Any" ? "Empty" : esc(s.cur.m) + (s.cur.u && s.cur.u !== "None" ? \` (\${esc(s.cur.u)})\` : "")}<\/span><\/h4><div class="tw"><table class="altt"><tr><th>Instead<\/th><th>Goal<\/th><th>Its boost<\/th><th>Full boost at<\/th><th>Rarity<\/th><th><\/th><\/tr>\${s.alts.map((a) => mrow(Object.assign({ r: s.r, i: s.i }, a))).join("")}<\/table><\/div><\/div>\`).join("")}\`;
+  const mrow = (a) => { const m = MINB[a.m]; const sec = m && m.mu ? m.mu.b.map(([s, v]) => \`\${s} +\${fmt(v, 2)}\`).join(", ") : ""; return \`<tr><td>\${a.m === "Any" ? (a.u && a.u !== "None" ? "Any " + esc(a.r) : "Empty") : esc(a.m)}\${a.u && a.u !== "None" ? \` <small>(\${esc(a.u)})<\/small>\` : ""} \${a.m !== "Any" ? statusTag("min", a.m) : ""}\${a.tie ? ' <span class="tg">tied<\/span>' : ""}<\/td><td class="\${a.d > 1e-9 ? "pos" : a.d < -1e-9 ? "neg" : ""}">\${pctTxt((Math.exp(a.d) - 1) * 100)}<\/td><td><small>\${esc(sec)}<\/small><\/td><td>\${m ? fmt(maxKg(m), 1) + " kg" : ""}<\/td><td>\${m ? esc(m.r) : ""}<\/td><td>\${a.m !== "Any" || (a.u && a.u !== "None") ? \`<button type="button" class="btn sm" data-swap="\${esc(JSON.stringify([a.r, a.i, a.m, a.u]))}">Swap<\/button>\` : ""}<\/td><\/tr>\`; };
+  const slotsHTML = \`<h4>Single displays<\/h4><p class="hint">Each display's best replacements with the rest of the board kept. Tied ones give the same boost for this goal: pick by weight, what you have, or the other stats. Swapping works the suggestions out again.<\/p>\${sw.slots.filter((s) => s.alts.length).map((s) => \`<div class="altp"><h4>\${esc(s.r)} \${s.i + 1}: <span class="hint">\${s.cur.m === "Any" && !(s.cur.u && s.cur.u !== "None") ? "Empty" : (s.cur.m === "Any" ? "Any " + esc(s.r) : esc(s.cur.m)) + (s.cur.u && s.cur.u !== "None" ? \` (\${esc(s.cur.u)})\` : "")}<\/span><\/h4><div class="tw"><table class="altt"><tr><th>Instead<\/th><th>Goal<\/th><th>Its boost<\/th><th>Full boost at<\/th><th>Rarity<\/th><th><\/th><\/tr>\${s.alts.map((a) => mrow(Object.assign({ r: s.r, i: s.i }, a))).join("")}<\/table><\/div><\/div>\`).join("")}\`;
   $("mus").innerHTML = boardsHTML + slotsHTML;
 }
 document.addEventListener("toggle", async (e) => {
@@ -22885,7 +22885,7 @@ document.addEventListener("click", async (e) => {
   const bd = e.target.closest("[data-board]");
   if (bd) { curBuild().museumBoard = clone(L.boards[+bd.dataset.board].board); curBuild().mus = "custom"; showRes(); $("musBox").open = true; ptToast("Board swapped in"); return; }
   const sw = e.target.closest("[data-swap]");
-  if (sw) { const [r, i, m, u] = JSON.parse(sw.dataset.swap); const st = curBuild(); st.museumBoard = clone(st.museumBoard || {}); st.museumBoard[r] = (st.museumBoard[r] || []).slice(); st.museumBoard[r][i] = { m, u }; st.mus = "custom"; showRes(); $("musBox").open = true; ptToast(\`\${m} in \${r} \${i + 1}\`); return; }
+  if (sw) { const [r, i, m, u] = JSON.parse(sw.dataset.swap); const st = curBuild(); st.museumBoard = clone(st.museumBoard || {}); st.museumBoard[r] = (st.museumBoard[r] || []).slice(); st.museumBoard[r][i] = { m, u }; st.mus = "custom"; showRes(); $("musBox").open = true; ptToast(\`\${m === "Any" ? \`Any \${r} (\${u})\` : m} in \${r} \${i + 1}\`); return; }
   const ub = e.target.closest("[data-usebuild]");
   if (ub) { const st = ub.dataset.usebuild === "B" ? L.B.st : curBuild(); previewUse(st, ub.dataset.usebuild === "B" ? "both" : "always"); return; }
   if (e.target.closest("#useApply")) { const st = L.pending; L.A.use(st.st, { museum: true, runes: true, buffs: buffSet(st.scn) }); const t = L.A.totals(), t2 = L.A.evalBuild(st.st, curCfg(), st.scn === "both" ? buffSet("both").b : null, st.scn === "both" ? { n: buffSet("both").n, pots: buffSet("both").pots, cons: buffSet("both").cons } : null); const ok = ["Luck", "Capacity", "Dig Strength"].every((k) => Math.abs((t[k] || 0) - (t2[k] || 0)) < 1e-6 * Math.max(1, Math.abs(t2[k] || 0))); ptToast(ok ? "Loaded into My setup: same stats as shown here" : "Loaded into My setup"); $("usePrev").innerHTML = ""; return; }
@@ -29302,7 +29302,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     const useful = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Toughness"];
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u === "None" || okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); });
+    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u === "None" || okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const UNIQ = new Set(["Dredge Master's Ring", "Ring of Champions", "Ring of the Stars", "Scarab Signet", "Embalmer's Ring", "Ring of Ra"]);
     const lockPan = c.lock && c.lock.pan, lockSh = c.lock && c.lock.shovel;
     const rnd = (() => { let s = o.seed || 777; return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648); })();
@@ -29383,7 +29383,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
     const MO = A.morder(), MS = A.mslots();
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u !== "None" && okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); });
+    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u !== "None" && okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
     let cur = clone(st), g0 = goal(cur), s0 = sec(cur);
@@ -29391,7 +29391,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     for (let pass = 0; pass < 3; pass++) {
       for (let si = 0; si < SL.length; si++) { const [sk, , sl] = SL[si]; await H._y((pass + (si / SL.length) * 0.8) / 3); for (const n of POOL[sl]) for (const m of MUTS) { if (UNIQ.has(n) && Object.entries(cur.slots).some(([k2, v]) => k2 !== sk && v && v.n === n)) continue; const s = clone(cur); s.slots[sk] = { n, l: "6", m, q: 100 }; tryS(s); } }
       await H._y((pass + 0.8) / 3);
-      for (const r of MO) for (let i = 0; i < MS[r]; i++) for (const p of MC[r]) { const used = new Set(Object.values(cur.museumBoard).flat().map((x) => x.m)); if (used.has(p.m) && cur.museumBoard[r][i].m !== p.m) continue; const s = clone(cur); s.museumBoard[r][i] = { m: p.m, u: p.u }; tryS(s); }
+      for (const r of MO) for (let i = 0; i < MS[r]; i++) for (const p of MC[r]) { const used = new Set(Object.values(cur.museumBoard).flat().map((x) => x.m)); if (p.m !== "Any" && used.has(p.m) && cur.museumBoard[r][i].m !== p.m) continue; const s = clone(cur); s.museumBoard[r][i] = { m: p.m, u: p.u }; tryS(s); }
       for (const n of ["", ...((P.x2 || {}).trinkets || []).map((t) => t.n).filter(c.avail)]) tryS(Object.assign(clone(cur), { trinket: n }));
     }
     return { st: cur, min: g0 };
@@ -29452,7 +29452,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     const MODL = (P.mods || []).filter((m) => (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
     const MO = A.morder(), MS = A.mslots(), c0 = cs[0];
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c0.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); });
+    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c0.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c0.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const sts = list.map(([st]) => clone(st));
     let board = clone(sts[0].museumBoard);
     MO.forEach((r) => { board[r] = board[r] || []; while (board[r].length < MS[r]) board[r].push({ m: "Any", u: "None" }); });
@@ -29473,9 +29473,9 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     }
     // no slot stays empty: a filled slot is never slower now that a pan can stop short of full
     for (const r of MO) for (let i = 0; i < MS[r]; i++) {
-      if (board[r][i].m !== "Any") continue;
+      if (board[r][i].m !== "Any" || board[r][i].u !== "None") continue;
       const used = new Set(Object.values(board).flat().map((x) => x.m)); let best = null;
-      for (const p of MC[r]) { if (used.has(p.m)) continue; const b2 = clone(board); b2[r][i] = { m: p.m, u: p.u }; const v = cost(b2); if (!best || v < best.v) best = { b2, v }; }
+      for (const p of MC[r]) { if (p.m !== "Any" && used.has(p.m)) continue; const b2 = clone(board); b2[r][i] = { m: p.m, u: p.u }; const v = cost(b2); if (!best || v < best.v) best = { b2, v }; }
       if (best && best.v <= cur * (1 + 1e-9)) { board = best.b2; cur = Math.min(cur, best.v); }
     }
     // backups: for each slot, the next best modifier for the same mineral, and the best other mineral that isn't already on the board
@@ -29484,6 +29484,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
       const me = board[r][i], used = new Set(Object.values(board).flat().map((x) => x.m));
       let mod = null, alt = null;
       for (const p of MC[r]) {
+        if (p.m === "Any" && me.m !== "Any") continue;
         const b2 = clone(board); b2[r][i] = { m: p.m, u: p.u }; const v = cost(b2);
         if (p.m === me.m) { if (p.u !== me.u && (!mod || v < mod.v)) mod = { u: p.u, v }; }
         else if (!used.has(p.m) && (!alt || v < alt.v)) alt = { m: p.m, u: p.u, v };
@@ -29750,8 +29751,9 @@ function drawBuilds(){if(!DATA)return all();
   rows.push(["sec","Museum"]);
   const MU=D().museums||{};
   const cell=(k,r,i)=>{const x=(V(k).mus[r]||[])[i];const bk=((MU[k]||{}).bk||{})[r];const b=bk&&bk[i];
-    const main=x&&x.m!=="Any"?it("Mineral",x.m,x.u):\`<div class="it"><i><\/i><span class="muted">Any \${he(r)} (none left that helps)<\/span><\/div>\`;
-    const sub=[];if(b){if(b.mod&&x&&x.m!=="Any")sub.push(\`Backup modifier: \${he(b.mod)}\${b.modLoss>0.05?\` (\${nf(b.modLoss,1)}% slower)\`:" (same)"}\`);
+    const anyU=x&&x.m==="Any"&&x.u&&x.u!=="None";
+    const main=anyU?\`<div class="it"><i><\/i><span>Any \${he(r)} <em>\${he(x.u)}<\/em><\/span><\/div>\`:x&&x.m!=="Any"?it("Mineral",x.m,x.u):\`<div class="it"><i><\/i><span class="muted">Any \${he(r)} (none left that helps)<\/span><\/div>\`;
+    const sub=[];if(b){if(b.mod&&x&&(x.m!=="Any"||anyU))sub.push(\`Backup modifier: \${he(b.mod)}\${b.modLoss>0.05?\` (\${nf(b.modLoss,1)}% slower)\`:" (same)"}\`);
       if(b.alt)sub.push(\`Backup: \${he(b.alt.m)} \${he(b.alt.u)}\${b.altLoss>0.05?\` (\${nf(b.altLoss,1)}% slower)\`:" (same)"}\`);
 }
     return \`<td class="mus">\${main}\${sub.length?\`<div class="bku">\${sub.join("<br>")}<\/div>\`:""}<\/td>\`};
@@ -31984,6 +31986,8 @@ function shares(base,full){const P=parts(base),n=P.length,memo=new Map();
 const TMB=B=>{const sh=G.shovels.find(x=>x.name===B.shovel);return sh&&/25% buffs from Totems/i.test(sh.passive||"")?1.25:1};
 // rune switches (S.b.sun etc.) and the runes they stand for, so the breakdown names the rune instead of "sun"
 const RUNEFLAG={Sunblessed:"sun",Abyssal:"sun",Solitude:"solo",Purity:"purity",Veteran:"vet"};
+// the other runes that change a stat in the totals
+const RUNECALC=["Solitude","Purity","Veteran","Bunny","Summit Seeker","Speed I","Mountain Climber","Equalizer"];
 const runeCovers=(B,k)=>(B.runes||[]).some(n=>RUNEFLAG[n]===k);
 const BLAB={sun:"Sunblessed / Abyssal rune",solo:"Solitude rune",purity:"Purity rune",vet:"Veteran rune",trader:"Trader's Recommendation",lighthouse:"Lighthouse Blessing",ancient:"Ancient Blessing",spirits:"Blessing of the Spirits",daily:"Daily login luck",dailyStr:"Daily login strength",empower:"Empowering sluice",egg:"Easter Sluice (Egg Hunter)"};
 function brkSources(B){const L=[];const sunB=sunOn(B);const lab=k=>{if(BLAB[k])return BLAB[k];const e=document.querySelector(\`[data-b="\${k}"]\`);return e?e.parentElement.textContent.trim():k};
@@ -32205,6 +32209,17 @@ function upCandidates(){
   // totems and the XP Cookie (the cookie only comes from Cookie Time and the Christmas shop, so it counts as event)
   [["luckTotem","Luck Totem","2× luck, 300 Meteor Shards"],["strTotem","Strength Totem","2× dig and shake strength, 180 Meteor Shards"],["lumTotem","Luminant Totem","1.5× capacity, +50% speeds, 600 Meteor Shards"],["cookie","XP Cookie","+1× most stats, 1 min",true]].forEach(([k,n,fx,ev])=>{
     if((base.b||{})[k])return;const st=clone(base);st.b=Object.assign({},st.b,{[k]:true});add({kind:ev?"Consumable":"Totem",name:n,where:fx,money:0,pans:0,limited:!!ev,state:st,apply:()=>{S.b[k]=true}})});
+  // runes that change your stats and that you don't have on. With every rune slot used, each one is a swap for the counted rune you'd
+  // miss least; runes the totals can't count (Critical, Annihilation, Explorer...) are never taken off. Sunblessed and Abyssal share one switch.
+  const worn=[...new Set((S.runes||[]).concat(["Sunblessed","Solitude","Purity","Veteran"].filter(n=>S.b[RUNEFLAG[n]]&&!runeCovers(S,RUNEFLAG[n]))))];
+  const sunN=base.b&&base.b.night?"Abyssal":"Sunblessed",runeFull=worn.length>=(+ptInv.prog().runes||5);
+  const runeSwap=(st,o,n)=>{st.runes=(st.runes||[]).filter(x=>x!==o&&x!==n).concat(n);st.b=Object.assign({},st.b);[o,n].forEach(x=>{const k=RUNEFLAG[x];if(k)st.b[k]=st.runes.some(y=>RUNEFLAG[y]===k)})};
+  [sunN,...RUNECALC].forEach(n=>{if(worn.includes(n)||(n===sunN&&(worn.includes("Sunblessed")||worn.includes("Abyssal")))||ptInv.status("item",n)==="skip")return;
+    // Purity stops modifiers, so it's no help to a goal that wants Modifier Boost
+    if(n==="Purity"&&w["Modifier Boost"]>0)return;
+    let b=null;(runeFull?worn.filter(o=>RUNEFLAG[o]||RUNECALC.includes(o)):[""]).forEach(o=>{const st=clone(base);runeSwap(st,o,n);const g=uScore(compute(st).tot,w);if(!b||g>b.g)b={g,o,st}});
+    if(!b)return;const R=((P.x2||{}).runes||[]).find(x=>x.n===n)||{};
+    add({kind:"Rune",name:n,replaces:b.o,where:[R.d,R.w].filter(Boolean).join(" ").replace(/\\.$/,""),money:0,pans:0,limited:false,state:b.st,apply:()=>{worn.forEach(x=>{if(!(S.runes||[]).includes(x)&&S.b[RUNEFLAG[x]])S.runes=(S.runes||[]).concat(x)});runeSwap(S,b.o,n)}})});
   const CEV={"Candy Corn":1,"Ghost Gummy":1,"Gingerbread Cookie":1};
   CONS.forEach(c=>{if((base.cons||[]).includes(c.n))return;const st=clone(base);st.cons=[...(base.cons||[]),c.n];
     add({kind:"Consumable",name:c.n,where:c.fx,money:0,pans:0,limited:!!CEV[c.n],state:st,apply:()=>{S.cons=[...(S.cons||[]),c.n]}})});
@@ -32217,30 +32232,33 @@ function upCandidates(){
   // (at full size and no modifier; effort = pans to find one at your luck)
   // no museum yet (or "No museum"): start from an empty one, so its slots still get suggestions
   const mb=(base.mus&&base.mus!=="none"?musBoard(base):null)||blankBoard();
+  const noMin=new Set(); // rarities with an empty display that no mineral left helps
   if(mb){const shown=new Set();MORDER.forEach(r=>(mb[r]||[]).forEach(sl=>{if(sl&&sl.m&&sl.m!=="Any")shown.add(String(sl.m).toLowerCase())}));
     MORDER.forEach(r=>{const row=Array.from({length:MSLOTS[r]},(_,i)=>(mb[r]||[])[i]||{m:null,u:"None"});
       // weakest slot: empty first, else the one whose removal costs the least for this goal
       let wi=row.findIndex(sl=>!sl.m);if(wi<0){let lo=Infinity;row.forEach((sl,i)=>{const b2=JSON.parse(JSON.stringify(mb));b2[r]=row.map((q,j)=>j===i?{m:null,u:"None"}:q);const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;const sc=uScore(compute(t2).tot,w);if(s0-sc<lo){lo=s0-sc;wi=i}})}
       let bestM=null;P.mins.filter(m=>m.r===r&&!shown.has(m.n.toLowerCase())).forEach(m=>{const b2=JSON.parse(JSON.stringify(mb));b2[r]=row.map((q,j)=>j===wi?{m:m.n,u:"None"}:q);const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
         const g=uScore(compute(t2).tot,w)-s0;if(g>1e-9&&(!bestM||g>bestM.g))bestM={m,g,st:t2,b2}});
-      if(!bestM)return;const pn=pansFor(bestM.m.n),was=row[wi].m;
+      if(!bestM){if(!row[wi].m)noMin.add(r);return}const pn=pansFor(bestM.m.n),was=row[wi].m;
       add({kind:\`Museum (\${r})\`,name:bestM.m.n,replaces:was?(was==="Any"?"Any "+r:was):"",rarity:r,money:0,pans:pn==null?0:pn,unknown:pn==null,limited:false,state:bestM.st,
         apply:()=>{S.mus="custom";S.museumBoard=bestM.b2},where:[pn==null?"not panned":"",base.mus!=="custom"?"Try it copies your museum into a custom one":""].filter(Boolean).join(", ")})})}
   // museum modifiers: for every display, the best modifier for this goal. Effort = pans to find the mineral ÷ the chance it
   // rolls that modifier at your Modifier Boost and luck (same model as Modifier odds and the farm routes)
   if(mb){const T=compute(base).tot,mbx=Math.max(0,T["Modifier Boost"]||0),lk=T.Luck||0;
-    MORDER.forEach(r=>(mb[r]||[]).forEach((sl,i)=>{if(!sl||!sl.m)return;const curU=sl.u||"None";let bestU=null;
-      Object.keys(MODS).forEach(u=>{if(u===curU||u==="None"||u==="Lunar")return;const b2=JSON.parse(JSON.stringify(mb));b2[r][i]={m:sl.m,u};const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
+    // an empty display no mineral helps still gets one: any mineral of that rarity, for its modifier (one suggestion per rarity)
+    MORDER.forEach(r=>Array.from({length:MSLOTS[r]},(_,i)=>(mb[r]||[])[i]).forEach((sl0,i)=>{const empty=!sl0||!sl0.m;if(empty&&!noMin.has(r))return;if(empty)noMin.delete(r);
+      const sl=empty?{m:"Any",u:"None"}:sl0,curU=sl.u||"None";let bestU=null;const okU=sl.m==="Any"?new Set(ptAdv.anyMods(r)):null;
+      Object.keys(MODS).forEach(u=>{if(u===curU||u==="None"||u==="Lunar"||(okU&&!okU.has(u)))return;const b2=JSON.parse(JSON.stringify(mb));b2[r]=b2[r]||[];while(b2[r].length<i)b2[r].push({m:null,u:"None"});b2[r][i]={m:sl.m,u};const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
         const ch=modChanceCalc(u,mbx,lk);if(ch<=0&&!S.upEvent)return;const g=uScore(compute(t2).tot,w)-s0;if(g<=1e-9)return;const find=sl.m==="Any"?Math.min(...P.mins.filter(m=>m.r===r).map(m=>pansFor(m.n)).filter(v=>v!=null)):pansFor(sl.m);
-        const pn=find!=null&&isFinite(find)&&ch>0?find/ch:null;const c={g,u,pn,st:t2,b2,ch};const val=g;if(!bestU||val>bestU.val)bestU={...c,val}});
+        const pn=find!=null&&isFinite(find)&&ch>0?find/ch:null;const c={g,u,pn,st:t2,b2,ch};const val=g,eff=pn==null?Infinity:pn;if(!bestU||val>bestU.val+1e-9||(val>bestU.val-1e-9&&eff<(bestU.pn==null?Infinity:bestU.pn)))bestU={...c,val}});
       if(!bestU)return;
       // the mineral itself adds nothing to this goal: suggest "Any" of that rarity, so any mineral with the modifier will do
       if(sl.m!=="Any"){const b3=JSON.parse(JSON.stringify(bestU.b2));b3[r][i]={m:"Any",u:bestU.u};const t3=clone(base);t3.mus="custom";t3.museumBoard=b3;
         if(uScore(compute(t3).tot,w)>=uScore(compute(bestU.st).tot,w)-1e-9){const fa=Math.min(...P.mins.filter(m=>m.r===r).map(m=>pansFor(m.n)).filter(v=>v!=null));
           bestU={...bestU,b2:b3,st:t3,any:true,pn:isFinite(fa)&&bestU.ch>0?fa/bestU.ch:bestU.pn}}}
       const nm=bestU.any||sl.m==="Any"?\`Any \${r}\`:sl.m;
-      add({kind:\`Museum modifier (\${r})\`,name:\`\${bestU.u} \${nm}\`,replaces:(bestU.any?sl.m+", ":"")+(curU==="None"?"no modifier":curU),rarity:r,money:0,pans:bestU.pn==null?0:bestU.pn,unknown:bestU.pn==null,limited:false,state:bestU.st,
-        apply:()=>{S.mus="custom";S.museumBoard=bestU.b2},where:[bestU.ch>0?\`\${bestU.u} on ~1 in \${fmt(1/bestU.ch,0)} ores\`:"",base.mus!=="custom"?"Try it copies your museum into a custom one":""].filter(Boolean).join(", ")})}))}
+      add({kind:empty?\`Museum (\${r})\`:\`Museum modifier (\${r})\`,name:\`\${bestU.u} \${nm}\`,replaces:empty?"":(bestU.any?sl.m+", ":"")+(curU==="None"?"no modifier":curU),rarity:r,money:0,pans:bestU.pn==null?0:bestU.pn,unknown:bestU.pn==null,limited:false,state:bestU.st,
+        apply:()=>{S.mus="custom";S.museumBoard=bestU.b2},where:[empty?"fills an empty display, any mineral will do":"",bestU.ch>0?\`\${bestU.u} on ~1 in \${fmt(1/bestU.ch,0)} ores\`:"",base.mus!=="custom"?"Try it copies your museum into a custom one":""].filter(Boolean).join(", ")})}))}
   const effort=c=>Math.max(1,(c.pans||0)+(c.money||0)/1000)*(c.unknown?20:1);
   out.forEach(c=>{c.effort=effort(c);c.value=c.gain/c.effort});
   const keep=S.upEvent?out:out.filter(c=>!c.limited);
@@ -32278,8 +32296,8 @@ function renderPath(){const steps=upPath(8);const sk=(S.upSkip||[]).length;
     +\`<div class="uptot"><span>Whole path<\/span><span class="upb">\${steps.length>1?\`<button type="button" class="btn sm" data-upto="\${steps.length-1}" title="Applies every step at once">Do all \${steps.length}<\/button>\`:""}<\/span><\/div>\`;
   UPLAST=steps}
 // what kind of suggestion it is, for the filter
-const UCAT=[["all","All"],["gear","Gear"],["museum","Museum"],["mut","Mutations & enchants"],["boost","Potions & boosts"]];
-const ucat=c=>/^Museum/.test(c.kind)?"museum":/^(Mutation|Pan enchant)/.test(c.kind)?"mut":/^(Potion|Consumable|Totem)$/.test(c.kind)?"boost":"gear";
+const UCAT=[["all","All"],["gear","Gear"],["museum","Museum"],["mut","Mutations & enchants"],["boost","Potions, runes & boosts"]];
+const ucat=c=>/^Museum/.test(c.kind)?"museum":/^(Mutation|Pan enchant)/.test(c.kind)?"mut":/^(Potion|Consumable|Totem|Rune)$/.test(c.kind)?"boost":"gear";
 function renderUpList(){
   if(S.upMode==="path")return renderPath();
   const cf=S.upCat||"all";const list=upCandidates().filter(c=>cf==="all"||ucat(c)===cf).slice(0,10);
@@ -32938,6 +32956,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     const RUN = c.runes ? c.runes.filter((r) => RUNE_LIST.includes(r) && !skI.has(r)) : null;
     const musUseful = c.musUseful || c.useful || ["Luck", "Capacity"];
     let MC;
+    const AM = {};
     if (c.musPairs) MC = c.musPairs;
     else {
       const MODN0 = Object.keys(MODS).filter((u) => u === "None" || MODS[u][1].some((k) => musUseful.includes(k)));
@@ -32952,9 +32971,18 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
         P.mins.filter((m) => m.r === r && !skM.has(m.n) && (!c.musAvail || c.musAvail(m.n)) && m.mu && m.mu.b && m.mu.b.some(([k]) => musUseful.includes(k)))
           .forEach((m) => modsFor(m.n).forEach((u) => list.push({ m: m.n, u })));
         MC[r] = list;
+        // when no mineral left helps, any mineral of that rarity still brings a modifier
+        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n))).filter((u) => MODN0.includes(u));
+        AM[r] = am.filter((u) => !am.some((v) => beats(v, u))).map((u) => ({ m: "Any", u }));
       });
     }
-    return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, skI, skE, skM };
+    return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, AM, skI, skE, skM };
+  }
+  // modifiers that "Any <rarity>" can carry: at least as many minerals as that rarity has displays can roll it, so there's always one left
+  function anyMods(r, avail) {
+    const okMod = (n, u) => { try { return window.parent.ptModAllowed ? window.parent.ptModAllowed(n, u) : true; } catch (e) { return true; } };
+    const L = P.mins.filter((m) => m.r === r && m.mu && (!avail || avail(m.n)));
+    return Object.keys(MODS).filter((u) => u !== "None" && L.filter((m) => okMod(m.n, u)).length >= MSLOTS[r]);
   }
   // the ways a piece can go in a slot: as you own it, or new (6★ and a 100% roll when reforging is allowed)
   // usedOwn: how many of your own copies other slots already use. You can only wear as many as you own;
@@ -33069,7 +33097,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
               const keep = brd[r][i];
               const used = new Set(Object.values(brd).flat().filter((x) => x && x.m && x.m !== "Any").map((x) => x.m));
               let bb = null;
-              for (const p of PL.MC[r].concat([{ m: "Any", u: "None" }])) {
+              for (const p of PL.MC[r].concat(PL.AM[r] || [], [{ m: "Any", u: "None" }])) {
                 if (p.m !== "Any" && used.has(p.m) && !(keep && keep.m === p.m)) continue;
                 brd[r][i] = { m: p.m, u: p.u };
                 const v = full(st);
@@ -33089,7 +33117,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     const same = () => Math.abs(ref() - r0) < 1e-9;
     const any = (f.anyParts = { slots: {} });
     const needRings = (c.reqs || []).some((r) => r.k === "rings");
-    if (c.museum && !lock.museum) MORDER.forEach((r) => ((f.museumBoard || {})[r] || []).forEach((x, i, a) => { if (!x || x.m === "Any") return; const keep = x; a[i] = { m: "Any", u: "None" }; if (!same()) { a[i] = { m: x.m, u: "None" }; if (!same()) a[i] = keep; } }));
+    if (c.museum && !lock.museum) MORDER.forEach((r) => ((f.museumBoard || {})[r] || []).forEach((x, i, a) => { if (!x || x.m === "Any") return; const keep = x; a[i] = { m: "Any", u: "None" }; if (same()) return; if (x.u && x.u !== "None" && !c.musPairs && anyMods(r, c.musAvail).includes(x.u)) { a[i] = { m: "Any", u: x.u }; if (same()) return; } { a[i] = { m: x.m, u: "None" }; if (!same()) a[i] = keep; } }));
     if (c.tools !== false) {
       for (const k of ["panEn", "shEn"]) { if (!f[k] || lock[k === "panEn" ? "pan" : "shovel"]) continue; const keep = f[k]; f[k] = ""; if (same()) any[k] = true; else f[k] = keep; }
     }
@@ -33172,7 +33200,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
       for (let i = 0; i < MSLOTS[r]; i++) {
         const cur = (brd[r] || [])[i] || { m: "Any", u: "None" };
         const alts = [];
-        PL.MC[r].concat([{ m: "Any", u: "None" }]).forEach((p) => {
+        PL.MC[r].concat(PL.AM[r] || [], [{ m: "Any", u: "None" }]).forEach((p) => {
           if (p.m === cur.m && p.u === cur.u) return;
           if (p.m !== "Any" && used.has(p.m) && p.m !== cur.m) return;
           const nb = clone(brd);
@@ -33199,6 +33227,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     evalBuild,
     rankParts,
     museumSwaps,
+    anyMods,
     checkReqs: (st, c) => checkReqs(st, totOf(st, c), c),
     base: (c) => advBase(c),
     withRunes,
@@ -44838,7 +44867,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 799<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 802<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
