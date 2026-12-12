@@ -86,7 +86,7 @@ function cfg(cw, extra) {
     ringSlots: all ? 8 : +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
     runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || own(r)),
     museum: true, musAvail: all ? null : (n) => ptInv.status("min", n) === "own",
-    reqs: [{ k: "onetap" }], skip: ptSkipSet(), restarts: 6,
+    reqs: [{ k: "onetap" }], skip: ptSkipSet(), restarts: 6, kicks: 40,
   }, extra || {});
 }
 const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
@@ -102,28 +102,26 @@ $("run").onclick = async () => {
   const A = cw.ptAdv;
   try { nightMine = !!(A.snapshot().b || {}).night; } catch (e) {}
   const M = model();
-  // 1. farming: most money per pan before selling (Sell Boost only counts when you sell, so it isn't counted here)
-  const cF = cfg(cw, { useful: ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"], musUseful: ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Dig Strength", "Shake Strength"] });
+  // money per second is what counts: money per pan (before selling) over the time a pan takes
+  const rate = (t, st) => lg(M.farm(t, st)) - lg(panTime(t));
+  const USE = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"];
+  const cF = cfg(cw, { useful: USE, musUseful: USE.slice(0, -1) });
   const one = S.mode === "one";
-  if (one) { cF.useful = cF.useful.concat(["Sell Boost"]); cF.musUseful = cF.musUseful.concat(["Sell Boost"]); }
-  // one build: Sell Boost counts too, since it sells as it goes
-  const F = await A.search(cF, one ? (t, st) => lg(M.farm(t, st) * (1 + t["Sell Boost"] / 100)) : (t, st) => lg(M.farm(t, st)), prog(one ? "Build" : "Farming build"));
-  if (one) { const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-  // 2. selling: the same pan, shovel and museum, equipment, trinket and runes swapped for the most Sell Boost.
-  // A farming build that also has some Sell Boost can come out ahead once the swap is counted, so the best one-build
-  // result is tried as the farming build too, and whichever pair makes the most per pan wins.
-  const cO = Object.assign({}, cF, { useful: cF.useful.concat(["Sell Boost"]), musUseful: cF.musUseful.concat(["Sell Boost"]) });
-  const F1 = await A.search(cO, (t, st) => lg(M.farm(t, st) * (1 + t["Sell Boost"] / 100)), prog("Farming build, second try"));
-  let best = null;
-  for (const [i, Fx] of [F, F1].entries()) {
-    const cS = cfg(cw, { lock: { pan: true, shovel: true, museum: true, slots: {} }, startSt: Fx.st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"] });
-    const SLx = await A.search(cS, (t) => lg(1 + t["Sell Boost"] / 100), prog("Selling build" + (i ? ", second try" : "")));
-    const tF = A.evalBuild(Fx.st, cF), tS = A.evalBuild(SLx.st, cS);
-    const v = M.farm(tF, Fx.st) * (1 + tS["Sell Boost"] / 100);
-    if (!best || v > best.v) best = { v, F: Fx, SL: SLx, tF, tS, cS };
+  if (one) {
+    const F = await A.search(cF, (t, st) => rate(t, st) + lg(1 + t["Sell Boost"] / 100), prog("Build"));
+    const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
   }
-  const SL = best.SL, tF = best.tF, tS = best.tS, cS = best.cS;
-  F.st = best.F.st;
+  // two builds: the pan, shovel, museum and runes stay on when you sell, so they're picked for both builds at once.
+  // First the equipment and trinket with the most Sell Boost, then the farming build scored with that equipment's
+  // Sell Boost in its own museum, then the selling equipment again around the pan, shovel and museum that won.
+  const sellCfg = (st) => cfg(cw, { lock: { pan: true, shovel: true, museum: true, runes: true, slots: {} }, startSt: st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"], restarts: 2, kicks: 4 });
+  const sellOf = (t) => lg(1 + t["Sell Boost"] / 100);
+  let SL = await A.search(sellCfg(A.base(cF)), sellOf, prog("Selling equipment"));
+  const asSell = (st) => Object.assign({}, st, { slots: SL.st.slots, trinket: SL.st.trinket });
+  const F = await A.search(cF, (t, st) => rate(t, st) + sellOf(A.evalBuild(asSell(st), cF)), prog("Farming build"));
+  const cS = sellCfg(F.st);
+  SL = await A.search(cS, sellOf, prog("Selling build"));
+  const tF = A.evalBuild(F.st, cF), tS = A.evalBuild(SL.st, cS);
   btn.disabled = false; $("prog").textContent = "";
   LAST = { A, cw, F: F.st, SL: SL.st, tF, tS, M, cF, cS, one: false };
   show();
@@ -153,12 +151,13 @@ function show() {
     ${ptBuildCards(L.F, L.cw, { skip: true })}
     <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>
     <h2>Selling build</h2>
-    <p class="hint">Same pan, shovel and museum. Swap these in just before you sell.</p>
+    <p class="hint">Same pan, shovel, runes and museum. Swap the equipment and trinket in just before you sell.</p>
     ${ptBuildCards(L.SL, L.cw, { skip: true })}
     <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button></div>`}
     <details class="advd"><summary><b>What this assumes</b></summary><ul class="bfas">
       <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}</li>
       <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
+      <li>Picked for the most money per hour${L.one ? "" : ", with both builds counted together: the museum stays the same when you swap, so it's picked for farming and selling at once"}</li>
       <li>One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)</li>
       <li>Every zone except the Pharaoh's Tomb${S.mine ? ", up to your furthest area" : ""}; travel time isn't counted</li>
       <li>One mineral's value: the zone's mix at your luck × price × average size (Size Boost, zone factor and the capacity's roll spread, top roll 15.5) × the average modifier increase (from the measured modifier model)</li>

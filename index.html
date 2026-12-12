@@ -23178,7 +23178,7 @@ function cfg(cw, extra) {
     ringSlots: all ? 8 : +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
     runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || own(r)),
     museum: true, musAvail: all ? null : (n) => ptInv.status("min", n) === "own",
-    reqs: [{ k: "onetap" }], skip: ptSkipSet(), restarts: 6,
+    reqs: [{ k: "onetap" }], skip: ptSkipSet(), restarts: 6, kicks: 40,
   }, extra || {});
 }
 const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
@@ -23194,28 +23194,26 @@ $("run").onclick = async () => {
   const A = cw.ptAdv;
   try { nightMine = !!(A.snapshot().b || {}).night; } catch (e) {}
   const M = model();
-  // 1. farming: most money per pan before selling (Sell Boost only counts when you sell, so it isn't counted here)
-  const cF = cfg(cw, { useful: ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"], musUseful: ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Dig Strength", "Shake Strength"] });
+  // money per second is what counts: money per pan (before selling) over the time a pan takes
+  const rate = (t, st) => lg(M.farm(t, st)) - lg(panTime(t));
+  const USE = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"];
+  const cF = cfg(cw, { useful: USE, musUseful: USE.slice(0, -1) });
   const one = S.mode === "one";
-  if (one) { cF.useful = cF.useful.concat(["Sell Boost"]); cF.musUseful = cF.musUseful.concat(["Sell Boost"]); }
-  // one build: Sell Boost counts too, since it sells as it goes
-  const F = await A.search(cF, one ? (t, st) => lg(M.farm(t, st) * (1 + t["Sell Boost"] / 100)) : (t, st) => lg(M.farm(t, st)), prog(one ? "Build" : "Farming build"));
-  if (one) { const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-  // 2. selling: the same pan, shovel and museum, equipment, trinket and runes swapped for the most Sell Boost.
-  // A farming build that also has some Sell Boost can come out ahead once the swap is counted, so the best one-build
-  // result is tried as the farming build too, and whichever pair makes the most per pan wins.
-  const cO = Object.assign({}, cF, { useful: cF.useful.concat(["Sell Boost"]), musUseful: cF.musUseful.concat(["Sell Boost"]) });
-  const F1 = await A.search(cO, (t, st) => lg(M.farm(t, st) * (1 + t["Sell Boost"] / 100)), prog("Farming build, second try"));
-  let best = null;
-  for (const [i, Fx] of [F, F1].entries()) {
-    const cS = cfg(cw, { lock: { pan: true, shovel: true, museum: true, slots: {} }, startSt: Fx.st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"] });
-    const SLx = await A.search(cS, (t) => lg(1 + t["Sell Boost"] / 100), prog("Selling build" + (i ? ", second try" : "")));
-    const tF = A.evalBuild(Fx.st, cF), tS = A.evalBuild(SLx.st, cS);
-    const v = M.farm(tF, Fx.st) * (1 + tS["Sell Boost"] / 100);
-    if (!best || v > best.v) best = { v, F: Fx, SL: SLx, tF, tS, cS };
+  if (one) {
+    const F = await A.search(cF, (t, st) => rate(t, st) + lg(1 + t["Sell Boost"] / 100), prog("Build"));
+    const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
   }
-  const SL = best.SL, tF = best.tF, tS = best.tS, cS = best.cS;
-  F.st = best.F.st;
+  // two builds: the pan, shovel, museum and runes stay on when you sell, so they're picked for both builds at once.
+  // First the equipment and trinket with the most Sell Boost, then the farming build scored with that equipment's
+  // Sell Boost in its own museum, then the selling equipment again around the pan, shovel and museum that won.
+  const sellCfg = (st) => cfg(cw, { lock: { pan: true, shovel: true, museum: true, runes: true, slots: {} }, startSt: st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"], restarts: 2, kicks: 4 });
+  const sellOf = (t) => lg(1 + t["Sell Boost"] / 100);
+  let SL = await A.search(sellCfg(A.base(cF)), sellOf, prog("Selling equipment"));
+  const asSell = (st) => Object.assign({}, st, { slots: SL.st.slots, trinket: SL.st.trinket });
+  const F = await A.search(cF, (t, st) => rate(t, st) + sellOf(A.evalBuild(asSell(st), cF)), prog("Farming build"));
+  const cS = sellCfg(F.st);
+  SL = await A.search(cS, sellOf, prog("Selling build"));
+  const tF = A.evalBuild(F.st, cF), tS = A.evalBuild(SL.st, cS);
   btn.disabled = false; $("prog").textContent = "";
   LAST = { A, cw, F: F.st, SL: SL.st, tF, tS, M, cF, cS, one: false };
   show();
@@ -23245,12 +23243,13 @@ function show() {
     \${ptBuildCards(L.F, L.cw, { skip: true })}
     <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup<\/button><button type="button" class="btn" data-sheet="F">Save as build sheet<\/button><\/div>
     <h2>Selling build<\/h2>
-    <p class="hint">Same pan, shovel and museum. Swap these in just before you sell.<\/p>
+    <p class="hint">Same pan, shovel, runes and museum. Swap the equipment and trinket in just before you sell.<\/p>
     \${ptBuildCards(L.SL, L.cw, { skip: true })}
     <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup<\/button><button type="button" class="btn" data-sheet="S">Save as build sheet<\/button><\/div>\`}
     <details class="advd"><summary><b>What this assumes<\/b><\/summary><ul class="bfas">
       <li>\${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}<\/li>
       <li>\${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs\${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%<\/li>
+      <li>Picked for the most money per hour\${L.one ? "" : ", with both builds counted together: the museum stays the same when you swap, so it's picked for farming and selling at once"}<\/li>
       <li>One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)<\/li>
       <li>Every zone except the Pharaoh's Tomb\${S.mine ? ", up to your furthest area" : ""}; travel time isn't counted<\/li>
       <li>One mineral's value: the zone's mix at your luck × price × average size (Size Boost, zone factor and the capacity's roll spread, top roll 15.5) × the average modifier increase (from the measured modifier model)<\/li>
@@ -33208,7 +33207,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   useful, musUseful          stats worth spending a slot on
-//   restarts
+//   restarts, kicks         fresh starts, then how often the best build so far is shaken up (a few pieces and displays
+//                              at random) and improved again, to get out of builds no single swap can better
 (function () {
   const RUNE_FX = {
     Sunblessed: (st) => (st.b.sun = true),
@@ -33404,13 +33404,16 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     if (lock.runes && c.runes && !c.startSt) st0 = withRunes(start, (S.runes || []).concat(["sun", "solo", "purity", "vet"].filter((k) => S.b[k]).map((k) => ({ sun: "Sunblessed", solo: "Solitude", purity: "Purity", vet: "Veteran" })[k])));
     const rnd = rnd0();
     let best = null;
-    const RESTARTS = c.restarts || 5;
+    const FRESH = c.restarts || 5, RESTARTS = FRESH + (c.kicks || 0);
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
     for (let rep = 0; rep < RESTARTS; rep++) {
       if (onProg) onProg(rep, RESTARTS);
       await new Promise((r) => setTimeout(r, 15));
-      let st = clone(st0);
+      const kick = rep >= FRESH && !!best;
+      let st = clone(kick ? best.st : st0);
+      const hit = kick ? new Set(Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => pick(SL)[0])) : null;
       if (rep > 0) SL.forEach(([k, , slot]) => {
-        if (lock.slots[k]) return;
+        if (lock.slots[k] || (hit && !hit.has(k))) return;
         const pool = PL.POOL[slot];
         if (!pool.length) return;
         let n, tries = 0;
@@ -33418,6 +33421,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
         const o = pieceOpts(c, n, ownUsed(st, k, n));
         if (o.length) st.slots[k] = Object.assign({}, o[Math.floor(rnd() * o.length)]);
       });
+      if (kick && c.museum && !lock.museum) for (let j = Math.floor(rnd() * 6); j > 0; j--) {
+        const r = pick(MORDER), i = Math.floor(rnd() * MSLOTS[r]), used = new Set(Object.values(st.museumBoard).flat().filter(Boolean).map((x) => x.m));
+        const l = PL.MC[r].filter((p) => !used.has(p.m));
+        if (l.length) { while (st.museumBoard[r].length <= i) st.museumBoard[r].push({ m: "Any", u: "None" }); const p = pick(l); st.museumBoard[r][i] = { m: p.m, u: p.u }; }
+      }
       let cur = full(st), changed = true, it = 0;
       const tryState = (o) => { const v = full(o); return v; };
       while (changed && it++ < 25) {
@@ -45248,7 +45256,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 812<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 815<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

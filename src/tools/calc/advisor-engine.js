@@ -15,7 +15,8 @@
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   useful, musUseful          stats worth spending a slot on
-//   restarts
+//   restarts, kicks         fresh starts, then how often the best build so far is shaken up (a few pieces and displays
+//                              at random) and improved again, to get out of builds no single swap can better
 (function () {
   const RUNE_FX = {
     Sunblessed: (st) => (st.b.sun = true),
@@ -211,13 +212,16 @@
     if (lock.runes && c.runes && !c.startSt) st0 = withRunes(start, (S.runes || []).concat(["sun", "solo", "purity", "vet"].filter((k) => S.b[k]).map((k) => ({ sun: "Sunblessed", solo: "Solitude", purity: "Purity", vet: "Veteran" })[k])));
     const rnd = rnd0();
     let best = null;
-    const RESTARTS = c.restarts || 5;
+    const FRESH = c.restarts || 5, RESTARTS = FRESH + (c.kicks || 0);
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
     for (let rep = 0; rep < RESTARTS; rep++) {
       if (onProg) onProg(rep, RESTARTS);
       await new Promise((r) => setTimeout(r, 15));
-      let st = clone(st0);
+      const kick = rep >= FRESH && !!best;
+      let st = clone(kick ? best.st : st0);
+      const hit = kick ? new Set(Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => pick(SL)[0])) : null;
       if (rep > 0) SL.forEach(([k, , slot]) => {
-        if (lock.slots[k]) return;
+        if (lock.slots[k] || (hit && !hit.has(k))) return;
         const pool = PL.POOL[slot];
         if (!pool.length) return;
         let n, tries = 0;
@@ -225,6 +229,11 @@
         const o = pieceOpts(c, n, ownUsed(st, k, n));
         if (o.length) st.slots[k] = Object.assign({}, o[Math.floor(rnd() * o.length)]);
       });
+      if (kick && c.museum && !lock.museum) for (let j = Math.floor(rnd() * 6); j > 0; j--) {
+        const r = pick(MORDER), i = Math.floor(rnd() * MSLOTS[r]), used = new Set(Object.values(st.museumBoard).flat().filter(Boolean).map((x) => x.m));
+        const l = PL.MC[r].filter((p) => !used.has(p.m));
+        if (l.length) { while (st.museumBoard[r].length <= i) st.museumBoard[r].push({ m: "Any", u: "None" }); const p = pick(l); st.museumBoard[r][i] = { m: p.m, u: p.u }; }
+      }
       let cur = full(st), changed = true, it = 0;
       const tryState = (o) => { const v = full(o); return v; };
       while (changed && it++ < 25) {
