@@ -23084,6 +23084,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-towhy]")
     <div class="chips" id="mode" role="group" aria-label="Builds"><\/div>
     <div class="opts">
       <label class="ck"><input type="checkbox" id="mine"> <span><b>Only what I have<\/b><small>Off: the best possible build with anything in the game. On: only what you marked in My setup › What I have (and what's in My setup).<\/small><\/span><\/label>
+      <label class="ck"><input type="checkbox" id="tap"> <span><b>One tap only<\/b><small>On: every pan fills in one dig. Off: two or more digs are fine when they make more per hour.<\/small><\/span><\/label>
       <label class="ck"><input type="checkbox" id="streak"> <span><b>I hold a full perfect-dig streak<\/b><small>Off: Rhythmic and Non Euclidean count as nothing, so steadier enchants like Tempered are picked instead.<\/small><\/span><\/label>
     <\/div>
     <div class="bbox"><span class="lab">Boosts and events<\/span><div class="chips" id="bmode" role="group" aria-label="Boosts"><\/div><p class="hint" id="bsum"><\/p><div id="bpick" hidden><\/div><\/div>
@@ -23097,14 +23098,14 @@ const $ = (id) => document.getElementById(id);
 const PW = window.parent;
 const lg = (v) => Math.log(Math.max(1e-300, v));
 %%MONEYMODEL%%
-let S = { mine: false, streak: false, boostMode: "none", picks: {}, mode: "two" };
+let S = { mine: false, streak: false, tap: true, boostMode: "none", picks: {}, mode: "two" };
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-moneymaker") || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem("pt-moneymaker", JSON.stringify(S)); } catch (e) {} };
 // one build that farms and sells (auto-sell), or a farming build plus a selling build to swap into
 const drawMode = () => ($("mode").innerHTML = [["two", "Two builds: farm, then swap to sell"], ["one", "One build: farm and sell (auto-sell)"]].map(([k, l]) => \`<button type="button" class="chip" data-mode="\${k}" aria-pressed="\${S.mode === k}">\${l}<\/button>\`).join(""));
 drawMode();
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) { S.mode = b.dataset.mode; save(); drawMode(); } });
-["mine", "streak"].forEach((k) => { $(k).checked = !!S[k]; $(k).addEventListener("change", () => { S[k] = $(k).checked; save(); }); });
+["mine", "tap", "streak"].forEach((k) => { $(k).checked = !!S[k]; $(k).addEventListener("change", () => { S[k] = $(k).checked; save(); }); });
 // ---- boosts and events: anything that adds money ----
 const X2 = P.x2 || {};
 const EXTRAS = [
@@ -23180,7 +23181,7 @@ function cfg(cw, extra) {
     ringSlots: all ? 8 : +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
     runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || own(r)),
     museum: true, musAvail: all ? null : (n) => ptInv.status("min", n) === "own",
-    reqs: [{ k: "onetap" }], skip: ptSkipSet(), restarts: 6, kicks: 40,
+    reqs: S.tap ? [{ k: "onetap" }] : [], skip: ptSkipSet(), restarts: 6, kicks: 10,
   }, extra || {});
 }
 const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
@@ -23201,10 +23202,10 @@ $("run").onclick = async () => {
   const USE = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"];
   const one = S.mode === "one";
   const useF = one ? USE : USE.filter((k) => k !== "Sell Boost");
-  const cF = cfg(cw, { useful: useF, musUseful: useF.slice(0, -1) });
+  const cF = cfg(cw, { anneal: { runs: 12, n: 60000 }, useful: useF, musUseful: useF.slice(0, -1) });
   if (one) {
     const F = await A.search(cF, (t, st) => rate(t, st) + lg(1 + t["Sell Boost"] / 100), prog("Build"));
-    const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
+    const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true, tap: S.tap }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
   }
   // two separate builds, each with its own museum. Farming never counts Sell Boost (it only matters when you sell), and
   // selling counts nothing else (an ore's size and modifier are set when it's panned)
@@ -23215,7 +23216,7 @@ $("run").onclick = async () => {
   [["pan", "panEn"], ["shovel", "shEn"]].forEach(([k, e]) => { if (SL.st[k] === F.st[k]) { SL.st[e] = F.st[e]; if (SL.st.anyParts) delete SL.st.anyParts[e]; } });
   const tF = A.evalBuild(F.st, cF), tS = A.evalBuild(SL.st, cS);
   btn.disabled = false; $("prog").textContent = "";
-  LAST = { A, cw, F: F.st, SL: SL.st, tF, tS, M, cF, cS, one: false };
+  LAST = { A, cw, F: F.st, SL: SL.st, tF, tS, M, cF, cS, one: false, tap: S.tap };
   show();
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -23231,7 +23232,7 @@ function show() {
       <div><span class="lab">Farm in<\/span><b>\${esc(p.zone || "-")}<\/b><span class="hint">richest zone this shovel can dig<\/span><\/div>
       <div><span class="lab">Money per hour<\/span><b>\${money(perPan * (pm / Math.max(1e-9, p.n)) * 60)}<\/b><span class="hint">\${fmt(pm / Math.max(1e-9, p.n), 1)} pans a minute<\/span><\/div>
     <\/div>
-    \${digFill(tF["Dig Strength"]) < tF.Capacity ? \`<p class="hint neg">No build found that fills a pan in one dig: Dig Strength \${fmt(tF["Dig Strength"], 0)}, and Capacity \${fmt(tF.Capacity, 0)} needs \${fmt(Math.ceil(tF.Capacity / digFill(1)), 0)}.<\/p>\` : ""}
+    \${digFill(tF["Dig Strength"]) >= tF.Capacity ? "" : !L.tap ? \`<p class="hint">This build fills a pan in <b>\${digsOf(tF)} digs<\/b>: Dig Strength \${fmt(tF["Dig Strength"], 0)}, and Capacity \${fmt(tF.Capacity, 0)} needs at least \${fmt(Math.ceil(tF.Capacity / digsOf(tF) / digFill(1)), 0)} for that. Lag on every dig costs it more than a one-tap build.<\/p>\` : \`<p class="hint neg">No build found that fills a pan in one dig: Dig Strength \${fmt(tF["Dig Strength"], 0)}, and Capacity \${fmt(tF.Capacity, 0)} needs \${fmt(Math.ceil(tF.Capacity / digFill(1)), 0)}.<\/p>\`}
     <div class="mmf"><span><b>\${fmt(p.n, 1)}<\/b><small>minerals per pan<\/small><\/span><i>×<\/i><span><b>\${money(p.base)}<\/b><small>average money per mineral in the zone<\/small><\/span><i>×<\/i><span><b>×\${fmt(p.zf * p.size, 2)}<\/b><small>average size increase (Size Boost, zone, roll spread)<\/small><\/span><i>×<\/i><span><b>×\${fmt(p.mod, 2)}<\/b><small>average modifier increase<\/small><\/span><i>×<\/i><span><b>×\${fmt(sellS, 2)}<\/b><small>Sell Boost\${L.one ? "" : " (selling build)"}<\/small><\/span><i>=<\/i><span><b>\${money(perPan)}<\/b><small>per pan<\/small><\/span><\/div>
     \${L.one ? \`<div class="tw"><table class="mmt"><thead><tr><th><\/th><th>Build<\/th><\/tr><\/thead><tbody>\${K.map((k) => \`<tr><th>\${esc(k)}<\/th><td>\${fv(k, tF[k])}<\/td><\/tr>\`).join("")}<\/tbody><\/table><\/div>
     <h2>Your build<\/h2>
@@ -23250,7 +23251,7 @@ function show() {
       <li>\${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}<\/li>
       <li>\${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs\${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%<\/li>
       <li>Picked for the most money per hour\${L.one ? "" : ". The farming build ignores Sell Boost and the selling build counts nothing else, so each has its own museum"}<\/li>
-      <li>One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)<\/li>
+      <li>\${L.tap ? "One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)" : "Any number of digs per pan, whichever makes the most per hour; each dig's time comes from the Pan speed model"}<\/li>
       <li>Every zone except the Pharaoh's Tomb\${S.mine ? ", up to your furthest area" : ""}; travel time isn't counted<\/li>
       <li>One mineral's value: the zone's mix at your luck × price × average size (Size Boost, zone factor and the capacity's roll spread, top roll 15.5) × the average modifier increase (from the measured modifier model)<\/li>
       <li>Estimates from the toolkit's fitted formulas, so good for comparing builds, not an exact payout<\/li>
@@ -33207,6 +33208,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   useful, musUseful          stats worth spending a slot on
+//   anneal {runs, n}         instead of fresh starts: runs random builds, each changed n times, first wildly (worse builds are
+//                              often kept) and then less and less; slower, but finds builds that need several changes at once
 //   restarts, kicks         fresh starts, then how often the best build so far is shaken up (a few pieces and displays
 //                              at random) and improved again, to get out of builds no single swap can better
 (function () {
@@ -33379,6 +33382,65 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
   const slotsOf = (c) => SLOTDEF.filter(([k, , slot]) => slot !== "Ring" || +k.slice(1) < (c.ringSlots ?? 8));
   const rnd0 = () => { let rs = 12345; return () => { rs = (rs * 1103515245 + 12345) % 2147483648; return rs / 2147483648; }; };
 
+  // one random build, improved by simulated annealing (see c.anneal)
+  const breathe = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); r(); }; ch.port2.postMessage(0); });
+  async function anneal(c, PL, SL, lock, sf, st0, seed, N) {
+    let rs = (seed + 1) * 7919 + 13;
+    const R = () => (rs = (rs * 48271) % 2147483647) / 2147483647, pk = (a) => a[Math.floor(R() * a.length)];
+    const slots = SL.filter(([k, , sl]) => !lock.slots[k] && PL.POOL[sl].length);
+    const mus = c.museum && !lock.museum, runes = PL.RUN && !lock.runes ? PL.RUN : null, nR = runes ? Math.min(runes.length, Math.max(0, c.runeSlots ?? 5)) : 0;
+    const NONE = { m: "Any", u: "None" }, MP = {};
+    if (mus) MORDER.forEach((r) => (MP[r] = PL.MC[r].concat(PL.AM[r] || []).length ? PL.MC[r].concat(PL.AM[r] || []) : [NONE]));
+    const pen = seed % 2 ? 3 : 8;
+    let feas = null;
+    const val = (st) => { const t = totOf(st, c), q = checkReqs(st, t, c).v; return { v: sf(t, st) - (q > 0 ? pen * q + 0.02 : 0), ok: !(q > 0) }; };
+    const piece = (st, k, sl) => { const n = pk(PL.POOL[sl]), o = pieceOpts(c, n, ownUsed(st, k, n)); return o.length ? Object.assign({}, pk(o)) : null; };
+    // no one-only piece twice, no mineral on two displays
+    const twice = (a) => new Set(a).size !== a.length;
+    const legal = (st) => !twice(Object.values(st.slots).filter((x) => x && BF_UNIQ.has(x.n)).map((x) => x.n)) && !(mus && twice(Object.values(st.museumBoard).flat().filter((x) => x.m !== "Any").map((x) => x.m)));
+    let st = clone(st0);
+    slots.forEach(([k, , sl]) => { for (let i = 0; i < 40; i++) { const p = piece(st, k, sl); if (!p) continue; st.slots[k] = p; if (legal({ slots: st.slots, museumBoard: {} })) return; } delete st.slots[k]; });
+    if (mus) { st.mus = "custom"; st.museumBoard = {}; MORDER.forEach((r) => { const a = []; for (let i = 0; i < MSLOTS[r]; i++) { let p = pk(MP[r]); for (let j = 0; j < 40 && p.m !== "Any" && a.some((x) => x.m === p.m); j++) p = pk(MP[r]); a.push(p.m !== "Any" && a.some((x) => x.m === p.m) ? NONE : { m: p.m, u: p.u }); } st.museumBoard[r] = a; }); }
+    const tools = c.tools !== false;
+    if (tools && !lock.pan && PL.pans.length) { st.pan = pk(PL.pans); st.panEn = pk(PL.panEns); }
+    if (tools && !lock.shovel && PL.shovels.length) { st.shovel = pk(PL.shovels); st.shEn = pk(PL.shEns); }
+    if (nR) st = withRunes(st, runes.slice().sort(() => R() - 0.5).slice(0, nR));
+    const TR = ["", ...PL.TRN];
+    const move = (s) => {
+      let n = Object.assign({}, s);
+      const x = R();
+      if (x < 0.5 && slots.length) {
+        n.slots = Object.assign({}, s.slots);
+        for (let i = 1 + (R() < 0.35) + (R() < 0.12); i > 0; i--) {
+          const [k, , sl] = pk(slots), cur = n.slots[k];
+          if (cur && R() < 0.3) { const o = pieceOpts(c, cur.n, ownUsed(n, k, cur.n)); if (o.length) n.slots[k] = Object.assign({}, pk(o)); } else { const p = piece(n, k, sl); if (p) n.slots[k] = p; }
+        }
+      }
+      if (x > 0.35 && x < 0.85 && mus) {
+        n.museumBoard = Object.assign({}, s.museumBoard);
+        for (let i = 1 + (R() < 0.3); i > 0; i--) { const r = pk(MORDER), a = n.museumBoard[r].slice(), p = pk(MP[r]); a[Math.floor(R() * a.length)] = { m: p.m, u: p.u }; n.museumBoard[r] = a; }
+      }
+      if (x > 0.85) {
+        const y = R();
+        if (y < 0.42) { if (tools && !lock.pan) { if (y < 0.22) n.pan = pk(PL.pans) || n.pan; else n.panEn = pk(PL.panEns); } }
+        else if (y < 0.65) { if (tools && !lock.shovel) { if (y < 0.52) n.shovel = pk(PL.shovels) || n.shovel; else n.shEn = pk(PL.shEns); } }
+        else if (y < 0.78) { if (c.trinket !== false && !lock.trinket) n.trinket = pk(TR); }
+        else if (nR) { const l = (s.advRunes || []).slice(); l[Math.floor(R() * nR)] = pk(runes); if (!twice(l)) n = withRunes(n, l); }
+      }
+      return n;
+    };
+    let cur = val(st), best = { v: cur.v, st }, t0 = performance.now();
+    for (let i = 0; i < N; i++) {
+      const T = 0.6 * Math.pow(0.0008 / 0.6, i / N), n = move(st);
+      if (legal(n)) {
+        const v = val(n);
+        if (v.v >= cur.v || R() < Math.exp((v.v - cur.v) / T)) { st = n; cur = v; if (v.ok && (!feas || v.v > feas.v)) feas = { v: v.v, st }; if (v.v > best.v) best = { v: v.v, st }; }
+      }
+      if (performance.now() - t0 > 60) { await breathe(); t0 = performance.now(); }
+    }
+    return clone((feas || best).st);
+  }
+
   async function search(c, sf, onProg) {
     const base = advBase(c);
     const PL = pools(c, base);
@@ -33404,15 +33466,16 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     if (lock.runes && c.runes && !c.startSt) st0 = withRunes(start, (S.runes || []).concat(["sun", "solo", "purity", "vet"].filter((k) => S.b[k]).map((k) => ({ sun: "Sunblessed", solo: "Solitude", purity: "Purity", vet: "Veteran" })[k])));
     const rnd = rnd0();
     let best = null;
-    const FRESH = c.restarts || 5, RESTARTS = FRESH + (c.kicks || 0);
+    const ANN = c.anneal && !c.musPairs ? c.anneal : null;
+    const FRESH = ANN ? ANN.runs : c.restarts || 5, RESTARTS = FRESH + (c.kicks || 0);
     const pick = (a) => a[Math.floor(rnd() * a.length)];
     for (let rep = 0; rep < RESTARTS; rep++) {
       if (onProg) onProg(rep, RESTARTS);
       await new Promise((r) => setTimeout(r, 15));
       const kick = rep >= FRESH && !!best;
-      let st = clone(kick ? best.st : st0);
+      let st = ANN && !kick ? await anneal(c, PL, SL, lock, sf, st0, rep, ANN.n) : clone(kick ? best.st : st0);
       const hit = kick ? new Set(Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => pick(SL)[0])) : null;
-      if (rep > 0) SL.forEach(([k, , slot]) => {
+      if (rep > 0 && (kick || !ANN)) SL.forEach(([k, , slot]) => {
         if (lock.slots[k] || (hit && !hit.has(k))) return;
         const pool = PL.POOL[slot];
         if (!pool.length) return;
@@ -45258,7 +45321,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 819<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 821<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

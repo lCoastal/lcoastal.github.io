@@ -15,6 +15,8 @@
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   useful, musUseful          stats worth spending a slot on
+//   anneal {runs, n}         instead of fresh starts: runs random builds, each changed n times, first wildly (worse builds are
+//                              often kept) and then less and less; slower, but finds builds that need several changes at once
 //   restarts, kicks         fresh starts, then how often the best build so far is shaken up (a few pieces and displays
 //                              at random) and improved again, to get out of builds no single swap can better
 (function () {
@@ -187,6 +189,65 @@
   const slotsOf = (c) => SLOTDEF.filter(([k, , slot]) => slot !== "Ring" || +k.slice(1) < (c.ringSlots ?? 8));
   const rnd0 = () => { let rs = 12345; return () => { rs = (rs * 1103515245 + 12345) % 2147483648; return rs / 2147483648; }; };
 
+  // one random build, improved by simulated annealing (see c.anneal)
+  const breathe = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); r(); }; ch.port2.postMessage(0); });
+  async function anneal(c, PL, SL, lock, sf, st0, seed, N) {
+    let rs = (seed + 1) * 7919 + 13;
+    const R = () => (rs = (rs * 48271) % 2147483647) / 2147483647, pk = (a) => a[Math.floor(R() * a.length)];
+    const slots = SL.filter(([k, , sl]) => !lock.slots[k] && PL.POOL[sl].length);
+    const mus = c.museum && !lock.museum, runes = PL.RUN && !lock.runes ? PL.RUN : null, nR = runes ? Math.min(runes.length, Math.max(0, c.runeSlots ?? 5)) : 0;
+    const NONE = { m: "Any", u: "None" }, MP = {};
+    if (mus) MORDER.forEach((r) => (MP[r] = PL.MC[r].concat(PL.AM[r] || []).length ? PL.MC[r].concat(PL.AM[r] || []) : [NONE]));
+    const pen = seed % 2 ? 3 : 8;
+    let feas = null;
+    const val = (st) => { const t = totOf(st, c), q = checkReqs(st, t, c).v; return { v: sf(t, st) - (q > 0 ? pen * q + 0.02 : 0), ok: !(q > 0) }; };
+    const piece = (st, k, sl) => { const n = pk(PL.POOL[sl]), o = pieceOpts(c, n, ownUsed(st, k, n)); return o.length ? Object.assign({}, pk(o)) : null; };
+    // no one-only piece twice, no mineral on two displays
+    const twice = (a) => new Set(a).size !== a.length;
+    const legal = (st) => !twice(Object.values(st.slots).filter((x) => x && BF_UNIQ.has(x.n)).map((x) => x.n)) && !(mus && twice(Object.values(st.museumBoard).flat().filter((x) => x.m !== "Any").map((x) => x.m)));
+    let st = clone(st0);
+    slots.forEach(([k, , sl]) => { for (let i = 0; i < 40; i++) { const p = piece(st, k, sl); if (!p) continue; st.slots[k] = p; if (legal({ slots: st.slots, museumBoard: {} })) return; } delete st.slots[k]; });
+    if (mus) { st.mus = "custom"; st.museumBoard = {}; MORDER.forEach((r) => { const a = []; for (let i = 0; i < MSLOTS[r]; i++) { let p = pk(MP[r]); for (let j = 0; j < 40 && p.m !== "Any" && a.some((x) => x.m === p.m); j++) p = pk(MP[r]); a.push(p.m !== "Any" && a.some((x) => x.m === p.m) ? NONE : { m: p.m, u: p.u }); } st.museumBoard[r] = a; }); }
+    const tools = c.tools !== false;
+    if (tools && !lock.pan && PL.pans.length) { st.pan = pk(PL.pans); st.panEn = pk(PL.panEns); }
+    if (tools && !lock.shovel && PL.shovels.length) { st.shovel = pk(PL.shovels); st.shEn = pk(PL.shEns); }
+    if (nR) st = withRunes(st, runes.slice().sort(() => R() - 0.5).slice(0, nR));
+    const TR = ["", ...PL.TRN];
+    const move = (s) => {
+      let n = Object.assign({}, s);
+      const x = R();
+      if (x < 0.5 && slots.length) {
+        n.slots = Object.assign({}, s.slots);
+        for (let i = 1 + (R() < 0.35) + (R() < 0.12); i > 0; i--) {
+          const [k, , sl] = pk(slots), cur = n.slots[k];
+          if (cur && R() < 0.3) { const o = pieceOpts(c, cur.n, ownUsed(n, k, cur.n)); if (o.length) n.slots[k] = Object.assign({}, pk(o)); } else { const p = piece(n, k, sl); if (p) n.slots[k] = p; }
+        }
+      }
+      if (x > 0.35 && x < 0.85 && mus) {
+        n.museumBoard = Object.assign({}, s.museumBoard);
+        for (let i = 1 + (R() < 0.3); i > 0; i--) { const r = pk(MORDER), a = n.museumBoard[r].slice(), p = pk(MP[r]); a[Math.floor(R() * a.length)] = { m: p.m, u: p.u }; n.museumBoard[r] = a; }
+      }
+      if (x > 0.85) {
+        const y = R();
+        if (y < 0.42) { if (tools && !lock.pan) { if (y < 0.22) n.pan = pk(PL.pans) || n.pan; else n.panEn = pk(PL.panEns); } }
+        else if (y < 0.65) { if (tools && !lock.shovel) { if (y < 0.52) n.shovel = pk(PL.shovels) || n.shovel; else n.shEn = pk(PL.shEns); } }
+        else if (y < 0.78) { if (c.trinket !== false && !lock.trinket) n.trinket = pk(TR); }
+        else if (nR) { const l = (s.advRunes || []).slice(); l[Math.floor(R() * nR)] = pk(runes); if (!twice(l)) n = withRunes(n, l); }
+      }
+      return n;
+    };
+    let cur = val(st), best = { v: cur.v, st }, t0 = performance.now();
+    for (let i = 0; i < N; i++) {
+      const T = 0.6 * Math.pow(0.0008 / 0.6, i / N), n = move(st);
+      if (legal(n)) {
+        const v = val(n);
+        if (v.v >= cur.v || R() < Math.exp((v.v - cur.v) / T)) { st = n; cur = v; if (v.ok && (!feas || v.v > feas.v)) feas = { v: v.v, st }; if (v.v > best.v) best = { v: v.v, st }; }
+      }
+      if (performance.now() - t0 > 60) { await breathe(); t0 = performance.now(); }
+    }
+    return clone((feas || best).st);
+  }
+
   async function search(c, sf, onProg) {
     const base = advBase(c);
     const PL = pools(c, base);
@@ -212,15 +273,16 @@
     if (lock.runes && c.runes && !c.startSt) st0 = withRunes(start, (S.runes || []).concat(["sun", "solo", "purity", "vet"].filter((k) => S.b[k]).map((k) => ({ sun: "Sunblessed", solo: "Solitude", purity: "Purity", vet: "Veteran" })[k])));
     const rnd = rnd0();
     let best = null;
-    const FRESH = c.restarts || 5, RESTARTS = FRESH + (c.kicks || 0);
+    const ANN = c.anneal && !c.musPairs ? c.anneal : null;
+    const FRESH = ANN ? ANN.runs : c.restarts || 5, RESTARTS = FRESH + (c.kicks || 0);
     const pick = (a) => a[Math.floor(rnd() * a.length)];
     for (let rep = 0; rep < RESTARTS; rep++) {
       if (onProg) onProg(rep, RESTARTS);
       await new Promise((r) => setTimeout(r, 15));
       const kick = rep >= FRESH && !!best;
-      let st = clone(kick ? best.st : st0);
+      let st = ANN && !kick ? await anneal(c, PL, SL, lock, sf, st0, rep, ANN.n) : clone(kick ? best.st : st0);
       const hit = kick ? new Set(Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => pick(SL)[0])) : null;
-      if (rep > 0) SL.forEach(([k, , slot]) => {
+      if (rep > 0 && (kick || !ANN)) SL.forEach(([k, , slot]) => {
         if (lock.slots[k] || (hit && !hit.has(k))) return;
         const pool = PL.POOL[slot];
         if (!pool.length) return;

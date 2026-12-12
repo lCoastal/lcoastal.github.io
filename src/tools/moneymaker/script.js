@@ -3,14 +3,14 @@ const $ = (id) => document.getElementById(id);
 const PW = window.parent;
 const lg = (v) => Math.log(Math.max(1e-300, v));
 %%MONEYMODEL%%
-let S = { mine: false, streak: false, boostMode: "none", picks: {}, mode: "two" };
+let S = { mine: false, streak: false, tap: true, boostMode: "none", picks: {}, mode: "two" };
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-moneymaker") || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem("pt-moneymaker", JSON.stringify(S)); } catch (e) {} };
 // one build that farms and sells (auto-sell), or a farming build plus a selling build to swap into
 const drawMode = () => ($("mode").innerHTML = [["two", "Two builds: farm, then swap to sell"], ["one", "One build: farm and sell (auto-sell)"]].map(([k, l]) => `<button type="button" class="chip" data-mode="${k}" aria-pressed="${S.mode === k}">${l}</button>`).join(""));
 drawMode();
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) { S.mode = b.dataset.mode; save(); drawMode(); } });
-["mine", "streak"].forEach((k) => { $(k).checked = !!S[k]; $(k).addEventListener("change", () => { S[k] = $(k).checked; save(); }); });
+["mine", "tap", "streak"].forEach((k) => { $(k).checked = !!S[k]; $(k).addEventListener("change", () => { S[k] = $(k).checked; save(); }); });
 // ---- boosts and events: anything that adds money ----
 const X2 = P.x2 || {};
 const EXTRAS = [
@@ -86,7 +86,7 @@ function cfg(cw, extra) {
     ringSlots: all ? 8 : +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
     runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || own(r)),
     museum: true, musAvail: all ? null : (n) => ptInv.status("min", n) === "own",
-    reqs: [{ k: "onetap" }], skip: ptSkipSet(), restarts: 6, kicks: 40,
+    reqs: S.tap ? [{ k: "onetap" }] : [], skip: ptSkipSet(), restarts: 6, kicks: 10,
   }, extra || {});
 }
 const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
@@ -107,10 +107,10 @@ $("run").onclick = async () => {
   const USE = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"];
   const one = S.mode === "one";
   const useF = one ? USE : USE.filter((k) => k !== "Sell Boost");
-  const cF = cfg(cw, { useful: useF, musUseful: useF.slice(0, -1) });
+  const cF = cfg(cw, { anneal: { runs: 12, n: 60000 }, useful: useF, musUseful: useF.slice(0, -1) });
   if (one) {
     const F = await A.search(cF, (t, st) => rate(t, st) + lg(1 + t["Sell Boost"] / 100), prog("Build"));
-    const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
+    const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true, tap: S.tap }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
   }
   // two separate builds, each with its own museum. Farming never counts Sell Boost (it only matters when you sell), and
   // selling counts nothing else (an ore's size and modifier are set when it's panned)
@@ -121,7 +121,7 @@ $("run").onclick = async () => {
   [["pan", "panEn"], ["shovel", "shEn"]].forEach(([k, e]) => { if (SL.st[k] === F.st[k]) { SL.st[e] = F.st[e]; if (SL.st.anyParts) delete SL.st.anyParts[e]; } });
   const tF = A.evalBuild(F.st, cF), tS = A.evalBuild(SL.st, cS);
   btn.disabled = false; $("prog").textContent = "";
-  LAST = { A, cw, F: F.st, SL: SL.st, tF, tS, M, cF, cS, one: false };
+  LAST = { A, cw, F: F.st, SL: SL.st, tF, tS, M, cF, cS, one: false, tap: S.tap };
   show();
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -137,7 +137,7 @@ function show() {
       <div><span class="lab">Farm in</span><b>${esc(p.zone || "-")}</b><span class="hint">richest zone this shovel can dig</span></div>
       <div><span class="lab">Money per hour</span><b>${money(perPan * (pm / Math.max(1e-9, p.n)) * 60)}</b><span class="hint">${fmt(pm / Math.max(1e-9, p.n), 1)} pans a minute</span></div>
     </div>
-    ${digFill(tF["Dig Strength"]) < tF.Capacity ? `<p class="hint neg">No build found that fills a pan in one dig: Dig Strength ${fmt(tF["Dig Strength"], 0)}, and Capacity ${fmt(tF.Capacity, 0)} needs ${fmt(Math.ceil(tF.Capacity / digFill(1)), 0)}.</p>` : ""}
+    ${digFill(tF["Dig Strength"]) >= tF.Capacity ? "" : !L.tap ? `<p class="hint">This build fills a pan in <b>${digsOf(tF)} digs</b>: Dig Strength ${fmt(tF["Dig Strength"], 0)}, and Capacity ${fmt(tF.Capacity, 0)} needs at least ${fmt(Math.ceil(tF.Capacity / digsOf(tF) / digFill(1)), 0)} for that. Lag on every dig costs it more than a one-tap build.</p>` : `<p class="hint neg">No build found that fills a pan in one dig: Dig Strength ${fmt(tF["Dig Strength"], 0)}, and Capacity ${fmt(tF.Capacity, 0)} needs ${fmt(Math.ceil(tF.Capacity / digFill(1)), 0)}.</p>`}
     <div class="mmf"><span><b>${fmt(p.n, 1)}</b><small>minerals per pan</small></span><i>×</i><span><b>${money(p.base)}</b><small>average money per mineral in the zone</small></span><i>×</i><span><b>×${fmt(p.zf * p.size, 2)}</b><small>average size increase (Size Boost, zone, roll spread)</small></span><i>×</i><span><b>×${fmt(p.mod, 2)}</b><small>average modifier increase</small></span><i>×</i><span><b>×${fmt(sellS, 2)}</b><small>Sell Boost${L.one ? "" : " (selling build)"}</small></span><i>=</i><span><b>${money(perPan)}</b><small>per pan</small></span></div>
     ${L.one ? `<div class="tw"><table class="mmt"><thead><tr><th></th><th>Build</th></tr></thead><tbody>${K.map((k) => `<tr><th>${esc(k)}</th><td>${fv(k, tF[k])}</td></tr>`).join("")}</tbody></table></div>
     <h2>Your build</h2>
@@ -156,7 +156,7 @@ function show() {
       <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}</li>
       <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
       <li>Picked for the most money per hour${L.one ? "" : ". The farming build ignores Sell Boost and the selling build counts nothing else, so each has its own museum"}</li>
-      <li>One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)</li>
+      <li>${L.tap ? "One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)" : "Any number of digs per pan, whichever makes the most per hour; each dig's time comes from the Pan speed model"}</li>
       <li>Every zone except the Pharaoh's Tomb${S.mine ? ", up to your furthest area" : ""}; travel time isn't counted</li>
       <li>One mineral's value: the zone's mix at your luck × price × average size (Size Boost, zone factor and the capacity's roll spread, top roll 15.5) × the average modifier increase (from the measured modifier model)</li>
       <li>Estimates from the toolkit's fitted formulas, so good for comparing builds, not an exact payout</li>
