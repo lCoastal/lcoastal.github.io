@@ -225,7 +225,9 @@
         const pool = PL.POOL[slot];
         if (!pool.length) return;
         let n, tries = 0;
-        do { n = pool[Math.floor(rnd() * pool.length)]; } while (BF_UNIQ.has(n) && tries++ < 50 && Object.entries(st.slots).some(([kk, v]) => kk !== k && v && v.n === n));
+        const twice = () => BF_UNIQ.has(n) && Object.entries(st.slots).some(([kk, v]) => kk !== k && v && v.n === n);
+        do { n = pool[Math.floor(rnd() * pool.length)]; } while (twice() && tries++ < 50);
+        if (twice()) return; // only one-only rings left, all worn already: the slot stays as it is
         const o = pieceOpts(c, n, ownUsed(st, k, n));
         if (o.length) st.slots[k] = Object.assign({}, o[Math.floor(rnd() * o.length)]);
       });

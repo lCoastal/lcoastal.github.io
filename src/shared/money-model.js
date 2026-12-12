@@ -20,6 +20,9 @@ const zonesOf = (m) => Object.keys(LOC).filter((l) => fullList(l).some((x) => x.
 const LOCS = P.locs || [];
 const toughOf = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
 // the zone the goal is worked out in: where you farm, or the best zone for your target mineral if it doesn't drop there
+// a value that's slow to work out at every luck: worked out at fixed luck steps (2.5% apart) and drawn straight between them,
+// so more luck always counts and the answer doesn't depend on which build was tried first
+const lukCurve = (f) => { const C = {}, at = (k) => (C[k] !== undefined ? C[k] : (C[k] = f(Math.exp(k / 40)))); return (L) => { const x = Math.log(Math.max(1, L)) * 40, k = Math.floor(x); return at(k) + (at(k + 1) - at(k)) * (x - k); }; };
 // how a pan goes (same timing as Pan speed)
 const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / digFill(t["Dig Strength"])));
 const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));

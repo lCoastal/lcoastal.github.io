@@ -90,17 +90,16 @@ function goalFns(raw) {
   const itemX = (st, z) => ((st && st.b && st.b.erupt && ez(z)) ? 1.5 : 1);
   // minerals per pan, with the eruption and Tempered (+5% per Toughness above the zone's, up to 5)
   const PI = (t, st, z) => { const zz = z === undefined ? Z : z; return panKept(panItems(t.Capacity) * itemX(st, zz) * temperedX(st, t, zz), st && st.trinket); };
-  // best zone: every zone you've unlocked and your shovel can dig, the richest mix at the build's luck (kept per luck step)
+  // best zone: every zone you've unlocked and your shovel can dig, the richest mix at the build's luck (lukCurve)
   const useBest = S.bestZone !== false && (S.goal === "money" || S.goal === "persell");
   const BZ = useBest ? bestZones() : [];
-  const BZC = {};
+  BZ.forEach((x) => (x.val = lukCurve((L) => mixVal(x.mx, x.z, L))));
   const zoneFor = (t, st) => {
     if (!useBest) return { z: Z, v: mixVal(mix, Z, effL(t, st)) };
-    const L = effL(t, st), tough = +t.Toughness || 0, key = Math.round(Math.log(L) * 40) + "|" + tough;
-    if (BZC[key]) return BZC[key];
+    const L = effL(t, st), tough = +t.Toughness || 0;
     let b = { z: "", v: 0 };
-    BZ.forEach((x) => { if (x.t > tough) return; const v = mixVal(x.mx, x.z, L); if (v > b.v) b = { z: x.z, v }; });
-    return (BZC[key] = b);
+    BZ.forEach((x) => { if (x.t > tough) return; const v = x.val(L); if (v > b.v) b = { z: x.z, v }; });
+    return b;
   };
   const common = (t, st, z) => { const mv = modValSt(t, st, S.night); return sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * mv * volcMoney(t, mv) * (1 + t["Sell Boost"] / 100); };
   // the share of ores past a roll, with the Scorching ones 25% bigger when the Volcanic rune is on
@@ -324,7 +323,7 @@ function cfg(kind, scn) {
     reqs, useful, musUseful: useful.filter((k) => k !== "Dig Speed" && k !== "Shake Speed"),
     tieW: curW(),
     skip: ptSkipSet(),
-    restarts: S.goal === "dredge" ? (owned ? 5 : 10) : owned ? 3 : 5,
+    restarts: S.goal === "dredge" ? (owned ? 5 : 10) : owned ? 3 : 5, kicks: ["onetap", "money", "hybrid", "items"].includes(S.goal) ? (owned ? 20 : 40) : S.goal === "dredge" ? 20 : 10, // the other goals gain nothing from more
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));

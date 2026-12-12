@@ -365,7 +365,7 @@ async function musHTML() {
   add("This build's board", "", clone(st.museumBoard || {}));
   add("Your current museum", "From My setup", clone((CUR && CUR.museumBoardCur) || {}));
   const runBoard = async (lab, note, extra) => {
-    const R = await A.search(Object.assign({}, c, { lock: lockAll, restarts: 1, startSt: st }, extra), sf);
+    const R = await A.search(Object.assign({}, c, { lock: lockAll, restarts: 1, kicks: 0, startSt: st }, extra), sf);
     add(lab, note, R.st.museumBoard || {});
   };
   $("mus").innerHTML = '<p class="hint">Working out boards…</p>';

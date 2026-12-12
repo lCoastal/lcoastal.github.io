@@ -54,15 +54,15 @@ function zones() {
 // one mineral's average value before Sell Boost, in the richest zone the shovel can dig
 let nightMine = false;
 function model() {
-  const ZS = zones(), C = {};
+  const ZS = zones();
   const zf = (z) => zoneSize(z) * (on("x:eruption") && ERUPT_ZONES.has(baseLoc(z)) ? ERUPT_X : 1);
   const mixVal = (x, L) => { let tot = 0, val = 0; x.mx.forEach((y) => { const p = y.f(L); tot += p; val += p * price(y.m) * (y.m.bw || 0); }); return tot > 0 ? (val / tot) * zf(x.z) : 0; };
+  ZS.forEach((x) => (x.val = lukCurve((L) => mixVal(x, L))));
   const zoneFor = (t) => {
-    const L = Math.max(1, t.Luck), tough = +t.Toughness || 0, key = Math.round(Math.log(L) * 40) + "|" + tough;
-    if (C[key]) return C[key];
+    const tough = +t.Toughness || 0;
     let b = { z: "", v: 0 };
-    ZS.forEach((x) => { if (x.t > tough) return; const v = mixVal(x, L); if (v > b.v) b = { z: x.z, v }; });
-    return (C[key] = b);
+    ZS.forEach((x) => { if (x.t > tough) return; const v = x.val(t.Luck); if (v > b.v) b = { z: x.z, v }; });
+    return b;
   };
   // money per pan = minerals per pan × the zone's average money per mineral × average size increase × average modifier increase
   const parts = (t, st) => {
@@ -105,22 +105,20 @@ $("run").onclick = async () => {
   // money per second is what counts: money per pan (before selling) over the time a pan takes
   const rate = (t, st) => lg(M.farm(t, st)) - lg(panTime(t));
   const USE = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"];
-  const cF = cfg(cw, { useful: USE, musUseful: USE.slice(0, -1) });
   const one = S.mode === "one";
+  const useF = one ? USE : USE.filter((k) => k !== "Sell Boost");
+  const cF = cfg(cw, { useful: useF, musUseful: useF.slice(0, -1) });
   if (one) {
     const F = await A.search(cF, (t, st) => rate(t, st) + lg(1 + t["Sell Boost"] / 100), prog("Build"));
     const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
   }
-  // two builds: the pan, shovel, museum and runes stay on when you sell, so they're picked for both builds at once.
-  // First the equipment and trinket with the most Sell Boost, then the farming build scored with that equipment's
-  // Sell Boost in its own museum, then the selling equipment again around the pan, shovel and museum that won.
-  const sellCfg = (st) => cfg(cw, { lock: { pan: true, shovel: true, museum: true, runes: true, slots: {} }, startSt: st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"], restarts: 2, kicks: 4 });
-  const sellOf = (t) => lg(1 + t["Sell Boost"] / 100);
-  let SL = await A.search(sellCfg(A.base(cF)), sellOf, prog("Selling equipment"));
-  const asSell = (st) => Object.assign({}, st, { slots: SL.st.slots, trinket: SL.st.trinket });
-  const F = await A.search(cF, (t, st) => rate(t, st) + sellOf(A.evalBuild(asSell(st), cF)), prog("Farming build"));
-  const cS = sellCfg(F.st);
-  SL = await A.search(cS, sellOf, prog("Selling build"));
+  // two separate builds, each with its own museum. Farming never counts Sell Boost (it only matters when you sell), and
+  // selling counts nothing else (an ore's size and modifier are set when it's panned)
+  const F = await A.search(cF, rate, prog("Farming build"));
+  const cS = cfg(cw, { lock: { runes: true, slots: {} }, startSt: F.st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"], restarts: 3, kicks: 10 });
+  const SL = await A.search(cS, (t) => lg(1 + t["Sell Boost"] / 100), prog("Selling build"));
+  // the same pan or shovel keeps its enchant: nobody enchants it again before every sale
+  [["pan", "panEn"], ["shovel", "shEn"]].forEach(([k, e]) => { if (SL.st[k] === F.st[k]) { SL.st[e] = F.st[e]; if (SL.st.anyParts) delete SL.st.anyParts[e]; } });
   const tF = A.evalBuild(F.st, cF), tS = A.evalBuild(SL.st, cS);
   btn.disabled = false; $("prog").textContent = "";
   LAST = { A, cw, F: F.st, SL: SL.st, tF, tS, M, cF, cS, one: false };
@@ -151,13 +149,13 @@ function show() {
     ${ptBuildCards(L.F, L.cw, { skip: true })}
     <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>
     <h2>Selling build</h2>
-    <p class="hint">Same pan, shovel, runes and museum. Swap the equipment and trinket in just before you sell.</p>
+    <p class="hint">Only Sell Boost counts here. Swap it in just before you sell, museum included.</p>
     ${ptBuildCards(L.SL, L.cw, { skip: true })}
     <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button></div>`}
     <details class="advd"><summary><b>What this assumes</b></summary><ul class="bfas">
       <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}</li>
       <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
-      <li>Picked for the most money per hour${L.one ? "" : ", with both builds counted together: the museum stays the same when you swap, so it's picked for farming and selling at once"}</li>
+      <li>Picked for the most money per hour${L.one ? "" : ". The farming build ignores Sell Boost and the selling build counts nothing else, so each has its own museum"}</li>
       <li>One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)</li>
       <li>Every zone except the Pharaoh's Tomb${S.mine ? ", up to your furthest area" : ""}; travel time isn't counted</li>
       <li>One mineral's value: the zone's mix at your luck × price × average size (Size Boost, zone factor and the capacity's roll spread, top roll 15.5) × the average modifier increase (from the measured modifier model)</li>
