@@ -1320,7 +1320,7 @@ export default [
       ["Dig Speed", 6, 20, 6, 22, 1],
       ["Shake Speed", 6, 20, 6, 22, 1],
     ],
-    img: "",
+    img: "Elf's Mittens.png",
   },
   {
     n: "Amulet of Spirits",
@@ -1412,7 +1412,7 @@ export default [
       ["Sell Boost", 10, 40, 10, 45, 1],
       ["Friend Luck", 4, 9, 4, 10, 1],
     ],
-    img: "",
+    img: "Mistletoe Ring.png",
   },
   {
     n: "Snow Globe Locket",
@@ -1434,7 +1434,7 @@ export default [
       ["Capacity", 80, 250, 80, 275, 0],
       ["Shake Strength", 12, 35, 12, 38, 0],
     ],
-    img: "",
+    img: "Snow Globe Locket.png",
   },
   {
     n: "Bunny Ears",
@@ -1605,7 +1605,7 @@ export default [
       ["Shake Speed", 10, 25, 10, 27.5, 1],
       ["Shard Find", 5, 10, 5, 10.75, 1],
     ],
-    img: "",
+    img: "Frostbound Band.png",
   },
   {
     n: "Krampus Chains",
@@ -1630,7 +1630,7 @@ export default [
       ["Duplicate Chance", 4, 9, 4, 10, 1],
       ["Inventory Size", 120, 300, 120, 335, 0],
     ],
-    img: "",
+    img: "Krampus Chains.png",
   },
   {
     n: "Waverider",

@@ -2528,7 +2528,7 @@ export default [
     r: "Uncommon",
     v: "20,000",
     bw: 0.15, // max-boost weight ÷ 200, as for the other minerals
-    ic: "",
+    ic: "%%IMG:Mineral: Tinsel Quartz%%",
     ch: [["North Pole", "3.2424%", "1 in 31"]],
     u: [
       ["Elf's Mittens", "Legendary", 8, "limited"],
@@ -2540,7 +2540,7 @@ export default [
     r: "Epic",
     v: "150,000",
     bw: 0.2, // max-boost weight ÷ 200, as for the other minerals
-    ic: "",
+    ic: "%%IMG:Mineral: Hollystone%%",
     ch: [["North Pole", "0.004323%", "1 in 23,131"]],
     u: [
       ["Krampus Chains", "Exotic", 6, "limited"],
@@ -2554,7 +2554,7 @@ export default [
     r: "Legendary",
     v: "4,500,000",
     bw: 0.1, // max-boost weight ÷ 200, as for the other minerals
-    ic: "",
+    ic: "%%IMG:Mineral: Rime Pearl%%",
     ch: [["North Pole", "0.0002162%", "1 in 462,626"]],
     u: [
       ["Krampus Chains", "Exotic", 2, "limited"],
@@ -2568,7 +2568,7 @@ export default [
     r: "Exotic",
     v: "100,000,000",
     bw: 0.3, // max-boost weight ÷ 200, as for the other minerals
-    ic: "",
+    ic: "%%IMG:Mineral: Krampus Coal%%",
     ch: [["North Pole", "0.00000005404%", "1 in 1,850,502,245"]],
     u: [
       ["Krampus Chains", "Exotic", 1, "limited"],

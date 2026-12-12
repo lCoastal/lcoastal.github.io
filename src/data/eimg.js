@@ -72,4 +72,9 @@ export default {
   "Heart Scarab.png": "%%IMG:Equipment: Heart Scarab%%",
   "Nemes of the Pharaoh.png": "%%IMG:Equipment: Nemes of the Pharaoh%%",
   "Ring of Ra.png": "%%IMG:Equipment: Ring of Ra%%",
+  "Elf's Mittens.png": "%%IMG:Equipment: Elf's Mittens%%",
+  "Snow Globe Locket.png": "%%IMG:Equipment: Snow Globe Locket%%",
+  "Krampus Chains.png": "%%IMG:Equipment: Krampus Chains%%",
+  "Mistletoe Ring.png": "%%IMG:Equipment: Mistletoe Ring%%",
+  "Frostbound Band.png": "%%IMG:Equipment: Frostbound Band%%",
 };
