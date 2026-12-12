@@ -300,6 +300,10 @@ export default [
       ["Frostthorn Pendant", "Exotic", 2, ""],
       ["Santa Hat", "Mythic", 1, "limited"],
       ["Santa's Bag", "Exotic", 2, "limited"],
+      ["Krampus Chains", "Exotic", 3, "limited"],
+      ["Frostbound Band", "Exotic", 3, "limited"],
+      ["Snow Globe Locket", "Mythic", 2, "limited"],
+      ["Mistletoe Ring", "Mythic", 1, "limited"],
     ],
     mu: { kg: 20, b: [["Dig Strength", 0.5]] },
   },
@@ -904,6 +908,8 @@ export default [
     u: [
       ["5 Gold Rings", "Legendary", 7, "limited"],
       ["Santa Hat", "Mythic", 8, "limited"],
+      ["Mistletoe Ring", "Mythic", 6, "limited"],
+      ["Elf's Mittens", "Legendary", 5, "limited"],
     ],
     mu: { kg: 40, b: [["Size Boost", 0.09]] },
   },
@@ -1905,6 +1911,8 @@ export default [
       ["5 Gold Rings", "Legendary", 2, "limited"],
       ["Santa Hat", "Mythic", 4, "limited"],
       ["Santa's Bag", "Exotic", 6, "limited"],
+      ["Snow Globe Locket", "Mythic", 5, "limited"],
+      ["Mistletoe Ring", "Mythic", 2, "limited"],
     ],
     mu: { kg: 20, b: [["Modifier Boost", 0.3]] },
   },
@@ -1915,7 +1923,10 @@ export default [
     bw: 0.2,
     ic: "%%IMG:Mineral: North Star%%",
     ch: [["North Pole", "0.0000002702%", "1 in 370,100,449"]],
-    u: [["Santa's Bag", "Exotic", 1, "limited"]],
+    u: [
+      ["Santa's Bag", "Exotic", 1, "limited"],
+      ["Frostbound Band", "Exotic", 1, "limited"],
+    ],
     mu: {
       kg: 40,
       b: [
@@ -2519,7 +2530,9 @@ export default [
     bw: 0.15, // max-boost weight ÷ 200, as for the other minerals
     ic: "",
     ch: [["North Pole", "3.2424%", "1 in 31"]],
-    u: [],
+    u: [
+      ["Elf's Mittens", "Legendary", 8, "limited"],
+    ],
     mu: { kg: 30, b: [["Sell Boost", 0.075]] },
   },
   {
@@ -2529,7 +2542,11 @@ export default [
     bw: 0.2, // max-boost weight ÷ 200, as for the other minerals
     ic: "",
     ch: [["North Pole", "0.004323%", "1 in 23,131"]],
-    u: [],
+    u: [
+      ["Krampus Chains", "Exotic", 6, "limited"],
+      ["Frostbound Band", "Exotic", 5, "limited"],
+      ["Mistletoe Ring", "Mythic", 3, "limited"],
+    ],
     mu: { kg: 40, b: [["Modifier Boost", 0.2]] },
   },
   {
@@ -2539,7 +2556,11 @@ export default [
     bw: 0.1, // max-boost weight ÷ 200, as for the other minerals
     ic: "",
     ch: [["North Pole", "0.0002162%", "1 in 462,626"]],
-    u: [],
+    u: [
+      ["Krampus Chains", "Exotic", 2, "limited"],
+      ["Frostbound Band", "Exotic", 4, "limited"],
+      ["Snow Globe Locket", "Mythic", 2, "limited"],
+    ],
     mu: { kg: 20, b: [["Size Boost", 0.24]] },
   },
   {
@@ -2549,7 +2570,9 @@ export default [
     bw: 0.3, // max-boost weight ÷ 200, as for the other minerals
     ic: "",
     ch: [["North Pole", "0.00000005404%", "1 in 1,850,502,245"]],
-    u: [],
+    u: [
+      ["Krampus Chains", "Exotic", 1, "limited"],
+    ],
     mu: { kg: 60, b: [["Capacity", 1.6], ["Dig Strength", 0.8], ["Luck", -0.8]] },
   },
 ];

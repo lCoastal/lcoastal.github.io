@@ -1305,17 +1305,20 @@ export default [
     n: "Elf's Mittens",
     r: "Legendary",
     slot: "Charm",
-    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
     ev: true,
     price: 300.0,
     cur: "Ornaments",
-    rec: [], // not known yet
-    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    rec: [
+      [5, "Candy Cane", ""],
+      [8, "Tinsel Quartz", ""],
+    ],
+    // 6★ range worked out from a formula, not seen in game
     cat: null,
     st: [
-      ["Luck", 10, 15, 10, 15, 0],
-      ["Dig Speed", 6, 12, 6, 12, 1],
-      ["Shake Speed", 6, 12, 6, 12, 1],
+      ["Luck", 10, 25, 10, 27.5, 0],
+      ["Dig Speed", 6, 20, 6, 22, 1],
+      ["Shake Speed", 6, 20, 6, 22, 1],
     ],
     img: "",
   },
@@ -1391,18 +1394,23 @@ export default [
     n: "Mistletoe Ring",
     r: "Mythic",
     slot: "Ring",
-    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
     ev: true,
     price: 800.0,
     cur: "Ornaments",
-    rec: [], // not known yet
-    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    rec: [
+      [1, "Frostshard", ""],
+      [2, "Peppermint Prism", ""],
+      [3, "Hollystone", ""],
+      [6, "Candy Cane", ""],
+    ],
+    // 6★ range worked out from a formula, not seen in game
     cat: null,
     st: [
-      ["Luck", 30, 60, 30, 60, 0],
-      ["Capacity", 30, 50, 30, 50, 0],
-      ["Sell Boost", 10, 20, 10, 20, 1],
-      ["Friend Luck", 4, 5, 4, 5, 1],
+      ["Luck", 30, 100, 30, 110, 0],
+      ["Capacity", 30, 100, 30, 112.5, 0],
+      ["Sell Boost", 10, 40, 10, 45, 1],
+      ["Friend Luck", 4, 9, 4, 10, 1],
     ],
     img: "",
   },
@@ -1410,17 +1418,21 @@ export default [
     n: "Snow Globe Locket",
     r: "Mythic",
     slot: "Necklace",
-    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
     ev: true,
     price: 1200.0,
     cur: "Ornaments",
-    rec: [], // not known yet
-    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    rec: [
+      [2, "Frostshard", ""],
+      [2, "Rime Pearl", ""],
+      [5, "Peppermint Prism", ""],
+    ],
+    // 6★ range worked out from a formula, not seen in game
     cat: null,
     st: [
-      ["Luck", 120, 200, 120, 200, 0],
-      ["Capacity", 80, 150, 80, 150, 0],
-      ["Shake Strength", 12, 23, 12, 23, 0],
+      ["Luck", 120, 320, 120, 350, 0],
+      ["Capacity", 80, 250, 80, 275, 0],
+      ["Shake Strength", 12, 35, 12, 38, 0],
     ],
     img: "",
   },
@@ -1574,19 +1586,24 @@ export default [
     n: "Frostbound Band",
     r: "Exotic",
     slot: "Ring",
-    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
     ev: true,
     price: 2500.0,
     cur: "Ornaments",
-    rec: [], // not known yet
-    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    rec: [
+      [1, "North Star", ""],
+      [3, "Frostshard", ""],
+      [4, "Rime Pearl", ""],
+      [5, "Hollystone", ""],
+    ],
+    // 6★ range worked out from a formula, not seen in game
     cat: null,
     st: [
-      ["Luck", 160, 200, 160, 200, 0],
-      ["Capacity", 80, 120, 80, 120, 0],
-      ["Modifier Boost", 20, 25, 20, 25, 1],
-      ["Shake Speed", 10, 15, 10, 15, 1],
-      ["Shard Find", 5, 7, 5, 7, 1],
+      ["Luck", 160, 320, 160, 350, 0],
+      ["Capacity", 80, 180, 80, 195, 0],
+      ["Modifier Boost", 20, 45, 20, 50, 1],
+      ["Shake Speed", 10, 25, 10, 27.5, 1],
+      ["Shard Find", 5, 10, 5, 10.75, 1],
     ],
     img: "",
   },
@@ -1594,19 +1611,24 @@ export default [
     n: "Krampus Chains",
     r: "Exotic",
     slot: "Necklace",
-    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
     ev: true,
     price: 2500.0,
     cur: "Ornaments",
-    rec: [], // not known yet
-    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    rec: [
+      [1, "Krampus Coal", ""],
+      [6, "Hollystone", ""],
+      [2, "Rime Pearl", ""],
+      [3, "Frostshard", ""],
+    ],
+    // 6★ range worked out from a formula, not seen in game
     cat: null,
     st: [
-      ["Luck", 360, 400, 360, 400, 0],
-      ["Capacity", 340, 460, 340, 460, 0],
-      ["Dig Strength", 55, 75, 55, 75, 0],
-      ["Duplicate Chance", 4, 5, 4, 5, 1],
-      ["Inventory Size", 120, 160, 120, 160, 0],
+      ["Luck", 360, 600, 360, 650, 0],
+      ["Capacity", 340, 800, 340, 885, 0],
+      ["Dig Strength", 55, 125, 55, 137.5, 0],
+      ["Duplicate Chance", 4, 9, 4, 10, 1],
+      ["Inventory Size", 120, 300, 120, 335, 0],
     ],
     img: "",
   },
