@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What to upgrade</title>
+
+%%COMMON%%
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>What to upgrade</h1>
+    <p class="lede">What to get next for the stat you want. Type your stats, or use the gear in My setup.</p>
+  </header>
+  <section class="card">
+    <div class="chips" id="mode" role="group" aria-label="Work it out from"></div>
+    <div id="statBox">
+      <div class="acts"><span class="hint">Type the totals the game shows you. Leave out what you don't know.</span><button type="button" class="btn sm" id="fill">Copy from My setup</button></div>
+      <div class="grid" id="stats"></div>
+      <h3>Optional, for a closer answer</h3>
+      <div class="grid">
+        <label class="fld"><span class="lab">Museum</span><select id="mus"></select></label>
+        <label class="fld"><span class="lab">Pan</span><select id="pan"></select></label>
+        <label class="fld"><span class="lab">Shovel</span><select id="shovel"></select></label>
+      </div>
+      <p class="hint" id="musH"></p>
+      <div class="iso"><span class="lab">Already in those stats</span><span id="on" class="isoc"></span></div>
+    </div>
+    <div id="setBox"><p class="hint">Uses the pan, shovel, equipment, museum and boosts in My setup. <button type="button" class="rst" id="openSet">Open My setup</button></p></div>
+  </section>
+  <section class="card">
+    <h2>What to get</h2>
+    <div class="iso"><span class="lab">Goal</span><span id="goal" class="isoc"></span></div>
+    <div id="custom" class="ucw" hidden></div>
+    <div class="iso" id="sortRow"><span class="lab">Show</span><span id="sort" class="isoc"></span></div>
+    <div class="iso" id="catRow"><span class="lab">Type</span><span id="cat" class="isoc"></span></div>
+    <div id="got" class="iso" hidden></div>
+    <div id="list"><p class="hint">Loading…</p></div>
+    <p class="hint" id="hint"></p>
+  </section>
+  <section class="card" id="worth" hidden>
+    <h2>Which stat to raise</h2>
+    <p class="hint">What 10% more of one stat does to your luck efficiency: luck × minerals per pan × pans per minute.</p>
+    <div class="tw"><table class="r"><thead><tr><th>Stat</th><th>10% more</th><th>Luck efficiency</th></tr></thead><tbody id="worthB"></tbody></table></div>
+    <p class="hint" id="worthH"></p>
+  </section>
+  <p class="foot">Equipment is shown at 6★ and 100% quality. Last edited %%EDITED%%, Made by @__coastal</p>
+</div>
+<script data-file="script.js"></script>
+</body>
+</html>

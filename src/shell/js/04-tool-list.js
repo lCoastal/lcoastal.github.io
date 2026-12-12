@@ -5,6 +5,7 @@ const LIST = [
   { id: "builds", name: "Build sheets", desc: "Write and share full builds" },
   { id: "bestbuild", name: "Build advisor", desc: "Tell it what you want and what you have, get a build and what to get first" },
   { id: "moneymaker", name: "Money maker", desc: "The best build for making money: farming and selling" },
+  { id: "upgrade", name: "What to upgrade", desc: "What to get next, from just your stats or from My setup" },
   { id: "rpm", name: "Pan speed", desc: "Minerals and rolls per minute from your stats" },
   { id: "planner", name: "Museum planner", desc: "Pick minerals, see the totals" },
   { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and the weight for max boost" },
