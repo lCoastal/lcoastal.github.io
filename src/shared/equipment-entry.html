@@ -79,8 +79,8 @@ function ptEquipmentFields(piece, mutation, stars) {
   const [,multiplier,additions]=mutation;
   const lowIndex=stars==="0"||stars==="5"?1:3;
   const fields=piece.st.map(stat=>{
-    const name=stat[0],bonus=additions[name]??0;
-    const a=stat[lowIndex]*multiplier+bonus,b=stat[lowIndex+1]*multiplier+bonus;
+    const name=stat[0],bonus=additions[name]??0,mult=ptMutMul(name,multiplier);
+    const a=stat[lowIndex]*mult+bonus,b=stat[lowIndex+1]*mult+bonus;
     return [name,!!stat[5],Math.min(a,b),Math.max(a,b)];
   });
   for(const [name,value] of Object.entries(additions)){

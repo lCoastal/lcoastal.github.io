@@ -19888,6 +19888,10 @@ const fmt=(n,d=2)=>n==null||!isFinite(n)?"-":Number(n).toLocaleString("en-US",{m
 const MIN=Object.fromEntries(P.mins.map(m=>[m.n.toLowerCase(),m]));
 const oneIn=s=>parseFloat(String(s).split("=")[0].replace(/1 in\\s*/,"").replace(/,/g,""))||Infinity;
 const baseLoc=n=>n.replace(/\\s*\\((inside|outside) Firefly Zones\\)/,"").replace(/\\s*\\(when in the loot pool\\)/,"");
+// equipment stats a mutation never multiplies: they stay at their unmutated amount
+const PT_NO_MUT=new Set(["Vein Pans","Tomb Jar Finds"]);
+// how much a mutation of ×mult multiplies this stat
+const ptMutMul=(stat,mult)=>PT_NO_MUT.has(stat)?1:mult;
 // shared favourite/owned store lives in the toolkit shell so every tool sees the same marks
 const Store={get:n=>{try{return window.parent.ptStore.get(n)}catch(e){return {}}},toggle:(n,k)=>{try{window.parent.ptStore.toggle(n,k)}catch(e){}},all:()=>{try{return window.parent.ptStore.all()}catch(e){return {}}}};
 const tgHtml=n=>{const s=Store.get(n);return \`<span class="tg"><button type="button" class="fav" data-tg="fav" data-name="\${esc(n)}" aria-pressed="\${!!s.fav}" title="Favourite" aria-label="Favourite \${esc(n)}">★<\/button><button type="button" class="own" data-tg="own" data-name="\${esc(n)}" aria-pressed="\${!!s.own}" title="I own this" aria-label="Owned: \${esc(n)}">✓<\/button><\/span>\`};
@@ -20216,8 +20220,8 @@ function ptEquipmentFields(piece, mutation, stars) {
   const [,multiplier,additions]=mutation;
   const lowIndex=stars==="0"||stars==="5"?1:3;
   const fields=piece.st.map(stat=>{
-    const name=stat[0],bonus=additions[name]??0;
-    const a=stat[lowIndex]*multiplier+bonus,b=stat[lowIndex+1]*multiplier+bonus;
+    const name=stat[0],bonus=additions[name]??0,mult=ptMutMul(name,multiplier);
+    const a=stat[lowIndex]*mult+bonus,b=stat[lowIndex+1]*mult+bonus;
     return [name,!!stat[5],Math.min(a,b),Math.max(a,b)];
   });
   for(const [name,value] of Object.entries(additions)){
@@ -29876,7 +29880,7 @@ let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640))
     <div class="bar"><h2 data-lx="l-m0">Compare<\/h2><span class="sp"><\/span><label class="lab" for="cmpSel">With<\/label><select id="cmpSel" aria-label="Compare with"><\/select><\/div>
     <div id="cmp"><\/div>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 <div class="tip" id="tip" role="tooltip"><\/div>
 <div class="ov" id="ov" hidden><div class="pick" role="dialog" aria-modal="true" aria-labelledby="pkT">
@@ -29934,7 +29938,7 @@ $("bSave").onclick=()=>{
 const L=()=>D.list.find(l=>l.id===D.cur);
 const owned=(l,k)=>{if(k==="neck"||k==="charm")return true;if(k==="r6"||k==="r7")return !!l.robux;return +k.slice(1)<Math.max(0,Math.min(6,+l.nRings||0))};
 // one stat line on an item at its stars, quality and mutation
-const valOf=(s,v)=>{const lowStars=v.l==="0"||v.l==="5";const lo=lowStars?s[1]:s[3],hi=lowStars?s[2]:s[4];return (lo+(hi-lo)*(v.q??100)/100)*(MUT[v.m||"None"]||MUTS[0])[1]};
+const valOf=(s,v)=>{const lowStars=v.l==="0"||v.l==="5";const lo=lowStars?s[1]:s[3],hi=lowStars?s[2]:s[4];return (lo+(hi-lo)*(v.q??100)/100)*ptMutMul(s[0],(MUT[v.m||"None"]||MUTS[0])[1])};
 function itemStats(v){const x=EB[v.n];if(!x)return [];const entered=ptEnteredStats(v);if(entered)return ptEquipmentFields(x,MUT[v.m]||MUTS[0],v.l).map(([n,p])=>[n,entered[n],p]);const out=x.st.map(s=>[s[0],valOf(s,v),!!s[5]]);Object.entries((MUT[v.m||"None"]||MUTS[0])[2]).forEach(([n,a])=>{const o=out.find(z=>z[0]===n);if(o)o[1]+=a;else out.push([n,a,PCT.has(n)])});return out}
 window.ptEquipmentComparison=l=>{
   const slots=Object.fromEntries(SLOTS.filter(([k])=>owned(l,k)&&EB[l.slots[k]?.n]).map(([k])=>[k,l.slots[k]]));
@@ -30447,7 +30451,7 @@ render();
 
   <section class="card" id="out"><\/section>
 
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const $=id=>document.getElementById(id);
 const KEY="eqc-s",MAX=6;
@@ -30470,12 +30474,12 @@ const MUT=Object.fromEntries(MUTS.map(m=>[m[0],m]));
 const ONE_ONLY=n=>/only one can be worn/i.test((EQB[n]||{}).d||"");
 // a stat line is [name, low 5★, high 5★, low 6★, high 6★, is-percent]; quality picks a point between low and high
 const lohi=s=>S.star==="5"?[s[1],s[2]]:[s[3],s[4]];
-const statVal=(s,mu)=>{const [lo,hi]=lohi(s);return (lo+(hi-lo)*S.q/100)*mu[1]};
+const statVal=(s,mu)=>{const [lo,hi]=lohi(s);return (lo+(hi-lo)*S.q/100)*ptMutMul(s[0],mu[1])};
 const isPct=new Set();EQ.forEach(x=>x.st.forEach(s=>{if(s[5])isPct.add(s[0])}));["Size Boost","Sell Boost","Modifier Boost","Dig Speed","Shake Speed"].forEach(n=>isPct.add(n));
 const fv=(n,v)=>{const a=Math.abs(v),t=isPct.has(n)?fmt(a,a<10?1:0)+"%":fmt(a,a<10?2:0);return (v<0?"−":"")+t};
 const fd=(n,v)=>Math.abs(v)<1e-9?"same":(v>0?"+":"−")+fv(n,Math.abs(v)).replace(/^−/,"");
 const mutOf=it=>it.m||S.mut;
-function statsOf(x,mn){const mu=MUT[mn]||MUTS[0];const o=new Map();x.st.forEach(s=>o.set(s[0],{v:statVal(s,mu),r:lohi(s).map(z=>z*mu[1])}));
+function statsOf(x,mn){const mu=MUT[mn]||MUTS[0];const o=new Map();x.st.forEach(s=>o.set(s[0],{v:statVal(s,mu),r:lohi(s).map(z=>z*ptMutMul(s[0],mu[1]))}));
   Object.entries(mu[2]).forEach(([n,a])=>{const e=o.get(n);if(e){e.v+=a;e.r=e.r.map(z=>z+a)}else o.set(n,{v:a,r:[a,a]})});return o}
 const price=x=>x.price==null?"-":x.cur==="$"?"$"+fmt(x.price):fmt(x.price)+" "+esc(x.cur);
 
@@ -31496,7 +31500,7 @@ segSync();setTab(TABS.some(t=>t[0]===tab)?tab:"mut");
       <span class="count" id="count" aria-live="polite"><\/span><button type="button" class="btn" id="toImg" data-lx="l-834563">Save as image<\/button><\/div>
   <\/section>
   <div id="list" data-export data-lx="l-flex-col-g10"><\/div>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 <div class="scrim" id="scrim" hidden><div class="page" id="page" role="dialog" aria-modal="true" aria-labelledby="pname"><\/div><\/div>
 
@@ -31506,7 +31510,7 @@ const SLOTS=["Ring","Necklace","Charm"];
 const E=P.equip.map((x,i)=>({...x,i,img:P.eimg[x.img]||"",bp:x.bp||(ptNeedsBp(x)?"Needs a blueprint":"")}));
 const BYN=Object.fromEntries(E.map(x=>[x.n.toLowerCase(),x]));
 // values at 100% quality. p = 6★ Prismatic (×1.6), s = 6★ Sunforged (×1.5, plus +300 Luck and +30% Sell Boost on top)
-const at=(s,l)=>l==="5"?s[2]:l==="6"?s[4]:+(s[4]*(l==="s"?1.5:1.6)).toFixed(3);
+const at=(s,l)=>l==="5"?s[2]:l==="6"?s[4]:+(s[4]*ptMutMul(s[0],l==="s"?1.5:1.6)).toFixed(3);
 const SUNADD=[["Luck",300,0],["Sell Boost",30,1]];
 const LVLN={"5":"5★ max","6":"6★ max","p":"6★ Prismatic","s":"6★ Sunforged"};
 const LVLS={"5":"5★","6":"6★","p":"Prismatic","s":"Sunforged"};const LKEYS=Object.keys(LVLN);
@@ -31653,7 +31657,7 @@ function showEquip(i){
     <div class="acts">\${tgHtml(x.n)}<button type="button" class="btn pri" id="addCk">Add to crafting checklist<\/button><button type="button" class="btn" id="addCk6">Add as 6★ (2 crafts)<\/button><\/div>
     <div class="psec"><h3>Stats by star level<\/h3><div class="tw"><table class="st"><tr><th>Stat<\/th><th>5★ max<\/th><th>6★ max<\/th><th>6★ Prismatic<\/th><th>6★ Sunforged<\/th><\/tr>
       \${(()=>{const S=statsAt(x,"s");return S.map(r=>{const s=x.st.find(z=>z[0]===r[0]);const u=r[2]?"%":"";return \`<tr><td>\${sName(r[0])}<\/td><td>\${s?fmt(at(s,"5"))+u:"-"}<\/td><td>\${s?fmt(at(s,"6"))+u:"-"}<\/td><td>\${s?fmt(at(s,"p"))+u:"-"}<\/td><td>\${fmt(r[1])+u}<\/td><\/tr>\`}).join("")})()}<\/table><\/div>
-      <p class="muted" data-lx="l-d34974">All at 100% quality. Prismatic gives 1.6× the 6★ values. Sunforged gives 1.5× plus +300 Luck and +30% Sell Boost.<\/p><\/div>
+      <p class="muted" data-lx="l-d34974">All at 100% quality. Prismatic gives 1.6× the 6★ values. Sunforged gives 1.5× plus +300 Luck and +30% Sell Boost.\${(f=>f.length?\` Mutations don't change \${f.join(" or ")}.\`:"")(x.st.map(s=>s[0]).filter(n=>PT_NO_MUT.has(n)))}<\/p><\/div>
     <div class="psec"><h3>Recipe<\/h3><ul class="ing">\${x.rec.map(([q,n,kg])=>{const m=MIN[n.toLowerCase()];return \`<li style="--rc:\${m?rc(m.r):"var(--line)"}" data-mineral="\${esc(n)}" title="Ctrl+click to open \${esc(n)}">\${m&&m.ic?\`<img src="\${m.ic}" alt="" width="26" height="26">\`:""}<span class="q">\${q}×<\/span><span>\${esc(n)}\${kg?\` <span class="muted">(+\${esc(kg)})<\/span>\`:""}<br><span class="rr" style="--rc:\${m?rc(m.r):"var(--muted)"}">\${m?m.r:""}<\/span><\/span><\/li>\`}).join("")}<\/ul><\/div>
     \${catSection(x)}
     <div class="psec"><h3><span>Compare<\/span><span data-lx="l-flex-g6-wrap"><select id="cmpWith" aria-label="Compare with"><option value="">Compare with…<\/option><option value="\${x.i}">\${esc(x.n)} (this one, another level)<\/option>\${others.map(y=>\`<option value="\${y.i}">\${esc(y.n)} (\${y.r})<\/option>\`).join("")}<\/select>
@@ -31786,7 +31790,7 @@ render();
   <\/div>
   <div class="picker" id="picker" hidden><div class="pl"><input id="pkQ" type="search" placeholder="Search…" aria-label="Search items" autocomplete="off" role="combobox" aria-controls="pkList" aria-expanded="true"><div class="pklist" id="pkList" role="listbox"><\/div><\/div><div class="pvp" id="pkPv" aria-live="polite"><\/div><\/div>
 <div class="tip" id="tip" hidden><\/div>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);
@@ -31827,7 +31831,7 @@ function fillMus(){const src=musSources();if(!src.some(s=>s[0]===S.mus))S.mus="b
 // parse "+25% Size Boost, 1.1× additional Luck"
 function passive(p){const o={};let lm=1;String(p||"").split(/,\\s*/).forEach(t=>{let m=t.match(/^([+\\-−]?\\d+(?:\\.\\d+)?)%\\s*(Size Boost|Modifier Boost|Sell Boost)/i);if(m){const k=m[2].toLowerCase().replace(/\\b\\w/g,c=>c.toUpperCase());o[k]=(o[k]||0)+parseFloat(m[1].replace("−","-"))}
   m=t.match(/(\\d+(?:\\.\\d+)?)\\s*×\\s*additional Luck/i);if(m)lm*=parseFloat(m[1])});return {o,lm}}
-const eqVal=(s,l,q,mult)=>{const lo=l==="5"?s[1]:s[3],hi=l==="5"?s[2]:s[4];return (lo+(hi-lo)*q/100)*mult};
+const eqVal=(s,l,q,mult)=>{const lo=l==="5"?s[1]:s[3],hi=l==="5"?s[2]:s[4];return (lo+(hi-lo)*q/100)*ptMutMul(s[0],mult)};
 // Beach Umbrella and Mass Reactor add base luck for the next pan, from how many minerals a pan holds.
 // Minerals per pan: average panItems (the game's formula, shared), most ≈ 2.5 × √capacity.
 // Umbrella: +25 per modified mineral (chance 1 − 0.937^(Modifier Boost ×)). Reactor: +25 per mineral over 20.
@@ -44611,7 +44615,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 750<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 751<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

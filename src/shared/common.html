@@ -7,6 +7,10 @@ const fmt=(n,d=2)=>n==null||!isFinite(n)?"-":Number(n).toLocaleString("en-US",{m
 const MIN=Object.fromEntries(P.mins.map(m=>[m.n.toLowerCase(),m]));
 const oneIn=s=>parseFloat(String(s).split("=")[0].replace(/1 in\s*/,"").replace(/,/g,""))||Infinity;
 const baseLoc=n=>n.replace(/\s*\((inside|outside) Firefly Zones\)/,"").replace(/\s*\(when in the loot pool\)/,"");
+// equipment stats a mutation never multiplies: they stay at their unmutated amount
+const PT_NO_MUT=new Set(["Vein Pans","Tomb Jar Finds"]);
+// how much a mutation of ×mult multiplies this stat
+const ptMutMul=(stat,mult)=>PT_NO_MUT.has(stat)?1:mult;
 // shared favourite/owned store lives in the toolkit shell so every tool sees the same marks
 const Store={get:n=>{try{return window.parent.ptStore.get(n)}catch(e){return {}}},toggle:(n,k)=>{try{window.parent.ptStore.toggle(n,k)}catch(e){}},all:()=>{try{return window.parent.ptStore.all()}catch(e){return {}}}};
 const tgHtml=n=>{const s=Store.get(n);return `<span class="tg"><button type="button" class="fav" data-tg="fav" data-name="${esc(n)}" aria-pressed="${!!s.fav}" title="Favourite" aria-label="Favourite ${esc(n)}">★</button><button type="button" class="own" data-tg="own" data-name="${esc(n)}" aria-pressed="${!!s.own}" title="I own this" aria-label="Owned: ${esc(n)}">✓</button></span>`};

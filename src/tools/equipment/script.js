@@ -4,7 +4,7 @@ const SLOTS=["Ring","Necklace","Charm"];
 const E=P.equip.map((x,i)=>({...x,i,img:P.eimg[x.img]||"",bp:x.bp||(ptNeedsBp(x)?"Needs a blueprint":"")}));
 const BYN=Object.fromEntries(E.map(x=>[x.n.toLowerCase(),x]));
 // values at 100% quality. p = 6★ Prismatic (×1.6), s = 6★ Sunforged (×1.5, plus +300 Luck and +30% Sell Boost on top)
-const at=(s,l)=>l==="5"?s[2]:l==="6"?s[4]:+(s[4]*(l==="s"?1.5:1.6)).toFixed(3);
+const at=(s,l)=>l==="5"?s[2]:l==="6"?s[4]:+(s[4]*ptMutMul(s[0],l==="s"?1.5:1.6)).toFixed(3);
 const SUNADD=[["Luck",300,0],["Sell Boost",30,1]];
 const LVLN={"5":"5★ max","6":"6★ max","p":"6★ Prismatic","s":"6★ Sunforged"};
 const LVLS={"5":"5★","6":"6★","p":"Prismatic","s":"Sunforged"};const LKEYS=Object.keys(LVLN);
@@ -151,7 +151,7 @@ function showEquip(i){
     <div class="acts">${tgHtml(x.n)}<button type="button" class="btn pri" id="addCk">Add to crafting checklist</button><button type="button" class="btn" id="addCk6">Add as 6★ (2 crafts)</button></div>
     <div class="psec"><h3>Stats by star level</h3><div class="tw"><table class="st"><tr><th>Stat</th><th>5★ max</th><th>6★ max</th><th>6★ Prismatic</th><th>6★ Sunforged</th></tr>
       ${(()=>{const S=statsAt(x,"s");return S.map(r=>{const s=x.st.find(z=>z[0]===r[0]);const u=r[2]?"%":"";return `<tr><td>${sName(r[0])}</td><td>${s?fmt(at(s,"5"))+u:"-"}</td><td>${s?fmt(at(s,"6"))+u:"-"}</td><td>${s?fmt(at(s,"p"))+u:"-"}</td><td>${fmt(r[1])+u}</td></tr>`}).join("")})()}</table></div>
-      <p class="muted" data-lx="l-d34974">All at 100% quality. Prismatic gives 1.6× the 6★ values. Sunforged gives 1.5× plus +300 Luck and +30% Sell Boost.</p></div>
+      <p class="muted" data-lx="l-d34974">All at 100% quality. Prismatic gives 1.6× the 6★ values. Sunforged gives 1.5× plus +300 Luck and +30% Sell Boost.${(f=>f.length?` Mutations don't change ${f.join(" or ")}.`:"")(x.st.map(s=>s[0]).filter(n=>PT_NO_MUT.has(n)))}</p></div>
     <div class="psec"><h3>Recipe</h3><ul class="ing">${x.rec.map(([q,n,kg])=>{const m=MIN[n.toLowerCase()];return `<li style="--rc:${m?rc(m.r):"var(--line)"}" data-mineral="${esc(n)}" title="Ctrl+click to open ${esc(n)}">${m&&m.ic?`<img src="${m.ic}" alt="" width="26" height="26">`:""}<span class="q">${q}×</span><span>${esc(n)}${kg?` <span class="muted">(+${esc(kg)})</span>`:""}<br><span class="rr" style="--rc:${m?rc(m.r):"var(--muted)"}">${m?m.r:""}</span></span></li>`}).join("")}</ul></div>
     ${catSection(x)}
     <div class="psec"><h3><span>Compare</span><span data-lx="l-flex-g6-wrap"><select id="cmpWith" aria-label="Compare with"><option value="">Compare with…</option><option value="${x.i}">${esc(x.n)} (this one, another level)</option>${others.map(y=>`<option value="${y.i}">${esc(y.n)} (${y.r})</option>`).join("")}</select>

@@ -19,12 +19,12 @@ const MUT=Object.fromEntries(MUTS.map(m=>[m[0],m]));
 const ONE_ONLY=n=>/only one can be worn/i.test((EQB[n]||{}).d||"");
 // a stat line is [name, low 5★, high 5★, low 6★, high 6★, is-percent]; quality picks a point between low and high
 const lohi=s=>S.star==="5"?[s[1],s[2]]:[s[3],s[4]];
-const statVal=(s,mu)=>{const [lo,hi]=lohi(s);return (lo+(hi-lo)*S.q/100)*mu[1]};
+const statVal=(s,mu)=>{const [lo,hi]=lohi(s);return (lo+(hi-lo)*S.q/100)*ptMutMul(s[0],mu[1])};
 const isPct=new Set();EQ.forEach(x=>x.st.forEach(s=>{if(s[5])isPct.add(s[0])}));["Size Boost","Sell Boost","Modifier Boost","Dig Speed","Shake Speed"].forEach(n=>isPct.add(n));
 const fv=(n,v)=>{const a=Math.abs(v),t=isPct.has(n)?fmt(a,a<10?1:0)+"%":fmt(a,a<10?2:0);return (v<0?"−":"")+t};
 const fd=(n,v)=>Math.abs(v)<1e-9?"same":(v>0?"+":"−")+fv(n,Math.abs(v)).replace(/^−/,"");
 const mutOf=it=>it.m||S.mut;
-function statsOf(x,mn){const mu=MUT[mn]||MUTS[0];const o=new Map();x.st.forEach(s=>o.set(s[0],{v:statVal(s,mu),r:lohi(s).map(z=>z*mu[1])}));
+function statsOf(x,mn){const mu=MUT[mn]||MUTS[0];const o=new Map();x.st.forEach(s=>o.set(s[0],{v:statVal(s,mu),r:lohi(s).map(z=>z*ptMutMul(s[0],mu[1]))}));
   Object.entries(mu[2]).forEach(([n,a])=>{const e=o.get(n);if(e){e.v+=a;e.r=e.r.map(z=>z+a)}else o.set(n,{v:a,r:[a,a]})});return o}
 const price=x=>x.price==null?"-":x.cur==="$"?"$"+fmt(x.price):fmt(x.price)+" "+esc(x.cur);
 
