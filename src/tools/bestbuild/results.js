@@ -16,13 +16,15 @@ function costOf(n) {
 // Have and Want tags (not with "Anything in the game", where what you own doesn't matter)
 const statusTag = (k, n) => { if (S.budget === "all" || k === "en") return ""; const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have</span>' : s === "want" ? '<span class="tg tg-want">Want</span>' : ""; };
 
+// Dig Strength to spare over what fills the pan in one dig (below 0: how much is missing)
+const tapSpare = (t) => t["Dig Strength"] - t.Capacity / digFill(1);
 // one build's numbers under a set of buffs
 function numbers(A, st, c, fns, both) {
   const sb = both ? buffSet("both") : null;
   const t = sb ? A.evalBuild(st, c, sb.b, { n: sb.n, pots: sb.pots, cons: sb.cons }) : A.evalBuild(st, c);
   const noStr = A.evalBuild(st, c, { strTotem: false });
   const v = fns.g.val(t, st);
-  const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: t["Dig Strength"] - t.Capacity, marginNoStr: noStr["Dig Strength"] - noStr.Capacity, perMin: fns.perMin(t) };
+  const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: tapSpare(t), marginNoStr: tapSpare(noStr), perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panKept(panItems(t.Capacity), st && st.trinket) * fns.perMin(t); r.cap = e.cap; }
   r.mus = fns.musShare(t, st);
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
@@ -242,7 +244,7 @@ function showRes() {
 }
 function failTxt(f) {
   const r = f.r;
-  if (r.k === "onetap") return (r.noStr ? "one dig without the Strength Totem" : "one dig per pan") + ` (${fmt(f.cap - f.have, 0)} Dig Strength short)`;
+  if (r.k === "onetap") return (r.noStr ? "one dig without the Strength Totem" : "one dig per pan") + ` (${fmt(Math.ceil(f.min - f.have), 0)} Dig Strength short)`;
   if (r.k === "tough") return `Toughness ${r.v} (has ${fmt(f.have, 0)})`;
   if (r.k === "must") return `using ${r.n}`;
   if (r.k === "rings") return `${r.n} rings (has ${f.have})`;
@@ -341,7 +343,7 @@ function altsHTML() {
   // every stat that any swap in a part changes, and only those (the goal's stats first)
   const ALL = [...new Set(usefulOf().concat(["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Walk Speed", "Inventory Size", "Toughness"]))];
   const dOf = (a, k) => (+a.tot[k] || 0) - (+rk.tot[k] || 0);
-  const tap = (t) => t["Dig Strength"] - t.Capacity;
+  const tap = tapSpare;
   const tapC = (t) => { const m = tap(t); return m >= 0 ? `<span class="pos">+${fmt(m, 0)}</span>` : `<span class="neg">${fmt(m, 0)}</span>`; };
   return rk.parts.filter((p) => p.alts.length).map((p) => {
     const ks = ALL.filter((k) => p.alts.some((a) => Math.abs(dOf(a, k)) > 1e-6));

@@ -113,7 +113,7 @@ function goalFns(raw) {
   const perMin = (t) => 60 / panTime(t);
   const rarePM = (t, st) => effL(t, st) * PI(t, st) * perMin(t);
   // one tap with a little spare: up to 5% better for 10% spare Dig Strength, so a low roll or a lost buff still one-digs
-  const spare = (t) => 1 + 0.05 * Math.min(1, Math.max(0, (t["Dig Strength"] - t.Capacity) / Math.max(1, 0.1 * t.Capacity)));
+  const spare = (t) => 1 + 0.05 * Math.min(1, Math.max(0, (digFill(t["Dig Strength"]) - t.Capacity) / Math.max(1, 0.1 * t.Capacity)));
   // museum hunting: the target at its full-boost weight
   const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
   // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it

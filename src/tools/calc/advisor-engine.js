@@ -86,8 +86,8 @@
         if (r.max != null && r.max !== "" && x > +r.max) { const d = (x - +r.max) / Math.max(1, Math.abs(+r.max)); v += d; fails.push({ r, have: x, need: "at most " + fmt(+r.max, 0) }); }
       } else if (r.k === "onetap") {
         const tt = r.noStr ? totOf(variant(st, { strTotem: false }), c) : t;
-        const ds = tt["Dig Strength"], cap = tt.Capacity;
-        if (ds < cap) { v += (cap - ds) / Math.max(1, cap); fails.push({ r, have: ds, cap, need: "Dig Strength at least Capacity (" + fmt(cap, 0) + ")" }); }
+        const ds = tt["Dig Strength"], cap = tt.Capacity, min = cap / digFill(1);
+        if (ds < min) { v += (min - ds) / Math.max(1, min); fails.push({ r, have: ds, min, need: "Dig Strength at least " + fmt(Math.ceil(min), 0) + " (Capacity ÷ 1.5)" }); }
       } else if (r.k === "tough") {
         if ((+t.Toughness || 0) < r.v) { v += (r.v - (+t.Toughness || 0)) / Math.max(1, r.v); fails.push({ r, have: +t.Toughness || 0, need: "Toughness " + r.v }); }
       } else if (r.k === "must") {

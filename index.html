@@ -19999,6 +19999,8 @@ function ptToast(t){const d=document.createElement("div");d.className="ptoast";d
 // That gives an average of √C × (1 + L/(L+40)) − ½ (the ½ is the rounding down): 49.7 at 2,000, 82.5 at 5,000, 124.5 at 10,000,
 // the same as the old fitted 0.678 × C^0.565 to within 1% from 2,000 to 10,000 capacity.
 function panLuck(cap){return 3+Math.max(0,+cap||0)/1000}
+// capacity one dig fills: Dig Strength × 1.5, so a pan fills in one dig when that reaches your Capacity
+function digFill(ds){return 1.5*Math.max(1e-9,+ds||0)}
 function panItems(cap){const C=Math.max(1,+cap||1),L=panLuck(C);return Math.max(1,Math.sqrt(C)*(1+L/(L+40))-.5)}
 // minerals you keep from a pan: the Mass Reactor destroys everything over 20 (its luck for that is counted separately)
 // (Candy Cane Trinket: every other pan gives +20% items, so +10% on average)
@@ -20524,7 +20526,7 @@ const LOCS = P.locs || [];
 const toughOf = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
 // the zone the goal is worked out in: where you farm, or the best zone for your target mineral if it doesn't drop there
 // how a pan goes (same timing as Pan speed)
-const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Dig Strength"])));
+const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / digFill(t["Dig Strength"])));
 const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));
 const panTime = (t) => digsOf(t) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / (23.514 * Math.max(1, t["Shake Speed"]) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
 // what modifiers add to an average mineral's price, from the measured findings (same model as Modifier odds):
@@ -21953,7 +21955,7 @@ start();
     <details id="rulesBox"><summary><h2><span class="stn">6<\/span> Rules and preferences <small class="opt">optional<\/small><\/h2><\/summary>
       <p class="hint">Rules must be met. If no build meets them all, you get the closest one and what it misses. Preferences only rank the builds that pass.<\/p>
       <div class="asl">
-        <label class="ck"><input type="checkbox" id="rOneTap"> <span><b>One dig per pan<\/b><small>Dig Strength at least Capacity with the buffs you keep up<\/small><\/span><\/label>
+        <label class="ck"><input type="checkbox" id="rOneTap"> <span><b>One dig per pan<\/b><small>Dig Strength × 1.5 at least Capacity with the buffs you keep up<\/small><\/span><\/label>
         <label class="ck"><input type="checkbox" id="rNoStr"> <span><b>One dig per pan without the Strength Totem<\/b><small>Still one dig when the totem runs out<\/small><\/span><\/label>
         <label class="ck"><input type="checkbox" id="rTough"> <span><b>Meet the zone's Toughness<\/b><small id="toughTxt"><\/small><\/span><\/label>
         <label class="ck"><input type="checkbox" id="rRings"> <span><b>Fill every ring slot<\/b><\/span><\/label>
@@ -22090,7 +22092,7 @@ function goalFns(raw) {
   const perMin = (t) => 60 / panTime(t);
   const rarePM = (t, st) => effL(t, st) * PI(t, st) * perMin(t);
   // one tap with a little spare: up to 5% better for 10% spare Dig Strength, so a low roll or a lost buff still one-digs
-  const spare = (t) => 1 + 0.05 * Math.min(1, Math.max(0, (t["Dig Strength"] - t.Capacity) / Math.max(1, 0.1 * t.Capacity)));
+  const spare = (t) => 1 + 0.05 * Math.min(1, Math.max(0, (digFill(t["Dig Strength"]) - t.Capacity) / Math.max(1, 0.1 * t.Capacity)));
   // museum hunting: the target at its full-boost weight
   const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
   // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it
@@ -22563,13 +22565,15 @@ function costOf(n) {
 // Have and Want tags (not with "Anything in the game", where what you own doesn't matter)
 const statusTag = (k, n) => { if (S.budget === "all" || k === "en") return ""; const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have<\/span>' : s === "want" ? '<span class="tg tg-want">Want<\/span>' : ""; };
 
+// Dig Strength to spare over what fills the pan in one dig (below 0: how much is missing)
+const tapSpare = (t) => t["Dig Strength"] - t.Capacity / digFill(1);
 // one build's numbers under a set of buffs
 function numbers(A, st, c, fns, both) {
   const sb = both ? buffSet("both") : null;
   const t = sb ? A.evalBuild(st, c, sb.b, { n: sb.n, pots: sb.pots, cons: sb.cons }) : A.evalBuild(st, c);
   const noStr = A.evalBuild(st, c, { strTotem: false });
   const v = fns.g.val(t, st);
-  const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: t["Dig Strength"] - t.Capacity, marginNoStr: noStr["Dig Strength"] - noStr.Capacity, perMin: fns.perMin(t) };
+  const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: tapSpare(t), marginNoStr: tapSpare(noStr), perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panKept(panItems(t.Capacity), st && st.trinket) * fns.perMin(t); r.cap = e.cap; }
   r.mus = fns.musShare(t, st);
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
@@ -22789,7 +22793,7 @@ function showRes() {
 }
 function failTxt(f) {
   const r = f.r;
-  if (r.k === "onetap") return (r.noStr ? "one dig without the Strength Totem" : "one dig per pan") + \` (\${fmt(f.cap - f.have, 0)} Dig Strength short)\`;
+  if (r.k === "onetap") return (r.noStr ? "one dig without the Strength Totem" : "one dig per pan") + \` (\${fmt(Math.ceil(f.min - f.have), 0)} Dig Strength short)\`;
   if (r.k === "tough") return \`Toughness \${r.v} (has \${fmt(f.have, 0)})\`;
   if (r.k === "must") return \`using \${r.n}\`;
   if (r.k === "rings") return \`\${r.n} rings (has \${f.have})\`;
@@ -22888,7 +22892,7 @@ function altsHTML() {
   // every stat that any swap in a part changes, and only those (the goal's stats first)
   const ALL = [...new Set(usefulOf().concat(["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Walk Speed", "Inventory Size", "Toughness"]))];
   const dOf = (a, k) => (+a.tot[k] || 0) - (+rk.tot[k] || 0);
-  const tap = (t) => t["Dig Strength"] - t.Capacity;
+  const tap = tapSpare;
   const tapC = (t) => { const m = tap(t); return m >= 0 ? \`<span class="pos">+\${fmt(m, 0)}<\/span>\` : \`<span class="neg">\${fmt(m, 0)}<\/span>\`; };
   return rk.parts.filter((p) => p.alts.length).map((p) => {
     const ks = ALL.filter((k) => p.alts.some((a) => Math.abs(dOf(a, k)) > 1e-6));
@@ -23178,7 +23182,7 @@ function show() {
       <div><span class="lab">Farm in<\/span><b>\${esc(p.zone || "-")}<\/b><span class="hint">richest zone this shovel can dig<\/span><\/div>
       <div><span class="lab">Money per hour<\/span><b>\${money(perPan * (pm / Math.max(1e-9, p.n)) * 60)}<\/b><span class="hint">\${fmt(pm / Math.max(1e-9, p.n), 1)} pans a minute<\/span><\/div>
     <\/div>
-    \${tF["Dig Strength"] < tF.Capacity ? \`<p class="hint neg">No build found that fills a pan in one dig: Dig Strength \${fmt(tF["Dig Strength"], 0)} against Capacity \${fmt(tF.Capacity, 0)}.<\/p>\` : ""}
+    \${digFill(tF["Dig Strength"]) < tF.Capacity ? \`<p class="hint neg">No build found that fills a pan in one dig: Dig Strength \${fmt(tF["Dig Strength"], 0)}, and Capacity \${fmt(tF.Capacity, 0)} needs \${fmt(Math.ceil(tF.Capacity / digFill(1)), 0)}.<\/p>\` : ""}
     <div class="mmf"><span><b>\${fmt(p.n, 1)}<\/b><small>minerals per pan<\/small><\/span><i>×<\/i><span><b>\${money(p.base)}<\/b><small>average money per mineral in the zone<\/small><\/span><i>×<\/i><span><b>×\${fmt(p.zf * p.size, 2)}<\/b><small>average size increase (Size Boost, zone, roll spread)<\/small><\/span><i>×<\/i><span><b>×\${fmt(p.mod, 2)}<\/b><small>average modifier increase<\/small><\/span><i>×<\/i><span><b>×\${fmt(sellS, 2)}<\/b><small>Sell Boost\${L.one ? "" : " (selling build)"}<\/small><\/span><i>=<\/i><span><b>\${money(perPan)}<\/b><small>per pan<\/small><\/span><\/div>
     \${L.one ? \`<div class="tw"><table class="mmt"><thead><tr><th><\/th><th>Build<\/th><\/tr><\/thead><tbody>\${K.map((k) => \`<tr><th>\${esc(k)}<\/th><td>\${fv(k, tF[k])}<\/td><\/tr>\`).join("")}<\/tbody><\/table><\/div>
     <h2>Your build<\/h2>
@@ -23196,7 +23200,7 @@ function show() {
     <details class="advd"><summary><b>What this assumes<\/b><\/summary><ul class="bfas">
       <li>\${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}<\/li>
       <li>\${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs\${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%<\/li>
-      <li>One tap: every pan fills in one dig (Dig Strength at least Capacity)<\/li>
+      <li>One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)<\/li>
       <li>Every zone except the Pharaoh's Tomb\${S.mine ? ", up to your furthest area" : ""}; travel time isn't counted<\/li>
       <li>One mineral's value: the zone's mix at your luck × price × average size (Size Boost, zone factor and the capacity's roll spread, top roll 15.5) × the average modifier increase (from the measured modifier model)<\/li>
       <li>Estimates from the toolkit's fitted formulas, so good for comparing builds, not an exact payout<\/li>
@@ -23271,7 +23275,7 @@ document.addEventListener("pt-skips", (e) => { try { drawBoosts(); } catch (err)
         <div class="fx"><span>Rolls per pan<\/span><code>Luck × minerals per pan<\/code><\/div>
       <\/div>
       <div class="grp"><h3>Time per pan<\/h3>
-        <div class="fx"><span>Digs<\/span><code>Capacity ÷ Dig Strength<\/code><em>rounded up, never more than Capacity<\/em><\/div>
+        <div class="fx"><span>Digs<\/span><code>Capacity ÷ (Dig Strength × 1.5)<\/code><em>rounded up, never more than Capacity<\/em><\/div>
         <div class="fx"><span>Time per dig<\/span><code>143.9 × Dig Speed<sup>−0.9324<\/sup> s<\/code><\/div>
         <div class="fx"><span>Shakes<\/span><code>Capacity ÷ Shake Strength<\/code><em>rounded up, never more than Capacity<\/em><\/div>
         <div class="fx"><span>Shakes per second<\/span><code>23.514 × Shake Speed ÷ (442.88 + Shake Speed)<\/code><\/div>
@@ -23285,6 +23289,7 @@ document.addEventListener("pt-skips", (e) => { try { drawBoosts(); } catch (err)
     <h3 class="gk">Good to know<\/h3>
     <ul class="notes">
       <li><b>Speeds are percentages<\/b>, as My setup shows them: 100% is base speed.<\/li>
+      <li><b>One dig fills<\/b> Dig Strength × 1.5, so your pan is full in one dig when that reaches your Capacity. This is the rule players' one-tap builds use.<\/li>
       <li><b>Dig time<\/b> is from Patel's dig test, within 5% of every point from 159% to 603% Dig Speed. Faster than about 600% hasn't been tested.<\/li>
       <li><b>Shake rate<\/b> is from a community test at 6 shakes per pan. Pans that need many more shakes may be slower.<\/li>
       <li><b>Minerals per pan<\/b> is fitted from our test logs. The community's own fit, 0.688 × Capacity<sup>0.563<\/sup>, is within 1% of it.<\/li>
@@ -23292,7 +23297,7 @@ document.addEventListener("pt-skips", (e) => { try { drawBoosts(); } catch (err)
       <li><b>Best case:<\/b> no ping, no walking between deposits, no selling. Real play is slower, but builds stay in the same order.<\/li>
     <\/ul>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(()=>{
 const $=id=>document.getElementById(id);
@@ -23304,7 +23309,7 @@ const num=k=>{const v=parseFloat(S[k]);return isFinite(v)?v:NaN};
 const digT=x=>143.9*Math.pow(x,-0.9324),shakeRate=x=>23.514*x/(442.88+x);
 function model(b){
   // a pan never takes more digs or shakes than its capacity, however weak the shovel or pan
-  const items=panItems(b.cap),digs=Math.min(Math.ceil(b.cap),Math.ceil(b.cap/b.dstr)),shakes=Math.min(Math.ceil(b.cap),Math.ceil(b.cap/b.sstr));
+  const items=panItems(b.cap),digs=Math.min(Math.ceil(b.cap),Math.ceil(b.cap/digFill(b.dstr))),shakes=Math.min(Math.ceil(b.cap),Math.ceil(b.cap/b.sstr));
   const td=digT(b.dspd)+b.dly,sr=shakeRate(b.sspd),dT=digs*td,sT=shakes/sr,T=dT+sT+b.fix;
   return {items,digs,shakes,td,sr,dT,sT,T,ppm:60/T,mpm:items*60/T,rpp:b.luck*items,rpm:b.luck*items*60/T};
 }
@@ -26602,7 +26607,7 @@ window.ptYouChanged=()=>window.ptRefresh();
       <li>Only these deposits: Rubble Creek Sands and Deposits, Fortune River and its Delta, Sunset Beach, Crystal Cavern River, Azuralite Oasis, Volcanic Sands and Springs, Windswept Beach, Magma Furnace, Infernal Heart, Frostbite River and Waterfall, Frozen Peak, Overgrown Grotto, Deeproot Spring, Enchanted Ruins, Abyssal Depth, Rotwood Swamp, Fungal Marsh, Timelocked Sanctuary, Meteor Falls, Starfall River, Astral Caverns, Sandstone Stream, Mystic Floodplains and Lifespring Oasis. He never asks for minerals from Pharaoh's Tomb, The Void or limited zones.<\/li>
       <li>Gear: anything except limited-time and anything you skip, crafted 6★ at 100%. Every money potion all the time. Luck, Strength and Luminant Totems only with build 1, and only for requests that would take longer than "Totems over" minutes without them (15 by default).<\/li>
       <li>One enchanted pan and one enchanted shovel, picked for build 1. Build 2 uses the same pan, the enchanted shovel for Epics, and a second shovel enchanted with Excavating for Commons to Rares, which never goes to Lifespring Oasis.<\/li>
-      <li>Chances use the drop model from Luck odds. A luck cap of C counts as C × 0.56 luck. Time is panning only (digs and shakes), not walking or selling.<\/li>
+      <li>Chances use the drop model from Luck odds. A luck cap of C counts as C × 0.56 luck. One dig fills Dig Strength × 1.5. Time is panning only (digs and shakes), not walking or selling.<\/li>
       <li>Seeker's Mark counts as 10% more of the requested mineral. Critical I/II give each dig a 20% chance of 2× strength, so digs per pan is an average. Mythical counts as 10% more Mythic and Exotic finds; Excavating as 0.75 extra Common to Rare ores per find.<\/li>
       <li>Museum modifiers add different stats: Treasured and Entombed 2× luck, Perfect luck + capacity, Mutated luck + dig strength, Cosmic capacity + shake strength, Voidtorn luck + capacity. Where a build barely uses luck, or needs dig strength to save a dig, a "worse" modifier can win.<\/li>
       <li>Veteran assumes your regions are fully mastered. Purity stops modifiers. Solitude assumes a private server. Quests: +3 luck each, experience +5 luck each.<\/li>
@@ -29327,7 +29332,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   // chance a dig hits for 2× strength: Overdrive 60%, Critical I 20%, Critical II 20% (any of them = 2×)
   H.critQ = (st) => { const R = runesOf(st); return 1 - (st.shEn === "Overdrive" ? 0.4 : 1) * (R.includes("Critical I") ? 0.8 : 1) * (R.includes("Critical II") ? 0.8 : 1); };
   // average digs to fill the pan when each dig is 1 or 2 units of strength
-  H.expDigs = (t, st) => { const x = Math.max(1, t.Capacity) / Math.max(1e-9, t["Dig Strength"]), q = H.critQ(st); if (q <= 0) return digsOf(t); const n = Math.ceil(x); const fr = x - (n - 1); const f = [0]; for (let i = 1; i <= n; i++) { const xi = fr + (i - 1); f[i] = 1 + (1 - q) * (xi - 1 > 0 ? f[i - 1] : 0) + q * (xi - 2 > 0 ? f[i - 2] || 0 : 0); } return Math.min(Math.ceil(Math.max(1, t.Capacity)), f[n]); };
+  H.expDigs = (t, st) => { const x = Math.max(1, t.Capacity) / digFill(t["Dig Strength"]), q = H.critQ(st); if (q <= 0) return digsOf(t); const n = Math.ceil(x); const fr = x - (n - 1); const f = [0]; for (let i = 1; i <= n; i++) { const xi = fr + (i - 1); f[i] = 1 + (1 - q) * (xi - 1 > 0 ? f[i - 1] : 0) + q * (xi - 2 > 0 ? f[i - 2] || 0 : 0); } return Math.min(Math.ceil(Math.max(1, t.Capacity)), f[n]); };
   H.panTime2 = (t, st) => H.expDigs(t, st) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / ((23.514 * Math.max(1, t["Shake Speed"])) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
   // Seeker's Mark: items for active quests 10% easier, counted as 10% more of them
   H.seekX = (st) => (runesOf(st).includes("Seeker's Mark") ? 1.1 : 1);
@@ -29626,7 +29631,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   const H = window.H;
   // capacities worth stopping at: full, or exactly k digs / m shakes worth
   H.fills = (t) => {
-    const C = Math.max(1, t.Capacity), ds = Math.max(1e-9, t["Dig Strength"]), ss = Math.max(1e-9, t["Shake Strength"]);
+    const C = Math.max(1, t.Capacity), ds = digFill(t["Dig Strength"]), ss = Math.max(1e-9, t["Shake Strength"]);
     const out = [C];
     for (let k = 1; k * ds < C && k <= 40; k++) out.push(k * ds);
     for (let m = 1; m * ss < C && m <= 60; m++) out.push(m * ss);
@@ -32980,8 +32985,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
         if (r.max != null && r.max !== "" && x > +r.max) { const d = (x - +r.max) / Math.max(1, Math.abs(+r.max)); v += d; fails.push({ r, have: x, need: "at most " + fmt(+r.max, 0) }); }
       } else if (r.k === "onetap") {
         const tt = r.noStr ? totOf(variant(st, { strTotem: false }), c) : t;
-        const ds = tt["Dig Strength"], cap = tt.Capacity;
-        if (ds < cap) { v += (cap - ds) / Math.max(1, cap); fails.push({ r, have: ds, cap, need: "Dig Strength at least Capacity (" + fmt(cap, 0) + ")" }); }
+        const ds = tt["Dig Strength"], cap = tt.Capacity, min = cap / digFill(1);
+        if (ds < min) { v += (min - ds) / Math.max(1, min); fails.push({ r, have: ds, min, need: "Dig Strength at least " + fmt(Math.ceil(min), 0) + " (Capacity ÷ 1.5)" }); }
       } else if (r.k === "tough") {
         if ((+t.Toughness || 0) < r.v) { v += (r.v - (+t.Toughness || 0)) / Math.max(1, r.v); fails.push({ r, have: +t.Toughness || 0, need: "Toughness " + r.v }); }
       } else if (r.k === "must") {
@@ -44947,7 +44952,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 810<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 811<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

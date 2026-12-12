@@ -2712,7 +2712,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   // chance a dig hits for 2× strength: Overdrive 60%, Critical I 20%, Critical II 20% (any of them = 2×)
   H.critQ = (st) => { const R = runesOf(st); return 1 - (st.shEn === "Overdrive" ? 0.4 : 1) * (R.includes("Critical I") ? 0.8 : 1) * (R.includes("Critical II") ? 0.8 : 1); };
   // average digs to fill the pan when each dig is 1 or 2 units of strength
-  H.expDigs = (t, st) => { const x = Math.max(1, t.Capacity) / Math.max(1e-9, t["Dig Strength"]), q = H.critQ(st); if (q <= 0) return digsOf(t); const n = Math.ceil(x); const fr = x - (n - 1); const f = [0]; for (let i = 1; i <= n; i++) { const xi = fr + (i - 1); f[i] = 1 + (1 - q) * (xi - 1 > 0 ? f[i - 1] : 0) + q * (xi - 2 > 0 ? f[i - 2] || 0 : 0); } return Math.min(Math.ceil(Math.max(1, t.Capacity)), f[n]); };
+  H.expDigs = (t, st) => { const x = Math.max(1, t.Capacity) / digFill(t["Dig Strength"]), q = H.critQ(st); if (q <= 0) return digsOf(t); const n = Math.ceil(x); const fr = x - (n - 1); const f = [0]; for (let i = 1; i <= n; i++) { const xi = fr + (i - 1); f[i] = 1 + (1 - q) * (xi - 1 > 0 ? f[i - 1] : 0) + q * (xi - 2 > 0 ? f[i - 2] || 0 : 0); } return Math.min(Math.ceil(Math.max(1, t.Capacity)), f[n]); };
   H.panTime2 = (t, st) => H.expDigs(t, st) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / ((23.514 * Math.max(1, t["Shake Speed"])) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
   // Seeker's Mark: items for active quests 10% easier, counted as 10% more of them
   H.seekX = (st) => (runesOf(st).includes("Seeker's Mark") ? 1.1 : 1);
@@ -3011,7 +3011,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   const H = window.H;
   // capacities worth stopping at: full, or exactly k digs / m shakes worth
   H.fills = (t) => {
-    const C = Math.max(1, t.Capacity), ds = Math.max(1e-9, t["Dig Strength"]), ss = Math.max(1e-9, t["Shake Strength"]);
+    const C = Math.max(1, t.Capacity), ds = digFill(t["Dig Strength"]), ss = Math.max(1e-9, t["Shake Strength"]);
     const out = [C];
     for (let k = 1; k * ds < C && k <= 40; k++) out.push(k * ds);
     for (let m = 1; m * ss < C && m <= 60; m++) out.push(m * ss);

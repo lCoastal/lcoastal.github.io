@@ -54,6 +54,8 @@ function ptToast(t){const d=document.createElement("div");d.className="ptoast";d
 // That gives an average of √C × (1 + L/(L+40)) − ½ (the ½ is the rounding down): 49.7 at 2,000, 82.5 at 5,000, 124.5 at 10,000,
 // the same as the old fitted 0.678 × C^0.565 to within 1% from 2,000 to 10,000 capacity.
 function panLuck(cap){return 3+Math.max(0,+cap||0)/1000}
+// capacity one dig fills: Dig Strength × 1.5, so a pan fills in one dig when that reaches your Capacity
+function digFill(ds){return 1.5*Math.max(1e-9,+ds||0)}
 function panItems(cap){const C=Math.max(1,+cap||1),L=panLuck(C);return Math.max(1,Math.sqrt(C)*(1+L/(L+40))-.5)}
 // minerals you keep from a pan: the Mass Reactor destroys everything over 20 (its luck for that is counted separately)
 // (Candy Cane Trinket: every other pan gives +20% items, so +10% on average)
