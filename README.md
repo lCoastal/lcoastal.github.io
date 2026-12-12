@@ -12,7 +12,7 @@ To build it yourself, run `node build.mjs` (needs Node 18 or newer, nothing else
 ```
 src/
   page.html          the page skeleton: header comment, top bar, menu markup; @@...@@ lines are filled in by the build
-  version.txt        the version shown in the toolkit (bump only when functionality changes)
+  version.txt        the version shown in the toolkit (bump by 1 with every change)
   styles/
     site.css         the only stylesheet: shell, every tool and the shared parts, scoped by data-tool.
                      Each tool's frame only gets the rules that can apply to it (see 05-tool-frames.js)
