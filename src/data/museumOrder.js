@@ -14,5 +14,6 @@ export default [
   "Astral Spore", "Eternium", "Adamantine", "Celestium", "Forgotten Totem", "Eye of the Sands", "Pumpkin Soul",
   "North Star", "Singularium", "Solarium", "Moonspire", "Voidstone", "Vineheart", "Umbrite", "Starpiercer",
   "Key of Life", "Natron Salt", "Blue Faience", "Scarab Amber", "Canopic Gold", "Ushabti", "Sky Iron",
-  "Eternal Lotus", "Feather of Ma'at"
+  "Eternal Lotus", "Feather of Ma'at",
+  "Tinsel Quartz", "Hollystone", "Rime Pearl", "Krampus Coal"
 ];

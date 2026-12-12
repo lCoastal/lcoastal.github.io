@@ -57,7 +57,7 @@ export default [
       ["Azuralite Oasis", "36.9786%", "1 in 3"],
       ["Volcanic Sands", "34.1463%", "1 in 3"],
       ["Magma Furnace", "34.1459%", "1 in 3"],
-      ["North Pole", "27.9264%", "1 in 4"],
+      ["North Pole", "27.0197%", "1 in 4"],
       ["Tomb Vein II", "26.6829%", "1 in 4"],
       ["Tomb Vein III", "20.4212%", "1 in 5"],
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
@@ -101,7 +101,7 @@ export default [
       ["Frozen Peak", "51.5010%", "1 in 2"],
       ["Frostbite River", "51.5010%", "1 in 2"],
       ["Frostbite Waterfall", "51.5010%", "1 in 2"],
-      ["North Pole", "27.9264%", "1 in 4"],
+      ["North Pole", "27.0197%", "1 in 4"],
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [],
@@ -173,7 +173,7 @@ export default [
     bw: 0.2,
     ic: "%%IMG:Mineral: Jade%%",
     ch: [
-      ["North Pole", "1.3963%", "1 in 72"],
+      ["North Pole", "1.3510%", "1 in 74"],
       ["Frozen Peak", "1.2875%", "1 in 78"],
       ["Frostbite River", "1.2875%", "1 in 78"],
       ["Frostbite Waterfall", "1.2875%", "1 in 78"],
@@ -218,7 +218,7 @@ export default [
     bw: 0.2,
     ic: "%%IMG:Mineral: Glacial Quartz%%",
     ch: [
-      ["North Pole", "0.2234%", "1 in 448"],
+      ["North Pole", "0.2162%", "1 in 463"],
       ["Frozen Peak", "0.1288%", "1 in 777"],
       ["Frostbite River", "0.1288%", "1 in 777"],
       ["Frostbite Waterfall", "0.1288%", "1 in 777"],
@@ -290,7 +290,7 @@ export default [
     bw: 0.1,
     ic: "%%IMG:Mineral: Frostshard%%",
     ch: [
-      ["North Pole", "0.000002234%", "1 in 44,760,456"],
+      ["North Pole", "0.000002162%", "1 in 46,262,556"],
       ["Frozen Peak", "0.000001609%", "1 in 62,134,663"],
       ["Frostbite Waterfall", "0.000001609%", "1 in 62,134,668"],
       ["The Void (when in the loot pool)", "0.000002536%", "1 in 39,434,575"],
@@ -322,7 +322,7 @@ export default [
       ["Frozen Peak", "0.001931%", "1 in 51,779"],
       ["Frostbite Waterfall", "0.001931%", "1 in 51,779"],
       ["Enchanted Ruins", "0.001751%", "1 in 57,107"],
-      ["North Pole", "0.001676%", "1 in 59,681"],
+      ["North Pole", "0.001621%", "1 in 61,683"],
       ["Abyssal Depth", "0.001454%", "1 in 68,772"],
       ["Overgrown Grotto", "0.001400%", "1 in 71,406"],
       ["Deeproot Spring", "0.001356%", "1 in 73,772"],
@@ -343,7 +343,7 @@ export default [
     ch: [
       ["Rubble Creek Deposits", "0.01564%", "1 in 6,394"],
       ["Rubble Creek Sands", "0.01406%", "1 in 7,111"],
-      ["North Pole", "0.01396%", "1 in 7,162"],
+      ["North Pole", "0.01351%", "1 in 7,402"],
       ["Frostbite River", "0.01288%", "1 in 7,767"],
       ["Frostbite Waterfall", "0.01288%", "1 in 7,767"],
       ["Frozen Peak", "0.01288%", "1 in 7,767"],
@@ -449,7 +449,7 @@ export default [
       ["Frostbite Waterfall", "0.005150%", "1 in 19,417"],
       ["Frozen Peak", "0.005150%", "1 in 19,417"],
       ["Azuralite Oasis", "0.004622%", "1 in 21,634"],
-      ["North Pole", "0.004468%", "1 in 22,380"],
+      ["North Pole", "0.004323%", "1 in 23,131"],
       ["Crystal Cavern River", "0.004231%", "1 in 23,634"],
       ["The Void (when in the loot pool)", "0.003623%", "1 in 27,604"],
     ],
@@ -470,7 +470,7 @@ export default [
       ["Frostbite Waterfall", "0.002575%", "1 in 38,834"],
       ["Frozen Peak", "0.002575%", "1 in 38,834"],
       ["Enchanted Ruins", "0.002335%", "1 in 42,830"],
-      ["North Pole", "0.002234%", "1 in 44,760"],
+      ["North Pole", "0.002162%", "1 in 46,263"],
       ["Meteor Falls", "0.002170%", "1 in 46,080"],
       ["Timelocked Sanctuary", "0.002170%", "1 in 46,081"],
       ["Fungal Marsh", "0.002170%", "1 in 46,085"],
@@ -524,7 +524,7 @@ export default [
       ["Frostbite River", "0.0005150%", "1 in 194,171"],
       ["Frostbite Waterfall", "0.0005150%", "1 in 194,171"],
       ["Frozen Peak", "0.0005150%", "1 in 194,171"],
-      ["North Pole", "0.0004468%", "1 in 223,802"],
+      ["North Pole", "0.0004323%", "1 in 231,313"],
       ["Haunted Creek", "0.0004323%", "1 in 231,342"],
       ["Meteor Falls", "0.0002713%", "1 in 368,639"],
       ["Fortune River", "0.0002289%", "1 in 436,817"],
@@ -626,7 +626,7 @@ export default [
       ["Abyssal Depth", "0.0002423%", "1 in 412,632"],
       ["Overgrown Grotto", "0.0002334%", "1 in 428,434"],
       ["Deeproot Spring", "0.0002259%", "1 in 442,634"],
-      ["North Pole", "0.0002234%", "1 in 447,605"],
+      ["North Pole", "0.0002162%", "1 in 462,626"],
       ["Fortune River Delta", "0.0001368%", "1 in 731,048"],
       ["Haunted Creek", "0.0001297%", "1 in 771,139"],
       ["Crystal Cavern River", "0.0001269%", "1 in 787,809"],
@@ -650,7 +650,7 @@ export default [
     ch: [
       ["Starfall River", "0.0002713%", "1 in 368,639"],
       ["Astral Caverns", "0.0002600%", "1 in 384,639"],
-      ["North Pole", "0.0002234%", "1 in 447,605"],
+      ["North Pole", "0.0002162%", "1 in 462,626"],
       ["The Void (when in the loot pool)", "0.0001811%", "1 in 552,084"],
       ["Frostbite Waterfall", "0.0001288%", "1 in 776,683"],
       ["Frostbite River", "0.0001288%", "1 in 776,683"],
@@ -898,7 +898,7 @@ export default [
     bw: 0.2,
     ic: "%%IMG:Mineral: Candy Cane%%",
     ch: [
-      ["North Pole", "0.05585%", "1 in 1,790"],
+      ["North Pole", "0.05404%", "1 in 1,851"],
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [
@@ -1075,7 +1075,7 @@ export default [
       ["Frostbite River", "32.1882%", "1 in 3"],
       ["Sunset Beach", "28.3321%", "1 in 4"],
       ["Seashell Beach", "28.3305%", "1 in 4"],
-      ["North Pole", "27.9264%", "1 in 4"],
+      ["North Pole", "27.0197%", "1 in 4"],
       ["Fortune River Delta", "27.3580%", "1 in 4"],
       ["Timelocked Sanctuary", "27.1263%", "1 in 4"],
       ["Astral Caverns", "25.9984%", "1 in 4"],
@@ -1256,7 +1256,7 @@ export default [
       ["Starfall River", "4.3403%", "1 in 23"],
       ["Meteor Falls", "4.3403%", "1 in 23"],
       ["Astral Caverns", "4.1597%", "1 in 24"],
-      ["North Pole", "3.3512%", "1 in 30"],
+      ["North Pole", "3.2424%", "1 in 31"],
       ["Frozen Peak", "1.9313%", "1 in 52"],
       ["Frostbite Waterfall", "1.9313%", "1 in 52"],
       ["Fortune River", "0.5723%", "1 in 175"],
@@ -1438,7 +1438,7 @@ export default [
       ["Volcanic Sands", "0.00002276%", "1 in 4,392,856"],
       ["Rubble Creek Deposits", "0.00002085%", "1 in 4,795,745"],
       ["Rubble Creek Sands", "0.00001875%", "1 in 5,333,014"],
-      ["North Pole", "0.00001117%", "1 in 8,952,091"],
+      ["North Pole", "0.00001081%", "1 in 9,252,511"],
       ["The Void (when in the loot pool)", "0.000002536%", "1 in 39,434,575"],
     ],
     u: [
@@ -1899,7 +1899,7 @@ export default [
     ic: "%%IMG:Mineral: Peppermint Prism%%",
     ch: [
       ["The Void (when in the loot pool)", "0.0001811%", "1 in 552,084"],
-      ["North Pole", "0.0001117%", "1 in 895,209"],
+      ["North Pole", "0.0001081%", "1 in 925,251"],
     ],
     u: [
       ["5 Gold Rings", "Legendary", 2, "limited"],
@@ -1914,7 +1914,7 @@ export default [
     v: "42,500,000",
     bw: 0.2,
     ic: "%%IMG:Mineral: North Star%%",
-    ch: [["North Pole", "0.0000002793%", "1 in 358,083,649"]],
+    ch: [["North Pole", "0.0000002702%", "1 in 370,100,449"]],
     u: [["Santa's Bag", "Exotic", 1, "limited"]],
     mu: {
       kg: 40,
@@ -2129,7 +2129,7 @@ export default [
       ["Frostbite River", "12.8753%", "1 in 8"],
       ["Frostbite Waterfall", "12.8753%", "1 in 8"],
       ["Fortune River", "11.4465%", "1 in 9"],
-      ["North Pole", "11.1706%", "1 in 9"],
+      ["North Pole", "10.8079%", "1 in 9"],
       ["Fungal Marsh", "10.8495%", "1 in 9"],
       ["Rotwood Swamp", "10.8495%", "1 in 9"],
       ["Haunted Creek", "8.6452%", "1 in 12"],
@@ -2511,5 +2511,45 @@ export default [
         ["Size Boost", 0.24],
       ],
     },
+  },
+  {
+    n: "Tinsel Quartz",
+    r: "Uncommon",
+    v: null, // sell value not known yet
+    bw: 0.15, // max-boost weight ÷ 200, as for the other minerals
+    ic: "",
+    ch: [["North Pole", "3.2424%", "1 in 31"]],
+    u: [],
+    mu: { kg: 30, b: [["Sell Boost", 0.075]] },
+  },
+  {
+    n: "Hollystone",
+    r: "Epic",
+    v: null, // sell value not known yet
+    bw: 0.2, // max-boost weight ÷ 200, as for the other minerals
+    ic: "",
+    ch: [["North Pole", "0.004323%", "1 in 23,131"]],
+    u: [],
+    mu: { kg: 40, b: [["Modifier Boost", 0.2]] },
+  },
+  {
+    n: "Rime Pearl",
+    r: "Legendary",
+    v: null, // sell value not known yet
+    bw: 0.1, // max-boost weight ÷ 200, as for the other minerals
+    ic: "",
+    ch: [["North Pole", "0.0002162%", "1 in 462,626"]],
+    u: [],
+    mu: { kg: 20, b: [["Size Boost", 0.24]] },
+  },
+  {
+    n: "Krampus Coal",
+    r: "Exotic",
+    v: null, // sell value not known yet
+    bw: 0.3, // max-boost weight ÷ 200, as for the other minerals
+    ic: "",
+    ch: [["North Pole", "0.00000005404%", "1 in 1,850,502,245"]],
+    u: [],
+    mu: { kg: 60, b: [["Capacity", 1.6], ["Dig Strength", 0.8], ["Luck", -0.8]] },
   },
 ];

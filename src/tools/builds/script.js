@@ -490,7 +490,7 @@ function renderEditor(){
 }
 // runes: five slots, kept in step with the comma list the sheet shows
 const RUNE_NAMES=(()=>{try{const X=window.parent.PTDATA.x2||{};return (X.runes||[]).map(r=>r.n)}catch(e){return []}})();
-const TRINKETS=["Alchemist's Crucible","Beach Umbrella","Duplicator","Golden Chalice","Mass Reactor","Tombstone"];
+const TRINKETS=(()=>{try{return ((window.parent.PTDATA.x2||{}).trinkets||[]).map(t=>t.n)}catch(e){return []}})();
 function rslots(b){if(!Array.isArray(b.runeSlots)){const p=String(b.runes||"").split(/\s*,\s*/).filter(Boolean);const a=p.slice(0,4);a.push(p.slice(4).join(", "));b.runeSlots=Array.from({length:5},(_,i)=>a[i]||"")}return b.runeSlots}
 const syncRunes=b=>{b.runes=rslots(b).map(x=>String(x||"").trim()).filter(x=>x&&x.toLowerCase()!=="none").join(", ")};
 function setPath(b,id,v){

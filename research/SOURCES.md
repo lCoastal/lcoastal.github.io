@@ -33,6 +33,8 @@ Each file is the only copy of its data; tools read it from `window.PTDATA`.
 | `craft.js`, `chests.js`, `codes.js`, `eimg.js` | Crafting, chest drop tables, codes, equipment pictures | Wiki and [reference/](reference/) |
 | `sources.js` | The labels shown under each tool's title | This file |
 
+Christmas 2026 update: North Pole chances from the all-deposits drop-rate table, stats from the update's stat notes, slots and rarities from the in-game shop. Base weights of the 4 new minerals are their max-boost weight ÷ 200, the rule every other mineral but Sandsteel follows. Not known yet: their sell values, and the new equipment's recipes and 6★ ranges. Feather of Ma'at's Sarcophagus weight (0.008) is worked out from the stated 1 in 16.16 chests.
+
 ## Formulas
 
 | Formula | Where | Source |

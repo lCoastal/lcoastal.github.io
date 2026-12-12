@@ -2643,7 +2643,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     CUR = H.A.snapshot(); CUR.museumBoardCur = H.A.currentBoard();
   };
   // limited-time things are never used
-  const LIMG = new Set(["Galactic Pan", "Pumpkin Pan", "Gingerbread Pan", "Rose Pan", "Galactic Shovel", "Pumpkin Shovel", "Candy Cane Shovel", "Cupid's Arrow"]);
+  const LIMG = new Set(["Galactic Pan", "Pumpkin Pan", "Gingerbread Pan", "Rose Pan", "Galactic Shovel", "Pumpkin Shovel", "Candy Cane Shovel", "Cupid's Arrow", "Candy Cane Trinket"]);
   const limRegs = new Set(["Limited time"]);
   const minLimited = (n) => { const m = P.mins.find((x) => x.n === n); if (!m) return false; const rg = (m.ch || []).map((c) => (P.locs.find((l) => l.n === c[0] || l.n === baseLoc(c[0])) || {}).rg); return rg.length > 0 && rg.every((r) => limRegs.has(r)); };
   H.limited = (n) => LIMG.has(n) || !!(EQB[n] && EQB[n].ev) || (GEARB[n] && limRegs.has((P.locs.find((l) => l.n === GEARB[n].location) || {}).rg));

@@ -2291,5 +2291,14 @@ export default {
       cost: "",
       req: "",
     },
+    {
+      n: "Candy Cane Trinket",
+      fx: "Switches between a Red Pan (+20% luck) and a White Pan (+20% items). Empowers the Gingerbread Pan and Candy Cane Shovel.",
+      where: "North Pole",
+      how: "Added with the Christmas update. How to get it isn't known yet.",
+      quest: "",
+      cost: "",
+      req: "",
+    },
   ],
 };

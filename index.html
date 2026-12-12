@@ -19937,7 +19937,8 @@ function ptToast(t){const d=document.createElement("div");d.className="ptoast";d
 function panLuck(cap){return 3+Math.max(0,+cap||0)/1000}
 function panItems(cap){const C=Math.max(1,+cap||1),L=panLuck(C);return Math.max(1,Math.sqrt(C)*(1+L/(L+40))-.5)}
 // minerals you keep from a pan: the Mass Reactor destroys everything over 20 (its luck for that is counted separately)
-function panKept(n,trinket){return trinket==="Mass Reactor"?Math.min(20,n):n}
+// (Candy Cane Trinket: every other pan gives +20% items, so +10% on average)
+function panKept(n,trinket){return trinket==="Mass Reactor"?Math.min(20,n):trinket==="Candy Cane Trinket"?n*1.1:n}
 // chance a full pan's R + B comes out at x or less (pan size = floor(√C × that), from ½√C to 2.5√C)
 function panCdf(cap,x){const a=panLuck(cap)/40,G=t=>t<=0?0:t<=1?Math.pow(t,a+1)/(a+1):1/(a+1)+(t-1);return Math.min(1,Math.max(0,G(x-.5)-G(x-1.5)))}
 // how much 1 more capacity adds to minerals per pan, as a share (for "1 capacity is worth X luck")
@@ -20222,7 +20223,9 @@ function ptEquipmentFields(piece, mutation, stars) {
   const fields=piece.st.map(stat=>{
     const name=stat[0],bonus=additions[name]??0,mult=ptMutMul(name,multiplier);
     const a=stat[lowIndex]*mult+bonus,b=stat[lowIndex+1]*mult+bonus;
-    return [name,!!stat[5],Math.min(a,b),Math.max(a,b)];
+    // 6★ range not known yet: leave room above the 5★ one
+    const room=piece.no6&&lowIndex===3?1.25:1;
+    return [name,!!stat[5],Math.min(a,b),Math.max(a,b)*room];
   });
   for(const [name,value] of Object.entries(additions)){
     if(!fields.some(([stat])=>stat===name))fields.push([name,/Boost|Speed/.test(name),value,value]);
@@ -20493,33 +20496,33 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 `,
     MINS: `[
 {"n":"Copper","r":"Common","v":"800","bw":0.3,"ic":"%%IMG:Mineral: Copper%%","ch":[["Azuralite Oasis","36.9786%","1 in 3"],["Crystal Cavern River","33.8491%","1 in 3"],["Abyssal Depth","24.2347%","1 in 4"],["Deeproot Spring","22.5920%","1 in 4"],["Fungal Marsh","27.1237%","1 in 4"],["Overgrown Grotto","23.3408%","1 in 4"],["Rotwood Swamp","27.1237%","1 in 4"],["Haunted Creek","21.6130%","1 in 5"],["Infernal Heart","22.1047%","1 in 5"],["Volcanic Springs","19.1974%","1 in 5"],["Magma Furnace","17.0729%","1 in 6"],["Volcanic Sands","17.0732%","1 in 6"],["Tomb Vein I","10.1946%","1 in 10"],["Tomb Vein II","9.3862%","1 in 11"],["Tomb Vein III","8.5018%","1 in 12"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[],"mu":{"kg":60,"b":[["Size Boost",0.04]]}},
-{"n":"Gold","r":"Common","v":"1,000","bw":0.2,"ic":"%%IMG:Mineral: Gold%%","ch":[["Rubble Creek Sands","70.3167%","1 in 1"],["Enchanted Ruins","58.3704%","1 in 2"],["Fortune River","57.2323%","1 in 2"],["Fortune River Delta","54.7160%","1 in 2"],["Meteor Falls","54.2536%","1 in 2"],["Starfall River","54.2536%","1 in 2"],["Timelocked Sanctuary","54.2526%","1 in 2"],["Rotwood Swamp","54.2473%","1 in 2"],["Fungal Marsh","54.2473%","1 in 2"],["Astral Caverns","51.9968%","1 in 2"],["Rubble Creek Deposits","52.1295%","1 in 2"],["Lifespring Oasis","51.6447%","1 in 2"],["Mystic Floodplains","51.6446%","1 in 2"],["Sandstone Stream","51.7301%","1 in 2"],["Abyssal Depth","48.4694%","1 in 2"],["Overgrown Grotto","46.6816%","1 in 2"],["Deeproot Spring","45.1840%","1 in 2"],["Haunted Creek","43.2261%","1 in 2"],["Crystal Cavern River","42.3114%","1 in 2"],["Tomb Vein I","34.8248%","1 in 3"],["Volcanic Springs","38.3949%","1 in 3"],["Azuralite Oasis","36.9786%","1 in 3"],["Volcanic Sands","34.1463%","1 in 3"],["Magma Furnace","34.1459%","1 in 3"],["North Pole","27.9264%","1 in 4"],["Tomb Vein II","26.6829%","1 in 4"],["Tomb Vein III","20.4212%","1 in 5"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[["5 Gold Rings","Legendary",20,"limited"],["Clockwork","Ascended",3,""],["Crown","Legendary",8,""],["Garden Glove","Common",5,""],["Gold Ring","Common",5,""],["Helm of the Round","Mythic",5,""],["Lapis Armband","Rare",4,""]],"mu":{"kg":40,"b":[["Sell Boost",0.05]]}},
+{"n":"Gold","r":"Common","v":"1,000","bw":0.2,"ic":"%%IMG:Mineral: Gold%%","ch":[["Rubble Creek Sands","70.3167%","1 in 1"],["Enchanted Ruins","58.3704%","1 in 2"],["Fortune River","57.2323%","1 in 2"],["Fortune River Delta","54.7160%","1 in 2"],["Meteor Falls","54.2536%","1 in 2"],["Starfall River","54.2536%","1 in 2"],["Timelocked Sanctuary","54.2526%","1 in 2"],["Rotwood Swamp","54.2473%","1 in 2"],["Fungal Marsh","54.2473%","1 in 2"],["Astral Caverns","51.9968%","1 in 2"],["Rubble Creek Deposits","52.1295%","1 in 2"],["Lifespring Oasis","51.6447%","1 in 2"],["Mystic Floodplains","51.6446%","1 in 2"],["Sandstone Stream","51.7301%","1 in 2"],["Abyssal Depth","48.4694%","1 in 2"],["Overgrown Grotto","46.6816%","1 in 2"],["Deeproot Spring","45.1840%","1 in 2"],["Haunted Creek","43.2261%","1 in 2"],["Crystal Cavern River","42.3114%","1 in 2"],["Tomb Vein I","34.8248%","1 in 3"],["Volcanic Springs","38.3949%","1 in 3"],["Azuralite Oasis","36.9786%","1 in 3"],["Volcanic Sands","34.1463%","1 in 3"],["Magma Furnace","34.1459%","1 in 3"],["North Pole","27.0197%","1 in 4"],["Tomb Vein II","26.6829%","1 in 4"],["Tomb Vein III","20.4212%","1 in 5"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[["5 Gold Rings","Legendary",20,"limited"],["Clockwork","Ascended",3,""],["Crown","Legendary",8,""],["Garden Glove","Common",5,""],["Gold Ring","Common",5,""],["Helm of the Round","Mythic",5,""],["Lapis Armband","Rare",4,""]],"mu":{"kg":40,"b":[["Sell Boost",0.05]]}},
 {"n":"Amethyst","r":"Common","v":"3,500","bw":0.1,"ic":"%%IMG:Mineral: Amethyst%%","ch":[["Rubble Creek Sands","7.0317%","1 in 14"],["Azuralite Oasis","4.6223%","1 in 22"],["Crystal Cavern River","4.2311%","1 in 24"],["Tomb Vein I","3.5681%","1 in 28"],["Tomb Vein II","3.1287%","1 in 32"],["Tomb Vein III","2.8339%","1 in 35"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[["Amethyst Pendant","Common",2,""]],"mu":{"kg":20,"b":[["Dig Speed",0.05]]}},
-{"n":"Blue Ice","r":"Common","v":"1,500","bw":0.2,"ic":"%%IMG:Mineral: Blue Ice%%","ch":[["Frozen Peak","51.5010%","1 in 2"],["Frostbite River","51.5010%","1 in 2"],["Frostbite Waterfall","51.5010%","1 in 2"],["North Pole","27.9264%","1 in 4"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[],"mu":{"kg":40,"b":[["Dig Speed",0.05]]}},
+{"n":"Blue Ice","r":"Common","v":"1,500","bw":0.2,"ic":"%%IMG:Mineral: Blue Ice%%","ch":[["Frozen Peak","51.5010%","1 in 2"],["Frostbite River","51.5010%","1 in 2"],["Frostbite Waterfall","51.5010%","1 in 2"],["North Pole","27.0197%","1 in 4"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[],"mu":{"kg":40,"b":[["Dig Speed",0.05]]}},
 {"n":"Coral","r":"Uncommon","v":"23,000","bw":0.05,"ic":"%%IMG:Mineral: Coral%%","ch":[["Windswept Beach","6.0234%","1 in 17"],["Sunset Beach","5.6664%","1 in 18"],["Seashell Beach","5.6661%","1 in 18"],["Fortune River Delta","3.2830%","1 in 30"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[["Heart of the Ocean","Epic",10,""]],"mu":{"kg":10,"b":[["Capacity",0.08]]}},
 {"n":"Dinosaur Skull","r":"Exotic","v":"50,000,000","bw":0.5,"ic":"%%IMG:Mineral: Dinosaur Skull%%","ch":[["Infernal Heart","0.000001842%","1 in 54,287,189"]],"u":[["Clockwork","Ascended",3,""],["Fossilized Crown","Exotic",1,""],["Ring of Champions","Ascended",1,""],["Umbrite Ring","Exotic",1,""]],"mu":{"kg":100,"b":[["Sell Boost",0.4],["Size Boost",0.32]]}},
 {"n":"Cryonic Artifact","r":"Exotic","v":"100,000,000","bw":0.1,"ic":"%%IMG:Mineral: Cryonic Artifact%%","ch":[["Frozen Peak","0.0000006438%","1 in 155,336,658"]],"u":[["Frostthorn Pendant","Exotic",1,""],["Ring of Champions","Ascended",1,""],["Witch Hat","Exotic",1,"limited"]],"mu":{"kg":20,"b":[["Dig Strength",1.2],["Shake Strength",1.2],["Dig Speed",-0.8],["Shake Speed",-0.8]]}},
-{"n":"Jade","r":"Rare","v":"40,000","bw":0.2,"ic":"%%IMG:Mineral: Jade%%","ch":[["North Pole","1.3963%","1 in 72"],["Frozen Peak","1.2875%","1 in 78"],["Frostbite River","1.2875%","1 in 78"],["Frostbite Waterfall","1.2875%","1 in 78"],["Fortune River","0.2862%","1 in 349"],["Fortune River Delta","0.2189%","1 in 457"],["Meteor Falls","0.1085%","1 in 922"],["Starfall River","0.1085%","1 in 922"],["Astral Caverns","0.1040%","1 in 962"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["Jade Armband","Uncommon",4,""],["Opal Amulet","Epic",3,""]],"mu":{"kg":40,"b":[["Modifier Boost",0.13]]}},
+{"n":"Jade","r":"Rare","v":"40,000","bw":0.2,"ic":"%%IMG:Mineral: Jade%%","ch":[["North Pole","1.3510%","1 in 74"],["Frozen Peak","1.2875%","1 in 78"],["Frostbite River","1.2875%","1 in 78"],["Frostbite Waterfall","1.2875%","1 in 78"],["Fortune River","0.2862%","1 in 349"],["Fortune River Delta","0.2189%","1 in 457"],["Meteor Falls","0.1085%","1 in 922"],["Starfall River","0.1085%","1 in 922"],["Astral Caverns","0.1040%","1 in 962"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["Jade Armband","Uncommon",4,""],["Opal Amulet","Epic",3,""]],"mu":{"kg":40,"b":[["Modifier Boost",0.13]]}},
 {"n":"Azuralite","r":"Rare","v":"120,000","bw":0.15,"ic":"%%IMG:Mineral: Azuralite%%","ch":[["Enchanted Ruins","0.5837%","1 in 171"],["Tomb Vein III","0.5101%","1 in 196"],["Abyssal Depth","0.4847%","1 in 206"],["Overgrown Grotto","0.4668%","1 in 214"],["Azuralite Oasis","0.4622%","1 in 216"],["Deeproot Spring","0.4518%","1 in 221"],["Crystal Cavern River","0.4231%","1 in 236"],["Tomb Vein II","0.4172%","1 in 240"],["Tomb Vein I","0.2549%","1 in 392"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[],"mu":{"kg":30,"b":[["Dig Speed",0.13]]}},
-{"n":"Glacial Quartz","r":"Rare","v":"100,000","bw":0.2,"ic":"%%IMG:Mineral: Glacial Quartz%%","ch":[["North Pole","0.2234%","1 in 448"],["Frozen Peak","0.1288%","1 in 777"],["Frostbite River","0.1288%","1 in 777"],["Frostbite Waterfall","0.1288%","1 in 777"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[],"mu":{"kg":40,"b":[["Dig Speed",0.13]]}},
+{"n":"Glacial Quartz","r":"Rare","v":"100,000","bw":0.2,"ic":"%%IMG:Mineral: Glacial Quartz%%","ch":[["North Pole","0.2162%","1 in 463"],["Frozen Peak","0.1288%","1 in 777"],["Frostbite River","0.1288%","1 in 777"],["Frostbite Waterfall","0.1288%","1 in 777"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[],"mu":{"kg":40,"b":[["Dig Speed",0.13]]}},
 {"n":"Inferlume","r":"Mythic","v":"14,000,000","bw":0.1,"ic":"%%IMG:Mineral: Inferlume%%","ch":[["Infernal Heart","0.00001105%","1 in 9,047,865"],["Windswept Beach","0.000009035%","1 in 11,067,955"],["Sunset Beach","0.000008500%","1 in 11,765,217"],["Seashell Beach","0.000008499%","1 in 11,765,884"],["Volcanic Sands","0.000007967%","1 in 12,551,018"],["Volcanic Springs","0.000007679%","1 in 13,022,568"],["Azuralite Oasis","0.000007396%","1 in 13,521,337"],["Crystal Cavern River","0.000006770%","1 in 14,771,421"],["Tomb Vein III","0.000004534%","1 in 22,054,255"],["Tomb Vein II","0.000002607%","1 in 38,354,096"],["Sandstone Stream","0.000001655%","1 in 60,409,689"],["Lifespring Oasis","0.000001653%","1 in 60,509,570"],["Mystic Floodplains","0.000001653%","1 in 60,509,689"],["Tomb Vein I","0.000001631%","1 in 61,306,909"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Phoenix Heart","Mythic",1,""],["Sun's Gift","Exotic",10,""],["Waverider","Exotic",2,"limited"],["Witch Hat","Exotic",1,"limited"]],"mu":{"kg":20,"b":[["Luck",0.5]]}},
 {"n":"Flarebloom","r":"Mythic","v":"30,000,000","bw":0.1,"ic":"%%IMG:Mineral: Flarebloom%%","ch":[["Infernal Heart","0.00001105%","1 in 9,047,865"],["Magma Furnace","0.000008536%","1 in 11,714,448"],["Volcanic Sands","0.000002846%","1 in 35,142,852"],["Volcanic Springs","0.000002742%","1 in 36,463,190"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Bunny Ears","Mythic",2,"limited"],["Phoenix Wings","Mythic",1,""]],"mu":{"kg":20,"b":[["Luck",0.75],["Size Boost",-0.5]]}},
-{"n":"Frostshard","r":"Mythic","v":"50,000,000","bw":0.1,"ic":"%%IMG:Mineral: Frostshard%%","ch":[["North Pole","0.000002234%","1 in 44,760,456"],["Frozen Peak","0.000001609%","1 in 62,134,663"],["Frostbite Waterfall","0.000001609%","1 in 62,134,668"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Cryogenic Preserver","Mythic",1,""],["Frostthorn Pendant","Exotic",2,""],["Santa Hat","Mythic",1,"limited"],["Santa's Bag","Exotic",2,"limited"]],"mu":{"kg":20,"b":[["Dig Strength",0.5]]}},
-{"n":"Aurorite","r":"Epic","v":"444,444","bw":0.15,"ic":"%%IMG:Mineral: Aurorite%%","ch":[["Fortune River","0.008585%","1 in 11,648"],["Rubble Creek Deposits","0.007819%","1 in 12,789"],["Rubble Creek Sands","0.005625%","1 in 17,777"],["Fortune River Delta","0.005472%","1 in 18,276"],["Starfall River","0.002170%","1 in 46,080"],["Haunted Creek","0.002161%","1 in 46,268"],["Astral Caverns","0.002080%","1 in 48,080"],["Frozen Peak","0.001931%","1 in 51,779"],["Frostbite Waterfall","0.001931%","1 in 51,779"],["Enchanted Ruins","0.001751%","1 in 57,107"],["North Pole","0.001676%","1 in 59,681"],["Abyssal Depth","0.001454%","1 in 68,772"],["Overgrown Grotto","0.001400%","1 in 71,406"],["Deeproot Spring","0.001356%","1 in 73,772"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Gravity Coil","Epic",1,""],["Mass Accumulator","Legendary",1,""]],"mu":{"kg":30,"b":[["Dig Speed",0.2]]}},
-{"n":"Iridium","r":"Epic","v":"150,000","bw":0.2,"ic":"%%IMG:Mineral: Iridium%%","ch":[["Rubble Creek Deposits","0.01564%","1 in 6,394"],["Rubble Creek Sands","0.01406%","1 in 7,111"],["North Pole","0.01396%","1 in 7,162"],["Frostbite River","0.01288%","1 in 7,767"],["Frostbite Waterfall","0.01288%","1 in 7,767"],["Frozen Peak","0.01288%","1 in 7,767"],["Fortune River","0.008585%","1 in 11,648"],["Fortune River Delta","0.005472%","1 in 18,276"],["Meteor Falls","0.004340%","1 in 23,040"],["Starfall River","0.004340%","1 in 23,040"],["Astral Caverns","0.004160%","1 in 24,040"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Moon Ring","Epic",1,""]],"mu":{"kg":40,"b":[["Dig Speed",0.2]]}},
+{"n":"Frostshard","r":"Mythic","v":"50,000,000","bw":0.1,"ic":"%%IMG:Mineral: Frostshard%%","ch":[["North Pole","0.000002162%","1 in 46,262,556"],["Frozen Peak","0.000001609%","1 in 62,134,663"],["Frostbite Waterfall","0.000001609%","1 in 62,134,668"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Cryogenic Preserver","Mythic",1,""],["Frostthorn Pendant","Exotic",2,""],["Santa Hat","Mythic",1,"limited"],["Santa's Bag","Exotic",2,"limited"]],"mu":{"kg":20,"b":[["Dig Strength",0.5]]}},
+{"n":"Aurorite","r":"Epic","v":"444,444","bw":0.15,"ic":"%%IMG:Mineral: Aurorite%%","ch":[["Fortune River","0.008585%","1 in 11,648"],["Rubble Creek Deposits","0.007819%","1 in 12,789"],["Rubble Creek Sands","0.005625%","1 in 17,777"],["Fortune River Delta","0.005472%","1 in 18,276"],["Starfall River","0.002170%","1 in 46,080"],["Haunted Creek","0.002161%","1 in 46,268"],["Astral Caverns","0.002080%","1 in 48,080"],["Frozen Peak","0.001931%","1 in 51,779"],["Frostbite Waterfall","0.001931%","1 in 51,779"],["Enchanted Ruins","0.001751%","1 in 57,107"],["North Pole","0.001621%","1 in 61,683"],["Abyssal Depth","0.001454%","1 in 68,772"],["Overgrown Grotto","0.001400%","1 in 71,406"],["Deeproot Spring","0.001356%","1 in 73,772"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Gravity Coil","Epic",1,""],["Mass Accumulator","Legendary",1,""]],"mu":{"kg":30,"b":[["Dig Speed",0.2]]}},
+{"n":"Iridium","r":"Epic","v":"150,000","bw":0.2,"ic":"%%IMG:Mineral: Iridium%%","ch":[["Rubble Creek Deposits","0.01564%","1 in 6,394"],["Rubble Creek Sands","0.01406%","1 in 7,111"],["North Pole","0.01351%","1 in 7,402"],["Frostbite River","0.01288%","1 in 7,767"],["Frostbite Waterfall","0.01288%","1 in 7,767"],["Frozen Peak","0.01288%","1 in 7,767"],["Fortune River","0.008585%","1 in 11,648"],["Fortune River Delta","0.005472%","1 in 18,276"],["Meteor Falls","0.004340%","1 in 23,040"],["Starfall River","0.004340%","1 in 23,040"],["Astral Caverns","0.004160%","1 in 24,040"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Moon Ring","Epic",1,""]],"mu":{"kg":40,"b":[["Dig Speed",0.2]]}},
 {"n":"Ammonite Fossil","r":"Epic","v":"200,000","bw":0.25,"ic":"%%IMG:Mineral: Ammonite Fossil%%","ch":[["Windswept Beach","0.006023%","1 in 16,602"],["Seashell Beach","0.005666%","1 in 17,649"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Dragon Claw","Legendary",5,""]],"mu":{"kg":50,"b":[["Capacity",0.2]]}},
 {"n":"Ashvein","r":"Epic","v":"222,000","bw":0.1,"ic":"%%IMG:Mineral: Ashvein%%","ch":[["Seashell Beach","0.01133%","1 in 8,824"],["Sunset Beach","0.01133%","1 in 8,824"],["Azuralite Oasis","0.009245%","1 in 10,817"],["Crystal Cavern River","0.008462%","1 in 11,817"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Apocalypse Bringer","Mythic",4,""]],"mu":{"kg":20,"b":[["Size Boost",0.14]]}},
 {"n":"Emerald","r":"Epic","v":"250,000","bw":0.1,"ic":"%%IMG:Mineral: Emerald%%","ch":[["Tomb Vein III","0.01134%","1 in 8,822"],["Tomb Vein II","0.005215%","1 in 19,177"],["Fortune River","0.004579%","1 in 21,841"],["Timelocked Sanctuary","0.004340%","1 in 23,040"],["Fungal Marsh","0.004340%","1 in 23,043"],["Rotwood Swamp","0.004340%","1 in 23,043"],["Rubble Creek Deposits","0.004170%","1 in 23,979"],["Enchanted Ruins","0.003502%","1 in 28,553"],["Haunted Creek","0.003458%","1 in 28,918"],["Tomb Vein I","0.003058%","1 in 32,697"],["Abyssal Depth","0.002908%","1 in 34,386"],["Overgrown Grotto","0.002801%","1 in 35,703"],["Azuralite Oasis","0.002773%","1 in 36,057"],["Deeproot Spring","0.002711%","1 in 36,886"],["Crystal Cavern River","0.002539%","1 in 39,390"],["Rubble Creek Sands","0.002344%","1 in 42,664"],["Frostbite River","0.001931%","1 in 51,779"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Crown","Legendary",2,""],["Spider Bowtie","Legendary",3,"limited"]],"mu":{"kg":20,"b":[["Luck",0.2]]}},
 {"n":"Golden Pearl","r":"Epic","v":"250,000","bw":0.1,"ic":"%%IMG:Mineral: Golden Pearl%%","ch":[["Seashell Beach","0.02266%","1 in 4,412"],["Sunset Beach","0.02267%","1 in 4,412"],["Fortune River Delta","0.01641%","1 in 6,092"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Guiding Light","Legendary",2,""],["Heart of the Ocean","Epic",3,""],["Royal Federation Crown","Mythic",5,""]],"mu":{"kg":20,"b":[["Capacity",0.2]]}},
-{"n":"Borealite","r":"Epic","v":"280,000","bw":0.1,"ic":"%%IMG:Mineral: Borealite%%","ch":[["Frostbite River","0.005150%","1 in 19,417"],["Frostbite Waterfall","0.005150%","1 in 19,417"],["Frozen Peak","0.005150%","1 in 19,417"],["Azuralite Oasis","0.004622%","1 in 21,634"],["North Pole","0.004468%","1 in 22,380"],["Crystal Cavern River","0.004231%","1 in 23,634"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Cryogenic Preserver","Mythic",5,""],["Prismatic Star","Mythic",5,""]],"mu":{"kg":20,"b":[["Dig Speed",0.2]]}},
-{"n":"Cobalt","r":"Epic","v":"250,000","bw":0.2,"ic":"%%IMG:Mineral: Cobalt%%","ch":[["Frostbite River","0.002575%","1 in 38,834"],["Frostbite Waterfall","0.002575%","1 in 38,834"],["Frozen Peak","0.002575%","1 in 38,834"],["Enchanted Ruins","0.002335%","1 in 42,830"],["North Pole","0.002234%","1 in 44,760"],["Meteor Falls","0.002170%","1 in 46,080"],["Timelocked Sanctuary","0.002170%","1 in 46,081"],["Fungal Marsh","0.002170%","1 in 46,085"],["Rotwood Swamp","0.002170%","1 in 46,085"],["Abyssal Depth","0.001939%","1 in 51,579"],["Overgrown Grotto","0.001867%","1 in 53,554"],["Deeproot Spring","0.001807%","1 in 55,329"],["Haunted Creek","0.001729%","1 in 57,835"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Frostthorn Pendant","Exotic",10,""]],"mu":{"kg":40,"b":[["Dig Speed",0.2]]}},
+{"n":"Borealite","r":"Epic","v":"280,000","bw":0.1,"ic":"%%IMG:Mineral: Borealite%%","ch":[["Frostbite River","0.005150%","1 in 19,417"],["Frostbite Waterfall","0.005150%","1 in 19,417"],["Frozen Peak","0.005150%","1 in 19,417"],["Azuralite Oasis","0.004622%","1 in 21,634"],["North Pole","0.004323%","1 in 23,131"],["Crystal Cavern River","0.004231%","1 in 23,634"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Cryogenic Preserver","Mythic",5,""],["Prismatic Star","Mythic",5,""]],"mu":{"kg":20,"b":[["Dig Speed",0.2]]}},
+{"n":"Cobalt","r":"Epic","v":"250,000","bw":0.2,"ic":"%%IMG:Mineral: Cobalt%%","ch":[["Frostbite River","0.002575%","1 in 38,834"],["Frostbite Waterfall","0.002575%","1 in 38,834"],["Frozen Peak","0.002575%","1 in 38,834"],["Enchanted Ruins","0.002335%","1 in 42,830"],["North Pole","0.002162%","1 in 46,263"],["Meteor Falls","0.002170%","1 in 46,080"],["Timelocked Sanctuary","0.002170%","1 in 46,081"],["Fungal Marsh","0.002170%","1 in 46,085"],["Rotwood Swamp","0.002170%","1 in 46,085"],["Abyssal Depth","0.001939%","1 in 51,579"],["Overgrown Grotto","0.001867%","1 in 53,554"],["Deeproot Spring","0.001807%","1 in 55,329"],["Haunted Creek","0.001729%","1 in 57,835"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Frostthorn Pendant","Exotic",10,""]],"mu":{"kg":40,"b":[["Dig Speed",0.2]]}},
 {"n":"Cinnabar","r":"Legendary","v":"900,000","bw":0.1,"ic":"%%IMG:Mineral: Cinnabar%%","ch":[["Tomb Vein III","0.007368%","1 in 13,572"],["Tomb Vein II","0.003650%","1 in 27,396"],["Tomb Vein I","0.001784%","1 in 56,052"],["Infernal Heart","0.0002210%","1 in 452,393"],["Volcanic Sands","0.0001138%","1 in 878,571"],["Magma Furnace","0.0001138%","1 in 878,584"],["Volcanic Springs","0.0001097%","1 in 911,580"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Candy Sack","Mythic",5,"limited"],["Eye of Fire","Legendary",1,""],["Fossilized Crown","Exotic",5,""],["Mythril Ring","Mythic",2,""],["Phoenix Wings","Mythic",2,""]],"mu":{"kg":20,"b":[["Size Boost",0.21]]}},
-{"n":"Diamond","r":"Legendary","v":"1,000,000","bw":0.1,"ic":"%%IMG:Mineral: Diamond%%","ch":[["Sunset Beach","0.0005666%","1 in 176,478"],["Fortune River Delta","0.0005472%","1 in 182,762"],["Timelocked Sanctuary","0.0005425%","1 in 184,323"],["Fungal Marsh","0.0005425%","1 in 184,341"],["Rotwood Swamp","0.0005425%","1 in 184,341"],["Frostbite River","0.0005150%","1 in 194,171"],["Frostbite Waterfall","0.0005150%","1 in 194,171"],["Frozen Peak","0.0005150%","1 in 194,171"],["North Pole","0.0004468%","1 in 223,802"],["Haunted Creek","0.0004323%","1 in 231,342"],["Meteor Falls","0.0002713%","1 in 368,639"],["Fortune River","0.0002289%","1 in 436,817"],["Rubble Creek Deposits","0.0002085%","1 in 479,574"],["Rubble Creek Sands","0.0001406%","1 in 711,068"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Crown","Legendary",1,""],["Prismatic Star","Mythic",1,""],["Purifying Ring","Mythic",5,""],["Spider Bowtie","Legendary",2,"limited"]],"mu":{"kg":20,"b":[["Luck",0.3]]}},
+{"n":"Diamond","r":"Legendary","v":"1,000,000","bw":0.1,"ic":"%%IMG:Mineral: Diamond%%","ch":[["Sunset Beach","0.0005666%","1 in 176,478"],["Fortune River Delta","0.0005472%","1 in 182,762"],["Timelocked Sanctuary","0.0005425%","1 in 184,323"],["Fungal Marsh","0.0005425%","1 in 184,341"],["Rotwood Swamp","0.0005425%","1 in 184,341"],["Frostbite River","0.0005150%","1 in 194,171"],["Frostbite Waterfall","0.0005150%","1 in 194,171"],["Frozen Peak","0.0005150%","1 in 194,171"],["North Pole","0.0004323%","1 in 231,313"],["Haunted Creek","0.0004323%","1 in 231,342"],["Meteor Falls","0.0002713%","1 in 368,639"],["Fortune River","0.0002289%","1 in 436,817"],["Rubble Creek Deposits","0.0002085%","1 in 479,574"],["Rubble Creek Sands","0.0001406%","1 in 711,068"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Crown","Legendary",1,""],["Prismatic Star","Mythic",1,""],["Purifying Ring","Mythic",5,""],["Spider Bowtie","Legendary",2,"limited"]],"mu":{"kg":20,"b":[["Luck",0.3]]}},
 {"n":"Fire Opal","r":"Legendary","v":"1,600,000","bw":0.1,"ic":"%%IMG:Mineral: Fire Opal%%","ch":[["Tomb Vein III","0.007935%","1 in 12,602"],["Tomb Vein II","0.004172%","1 in 23,971"],["Tomb Vein I","0.002039%","1 in 49,046"],["Volcanic Springs","0.0004388%","1 in 227,895"],["Infernal Heart","0.0002947%","1 in 339,295"],["Windswept Beach","0.0003012%","1 in 332,039"],["Volcanic Sands","0.0002846%","1 in 351,429"],["Magma Furnace","0.0002845%","1 in 351,433"],["Sandstone Stream","0.00005173%","1 in 1,933,110"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Eye of Fire","Legendary",1,""],["Phoenix Wings","Mythic",2,""],["Solar Ring","Mythic",2,""]],"mu":{"kg":20,"b":[["Size Boost",0.21]]}},
 {"n":"Dragon Bone","r":"Legendary","v":"2,000,000","bw":0.25,"ic":"%%IMG:Mineral: Dragon Bone%%","ch":[["Infernal Heart","0.001474%","1 in 67,859"],["Magma Furnace","0.0008536%","1 in 117,144"],["Windswept Beach","0.0004819%","1 in 207,524"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Dragon Claw","Legendary",2,""],["Fossilized Crown","Exotic",5,""]],"mu":{"kg":50,"b":[["Size Boost",0.21]]}},
 {"n":"Catseye","r":"Legendary","v":"2,222,222","bw":0.1,"ic":"%%IMG:Mineral: Catseye%%","ch":[["Windswept Beach","0.0003012%","1 in 332,039"],["Volcanic Sands","0.0002846%","1 in 351,429"],["Magma Furnace","0.0002845%","1 in 351,433"],["Volcanic Springs","0.0002742%","1 in 364,632"],["Tomb Vein III","0.0001417%","1 in 705,736"],["Fortune River","0.0001145%","1 in 873,633"],["Rubble Creek Deposits","0.0001043%","1 in 959,149"],["Tomb Vein II","0.00007822%","1 in 1,278,470"],["Lifespring Oasis","0.00005164%","1 in 1,936,306"],["Mystic Floodplains","0.00005164%","1 in 1,936,310"],["Tomb Vein I","0.00005097%","1 in 1,961,821"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Bunny Ears","Mythic",5,"limited"],["Celestial Rings","Mythic",2,""],["Guardian Pendant","Exotic",5,""],["Guiding Light","Legendary",1,""],["Spider Bowtie","Legendary",1,"limited"]],"mu":{"kg":20,"b":[["Capacity",0.3]]}},
-{"n":"Aetherite","r":"Legendary","v":"4,444,444","bw":0.1,"ic":"%%IMG:Mineral: Aetherite%%","ch":[["Enchanted Ruins","0.0002919%","1 in 342,639"],["Timelocked Sanctuary","0.0002713%","1 in 368,646"],["Frostbite Waterfall","0.0002575%","1 in 388,342"],["Frozen Peak","0.0002575%","1 in 388,342"],["Abyssal Depth","0.0002423%","1 in 412,632"],["Overgrown Grotto","0.0002334%","1 in 428,434"],["Deeproot Spring","0.0002259%","1 in 442,634"],["North Pole","0.0002234%","1 in 447,605"],["Fortune River Delta","0.0001368%","1 in 731,048"],["Haunted Creek","0.0001297%","1 in 771,139"],["Crystal Cavern River","0.0001269%","1 in 787,809"],["Azuralite Oasis","0.0001156%","1 in 865,366"],["Sunset Beach","0.0001133%","1 in 882,391"],["Seashell Beach","0.0001133%","1 in 882,441"],["Rubble Creek Sands","0.00009376%","1 in 1,066,603"],["Rubble Creek Deposits","0.00007819%","1 in 1,278,865"],["Fortune River","0.00005723%","1 in 1,747,266"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Cryogenic Preserver","Mythic",3,""]],"mu":{"kg":20,"b":[["Dig Speed",0.3]]}},
-{"n":"Aquamarine","r":"Legendary","v":"4,000,000","bw":0.1,"ic":"%%IMG:Mineral: Aquamarine%%","ch":[["Starfall River","0.0002713%","1 in 368,639"],["Astral Caverns","0.0002600%","1 in 384,639"],["North Pole","0.0002234%","1 in 447,605"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"],["Frostbite Waterfall","0.0001288%","1 in 776,683"],["Frostbite River","0.0001288%","1 in 776,683"],["Frozen Peak","0.0001288%","1 in 776,683"]],"u":[["Dredge Master's Ring","Exotic",5,""],["Frostthorn Pendant","Exotic",5,""]],"mu":{"kg":20,"b":[["Dig Speed",0.3]]}},
+{"n":"Aetherite","r":"Legendary","v":"4,444,444","bw":0.1,"ic":"%%IMG:Mineral: Aetherite%%","ch":[["Enchanted Ruins","0.0002919%","1 in 342,639"],["Timelocked Sanctuary","0.0002713%","1 in 368,646"],["Frostbite Waterfall","0.0002575%","1 in 388,342"],["Frozen Peak","0.0002575%","1 in 388,342"],["Abyssal Depth","0.0002423%","1 in 412,632"],["Overgrown Grotto","0.0002334%","1 in 428,434"],["Deeproot Spring","0.0002259%","1 in 442,634"],["North Pole","0.0002162%","1 in 462,626"],["Fortune River Delta","0.0001368%","1 in 731,048"],["Haunted Creek","0.0001297%","1 in 771,139"],["Crystal Cavern River","0.0001269%","1 in 787,809"],["Azuralite Oasis","0.0001156%","1 in 865,366"],["Sunset Beach","0.0001133%","1 in 882,391"],["Seashell Beach","0.0001133%","1 in 882,441"],["Rubble Creek Sands","0.00009376%","1 in 1,066,603"],["Rubble Creek Deposits","0.00007819%","1 in 1,278,865"],["Fortune River","0.00005723%","1 in 1,747,266"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Cryogenic Preserver","Mythic",3,""]],"mu":{"kg":20,"b":[["Dig Speed",0.3]]}},
+{"n":"Aquamarine","r":"Legendary","v":"4,000,000","bw":0.1,"ic":"%%IMG:Mineral: Aquamarine%%","ch":[["Starfall River","0.0002713%","1 in 368,639"],["Astral Caverns","0.0002600%","1 in 384,639"],["North Pole","0.0002162%","1 in 462,626"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"],["Frostbite Waterfall","0.0001288%","1 in 776,683"],["Frostbite River","0.0001288%","1 in 776,683"],["Frozen Peak","0.0001288%","1 in 776,683"]],"u":[["Dredge Master's Ring","Exotic",5,""],["Frostthorn Pendant","Exotic",5,""]],"mu":{"kg":20,"b":[["Dig Speed",0.3]]}},
 {"n":"Glowberry","r":"Uncommon","v":"12,000","bw":0.2,"ic":"%%IMG:Mineral: Glowberry%%","ch":[["Enchanted Ruins","8.7556%","1 in 11"],["Overgrown Grotto","3.7345%","1 in 27"],["Deeproot Spring","6.7776%","1 in 15"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[],"mu":{"kg":40,"b":[["Sell Boost",0.08]]}},
 {"n":"Amber","r":"Rare","v":"110,000","bw":0.1,"ic":"%%IMG:Mineral: Amber%%","ch":[["Enchanted Ruins","0.05837%","1 in 1,713"],["Abyssal Depth","0.04847%","1 in 2,063"],["Deeproot Spring","0.04518%","1 in 2,213"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[],"mu":{"kg":20,"b":[["Sell Boost",0.13]]}},
 {"n":"Glowmoss","r":"Epic","v":"175,000","bw":0.3,"ic":"%%IMG:Mineral: Glowmoss%%","ch":[["Enchanted Ruins","0.0005837%","1 in 171,320"],["Timelocked Sanctuary","0.0005425%","1 in 184,323"],["Overgrown Grotto","0.0004668%","1 in 214,217"],["Deeproot Spring","0.0004518%","1 in 221,317"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Ring of Thorns","Mythic",5,""]],"mu":{"kg":60,"b":[["Modifier Boost",0.2]]}},
@@ -20533,7 +20536,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 {"n":"Bismuth","r":"Legendary","v":"2,600,000","bw":0.4,"ic":"%%IMG:Mineral: Bismuth%%","ch":[["Timelocked Sanctuary","0.0001628%","1 in 614,410"],["Rotwood Swamp","0.0001627%","1 in 614,469"],["Fungal Marsh","0.0001627%","1 in 614,469"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Purifying Ring","Mythic",1,""],["Venomshank","Exotic",10,""]],"mu":{"kg":80,"b":[["Dig Speed",0.3]]}},
 {"n":"Astral Spore","r":"Exotic","v":"400,000,000","bw":0.1,"ic":"%%IMG:Mineral: Astral Spore%%","ch":[["Fungal Marsh","0.00000006510%","1 in 1,536,173,426"],["Timelocked Sanctuary","0.00000004340%","1 in 2,304,036,453"]],"u":[["Meteor Core","Exotic",1,""],["Otherworldly Ring","Exotic",1,""],["Ring of Champions","Ascended",1,""],["Timelocked Soul","Exotic",1,""]],"mu":{"kg":20,"b":[["Dig Speed",0.8]]}},
 {"n":"Gloomcap","r":"Legendary","v":"2,340,000","bw":0.1,"ic":"%%IMG:Mineral: Gloomcap%%","ch":[["Fungal Marsh","0.0002712%","1 in 368,682"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Otherworldly Ring","Exotic",10,""]],"mu":{"kg":20,"b":[["Dig Speed",0.3]]}},
-{"n":"Candy Cane","r":"Rare","v":"65,000","bw":0.2,"ic":"%%IMG:Mineral: Candy Cane%%","ch":[["North Pole","0.05585%","1 in 1,790"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["5 Gold Rings","Legendary",7,"limited"],["Santa Hat","Mythic",8,"limited"]],"mu":{"kg":40,"b":[["Size Boost",0.09]]}},
+{"n":"Candy Cane","r":"Rare","v":"65,000","bw":0.2,"ic":"%%IMG:Mineral: Candy Cane%%","ch":[["North Pole","0.05404%","1 in 1,851"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["5 Gold Rings","Legendary",7,"limited"],["Santa Hat","Mythic",8,"limited"]],"mu":{"kg":40,"b":[["Size Boost",0.09]]}},
 {"n":"Eternium","r":"Exotic","v":"555,555,555","bw":0.1,"ic":"%%IMG:Mineral: Eternium%%","ch":[["Timelocked Sanctuary","0.00000002713%","1 in 3,686,458,325"]],"u":[["Accretion Disc","Exotic",1,""],["Ring of Champions","Ascended",1,""],["Timelocked Soul","Exotic",1,""]],"mu":{"kg":20,"b":[["Luck",0.32],["Dig Speed",0.32],["Shake Speed",0.32]]}},
 {"n":"Adamantine","r":"Exotic","v":"250,000,000","bw":0.2,"ic":"%%IMG:Mineral: Adamantine%%","ch":[["Enchanted Ruins","0.0000001167%","1 in 856,598,092"]],"u":[["Dredge Master's Ring","Exotic",1,""],["Excalibur","Exotic",1,""]],"mu":{"kg":40,"b":[["Modifier Boost",0.8]]}},
 {"n":"Depleted Shard","r":"Legendary","v":"4,500,000","bw":0.2,"ic":"%%IMG:Mineral: Depleted Shard%%","ch":[["Astral Caverns","0.00001040%","1 in 9,615,981"],["Lifespring Oasis","0.00001033%","1 in 9,681,531"],["Meteor Falls","0.000005425%","1 in 18,431,962"],["Starfall River","0.000005425%","1 in 18,431,962"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[["Meteor Core","Exotic",10,""],["Starlight Wings","Exotic",10,""]],"mu":{"kg":40,"b":[["Dig Strength",0.3]]}},
@@ -20543,7 +20546,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 {"n":"Agate","r":"Mythic","v":"3,500,000","bw":0.2,"ic":"%%IMG:Mineral: Agate%%","ch":[["Tomb Vein III","0.000001247%","1 in 80,197,293"],["Tomb Vein II","0.0000007300%","1 in 136,978,913"],["Sandstone Stream","0.0000004656%","1 in 214,790,006"],["Lifespring Oasis","0.0000004648%","1 in 215,145,139"],["Mystic Floodplains","0.0000004648%","1 in 215,145,561"],["Tomb Vein I","0.0000004588%","1 in 217,980,122"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Guardian Pendant","Exotic",5,""],["Sun's Gift","Exotic",5,""]],"mu":{"kg":40,"b":[["Sell Boost",0.5]]}},
 {"n":"Eye of the Sands","r":"Exotic","v":"350,000,000","bw":0.25,"ic":"%%IMG:Mineral: Eye of the Sands%%","ch":[["Tomb Vein III","0.00000001474%","1 in 6,785,924,751"],["Tomb Vein II","0.000000008343%","1 in 11,985,654,892"],["Tomb Vein I","0.000000005097%","1 in 19,618,211,025"],["Mystic Floodplains","0.000000003615%","1 in 27,661,572,172"]],"u":[["Lunar Mask","Exotic",1,""],["Embalmer's Ring","Exotic",1,""],["Ring of Ra","Ascended",1,""]],"mu":{"kg":50,"b":[["Sell Boost",0.88]]}},
 {"n":"Pyrite","r":"Common","v":"500","bw":0.3,"ic":"%%IMG:Mineral: Pyrite%%","ch":[["Starfall River","27.1268%","1 in 4"],["Meteor Falls","27.1268%","1 in 4"],["Rubble Creek Deposits","15.6389%","1 in 6"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[["Garden Glove","Common",5,""]],"mu":{"kg":60,"b":[["Capacity",0.05]]}},
-{"n":"Silver","r":"Common","v":"700","bw":0.2,"ic":"%%IMG:Mineral: Silver%%","ch":[["Enchanted Ruins","29.1852%","1 in 3"],["Frostbite Waterfall","32.1881%","1 in 3"],["Frozen Peak","32.1882%","1 in 3"],["Frostbite River","32.1882%","1 in 3"],["Sunset Beach","28.3321%","1 in 4"],["Seashell Beach","28.3305%","1 in 4"],["North Pole","27.9264%","1 in 4"],["Fortune River Delta","27.3580%","1 in 4"],["Timelocked Sanctuary","27.1263%","1 in 4"],["Astral Caverns","25.9984%","1 in 4"],["Abyssal Depth","24.2347%","1 in 4"],["Overgrown Grotto","23.3408%","1 in 4"],["Deeproot Spring","22.5920%","1 in 4"],["Haunted Creek","21.6130%","1 in 5"],["Azuralite Oasis","18.4893%","1 in 5"],["Crystal Cavern River","16.9246%","1 in 6"],["Tomb Vein I","7.6460%","1 in 13"],["Tomb Vein II","7.3004%","1 in 14"],["Tomb Vein III","6.8014%","1 in 15"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[],"mu":{"kg":40,"b":[["Shake Speed",0.05]]}},
+{"n":"Silver","r":"Common","v":"700","bw":0.2,"ic":"%%IMG:Mineral: Silver%%","ch":[["Enchanted Ruins","29.1852%","1 in 3"],["Frostbite Waterfall","32.1881%","1 in 3"],["Frozen Peak","32.1882%","1 in 3"],["Frostbite River","32.1882%","1 in 3"],["Sunset Beach","28.3321%","1 in 4"],["Seashell Beach","28.3305%","1 in 4"],["North Pole","27.0197%","1 in 4"],["Fortune River Delta","27.3580%","1 in 4"],["Timelocked Sanctuary","27.1263%","1 in 4"],["Astral Caverns","25.9984%","1 in 4"],["Abyssal Depth","24.2347%","1 in 4"],["Overgrown Grotto","23.3408%","1 in 4"],["Deeproot Spring","22.5920%","1 in 4"],["Haunted Creek","21.6130%","1 in 5"],["Azuralite Oasis","18.4893%","1 in 5"],["Crystal Cavern River","16.9246%","1 in 6"],["Tomb Vein I","7.6460%","1 in 13"],["Tomb Vein II","7.3004%","1 in 14"],["Tomb Vein III","6.8014%","1 in 15"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[],"mu":{"kg":40,"b":[["Shake Speed",0.05]]}},
 {"n":"Platinum","r":"Common","v":"2,000","bw":0.2,"ic":"%%IMG:Mineral: Platinum%%","ch":[["Fortune River","28.6161%","1 in 3"],["Rubble Creek Deposits","26.0648%","1 in 4"],["Rubble Creek Sands","18.7511%","1 in 5"],["Tomb Vein III","14.7364%","1 in 7"],["Lifespring Oasis","12.9112%","1 in 8"],["Mystic Floodplains","12.9112%","1 in 8"],["Sandstone Stream","12.9325%","1 in 8"],["Tomb Vein II","12.5150%","1 in 8"],["Tomb Vein I","10.1946%","1 in 10"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[["Amethyst Pendant","Common",8,""],["Ruby Ring","Rare",5,""]],"mu":{"kg":40,"b":[["Dig Speed",0.05]]}},
 {"n":"Seashell","r":"Common","v":"2,200","bw":0.1,"ic":"%%IMG:Mineral: Seashell%%","ch":[["Seashell Beach","45.3288%","1 in 2"],["Sunset Beach","45.3314%","1 in 2"],["Windswept Beach","48.1872%","1 in 2"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[],"mu":{"kg":20,"b":[["Capacity",0.05]]}},
 {"n":"Obsidian","r":"Common","v":"3,000","bw":0.15,"ic":"%%IMG:Mineral: Obsidian%%","ch":[["Infernal Heart","73.6822%","1 in 1"],["Magma Furnace","45.5278%","1 in 2"],["Volcanic Sands","45.5285%","1 in 2"],["Volcanic Springs","38.3949%","1 in 3"],["Sandstone Stream","25.8651%","1 in 4"],["Lifespring Oasis","25.8224%","1 in 4"],["Mystic Floodplains","25.8223%","1 in 4"],["Windswept Beach","24.0936%","1 in 4"],["Tomb Vein I","19.3698%","1 in 5"],["Tomb Vein II","19.8154%","1 in 5"],["Tomb Vein III","19.2707%","1 in 5"],["The Void (when in the loot pool)","18.1132%","1 in 6"]],"u":[],"mu":{"kg":30,"b":[["Size Boost",0.04]]}},
@@ -20551,7 +20554,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 {"n":"Neodymium","r":"Uncommon","v":"10,000","bw":0.2,"ic":"%%IMG:Mineral: Neodymium%%","ch":[["Sunset Beach","2.2666%","1 in 44"],["Seashell Beach","2.2664%","1 in 44"],["Enchanted Ruins","1.7511%","1 in 57"],["Fortune River Delta","1.6415%","1 in 61"],["Abyssal Depth","1.4541%","1 in 69"],["Overgrown Grotto","1.4004%","1 in 71"],["Azuralite Oasis","1.3867%","1 in 72"],["Deeproot Spring","1.3555%","1 in 74"],["Crystal Cavern River","1.2693%","1 in 79"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[["Speed Coil","Rare",3,""]],"mu":{"kg":40,"b":[["Shake Strength",0.08]]}},
 {"n":"Smoky Quartz","r":"Uncommon","v":"16,000","bw":0.1,"ic":"%%IMG:Mineral: Smoky Quartz%%","ch":[["Timelocked Sanctuary","4.3402%","1 in 23"],["Rotwood Swamp","4.3398%","1 in 23"],["Fungal Marsh","4.3398%","1 in 23"],["Haunted Creek","3.4581%","1 in 29"],["Tomb Vein III","2.8339%","1 in 35"],["Tomb Vein II","2.6073%","1 in 38"],["Tomb Vein I","2.0389%","1 in 49"],["Enchanted Ruins","1.1674%","1 in 86"],["Seashell Beach","1.1332%","1 in 88"],["Sunset Beach","1.1333%","1 in 88"],["Fortune River Delta","1.0943%","1 in 91"],["Abyssal Depth","0.9694%","1 in 103"],["Overgrown Grotto","0.9336%","1 in 107"],["Azuralite Oasis","0.9245%","1 in 108"],["Deeproot Spring","0.9037%","1 in 111"],["Crystal Cavern River","0.8462%","1 in 118"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[["Smoke Ring","Uncommon",4,""]],"mu":{"kg":20,"b":[["Shake Strength",0.08]]}},
 {"n":"Malachite","r":"Uncommon","v":"18,000","bw":0.1,"ic":"%%IMG:Mineral: Malachite%%","ch":[["Windswept Beach","1.2047%","1 in 83"],["Tomb Vein III","1.1336%","1 in 88"],["Tomb Vein II","1.0429%","1 in 96"],["Tomb Vein I","0.7646%","1 in 131"],["Rotwood Swamp","0.5425%","1 in 184"],["Fungal Marsh","0.5425%","1 in 184"],["Timelocked Sanctuary","0.5425%","1 in 184"],["Enchanted Ruins","0.1167%","1 in 857"],["Abyssal Depth","0.09694%","1 in 1,032"],["Overgrown Grotto","0.09336%","1 in 1,071"],["Azuralite Oasis","0.09245%","1 in 1,082"],["Deeproot Spring","0.09037%","1 in 1,107"],["Haunted Creek","0.08645%","1 in 1,157"],["Crystal Cavern River","0.08462%","1 in 1,182"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[],"mu":{"kg":20,"b":[["Modifier Boost",0.08]]}},
-{"n":"Sapphire","r":"Uncommon","v":"25,000","bw":0.1,"ic":"%%IMG:Mineral: Sapphire%%","ch":[["Starfall River","4.3403%","1 in 23"],["Meteor Falls","4.3403%","1 in 23"],["Astral Caverns","4.1597%","1 in 24"],["North Pole","3.3512%","1 in 30"],["Frozen Peak","1.9313%","1 in 52"],["Frostbite Waterfall","1.9313%","1 in 52"],["Fortune River","0.5723%","1 in 175"],["Rubble Creek Deposits","0.5213%","1 in 192"],["The Void (when in the loot pool)","1.8113%","1 in 55"],["Frostbite River","1.9313%","1 in 52"]],"u":[["Crown","Legendary",3,""]],"mu":{"kg":20,"b":[["Dig Speed",0.08]]}},
+{"n":"Sapphire","r":"Uncommon","v":"25,000","bw":0.1,"ic":"%%IMG:Mineral: Sapphire%%","ch":[["Starfall River","4.3403%","1 in 23"],["Meteor Falls","4.3403%","1 in 23"],["Astral Caverns","4.1597%","1 in 24"],["North Pole","3.2424%","1 in 31"],["Frozen Peak","1.9313%","1 in 52"],["Frostbite Waterfall","1.9313%","1 in 52"],["Fortune River","0.5723%","1 in 175"],["Rubble Creek Deposits","0.5213%","1 in 192"],["The Void (when in the loot pool)","1.8113%","1 in 55"],["Frostbite River","1.9313%","1 in 52"]],"u":[["Crown","Legendary",3,""]],"mu":{"kg":20,"b":[["Dig Speed",0.08]]}},
 {"n":"Ruby","r":"Rare","v":"30,000","bw":0.1,"ic":"%%IMG:Mineral: Ruby%%","ch":[["Tomb Vein III","2.8339%","1 in 35"],["Tomb Vein II","1.8251%","1 in 55"],["Lifespring Oasis","1.0329%","1 in 97"],["Mystic Floodplains","1.0329%","1 in 97"],["Sandstone Stream","1.0346%","1 in 97"],["Tomb Vein I","1.0195%","1 in 98"],["Rubble Creek Sands","0.2344%","1 in 427"],["Fortune River","0.2289%","1 in 437"],["Rubble Creek Deposits","0.2085%","1 in 480"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["Apocalypse Bringer","Mythic",10,""],["Crown","Legendary",3,""],["Ruby Ring","Rare",1,""]],"mu":{"kg":20,"b":[["Shake Strength",0.13]]}},
 {"n":"Lapis Lazuli","r":"Rare","v":"40,000","bw":0.15,"ic":"%%IMG:Mineral: Lapis Lazuli%%","ch":[["Starfall River","0.5425%","1 in 184"],["Meteor Falls","0.5425%","1 in 184"],["Astral Caverns","0.5200%","1 in 192"],["Tomb Vein III","0.5101%","1 in 196"],["Tomb Vein II","0.4693%","1 in 213"],["Tomb Vein I","0.3058%","1 in 327"],["Rubble Creek Deposits","0.1303%","1 in 767"],["Fortune River","0.1030%","1 in 971"],["Rubble Creek Sands","0.09376%","1 in 1,067"],["Frozen Peak","0.06438%","1 in 1,553"],["Frostbite Waterfall","0.06438%","1 in 1,553"],["Haunted Creek","0.04323%","1 in 2,313"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"],["Frostbite River","0.06438%","1 in 1,553"]],"u":[["Lapis Armband","Rare",2,""],["Ring of Harvest","Legendary",5,"limited"]],"mu":{"kg":30,"b":[["Dig Speed",0.13]]}},
 {"n":"Silver Clamshell","r":"Rare","v":"2,200","bw":0.1,"ic":"%%IMG:Mineral: Silver Clamshell%%","ch":[["Windswept Beach","0.1807%","1 in 553"],["Seashell Beach","0.1700%","1 in 588"],["Sunset Beach","0.1700%","1 in 588"],["Fortune River Delta","0.1094%","1 in 914"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["Heart of the Ocean","Epic",5,""]],"mu":{"kg":20,"b":[["Shake Speed",0.13]]}},
@@ -20559,7 +20562,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 {"n":"Onyx","r":"Rare","v":"75,000","bw":0.15,"ic":"%%IMG:Mineral: Onyx%%","ch":[["Tomb Vein III","0.2834%","1 in 353"],["Tomb Vein II","0.1825%","1 in 548"],["Infernal Heart","0.1474%","1 in 679"],["Volcanic Springs","0.1371%","1 in 729"],["Windswept Beach","0.1205%","1 in 830"],["Magma Furnace","0.1138%","1 in 879"],["Volcanic Sands","0.1138%","1 in 879"],["Timelocked Sanctuary","0.1085%","1 in 922"],["Rotwood Swamp","0.1085%","1 in 922"],["Fungal Marsh","0.1085%","1 in 922"],["Lifespring Oasis","0.1033%","1 in 968"],["Mystic Floodplains","0.1033%","1 in 968"],["Tomb Vein I","0.1019%","1 in 981"],["Seashell Beach","0.05666%","1 in 1,765"],["Sunset Beach","0.05666%","1 in 1,765"],["Fortune River Delta","0.05472%","1 in 1,828"],["Azuralite Oasis","0.04622%","1 in 2,163"],["Crystal Cavern River","0.04231%","1 in 2,363"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["Lava Lantern","Epic",5,""]],"mu":{"kg":30,"b":[["Modifier Boost",0.13]]}},
 {"n":"Meteoric Iron","r":"Rare","v":"80,000","bw":0.2,"ic":"%%IMG:Mineral: Meteoric Iron%%","ch":[["Astral Caverns","4.1597%","1 in 24"],["Volcanic Springs","0.2468%","1 in 405"],["Windswept Beach","0.2409%","1 in 415"],["Volcanic Sands","0.2276%","1 in 439"],["Rubble Creek Deposits","0.06256%","1 in 1,599"],["Fortune River","0.05723%","1 in 1,747"],["Rubble Creek Sands","0.03281%","1 in 3,047"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["Celestial Rings","Mythic",8,""],["Meteor Ring","Rare",3,""],["Speed Coil","Rare",1,""]],"mu":{"kg":40,"b":[["Shake Strength",0.13]]}},
 {"n":"Pyrelith","r":"Rare","v":"150,000","bw":0.15,"ic":"%%IMG:Mineral: Pyrelith%%","ch":[["Infernal Heart","0.2947%","1 in 339"],["Magma Furnace","0.2276%","1 in 439"],["The Void (when in the loot pool)","0.09057%","1 in 1,104"]],"u":[["Eye of Fire","Legendary",10,""]],"mu":{"kg":30,"b":[["Sell Boost",0.13]]}},
-{"n":"Pink Diamond","r":"Mythic","v":"6,000,000","bw":0.1,"ic":"%%IMG:Mineral: Pink Diamond%%","ch":[["Fortune River Delta","0.00004377%","1 in 2,284,525"],["Fortune River","0.00002862%","1 in 3,494,532"],["Volcanic Sands","0.00002276%","1 in 4,392,856"],["Rubble Creek Deposits","0.00002085%","1 in 4,795,745"],["Rubble Creek Sands","0.00001875%","1 in 5,333,014"],["North Pole","0.00001117%","1 in 8,952,091"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Bunny Ears","Mythic",3,"limited"],["Prismatic Star","Mythic",1,""],["Royal Federation Crown","Mythic",1,""]],"mu":{"kg":20,"b":[["Luck",0.5]]}},
+{"n":"Pink Diamond","r":"Mythic","v":"6,000,000","bw":0.1,"ic":"%%IMG:Mineral: Pink Diamond%%","ch":[["Fortune River Delta","0.00004377%","1 in 2,284,525"],["Fortune River","0.00002862%","1 in 3,494,532"],["Volcanic Sands","0.00002276%","1 in 4,392,856"],["Rubble Creek Deposits","0.00002085%","1 in 4,795,745"],["Rubble Creek Sands","0.00001875%","1 in 5,333,014"],["North Pole","0.00001081%","1 in 9,252,511"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Bunny Ears","Mythic",3,"limited"],["Prismatic Star","Mythic",1,""],["Royal Federation Crown","Mythic",1,""]],"mu":{"kg":20,"b":[["Luck",0.5]]}},
 {"n":"Painite","r":"Mythic","v":"10,000,000","bw":0.1,"ic":"%%IMG:Mineral: Painite%%","ch":[["Sunset Beach","0.00002267%","1 in 4,411,956"],["Seashell Beach","0.00002266%","1 in 4,412,206"],["Infernal Heart","0.00002210%","1 in 4,523,932"],["Fortune River Delta","0.00002189%","1 in 4,569,051"],["Fortune River","0.00001717%","1 in 5,824,221"],["Volcanic Springs","0.00001645%","1 in 6,077,198"],["Haunted Creek","0.000003458%","1 in 28,917,727"],["Abyssal Depth","0.000002908%","1 in 34,385,985"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Amulet of Spirits","Mythic",1,"limited"],["Apocalypse Bringer","Mythic",1,""],["Ring of Thorns","Mythic",2,""],["Umbrite Ring","Exotic",3,""],["Waverider","Exotic",2,"limited"]],"mu":{"kg":20,"b":[["Size Boost",0.35]]}},
 {"n":"Prismara","r":"Mythic","v":"25,000,000","bw":0.1,"ic":"%%IMG:Mineral: Prismara%%","ch":[["Overgrown Grotto","0.000002801%","1 in 35,702,853"],["Azuralite Oasis","0.000002773%","1 in 36,056,898"],["Enchanted Ruins","0.0000007296%","1 in 137,055,695"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Amulet of Life","Mythic",1,""],["Dredge Master's Ring","Exotic",3,""],["Excalibur","Exotic",2,""],["Guardian Pendant","Exotic",5,""],["Prismatic Star","Mythic",1,""],["Vortex Ring","Exotic",2,""],["Witch Hat","Exotic",1,"limited"]],"mu":{"kg":20,"b":[["Luck",0.25],["Capacity",0.25],["Dig Strength",0.25],["Shake Strength",0.25]]}},
 {"n":"Mythril","r":"Mythic","v":"20,000,000","bw":0.3,"ic":"%%IMG:Mineral: Mythril%%","ch":[["Fungal Marsh","0.000003797%","1 in 26,334,402"],["Rotwood Swamp","0.000003797%","1 in 26,334,402"],["Frozen Peak","0.000003219%","1 in 31,067,332"],["Enchanted Ruins","0.000002919%","1 in 34,263,924"],["Frostbite River","0.000002575%","1 in 38,834,167"],["Frostbite Waterfall","0.000002575%","1 in 38,834,167"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Accretion Disc","Exotic",10,""],["Cryogenic Preserver","Mythic",1,""],["Excalibur","Exotic",5,""],["Helm of the Round","Mythic",1,""],["Mythril Ring","Mythic",1,""],["Venomshank","Exotic",3,""]],"mu":{"kg":60,"b":[["Shake Strength",0.5]]}},
@@ -20580,8 +20583,8 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 {"n":"Mercury","r":"Epic","v":"450,000","bw":0.4,"ic":"%%IMG:Mineral: Mercury%%","ch":[["Tomb Vein III","0.008502%","1 in 11,762"],["Tomb Vein II","0.005215%","1 in 19,177"],["Sandstone Stream","0.003621%","1 in 27,616"],["Lifespring Oasis","0.003615%","1 in 27,662"],["Mystic Floodplains","0.003615%","1 in 27,662"],["Tomb Vein I","0.003568%","1 in 28,026"],["Meteor Falls","0.001085%","1 in 92,160"],["Timelocked Sanctuary","0.001085%","1 in 92,161"],["Rotwood Swamp","0.001085%","1 in 92,170"],["Fungal Marsh","0.001085%","1 in 92,170"],["The Void (when in the loot pool)","0.003623%","1 in 27,604"]],"u":[["Purifying Ring","Mythic",5,""]],"mu":{"kg":80,"b":[["Shake Strength",0.2]]}},
 {"n":"Star Garnet","r":"Mythic","v":"44,000,000","bw":0.1,"ic":"%%IMG:Mineral: Star Garnet%%","ch":[["Timelocked Sanctuary","0.000001356%","1 in 73,729,166"],["Fungal Marsh","0.000001356%","1 in 73,736,324"],["Meteor Falls","0.000001085%","1 in 92,159,809"],["Starfall River","0.000001085%","1 in 92,159,809"],["Rotwood Swamp","0.000001085%","1 in 92,170,407"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Starlight Wings","Exotic",5,""],["Venomshank","Exotic",3,""]],"mu":{"kg":20,"b":[["Size Boost",0.35]]}},
 {"n":"Red Beryl","r":"Mythic","v":"28,000,000","bw":0.1,"ic":"%%IMG:Mineral: Red Beryl%%","ch":[["Astral Caverns","0.0000009359%","1 in 106,844,237"],["Seashell Beach","0.0000008499%","1 in 117,658,838"],["Timelocked Sanctuary","0.0000008138%","1 in 122,881,944"],["Fungal Marsh","0.0000008137%","1 in 122,893,874"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Otherworldly Ring","Exotic",3,""],["Timelocked Soul","Exotic",3,""]],"mu":{"kg":20,"b":[["Size Boost",0.35]]}},
-{"n":"Peppermint Prism","r":"Legendary","v":"2,800,000","bw":0.1,"ic":"%%IMG:Mineral: Peppermint Prism%%","ch":[["The Void (when in the loot pool)","0.0001811%","1 in 552,084"],["North Pole","0.0001117%","1 in 895,209"]],"u":[["5 Gold Rings","Legendary",2,"limited"],["Santa Hat","Mythic",4,"limited"],["Santa's Bag","Exotic",6,"limited"]],"mu":{"kg":20,"b":[["Modifier Boost",0.3]]}},
-{"n":"North Star","r":"Exotic","v":"42,500,000","bw":0.2,"ic":"%%IMG:Mineral: North Star%%","ch":[["North Pole","0.0000002793%","1 in 358,083,649"]],"u":[["Santa's Bag","Exotic",1,"limited"]],"mu":{"kg":40,"b":[["Luck",0.2],["Capacity",0.2],["Dig Speed",0.2],["Shake Speed",0.2]]}},
+{"n":"Peppermint Prism","r":"Legendary","v":"2,800,000","bw":0.1,"ic":"%%IMG:Mineral: Peppermint Prism%%","ch":[["The Void (when in the loot pool)","0.0001811%","1 in 552,084"],["North Pole","0.0001081%","1 in 925,251"]],"u":[["5 Gold Rings","Legendary",2,"limited"],["Santa Hat","Mythic",4,"limited"],["Santa's Bag","Exotic",6,"limited"]],"mu":{"kg":20,"b":[["Modifier Boost",0.3]]}},
+{"n":"North Star","r":"Exotic","v":"42,500,000","bw":0.2,"ic":"%%IMG:Mineral: North Star%%","ch":[["North Pole","0.0000002702%","1 in 370,100,449"]],"u":[["Santa's Bag","Exotic",1,"limited"]],"mu":{"kg":40,"b":[["Luck",0.2],["Capacity",0.2],["Dig Speed",0.2],["Shake Speed",0.2]]}},
 {"n":"Radium","r":"Legendary","v":"1,500,000","bw":0.3,"ic":"%%IMG:Mineral: Radium%%","ch":[["Volcanic Springs","0.0002194%","1 in 455,790"],["Sandstone Stream","0.0002069%","1 in 483,278"],["Mystic Floodplains","0.0002066%","1 in 484,078"],["Meteor Falls","0.00005425%","1 in 1,843,196"],["The Void (when in the loot pool)","0.0001811%","1 in 552,084"]],"u":[],"mu":{"kg":60,"b":[["Modifier Boost",0.3]]}},
 {"n":"Singularium","r":"Exotic","v":"250,000,000","bw":0.5,"ic":"%%IMG:Mineral: Singularium%%","ch":[["Starfall River","0.00000001085%","1 in 9,215,980,851"]],"u":[["Lunar Mask","Exotic",1,""],["Meteor Core","Exotic",1,""],["Ring of the Stars","Ascended",1,""]],"mu":{"kg":100,"b":[["Capacity",0.48],["Size Boost",0.48]]}},
 {"n":"Nickel","r":"Uncommon","v":"6,000","bw":0.2,"ic":"%%IMG:Mineral: Nickel%%","ch":[["Starfall River","10.8507%","1 in 9"],["Meteor Falls","10.8507%","1 in 9"],["Astral Caverns","10.3994%","1 in 10"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[],"mu":{"kg":40,"b":[["Capacity",0.08]]}},
@@ -20593,7 +20596,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 {"n":"Key of Life","r":"Exotic","v":"1,000,000,000","bw":0.2,"ic":"%%IMG:Mineral: Key of Life%%","ch":[["Tomb Vein III","0.000000007368%","1 in 13,571,849,501"],["Tomb Vein II","0.000000004172%","1 in 23,971,309,784"],["Tomb Vein I","0.000000002549%","1 in 39,236,422,049"],["Lifespring Oasis","0.000000001549%","1 in 64,543,541,734"]],"u":[["Guardian Pendant","Exotic",1,""],["Scarab Signet","Exotic",1,""],["Ring of Ra","Ascended",1,""]],"mu":{"kg":40,"b":[["Luck",0.88]]}},
 {"n":"Solarium","r":"Exotic","v":"350,000,000","bw":0.2,"ic":"%%IMG:Mineral: Solarium%%","ch":[["Tomb Vein III","0.00000004534%","1 in 2,205,425,544"],["Tomb Vein II","0.00000002607%","1 in 3,835,409,565"],["Tomb Vein I","0.00000001529%","1 in 6,539,403,675"],["Sandstone Stream","0.000000008277%","1 in 12,081,937,826"]],"u":[["Sun's Gift","Exotic",1,""],["Nemes of the Pharaoh","Exotic",1,""],["Ring of Ra","Ascended",1,""]],"mu":{"kg":40,"b":[["Size Boost",0.64]]}},
 {"n":"Moonspire","r":"Exotic","v":"45,000,000","bw":0.2,"ic":"%%IMG:Mineral: Moonspire%%","ch":[["Haunted Creek","0.00000002161%","1 in 4,626,836,341"]],"u":[["Dullahan's Curse","Exotic",1,"limited"]],"mu":{"kg":40,"b":[["Dig Speed",0.32],["Shake Speed",0.32],["Walk Speed",0.32]]}},
-{"n":"Titanium","r":"Uncommon","v":"7,500","bw":0.2,"ic":"%%IMG:Mineral: Titanium%%","ch":[["Frozen Peak","12.8753%","1 in 8"],["Frostbite River","12.8753%","1 in 8"],["Frostbite Waterfall","12.8753%","1 in 8"],["Fortune River","11.4465%","1 in 9"],["North Pole","11.1706%","1 in 9"],["Fungal Marsh","10.8495%","1 in 9"],["Rotwood Swamp","10.8495%","1 in 9"],["Haunted Creek","8.6452%","1 in 12"],["Rubble Creek Deposits","4.1704%","1 in 24"],["Rubble Creek Sands","2.3439%","1 in 43"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[["Garden Glove","Common",1,""],["Speed Coil","Rare",5,""],["Titanium Ring","Common",5,""],["Topaz Necklace","Uncommon",3,""]],"mu":{"kg":40,"b":[["Dig Speed",0.08]]}},
+{"n":"Titanium","r":"Uncommon","v":"7,500","bw":0.2,"ic":"%%IMG:Mineral: Titanium%%","ch":[["Frozen Peak","12.8753%","1 in 8"],["Frostbite River","12.8753%","1 in 8"],["Frostbite Waterfall","12.8753%","1 in 8"],["Fortune River","11.4465%","1 in 9"],["North Pole","10.8079%","1 in 9"],["Fungal Marsh","10.8495%","1 in 9"],["Rotwood Swamp","10.8495%","1 in 9"],["Haunted Creek","8.6452%","1 in 12"],["Rubble Creek Deposits","4.1704%","1 in 24"],["Rubble Creek Sands","2.3439%","1 in 43"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[["Garden Glove","Common",1,""],["Speed Coil","Rare",5,""],["Titanium Ring","Common",5,""],["Topaz Necklace","Uncommon",3,""]],"mu":{"kg":40,"b":[["Dig Speed",0.08]]}},
 {"n":"Topaz","r":"Uncommon","v":"14,000","bw":0.1,"ic":"%%IMG:Mineral: Topaz%%","ch":[["Timelocked Sanctuary","10.8505%","1 in 9"],["Tomb Vein III","10.2021%","1 in 10"],["Tomb Vein II","7.8219%","1 in 13"],["Lifespring Oasis","5.1645%","1 in 19"],["Mystic Floodplains","5.1645%","1 in 19"],["Sandstone Stream","5.1730%","1 in 19"],["Tomb Vein I","5.0973%","1 in 20"],["Infernal Heart","2.2105%","1 in 45"],["Volcanic Springs","2.1940%","1 in 46"],["Windswept Beach","1.8070%","1 in 55"],["Magma Furnace","1.7073%","1 in 59"],["Volcanic Sands","1.7073%","1 in 59"],["Fortune River","1.4308%","1 in 70"],["Rubble Creek Sands","1.1719%","1 in 85"],["Rubble Creek Deposits","1.0426%","1 in 96"],["Fortune River Delta","0.5472%","1 in 183"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[["Topaz Necklace","Uncommon",1,""]],"mu":{"kg":20,"b":[["Capacity",0.08]]}},
 {"n":"Zircon","r":"Uncommon","v":"25,000","bw":0.1,"ic":"%%IMG:Mineral: Zircon%%","ch":[["Infernal Heart","1.4736%","1 in 68"],["Volcanic Springs","1.3712%","1 in 73"],["Magma Furnace","1.1382%","1 in 88"],["Volcanic Sands","1.1382%","1 in 88"],["The Void (when in the loot pool)","1.8113%","1 in 55"]],"u":[],"mu":{"kg":20,"b":[["Size Boost",0.05]]}},
 {"n":"Vortessence","r":"Mythic","v":"20,000,000","bw":0.1,"ic":"%%IMG:Mineral: Vortessence%%","ch":[["Windswept Beach","0.000009035%","1 in 11,067,955"],["Frostbite River","0.000008369%","1 in 11,948,974"],["Frostbite Waterfall","0.000008369%","1 in 11,948,975"],["Fortune River Delta","0.000008207%","1 in 12,184,136"],["Azuralite Oasis","0.000007396%","1 in 13,521,337"],["Crystal Cavern River","0.000006770%","1 in 14,771,421"],["Haunted Creek","0.000002161%","1 in 46,268,363"],["Meteor Falls","0.000001628%","1 in 61,439,872"],["Starfall River","0.000001628%","1 in 61,439,872"],["Astral Caverns","0.000001560%","1 in 64,106,542"],["The Void (when in the loot pool)","0.000002536%","1 in 39,434,575"]],"u":[["Amulet of Spirits","Mythic",1,"limited"],["Candy Sack","Mythic",2,"limited"],["Celestial Rings","Mythic",1,""],["Solar Ring","Mythic",1,""],["Starlight Wings","Exotic",5,""],["Vortex Ring","Exotic",3,""]],"mu":{"kg":20,"b":[["Capacity",0.5]]}},
@@ -20613,7 +20616,11 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 {"n":"Ushabti","r":"Mythic","v":"25,000,000","bw":0.2,"ic":"%%IMG:Mineral: Ushabti%%","ch":[["Tomb Vein III","0.00002834%","1 in 3,528,681"],["Tomb Vein II","0.00001043%","1 in 9,588,524"],["Tomb Vein I","0.000002549%","1 in 39,236,422"]],"u":[["Embalmer's Ring","Exotic",1,""],["Ring of Ra","Ascended",10,""]],"mu":{"kg":40,"b":[["Dig Speed",0.5]]}},
 {"n":"Sky Iron","r":"Mythic","v":"40,000,000","bw":0.4,"ic":"%%IMG:Mineral: Sky Iron%%","ch":[["Tomb Vein III","0.00001700%","1 in 5,881,135"]],"u":[["Nemes of the Pharaoh","Exotic",2,""]],"mu":{"kg":80,"b":[["Dig Strength",0.3],["Luck",0.3]]}},
 {"n":"Eternal Lotus","r":"Exotic","v":"600,000,000","bw":0.2,"ic":"%%IMG:Mineral: Eternal Lotus%%","ch":[["Tomb Vein III","0.0000001134%","1 in 882,170,218"]],"u":[["Heart Scarab","Exotic",1,""],["Ring of Ra","Ascended",5,""]],"mu":{"kg":40,"b":[["Modifier Boost",0.56],["Sell Boost",0.56]]}},
-{"n":"Feather of Ma'at","r":"Exotic","v":"20,000,000,000","bw":0.02,"ic":"%%IMG:Mineral: Feather of Ma'at%%","ch":[],"u":[["Heart Scarab","Exotic",1,""],["Ring of Ra","Ascended",3,""]],"mu":{"kg":4,"b":[["Luck",0.32],["Capacity",0.32],["Dig Strength",0.32],["Shake Strength",0.32],["Dig Speed",0.32],["Shake Speed",0.32],["Sell Boost",0.32],["Modifier Boost",0.32],["Size Boost",0.24]]}}
+{"n":"Feather of Ma'at","r":"Exotic","v":"20,000,000,000","bw":0.02,"ic":"%%IMG:Mineral: Feather of Ma'at%%","ch":[],"u":[["Heart Scarab","Exotic",1,""],["Ring of Ra","Ascended",3,""]],"mu":{"kg":4,"b":[["Luck",0.32],["Capacity",0.32],["Dig Strength",0.32],["Shake Strength",0.32],["Dig Speed",0.32],["Shake Speed",0.32],["Sell Boost",0.32],["Modifier Boost",0.32],["Size Boost",0.24]]}},
+{"n":"Tinsel Quartz","r":"Uncommon","v":null,"bw":0.15,"ic":"","ch":[["North Pole","3.2424%","1 in 31"]],"u":[],"mu":{"kg":30,"b":[["Sell Boost",0.075]]}},
+{"n":"Hollystone","r":"Epic","v":null,"bw":0.2,"ic":"","ch":[["North Pole","0.004323%","1 in 23,131"]],"u":[],"mu":{"kg":40,"b":[["Modifier Boost",0.2]]}},
+{"n":"Rime Pearl","r":"Legendary","v":null,"bw":0.1,"ic":"","ch":[["North Pole","0.0002162%","1 in 462,626"]],"u":[],"mu":{"kg":20,"b":[["Size Boost",0.24]]}},
+{"n":"Krampus Coal","r":"Exotic","v":null,"bw":0.3,"ic":"","ch":[["North Pole","0.00000005404%","1 in 1,850,502,245"]],"u":[],"mu":{"kg":60,"b":[["Capacity",1.6],["Dig Strength",0.8],["Luck",-0.8]]}}
 ]`,
   };
   const TOOLS = {
@@ -20657,7 +20664,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
     <div class="previewcol"><div class="vtoggle" role="group" aria-label="Show the build as"><span>Show as<\/span><button type="button" data-view="table">Sheet<\/button><button type="button" data-view="text">Text<\/button><button type="button" data-view="edit">Edit as text<\/button><button type="button" data-view="tut">Tutorial<\/button><\/div><div id="sheet"><\/div><\/div>
   <\/div>
 
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>// the shared game data (src/data/)
@@ -21152,7 +21159,7 @@ function renderEditor(){
 }
 // runes: five slots, kept in step with the comma list the sheet shows
 const RUNE_NAMES=(()=>{try{const X=window.parent.PTDATA.x2||{};return (X.runes||[]).map(r=>r.n)}catch(e){return []}})();
-const TRINKETS=["Alchemist's Crucible","Beach Umbrella","Duplicator","Golden Chalice","Mass Reactor","Tombstone"];
+const TRINKETS=(()=>{try{return ((window.parent.PTDATA.x2||{}).trinkets||[]).map(t=>t.n)}catch(e){return []}})();
 function rslots(b){if(!Array.isArray(b.runeSlots)){const p=String(b.runes||"").split(/\\s*,\\s*/).filter(Boolean);const a=p.slice(0,4);a.push(p.slice(4).join(", "));b.runeSlots=Array.from({length:5},(_,i)=>a[i]||"")}return b.runeSlots}
 const syncRunes=b=>{b.runes=rslots(b).map(x=>String(x||"").trim()).filter(x=>x&&x.toLowerCase()!=="none").join(", ")};
 function setPath(b,id,v){
@@ -22954,7 +22961,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-towhy]")
     <div class="acts"><button type="button" class="btn pri" id="run">Find the money builds<\/button><span class="hint" id="prog" aria-live="polite"><\/span><\/div>
   <\/section>
   <section class="card" id="resCard" hidden><div id="res"><\/div><\/section>
-  <p class="foot">Uses the same luck, weight, modifier and speed models as the rest of the toolkit, which are estimates fitted on testing. Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same luck, weight, modifier and speed models as the rest of the toolkit, which are estimates fitted on testing. Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Money maker: the best farming build and the best selling build, no settings to weigh ----
 const $ = (id) => document.getElementById(id);
@@ -23025,7 +23032,7 @@ function model() {
   // money per pan = minerals per pan × the zone's average money per mineral × average size increase × average modifier increase
   const parts = (t, st) => {
     const zb = zoneFor(t);
-    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1), mod: modVal(t["Modifier Boost"], t.Luck, on("x:night") || (S.boostMode === "mine" && nightMine)) };
+    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z) * (st && st.trinket === "Candy Cane Trinket" ? 1.1 : 1), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1), mod: modVal(t["Modifier Boost"], t.Luck, on("x:night") || (S.boostMode === "mine" && nightMine)) };
   };
   const perMineral = (t, st) => { const p = parts(t, st); return p.base * p.zf * p.size * p.mod; };
   const perMin = (t, st) => (parts(t, st).n * 60) / panTime(t);
@@ -23860,7 +23867,7 @@ render();
 
   <div class="list" id="list"><\/div>
 
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <div class="scrim" id="scrim" hidden><div class="page" id="page" role="dialog" aria-modal="true" aria-labelledby="pname"><\/div><\/div>
@@ -24042,9 +24049,9 @@ function rowHTML(m){
   const cb0=!best&&chestsOf(m)[0];
   const bestTxt=cb0?\`<span data-location="\${esc(cb0.place)}">\${esc(cb0.name)}<\/span><small>\${oneInN(cb0.pc)} chests<\/small>\`:best?\`<span data-location="\${esc(baseLoc(best[0]))}">\${esc(best[0])}<\/span><small>\${odds(best[2])}\${ch.length>1?\`, +\${ch.length-1} more\`:""}<\/small>\`:'<span class="none">No drop location listed<\/span>';
   return \`<div class="row" data-mineral="\${esc(m.n)}" role="button" tabindex="0" aria-label="Open \${esc(m.n)}" style="--rc:\${rc(m.r)}" data-n="\${esc(m.n)}">
-  <div class="c ic"><div class="icon"><img src="\${m.ic}" alt="" width="44" height="44" loading="lazy"><\/div><\/div>
+  <div class="c ic"><div class="icon">\${m.ic?\`<img src="\${m.ic}" alt="" width="44" height="44" loading="lazy">\`:""}<\/div><\/div>
   <div class="c"><div class="nm"><b>\${esc(m.n)}<\/b><span>\${esc(m.r)}<\/span><\/div><\/div>
-  <div class="c cv"><div class="val">$\${esc(m.v)}<small>per kg<\/small><\/div><\/div>
+  <div class="c cv"><div class="val">\${m.v==null?"?<small>value not known yet<\/small>":\`$\${esc(m.v)}<small>per kg<\/small>\`}<\/div><\/div>
   <div class="c cm"><div class="clip mus" title="\${m.mu?esc(m.mu.b.map(([s,v])=>s+" "+fx(v)).join(", ")):""}">\${musTxt(m)}\${m.mu?\`<small>max at \${m.mu.kg} kg<\/small>\`:""}<\/div><\/div>
   <div class="c cb"><div class="clip best">\${bestTxt}<\/div><\/div><\/div>\`;
 }
@@ -24077,9 +24084,9 @@ function openMineral(name,fromEl){
   const ch=sortedCh(m),chs=chestsOf(m);
   const recipes=m.u.map(([e])=>e).filter((e,i,a)=>a.indexOf(e)===i).map(e=>[e,E[e]]).filter(x=>x[1]);
   page.style.setProperty("--rc",rc(m.r));
-  page.innerHTML=\`<div class="ph"><div class="icon"><img src="\${window.ptBig?ptBig(m.ic):m.ic}" alt="\${esc(m.n)} icon" width="120" height="120"><\/div>
+  page.innerHTML=\`<div class="ph"><div class="icon">\${m.ic?\`<img src="\${window.ptBig?ptBig(m.ic):m.ic}" alt="\${esc(m.n)} icon" width="120" height="120">\`:""}<\/div>
     <div><h2 id="pname">\${esc(m.n)}<\/h2><span class="rr">\${esc(m.r)}<\/span><\/div>
-    <div class="pv">$\${esc(m.v)}<small>per kg<\/small><\/div>
+    <div class="pv">\${m.v==null?"?<small>value not known yet<\/small>":\`$\${esc(m.v)}<small>per kg<\/small>\`}<\/div>
     <button type="button" class="close" id="pclose">Close<\/button><\/div>
   <div class="psec"><h3>Museum<\/h3><div class="mus2">\${m.mu?m.mu.b.map(([s,v])=>\`<span class="\${v<0?"neg":""}">\${s} <em>\${fx(v)}<\/em><\/span>\`).join("")+\`<span class="kg">max boost at \${m.mu.kg} kg<\/span>\`+(m.bw?\`<span class="kg">base weight \${m.bw} kg<\/span>\`:""):'<span class="none">No museum boost listed<\/span>'}<\/div><\/div>
   <div class="psec"><div class="lochd"><h3>With your stats<\/h3><\/div>
@@ -24120,7 +24127,7 @@ function youWire(m){CUR=m;const y=youGet(),I={yLuck:"luck",yCap:"cap",ySb:"sb"};
   youDraw()}
 window.ptYouChanged=()=>{if(scrim.hidden||!CUR)return;const y=youGet();[["yLuck","luck"],["yCap","cap"],["ySb","sb"]].forEach(([id,k])=>{const el=document.getElementById(id);if(el&&document.activeElement!==el)el.value=y[k]??""});const mg=document.getElementById("yMag");if(mg)mg.checked=!!y.mag;youDraw()};
 function locText(m,ch){const n=s=>isFinite(oneIn(s))?oneIn(s).toLocaleString("en-US"):"?";
-  return \`**\${m.n}** (\${m.r}), $\${m.v}/kg\\nWhere to find it:\\n\`+ch.map(c=>\`• \${c[0]}: ~1 in \${n(c[2])} (\${c[1]})\`).concat(chestsOf(m).map(c=>\`• \${c.name} (from \${c.dep}): \${oneInN(c.pc)} chests (\${fmtN(c.p*100,4)}% per reward, \${c.rw[0]}–\${c.rw[1]} rewards)\`)).join("\\n")}
+  return \`**\${m.n}** (\${m.r}), \${m.v==null?"value not known yet":\`$\${m.v}/kg\`}\\nWhere to find it:\\n\`+ch.map(c=>\`• \${c[0]}: ~1 in \${n(c[2])} (\${c[1]})\`).concat(chestsOf(m).map(c=>\`• \${c.name} (from \${c.dep}): \${oneInN(c.pc)} chests (\${fmtN(c.p*100,4)}% per reward, \${c.rw[0]}–\${c.rw[1]} rewards)\`)).join("\\n")}
 async function copyText(t,btn){let ok=await ptCopyText(t);
   if(!btn)return;const o=btn.textContent;btn.textContent=ok?"Copied!":"Couldn't copy";btn.classList.toggle("ok",ok);setTimeout(()=>{btn.textContent=o;btn.classList.remove("ok")},1600)}
 function closeMineral(){scrim.hidden=true;if(opener&&document.contains(opener))opener.focus();opener=null;if(window.PT_POPUP){try{window.parent.ptPopupClosed()}catch(e){}}}
@@ -24155,7 +24162,7 @@ render();
     <nav class="side" id="side" aria-label="Locations"><\/nav>
     <div class="detail" id="detail"><\/div>
   <\/div>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>
@@ -24577,7 +24584,7 @@ function openLocation(name){
       <dt>Minerals<\/dt><dd>\${ms.length} in total\${counts.length?", "+counts.map(([r,n])=>\`<span style="color:\${rc(r)};font-weight:600">\${n} \${r}<\/span>\`).join(", "):""}<\/dd>
     <\/dl><\/section>
   <section class="card"><div class="mh"><h3>Minerals found here<\/h3><span>Ctrl+click a mineral to open its page<\/span><\/div>
-    \${ms.length?\`<div class="tiles">\${ms.map(({m})=>\`<div class="tile" style="--rc:\${rc(m.r)}" data-mineral="\${esc(m.n)}" title="\${esc(m.n)}"><div class="ic"><img src="\${m.ic}" alt="" width="36" height="36" loading="lazy"><\/div><div class="t"><b>\${esc(m.n)}<\/b><span>\${esc(m.r)}<\/span><\/div><\/div>\`).join("")}<\/div>\`:'<p class="hint">No minerals are listed for this location.<\/p>'}<\/section>\`;
+    \${ms.length?\`<div class="tiles">\${ms.map(({m})=>\`<div class="tile" style="--rc:\${rc(m.r)}" data-mineral="\${esc(m.n)}" title="\${esc(m.n)}"><div class="ic">\${m.ic?\`<img src="\${m.ic}" alt="" width="36" height="36" loading="lazy">\`:""}<\/div><div class="t"><b>\${esc(m.n)}<\/b><span>\${esc(m.r)}<\/span><\/div><\/div>\`).join("")}<\/div>\`:'<p class="hint">No minerals are listed for this location.<\/p>'}<\/section>\`;
 }
 window.openLocation=openLocation;
 openLocation(cur);
@@ -26527,7 +26534,7 @@ window.ptYouChanged=()=>window.ptRefresh();
     <p class="hint" id="how"><\/p>
   <\/section>
 
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// what builds usually use (the skip suggestions) and every name you can skip, plus the search code that works out the builds
 const D0={
@@ -29174,7 +29181,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     CUR = H.A.snapshot(); CUR.museumBoardCur = H.A.currentBoard();
   };
   // limited-time things are never used
-  const LIMG = new Set(["Galactic Pan", "Pumpkin Pan", "Gingerbread Pan", "Rose Pan", "Galactic Shovel", "Pumpkin Shovel", "Candy Cane Shovel", "Cupid's Arrow"]);
+  const LIMG = new Set(["Galactic Pan", "Pumpkin Pan", "Gingerbread Pan", "Rose Pan", "Galactic Shovel", "Pumpkin Shovel", "Candy Cane Shovel", "Cupid's Arrow", "Candy Cane Trinket"]);
   const limRegs = new Set(["Limited time"]);
   const minLimited = (n) => { const m = P.mins.find((x) => x.n === n); if (!m) return false; const rg = (m.ch || []).map((c) => (P.locs.find((l) => l.n === c[0] || l.n === baseLoc(c[0])) || {}).rg); return rg.length > 0 && rg.every((r) => limRegs.has(r)); };
   H.limited = (n) => LIMG.has(n) || !!(EQB[n] && EQB[n].ev) || (GEARB[n] && limRegs.has((P.locs.find((l) => l.n === GEARB[n].location) || {}).rg));
@@ -31658,7 +31665,7 @@ function showEquip(i){
     <div class="psec"><h3>Stats by star level<\/h3><div class="tw"><table class="st"><tr><th>Stat<\/th><th>5★ max<\/th><th>6★ max<\/th><th>6★ Prismatic<\/th><th>6★ Sunforged<\/th><\/tr>
       \${(()=>{const S=statsAt(x,"s");return S.map(r=>{const s=x.st.find(z=>z[0]===r[0]);const u=r[2]?"%":"";return \`<tr><td>\${sName(r[0])}<\/td><td>\${s?fmt(at(s,"5"))+u:"-"}<\/td><td>\${s?fmt(at(s,"6"))+u:"-"}<\/td><td>\${s?fmt(at(s,"p"))+u:"-"}<\/td><td>\${fmt(r[1])+u}<\/td><\/tr>\`}).join("")})()}<\/table><\/div>
       <p class="muted" data-lx="l-d34974">All at 100% quality. Prismatic gives 1.6× the 6★ values. Sunforged gives 1.5× plus +300 Luck and +30% Sell Boost.\${(f=>f.length?\` Mutations don't change \${f.join(" or ")}.\`:"")(x.st.map(s=>s[0]).filter(n=>PT_NO_MUT.has(n)))}<\/p><\/div>
-    <div class="psec"><h3>Recipe<\/h3><ul class="ing">\${x.rec.map(([q,n,kg])=>{const m=MIN[n.toLowerCase()];return \`<li style="--rc:\${m?rc(m.r):"var(--line)"}" data-mineral="\${esc(n)}" title="Ctrl+click to open \${esc(n)}">\${m&&m.ic?\`<img src="\${m.ic}" alt="" width="26" height="26">\`:""}<span class="q">\${q}×<\/span><span>\${esc(n)}\${kg?\` <span class="muted">(+\${esc(kg)})<\/span>\`:""}<br><span class="rr" style="--rc:\${m?rc(m.r):"var(--muted)"}">\${m?m.r:""}<\/span><\/span><\/li>\`}).join("")}<\/ul><\/div>
+    <div class="psec"><h3>Recipe<\/h3>\${x.rec.length?"":'<p class="muted">The recipe isn\\'t known yet.<\/p>'}<ul class="ing">\${x.rec.map(([q,n,kg])=>{const m=MIN[n.toLowerCase()];return \`<li style="--rc:\${m?rc(m.r):"var(--line)"}" data-mineral="\${esc(n)}" title="Ctrl+click to open \${esc(n)}">\${m&&m.ic?\`<img src="\${m.ic}" alt="" width="26" height="26">\`:""}<span class="q">\${q}×<\/span><span>\${esc(n)}\${kg?\` <span class="muted">(+\${esc(kg)})<\/span>\`:""}<br><span class="rr" style="--rc:\${m?rc(m.r):"var(--muted)"}">\${m?m.r:""}<\/span><\/span><\/li>\`}).join("")}<\/ul><\/div>
     \${catSection(x)}
     <div class="psec"><h3><span>Compare<\/span><span data-lx="l-flex-g6-wrap"><select id="cmpWith" aria-label="Compare with"><option value="">Compare with…<\/option><option value="\${x.i}">\${esc(x.n)} (this one, another level)<\/option>\${others.map(y=>\`<option value="\${y.i}">\${esc(y.n)} (\${y.r})<\/option>\`).join("")}<\/select>
       <select id="cmpLvl" aria-label="This item's level">\${Object.entries(LVLN).map(([k,v])=>\`<option value="\${k}">\${v}<\/option>\`).join("")}<\/select><select id="cmpLvl2" aria-label="Other item's level" hidden>\${Object.entries(LVLN).map(([k,v])=>\`<option value="\${k}">vs \${v}<\/option>\`).join("")}<\/select><\/span><\/h3><div class="tw" id="cmpOut">\${cmpTable(x,null)}<\/div><\/div>\${bpSection(x)}\`;
@@ -31856,7 +31863,9 @@ const sunC=S=>Math.min(1,Math.max(0,S.sunCh==null?1:+S.sunCh/100));
 const rhyOn=S=>!!STREAK[S.shEn]&&S.rhy!==false;
 function compute(S0){const S=S0||window.S;
   const base=Object.fromEntries(STATS.map(s=>[s,0]));let luckMult=1,totemMult=1,toolLuck=0;const notes=[];
-  const pan=G.pans.find(x=>x.name===S.pan),sh=G.shovels.find(x=>x.name===S.shovel);
+  // the Candy Cane Trinket empowers the Christmas tools: their \`emp\` stats replace the normal ones
+  const emp=x=>x&&x.emp&&S.trinket==="Candy Cane Trinket"?{...x,...x.emp}:x;
+  const pan=emp(G.pans.find(x=>x.name===S.pan)),sh=emp(G.shovels.find(x=>x.name===S.shovel));
   const EN=(P.ench||{pan:[],shovel:[]});const pe=EN.pan.find(e=>e.n===S.panEn),se=EN.shovel.find(e=>e.n===S.shEn);
   if(pan){const pm=k=>pe&&pe.m[k]?pe.m[k]:1;base.Luck+=(num(pan.luck)||0)*pm("Luck");base.Capacity+=(num(pan.capacity)||0)*pm("Capacity");base["Shake Strength"]+=(num(pan.strength)||0)*pm("Shake Strength");const sp=String(pan.speed).includes("%")?num(pan.speed):(num(pan.speed)||0)*100;base["Shake Speed"]+=sp;
     if(pe)Object.entries(pe.a).forEach(([k,v])=>{if(k in base)base[k]+=v});
@@ -31905,6 +31914,7 @@ function compute(S0){const S=S0||window.S;
   // luck trinkets
   if(S.trinket==="Nomad's Compass"&&!S.nomadOff)luckMult*=1.9;  // stacked: 6 deposits × +15%, multiplies total luck (nomadOff: not stacked, counts as nothing)
   if(S.trinket==="Senet Die")luckMult*=1.33;         // x0.5–x3 per full pan, counted as ×1.33
+  if(S.trinket==="Candy Cane Trinket")luckMult*=1.1;  // every other pan +20% luck (the pans between give +20% items, see panKept)
   let trk=null;if(TRROLL[S.trinket]){const cap=(base.Capacity+flat.Capacity)*(1+pile.Capacity),mb=(base["Modifier Boost"]+flat["Modifier Boost"])*(1+pile["Modifier Boost"]);
     trk=trkLuck(S.trinket,cap,mb,!!S.trkMax);if(S.trkFix!=null)trk.luck=S.trkFix;base.Luck+=trk.luck}
   let ev=1;if(b.meteor)ev*=2;if(b.weather)ev*=1.5;
@@ -31967,7 +31977,7 @@ const BLAB={sun:"Sunblessed / Abyssal rune",solo:"Solitude rune",purity:"Purity 
 function brkSources(B){const L=[];const sunB=sunOn(B);const lab=k=>{if(BLAB[k])return BLAB[k];const e=document.querySelector(\`[data-b="\${k}"]\`);return e?e.parentElement.textContent.trim():k};
   if(B.pan){if(B.panEn)L.push({key:"pan:",label:\`Pan enchant: \${B.panEn}\`,cut:t=>{t.panEn=""}});L.push({key:"pan:",label:"Pan: "+B.pan,cut:t=>{t.pan="";t.panEn="";if(sunB)t.sunKeep=true},minus:B.panEn?0:null})}
   if(B.shovel){if(B.shEn)L.push({key:"shovel:",label:STREAK[B.shEn]?\`\${B.shEn} (\${rhyOn(B)?"Assuming a full streak":"streak off"})\`:\`Shovel enchant: \${B.shEn}\`,cut:t=>{t.shEn=""}});const tmB=compute(B).totemMult;L.push({key:"shovel:",label:"Shovel: "+B.shovel,cut:t=>{t.shovel="";t.shEn="";if(sunB)t.sunKeep=true;if(tmB!==1)t.totemKeep=tmB},minus:B.shEn?0:null})}
-  if(TRROLL[B.trinket]||B.trinket==="Nomad's Compass"||B.trinket==="Senet Die")L.push({key:"pan:",label:"Trinket: "+(B.trinket==="Nomad's Compass"?"Nomad's Compass (×1.9, Assuming 6 deposits stacked)":B.trinket==="Senet Die"?"Senet Die (Assuming ×1.33)":\`\${B.trinket} (Assuming the \${B.trkMax?"max":"average"} roll)\`),cut:t=>{t.trinket=""}});
+  if(TRROLL[B.trinket]||B.trinket==="Nomad's Compass"||B.trinket==="Senet Die"||B.trinket==="Candy Cane Trinket")L.push({key:"pan:",label:"Trinket: "+(B.trinket==="Nomad's Compass"?"Nomad's Compass (×1.9, Assuming 6 deposits stacked)":B.trinket==="Senet Die"?"Senet Die (Assuming ×1.33)":B.trinket==="Candy Cane Trinket"?"Candy Cane Trinket (×1.1 on average)":\`\${B.trinket} (Assuming the \${B.trkMax?"max":"average"} roll)\`),cut:t=>{t.trinket=""}});
   if(B.trinket==="Embalmer's Salt")L.push({key:"pan:",label:"Trinket: Embalmer's Salt (Assuming it's maxed)",cut:t=>{t.trinket=""}});
   if(sunOn(B)){const g=sunGear(B);L.push({key:g[0]===B.shovel&&g.length===1?"shovel:":"pan:",label:\`Sun Blessing (\${sunC(B)>=1?"Assuming it's fully charged":Math.round(sunC(B)*100)+"% charged"})\`,cut:t=>{t.noSun=true}})}
   SLOTDEF.forEach(([k,l])=>{const v=(B.slots||{})[k];if(v&&v.n)L.push({key:"slot:"+k,label:\`\${l}: \${v.n}\`,sub:[v.l==="0"?"0★":v.l==="5"?"5★":"6★",v.m&&v.m!=="None"?v.m:"",(v.q??100)<100?(v.q??100)+"%":""].filter(Boolean).join(", "),cut:t=>{t.slots=Object.assign({},t.slots);delete t.slots[k]}})});
@@ -32107,7 +32117,7 @@ const uMoney=v=>{const n=typeof v==="number"?v:parseFloat(String(v||"").replace(
 const uMoneyTxt=n=>n>=1e12?"$"+fmt(n/1e12,n<1e13?1:0)+"T":n>=1e9?"$"+fmt(n/1e9,n<1e10?1:0)+"B":n>=1e6?"$"+fmt(n/1e6,n<1e7?1:0)+"M":n>=1e3?"$"+fmt(n/1e3,0)+"k":"$"+fmt(n,0);
 const uPansTxt=p=>!p?"":p>=1e9?fmt(p/1e9,1)+"B pans":p>=1e6?fmt(p/1e6,1)+"M pans":p>=1e3?fmt(p/1e3,p<1e4?1:0)+"k pans":fmt(p,0)+" pans";
 // what the recipe would cost you in pans (unknown minerals are skipped and flagged)
-function recipeCost(x){let pans=0,unknown=0;(x.rec||[]).forEach(([q,n])=>{const p=pansFor(n);if(p==null)unknown++;else pans+=q*p});return {pans,unknown}}
+function recipeCost(x){let pans=0,unknown=(x.rec||[]).length?0:1;(x.rec||[]).forEach(([q,n])=>{const p=pansFor(n);if(p==null)unknown++;else pans+=q*p});return {pans,unknown}}
 const uScore=(tot,w)=>Object.entries(w).reduce((a,[s,k])=>a+k*Math.log(1+Math.max(0,tot[s]||0)),0);
 // Custom goal: a weight per stat. Scores use log(1+stat), so a weight is how much a % gain in that stat is worth:
 // Luck 2, Capacity 1 means +10% luck counts as much as +20% capacity.
@@ -32176,9 +32186,9 @@ function upCandidates(){
   ((P.x2||{}).potions||[]).forEach(po=>{if((base.pots||[]).includes(po.n))return;const st=clone(base);st.pots=[...(base.pots||[]),po.n];
     const m=/\\$/.test(po.cost||"")?uMoney(po.cost):0;add({kind:"Potion",name:po.n,where:[po.fx,po.where].filter(Boolean).join(", "),money:m,other:m?"":String(po.cost||"").replace(/Meteor Shards/i,"shards"),pans:0,limited:false,state:st,apply:()=>{S.pots=[...(S.pots||[]),po.n]}})});
   // luck trinkets, Beach Umbrella and Mass Reactor at both the average and the max roll
-  [["Beach Umbrella",false],["Beach Umbrella",true],["Mass Reactor",false],["Mass Reactor",true],["Nomad's Compass",false],["Senet Die",false]].forEach(([n,mx])=>{
+  [["Beach Umbrella",false],["Beach Umbrella",true],["Mass Reactor",false],["Mass Reactor",true],["Nomad's Compass",false],["Senet Die",false],["Candy Cane Trinket",false]].forEach(([n,mx])=>{
     if(base.trinket===n&&(!TRROLL[n]||!!base.trkMax===mx))return;const st=clone(base);st.trinket=n;st.trkMax=mx;
-    add({kind:"Trinket",name:TRLAB(n,mx),replaces:base.trinket?TRLAB(base.trinket,!!base.trkMax):"",where:n==="Nomad's Compass"?"6 deposits stacked: ×1.9 total luck":n==="Senet Die"?"counted as ×1.33 luck":"",money:0,pans:0,limited:false,state:st,apply:()=>{S.trinket=n;S.trkMax=mx}})});
+    add({kind:"Trinket",name:TRLAB(n,mx),replaces:base.trinket?TRLAB(base.trinket,!!base.trkMax):"",where:n==="Nomad's Compass"?"6 deposits stacked: ×1.9 total luck":n==="Senet Die"?"counted as ×1.33 luck":n==="Candy Cane Trinket"?"counted as ×1.1 luck, and it empowers the Christmas pan and shovel":"",money:0,pans:0,limited:n==="Candy Cane Trinket",state:st,apply:()=>{S.trinket=n;S.trkMax=mx}})});
   if(base.trinket!=="Embalmer's Salt"){const st=clone(base);st.trinket="Embalmer's Salt";add({kind:"Trinket",name:"Embalmer's Salt",replaces:base.trinket||"",where:"maxed out: +100% Sell Boost",money:0,pans:0,limited:false,state:st,apply:()=>{S.trinket="Embalmer's Salt"}})}
   // totems and the XP Cookie (the cookie only comes from Cookie Time and the Christmas shop, so it counts as event)
   [["luckTotem","Luck Totem","2× luck, 300 Meteor Shards"],["strTotem","Strength Totem","2× dig and shake strength, 180 Meteor Shards"],["lumTotem","Luminant Totem","1.5× capacity, +50% speeds, 600 Meteor Shards"],["cookie","XP Cookie","+1× most stats, 1 min",true]].forEach(([k,n,fx,ev])=>{
@@ -32402,6 +32412,7 @@ function fillEnch(){const EN=P.ench||{pan:[],shovel:[]};
   const tkTxt=!tk?"":tk.n==="Embalmer's Salt"?\`\${tk.n}: counted as maxed out, +100% Sell Boost (it builds up 0.25% per item panned and resets when you sell).\`
     :tr?\`\${tk.n}: counted at the \${S.trkMax?"max":"average"} roll, about \${fmt(tr.n,0)} minerals a pan\${tk.n==="Beach Umbrella"?\` × \${fmt(tr.pm*100,0)}% modified\`:" (20 kept)"} = +\${fmt(tr.luck,0)} base luck.\`
     :tk.n==="Nomad's Compass"?\`\${tk.n}: counted as always stacked, 6 deposits × +15% = ×1.9 on your total luck.\`:tk.n==="Senet Die"?\`\${tk.n}: rolls ×0.5 to ×3 luck each full pan, counted as ×1.33 on your total luck.\`
+    :tk.n==="Candy Cane Trinket"?\`\${tk.n}: every other pan gives +20% luck, counted as ×1.1 on your total luck. The pans between give +20% items. The Gingerbread Pan and Candy Cane Shovel use their empowered stats.\`
     :\`\${tk.n}: \${tk.fx} (not counted in the stats, it depends on what you pan)\`;
   const pe=EN.pan.find(e=>e.n===S.panEn),se=EN.shovel.find(e=>e.n===S.shEn);
   $("enNote").textContent=[tkTxt,pe?\`\${pe.n}: \`+[...Object.entries(pe.m).map(([k,v])=>\`\${v}× pan \${k.toLowerCase()}\`),...Object.entries(pe.a).map(([k,v])=>\`\${v>0?"+":"−"}\${Math.abs(v)}\${["Shake Speed","Size Boost","Modifier Boost","Sell Boost"].includes(k)?"%":""} \${k.toLowerCase()}\`)].join(", ")+".":"",se?\`\${se.n}: \${se.d}\`:""].filter(Boolean).join(" ")}
@@ -32449,6 +32460,7 @@ function buildSheetText(){const L=[];const r=compute(S);const tv=(s,v)=>PCT.has(
   if(rhyOn(S))L.push(\`- FADED \${S.shEn} counted at a full perfect-dig streak\`);
   if(S.trinket==="Nomad's Compass")L.push("- FADED Nomad's Compass counted fully stacked");
   if(S.trinket==="Senet Die")L.push("- FADED Senet Die counted as ×1.33");
+  if(S.trinket==="Candy Cane Trinket")L.push("- FADED Candy Cane Trinket counted as ×1.1 luck");
   if(TRROLL[S.trinket])L.push(\`- FADED \${S.trinket} counted at the \${S.trkMax?"max":"average"} roll\`);
   if(S.trinket==="Embalmer's Salt")L.push("- FADED Embalmer's Salt counted as maxed");
   // museum: the most used modifier goes on top, any other one is written after its mineral
@@ -32684,6 +32696,7 @@ async function bfEngine(c,scoreTot,onProg){
   if(rhyOn(fin)&&STREAK[fin.shEn])as.push(\`\${fin.shEn} at a full perfect-dig streak\`);
   if(noPerf)as.push("No perfect digs: autopan, which only gets your full luck with Mastered");
   if(fin.trinket==="Nomad's Compass")as.push(fin.nomadOff?"Nomad's Compass not stacked (no luck from it)":"Nomad's Compass fully stacked (×1.9 luck)");
+  if(fin.trinket==="Candy Cane Trinket")as.push("Candy Cane Trinket counted as ×1.1 luck and ×1.1 items");
   if(fin.noSun&&sunGear(fin).length)as.push("Sun Blessing not counted (you said you can't keep it charged)");
   if(!noPerf&&fin.rhy===false)as.push("Streak enchants not counted (you said you can't hold a perfect-dig streak)");
   if(fin.trinket==="Senet Die")as.push("Senet Die at its average roll (×1.33 luck)");
@@ -34743,7 +34756,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Azuralite Oasis", "36.9786%", "1 in 3"],
           ["Volcanic Sands", "34.1463%", "1 in 3"],
           ["Magma Furnace", "34.1459%", "1 in 3"],
-          ["North Pole", "27.9264%", "1 in 4"],
+          ["North Pole", "27.0197%", "1 in 4"],
           ["Tomb Vein II", "26.6829%", "1 in 4"],
           ["Tomb Vein III", "20.4212%", "1 in 5"],
           ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
@@ -34787,7 +34800,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Frozen Peak", "51.5010%", "1 in 2"],
           ["Frostbite River", "51.5010%", "1 in 2"],
           ["Frostbite Waterfall", "51.5010%", "1 in 2"],
-          ["North Pole", "27.9264%", "1 in 4"],
+          ["North Pole", "27.0197%", "1 in 4"],
           ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
         ],
         u: [],
@@ -34859,7 +34872,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         bw: 0.2,
         ic: "%%IMG:Mineral: Jade%%",
         ch: [
-          ["North Pole", "1.3963%", "1 in 72"],
+          ["North Pole", "1.3510%", "1 in 74"],
           ["Frozen Peak", "1.2875%", "1 in 78"],
           ["Frostbite River", "1.2875%", "1 in 78"],
           ["Frostbite Waterfall", "1.2875%", "1 in 78"],
@@ -34904,7 +34917,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         bw: 0.2,
         ic: "%%IMG:Mineral: Glacial Quartz%%",
         ch: [
-          ["North Pole", "0.2234%", "1 in 448"],
+          ["North Pole", "0.2162%", "1 in 463"],
           ["Frozen Peak", "0.1288%", "1 in 777"],
           ["Frostbite River", "0.1288%", "1 in 777"],
           ["Frostbite Waterfall", "0.1288%", "1 in 777"],
@@ -34976,7 +34989,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         bw: 0.1,
         ic: "%%IMG:Mineral: Frostshard%%",
         ch: [
-          ["North Pole", "0.000002234%", "1 in 44,760,456"],
+          ["North Pole", "0.000002162%", "1 in 46,262,556"],
           ["Frozen Peak", "0.000001609%", "1 in 62,134,663"],
           ["Frostbite Waterfall", "0.000001609%", "1 in 62,134,668"],
           ["The Void (when in the loot pool)", "0.000002536%", "1 in 39,434,575"],
@@ -35008,7 +35021,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Frozen Peak", "0.001931%", "1 in 51,779"],
           ["Frostbite Waterfall", "0.001931%", "1 in 51,779"],
           ["Enchanted Ruins", "0.001751%", "1 in 57,107"],
-          ["North Pole", "0.001676%", "1 in 59,681"],
+          ["North Pole", "0.001621%", "1 in 61,683"],
           ["Abyssal Depth", "0.001454%", "1 in 68,772"],
           ["Overgrown Grotto", "0.001400%", "1 in 71,406"],
           ["Deeproot Spring", "0.001356%", "1 in 73,772"],
@@ -35029,7 +35042,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         ch: [
           ["Rubble Creek Deposits", "0.01564%", "1 in 6,394"],
           ["Rubble Creek Sands", "0.01406%", "1 in 7,111"],
-          ["North Pole", "0.01396%", "1 in 7,162"],
+          ["North Pole", "0.01351%", "1 in 7,402"],
           ["Frostbite River", "0.01288%", "1 in 7,767"],
           ["Frostbite Waterfall", "0.01288%", "1 in 7,767"],
           ["Frozen Peak", "0.01288%", "1 in 7,767"],
@@ -35135,7 +35148,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Frostbite Waterfall", "0.005150%", "1 in 19,417"],
           ["Frozen Peak", "0.005150%", "1 in 19,417"],
           ["Azuralite Oasis", "0.004622%", "1 in 21,634"],
-          ["North Pole", "0.004468%", "1 in 22,380"],
+          ["North Pole", "0.004323%", "1 in 23,131"],
           ["Crystal Cavern River", "0.004231%", "1 in 23,634"],
           ["The Void (when in the loot pool)", "0.003623%", "1 in 27,604"],
         ],
@@ -35156,7 +35169,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Frostbite Waterfall", "0.002575%", "1 in 38,834"],
           ["Frozen Peak", "0.002575%", "1 in 38,834"],
           ["Enchanted Ruins", "0.002335%", "1 in 42,830"],
-          ["North Pole", "0.002234%", "1 in 44,760"],
+          ["North Pole", "0.002162%", "1 in 46,263"],
           ["Meteor Falls", "0.002170%", "1 in 46,080"],
           ["Timelocked Sanctuary", "0.002170%", "1 in 46,081"],
           ["Fungal Marsh", "0.002170%", "1 in 46,085"],
@@ -35210,7 +35223,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Frostbite River", "0.0005150%", "1 in 194,171"],
           ["Frostbite Waterfall", "0.0005150%", "1 in 194,171"],
           ["Frozen Peak", "0.0005150%", "1 in 194,171"],
-          ["North Pole", "0.0004468%", "1 in 223,802"],
+          ["North Pole", "0.0004323%", "1 in 231,313"],
           ["Haunted Creek", "0.0004323%", "1 in 231,342"],
           ["Meteor Falls", "0.0002713%", "1 in 368,639"],
           ["Fortune River", "0.0002289%", "1 in 436,817"],
@@ -35312,7 +35325,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Abyssal Depth", "0.0002423%", "1 in 412,632"],
           ["Overgrown Grotto", "0.0002334%", "1 in 428,434"],
           ["Deeproot Spring", "0.0002259%", "1 in 442,634"],
-          ["North Pole", "0.0002234%", "1 in 447,605"],
+          ["North Pole", "0.0002162%", "1 in 462,626"],
           ["Fortune River Delta", "0.0001368%", "1 in 731,048"],
           ["Haunted Creek", "0.0001297%", "1 in 771,139"],
           ["Crystal Cavern River", "0.0001269%", "1 in 787,809"],
@@ -35336,7 +35349,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         ch: [
           ["Starfall River", "0.0002713%", "1 in 368,639"],
           ["Astral Caverns", "0.0002600%", "1 in 384,639"],
-          ["North Pole", "0.0002234%", "1 in 447,605"],
+          ["North Pole", "0.0002162%", "1 in 462,626"],
           ["The Void (when in the loot pool)", "0.0001811%", "1 in 552,084"],
           ["Frostbite Waterfall", "0.0001288%", "1 in 776,683"],
           ["Frostbite River", "0.0001288%", "1 in 776,683"],
@@ -35584,7 +35597,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         bw: 0.2,
         ic: "%%IMG:Mineral: Candy Cane%%",
         ch: [
-          ["North Pole", "0.05585%", "1 in 1,790"],
+          ["North Pole", "0.05404%", "1 in 1,851"],
           ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
         ],
         u: [
@@ -35761,7 +35774,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Frostbite River", "32.1882%", "1 in 3"],
           ["Sunset Beach", "28.3321%", "1 in 4"],
           ["Seashell Beach", "28.3305%", "1 in 4"],
-          ["North Pole", "27.9264%", "1 in 4"],
+          ["North Pole", "27.0197%", "1 in 4"],
           ["Fortune River Delta", "27.3580%", "1 in 4"],
           ["Timelocked Sanctuary", "27.1263%", "1 in 4"],
           ["Astral Caverns", "25.9984%", "1 in 4"],
@@ -35942,7 +35955,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Starfall River", "4.3403%", "1 in 23"],
           ["Meteor Falls", "4.3403%", "1 in 23"],
           ["Astral Caverns", "4.1597%", "1 in 24"],
-          ["North Pole", "3.3512%", "1 in 30"],
+          ["North Pole", "3.2424%", "1 in 31"],
           ["Frozen Peak", "1.9313%", "1 in 52"],
           ["Frostbite Waterfall", "1.9313%", "1 in 52"],
           ["Fortune River", "0.5723%", "1 in 175"],
@@ -36124,7 +36137,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Volcanic Sands", "0.00002276%", "1 in 4,392,856"],
           ["Rubble Creek Deposits", "0.00002085%", "1 in 4,795,745"],
           ["Rubble Creek Sands", "0.00001875%", "1 in 5,333,014"],
-          ["North Pole", "0.00001117%", "1 in 8,952,091"],
+          ["North Pole", "0.00001081%", "1 in 9,252,511"],
           ["The Void (when in the loot pool)", "0.000002536%", "1 in 39,434,575"],
         ],
         u: [
@@ -36585,7 +36598,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         ic: "%%IMG:Mineral: Peppermint Prism%%",
         ch: [
           ["The Void (when in the loot pool)", "0.0001811%", "1 in 552,084"],
-          ["North Pole", "0.0001117%", "1 in 895,209"],
+          ["North Pole", "0.0001081%", "1 in 925,251"],
         ],
         u: [
           ["5 Gold Rings", "Legendary", 2, "limited"],
@@ -36600,7 +36613,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         v: "42,500,000",
         bw: 0.2,
         ic: "%%IMG:Mineral: North Star%%",
-        ch: [["North Pole", "0.0000002793%", "1 in 358,083,649"]],
+        ch: [["North Pole", "0.0000002702%", "1 in 370,100,449"]],
         u: [["Santa's Bag", "Exotic", 1, "limited"]],
         mu: {
           kg: 40,
@@ -36815,7 +36828,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Frostbite River", "12.8753%", "1 in 8"],
           ["Frostbite Waterfall", "12.8753%", "1 in 8"],
           ["Fortune River", "11.4465%", "1 in 9"],
-          ["North Pole", "11.1706%", "1 in 9"],
+          ["North Pole", "10.8079%", "1 in 9"],
           ["Fungal Marsh", "10.8495%", "1 in 9"],
           ["Rotwood Swamp", "10.8495%", "1 in 9"],
           ["Haunted Creek", "8.6452%", "1 in 12"],
@@ -37198,6 +37211,46 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ],
         },
       },
+      {
+        n: "Tinsel Quartz",
+        r: "Uncommon",
+        v: null, // sell value not known yet
+        bw: 0.15, // max-boost weight ÷ 200, as for the other minerals
+        ic: "",
+        ch: [["North Pole", "3.2424%", "1 in 31"]],
+        u: [],
+        mu: { kg: 30, b: [["Sell Boost", 0.075]] },
+      },
+      {
+        n: "Hollystone",
+        r: "Epic",
+        v: null, // sell value not known yet
+        bw: 0.2, // max-boost weight ÷ 200, as for the other minerals
+        ic: "",
+        ch: [["North Pole", "0.004323%", "1 in 23,131"]],
+        u: [],
+        mu: { kg: 40, b: [["Modifier Boost", 0.2]] },
+      },
+      {
+        n: "Rime Pearl",
+        r: "Legendary",
+        v: null, // sell value not known yet
+        bw: 0.1, // max-boost weight ÷ 200, as for the other minerals
+        ic: "",
+        ch: [["North Pole", "0.0002162%", "1 in 462,626"]],
+        u: [],
+        mu: { kg: 20, b: [["Size Boost", 0.24]] },
+      },
+      {
+        n: "Krampus Coal",
+        r: "Exotic",
+        v: null, // sell value not known yet
+        bw: 0.3, // max-boost weight ÷ 200, as for the other minerals
+        ic: "",
+        ch: [["North Pole", "0.00000005404%", "1 in 1,850,502,245"]],
+        u: [],
+        mu: { kg: 60, b: [["Capacity", 1.6], ["Dig Strength", 0.8], ["Luck", -0.8]] },
+      },
     ],
     gear: {
       pans: [
@@ -37504,7 +37557,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           capacity: "400",
           strength: "25",
           speed: "1.2",
-          passive: "Chance to give XP cookie effects",
+          passive: "Chance to give XP cookie effects, Empowered by the Candy Cane Trinket (850 Luck, 600 Capacity, 125 Shake Strength)",
+          emp: { luck: "850", capacity: "600", strength: "125", speed: "1.2" },
           location: "North Pole",
           section: "Limited-Time Pans",
         },
@@ -37779,6 +37833,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           strength: "140",
           speed: "1.0",
           toughness: "9",
+          passive: "Empowered by the Candy Cane Trinket (420 Dig Strength, 10 Toughness)",
+          emp: { strength: "420", speed: "1.0", toughness: "10" },
           location: "North Pole",
           section: "Limited-Time Shovels",
         },
@@ -40813,6 +40869,15 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           cost: "",
           req: "",
         },
+        {
+          n: "Candy Cane Trinket",
+          fx: "Switches between a Red Pan (+20% luck) and a White Pan (+20% items). Empowers the Gingerbread Pan and Candy Cane Shovel.",
+          where: "North Pole",
+          how: "Added with the Christmas update. How to get it isn't known yet.",
+          quest: "",
+          cost: "",
+          req: "",
+        },
       ],
     },
     equip: [
@@ -42119,6 +42184,24 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         img: "5_gold_rings.jpg",
       },
       {
+        n: "Elf's Mittens",
+        r: "Legendary",
+        slot: "Charm",
+        d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+        ev: true,
+        price: 300.0,
+        cur: "Ornaments",
+        rec: [], // not known yet
+        no6: true, // 6★ range not known yet: the 5★ one is repeated
+        cat: null,
+        st: [
+          ["Luck", 10, 15, 10, 15, 0],
+          ["Dig Speed", 6, 12, 6, 12, 1],
+          ["Shake Speed", 6, 12, 6, 12, 1],
+        ],
+        img: "",
+      },
+      {
         n: "Amulet of Spirits",
         r: "Mythic",
         slot: "Necklace",
@@ -42185,6 +42268,43 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Walk Speed", 0.5, 2.0, 0.5, 2.25, 0, 0.25],
         ],
         img: "Santa_hat.png",
+      },
+      {
+        n: "Mistletoe Ring",
+        r: "Mythic",
+        slot: "Ring",
+        d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+        ev: true,
+        price: 800.0,
+        cur: "Ornaments",
+        rec: [], // not known yet
+        no6: true, // 6★ range not known yet: the 5★ one is repeated
+        cat: null,
+        st: [
+          ["Luck", 30, 60, 30, 60, 0],
+          ["Capacity", 30, 50, 30, 50, 0],
+          ["Sell Boost", 10, 20, 10, 20, 1],
+          ["Friend Luck", 4, 5, 4, 5, 1],
+        ],
+        img: "",
+      },
+      {
+        n: "Snow Globe Locket",
+        r: "Mythic",
+        slot: "Necklace",
+        d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+        ev: true,
+        price: 1200.0,
+        cur: "Ornaments",
+        rec: [], // not known yet
+        no6: true, // 6★ range not known yet: the 5★ one is repeated
+        cat: null,
+        st: [
+          ["Luck", 120, 200, 120, 200, 0],
+          ["Capacity", 80, 150, 80, 150, 0],
+          ["Shake Strength", 12, 23, 12, 23, 0],
+        ],
+        img: "",
       },
       {
         n: "Bunny Ears",
@@ -42331,6 +42451,46 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["Status Timer Speed", -50.0, -50.0, -50.0, -50.0, 1, 10],
         ],
         img: "Santa_bag.png",
+      },
+      {
+        n: "Frostbound Band",
+        r: "Exotic",
+        slot: "Ring",
+        d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+        ev: true,
+        price: 2500.0,
+        cur: "Ornaments",
+        rec: [], // not known yet
+        no6: true, // 6★ range not known yet: the 5★ one is repeated
+        cat: null,
+        st: [
+          ["Luck", 160, 200, 160, 200, 0],
+          ["Capacity", 80, 120, 80, 120, 0],
+          ["Modifier Boost", 20, 25, 20, 25, 1],
+          ["Shake Speed", 10, 15, 10, 15, 1],
+          ["Shard Find", 5, 7, 5, 7, 1],
+        ],
+        img: "",
+      },
+      {
+        n: "Krampus Chains",
+        r: "Exotic",
+        slot: "Necklace",
+        d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+        ev: true,
+        price: 2500.0,
+        cur: "Ornaments",
+        rec: [], // not known yet
+        no6: true, // 6★ range not known yet: the 5★ one is repeated
+        cat: null,
+        st: [
+          ["Luck", 360, 400, 360, 400, 0],
+          ["Capacity", 340, 460, 340, 460, 0],
+          ["Dig Strength", 55, 75, 55, 75, 0],
+          ["Duplicate Chance", 4, 5, 4, 5, 1],
+          ["Inventory Size", 120, 160, 120, 160, 0],
+        ],
+        img: "",
       },
       {
         n: "Waverider",
@@ -43487,7 +43647,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
        ],
        [
         "Feather of Ma'at",
-        0.0015
+        0.008
        ],
        [
         "Heart Scarab Blueprint",
@@ -43784,7 +43944,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       "Astral Spore", "Eternium", "Adamantine", "Celestium", "Forgotten Totem", "Eye of the Sands", "Pumpkin Soul",
       "North Star", "Singularium", "Solarium", "Moonspire", "Voidstone", "Vineheart", "Umbrite", "Starpiercer",
       "Key of Life", "Natron Salt", "Blue Faience", "Scarab Amber", "Canopic Gold", "Ushabti", "Sky Iron",
-      "Eternal Lotus", "Feather of Ma'at"
+      "Eternal Lotus", "Feather of Ma'at",
+      "Tinsel Quartz", "Hollystone", "Rime Pearl", "Krampus Coal"
     ],
     modInfo: [
       ["Perfect", 24, 26764, ["Luck", "Capacity", "Size Boost"], 1, "Panning, about 1 in 26,764", "Cyan, with a glowing, rotating white halo around a four-pointed star", "#22b8cf", "Panning"],
@@ -44615,7 +44776,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 751<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 752<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

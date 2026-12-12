@@ -81,7 +81,9 @@ function ptEquipmentFields(piece, mutation, stars) {
   const fields=piece.st.map(stat=>{
     const name=stat[0],bonus=additions[name]??0,mult=ptMutMul(name,multiplier);
     const a=stat[lowIndex]*mult+bonus,b=stat[lowIndex+1]*mult+bonus;
-    return [name,!!stat[5],Math.min(a,b),Math.max(a,b)];
+    // 6★ range not known yet: leave room above the 5★ one
+    const room=piece.no6&&lowIndex===3?1.25:1;
+    return [name,!!stat[5],Math.min(a,b),Math.max(a,b)*room];
   });
   for(const [name,value] of Object.entries(additions)){
     if(!fields.some(([stat])=>stat===name))fields.push([name,/Boost|Speed/.test(name),value,value]);

@@ -417,7 +417,7 @@ function openLocation(name){
       <dt>Minerals</dt><dd>${ms.length} in total${counts.length?", "+counts.map(([r,n])=>`<span style="color:${rc(r)};font-weight:600">${n} ${r}</span>`).join(", "):""}</dd>
     </dl></section>
   <section class="card"><div class="mh"><h3>Minerals found here</h3><span>Ctrl+click a mineral to open its page</span></div>
-    ${ms.length?`<div class="tiles">${ms.map(({m})=>`<div class="tile" style="--rc:${rc(m.r)}" data-mineral="${esc(m.n)}" title="${esc(m.n)}"><div class="ic"><img src="${m.ic}" alt="" width="36" height="36" loading="lazy"></div><div class="t"><b>${esc(m.n)}</b><span>${esc(m.r)}</span></div></div>`).join("")}</div>`:'<p class="hint">No minerals are listed for this location.</p>'}</section>`;
+    ${ms.length?`<div class="tiles">${ms.map(({m})=>`<div class="tile" style="--rc:${rc(m.r)}" data-mineral="${esc(m.n)}" title="${esc(m.n)}"><div class="ic">${m.ic?`<img src="${m.ic}" alt="" width="36" height="36" loading="lazy">`:""}</div><div class="t"><b>${esc(m.n)}</b><span>${esc(m.r)}</span></div></div>`).join("")}</div>`:'<p class="hint">No minerals are listed for this location.</p>'}</section>`;
 }
 window.openLocation=openLocation;
 openLocation(cur);

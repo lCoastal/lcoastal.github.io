@@ -62,7 +62,9 @@ const sunC=S=>Math.min(1,Math.max(0,S.sunCh==null?1:+S.sunCh/100));
 const rhyOn=S=>!!STREAK[S.shEn]&&S.rhy!==false;
 function compute(S0){const S=S0||window.S;
   const base=Object.fromEntries(STATS.map(s=>[s,0]));let luckMult=1,totemMult=1,toolLuck=0;const notes=[];
-  const pan=G.pans.find(x=>x.name===S.pan),sh=G.shovels.find(x=>x.name===S.shovel);
+  // the Candy Cane Trinket empowers the Christmas tools: their `emp` stats replace the normal ones
+  const emp=x=>x&&x.emp&&S.trinket==="Candy Cane Trinket"?{...x,...x.emp}:x;
+  const pan=emp(G.pans.find(x=>x.name===S.pan)),sh=emp(G.shovels.find(x=>x.name===S.shovel));
   const EN=(P.ench||{pan:[],shovel:[]});const pe=EN.pan.find(e=>e.n===S.panEn),se=EN.shovel.find(e=>e.n===S.shEn);
   if(pan){const pm=k=>pe&&pe.m[k]?pe.m[k]:1;base.Luck+=(num(pan.luck)||0)*pm("Luck");base.Capacity+=(num(pan.capacity)||0)*pm("Capacity");base["Shake Strength"]+=(num(pan.strength)||0)*pm("Shake Strength");const sp=String(pan.speed).includes("%")?num(pan.speed):(num(pan.speed)||0)*100;base["Shake Speed"]+=sp;
     if(pe)Object.entries(pe.a).forEach(([k,v])=>{if(k in base)base[k]+=v});
@@ -111,6 +113,7 @@ function compute(S0){const S=S0||window.S;
   // luck trinkets
   if(S.trinket==="Nomad's Compass"&&!S.nomadOff)luckMult*=1.9;  // stacked: 6 deposits × +15%, multiplies total luck (nomadOff: not stacked, counts as nothing)
   if(S.trinket==="Senet Die")luckMult*=1.33;         // x0.5–x3 per full pan, counted as ×1.33
+  if(S.trinket==="Candy Cane Trinket")luckMult*=1.1;  // every other pan +20% luck (the pans between give +20% items, see panKept)
   let trk=null;if(TRROLL[S.trinket]){const cap=(base.Capacity+flat.Capacity)*(1+pile.Capacity),mb=(base["Modifier Boost"]+flat["Modifier Boost"])*(1+pile["Modifier Boost"]);
     trk=trkLuck(S.trinket,cap,mb,!!S.trkMax);if(S.trkFix!=null)trk.luck=S.trkFix;base.Luck+=trk.luck}
   let ev=1;if(b.meteor)ev*=2;if(b.weather)ev*=1.5;
@@ -173,7 +176,7 @@ const BLAB={sun:"Sunblessed / Abyssal rune",solo:"Solitude rune",purity:"Purity 
 function brkSources(B){const L=[];const sunB=sunOn(B);const lab=k=>{if(BLAB[k])return BLAB[k];const e=document.querySelector(`[data-b="${k}"]`);return e?e.parentElement.textContent.trim():k};
   if(B.pan){if(B.panEn)L.push({key:"pan:",label:`Pan enchant: ${B.panEn}`,cut:t=>{t.panEn=""}});L.push({key:"pan:",label:"Pan: "+B.pan,cut:t=>{t.pan="";t.panEn="";if(sunB)t.sunKeep=true},minus:B.panEn?0:null})}
   if(B.shovel){if(B.shEn)L.push({key:"shovel:",label:STREAK[B.shEn]?`${B.shEn} (${rhyOn(B)?"Assuming a full streak":"streak off"})`:`Shovel enchant: ${B.shEn}`,cut:t=>{t.shEn=""}});const tmB=compute(B).totemMult;L.push({key:"shovel:",label:"Shovel: "+B.shovel,cut:t=>{t.shovel="";t.shEn="";if(sunB)t.sunKeep=true;if(tmB!==1)t.totemKeep=tmB},minus:B.shEn?0:null})}
-  if(TRROLL[B.trinket]||B.trinket==="Nomad's Compass"||B.trinket==="Senet Die")L.push({key:"pan:",label:"Trinket: "+(B.trinket==="Nomad's Compass"?"Nomad's Compass (×1.9, Assuming 6 deposits stacked)":B.trinket==="Senet Die"?"Senet Die (Assuming ×1.33)":`${B.trinket} (Assuming the ${B.trkMax?"max":"average"} roll)`),cut:t=>{t.trinket=""}});
+  if(TRROLL[B.trinket]||B.trinket==="Nomad's Compass"||B.trinket==="Senet Die"||B.trinket==="Candy Cane Trinket")L.push({key:"pan:",label:"Trinket: "+(B.trinket==="Nomad's Compass"?"Nomad's Compass (×1.9, Assuming 6 deposits stacked)":B.trinket==="Senet Die"?"Senet Die (Assuming ×1.33)":B.trinket==="Candy Cane Trinket"?"Candy Cane Trinket (×1.1 on average)":`${B.trinket} (Assuming the ${B.trkMax?"max":"average"} roll)`),cut:t=>{t.trinket=""}});
   if(B.trinket==="Embalmer's Salt")L.push({key:"pan:",label:"Trinket: Embalmer's Salt (Assuming it's maxed)",cut:t=>{t.trinket=""}});
   if(sunOn(B)){const g=sunGear(B);L.push({key:g[0]===B.shovel&&g.length===1?"shovel:":"pan:",label:`Sun Blessing (${sunC(B)>=1?"Assuming it's fully charged":Math.round(sunC(B)*100)+"% charged"})`,cut:t=>{t.noSun=true}})}
   SLOTDEF.forEach(([k,l])=>{const v=(B.slots||{})[k];if(v&&v.n)L.push({key:"slot:"+k,label:`${l}: ${v.n}`,sub:[v.l==="0"?"0★":v.l==="5"?"5★":"6★",v.m&&v.m!=="None"?v.m:"",(v.q??100)<100?(v.q??100)+"%":""].filter(Boolean).join(", "),cut:t=>{t.slots=Object.assign({},t.slots);delete t.slots[k]}})});
@@ -313,7 +316,7 @@ const uMoney=v=>{const n=typeof v==="number"?v:parseFloat(String(v||"").replace(
 const uMoneyTxt=n=>n>=1e12?"$"+fmt(n/1e12,n<1e13?1:0)+"T":n>=1e9?"$"+fmt(n/1e9,n<1e10?1:0)+"B":n>=1e6?"$"+fmt(n/1e6,n<1e7?1:0)+"M":n>=1e3?"$"+fmt(n/1e3,0)+"k":"$"+fmt(n,0);
 const uPansTxt=p=>!p?"":p>=1e9?fmt(p/1e9,1)+"B pans":p>=1e6?fmt(p/1e6,1)+"M pans":p>=1e3?fmt(p/1e3,p<1e4?1:0)+"k pans":fmt(p,0)+" pans";
 // what the recipe would cost you in pans (unknown minerals are skipped and flagged)
-function recipeCost(x){let pans=0,unknown=0;(x.rec||[]).forEach(([q,n])=>{const p=pansFor(n);if(p==null)unknown++;else pans+=q*p});return {pans,unknown}}
+function recipeCost(x){let pans=0,unknown=(x.rec||[]).length?0:1;(x.rec||[]).forEach(([q,n])=>{const p=pansFor(n);if(p==null)unknown++;else pans+=q*p});return {pans,unknown}}
 const uScore=(tot,w)=>Object.entries(w).reduce((a,[s,k])=>a+k*Math.log(1+Math.max(0,tot[s]||0)),0);
 // Custom goal: a weight per stat. Scores use log(1+stat), so a weight is how much a % gain in that stat is worth:
 // Luck 2, Capacity 1 means +10% luck counts as much as +20% capacity.
@@ -382,9 +385,9 @@ function upCandidates(){
   ((P.x2||{}).potions||[]).forEach(po=>{if((base.pots||[]).includes(po.n))return;const st=clone(base);st.pots=[...(base.pots||[]),po.n];
     const m=/\$/.test(po.cost||"")?uMoney(po.cost):0;add({kind:"Potion",name:po.n,where:[po.fx,po.where].filter(Boolean).join(", "),money:m,other:m?"":String(po.cost||"").replace(/Meteor Shards/i,"shards"),pans:0,limited:false,state:st,apply:()=>{S.pots=[...(S.pots||[]),po.n]}})});
   // luck trinkets, Beach Umbrella and Mass Reactor at both the average and the max roll
-  [["Beach Umbrella",false],["Beach Umbrella",true],["Mass Reactor",false],["Mass Reactor",true],["Nomad's Compass",false],["Senet Die",false]].forEach(([n,mx])=>{
+  [["Beach Umbrella",false],["Beach Umbrella",true],["Mass Reactor",false],["Mass Reactor",true],["Nomad's Compass",false],["Senet Die",false],["Candy Cane Trinket",false]].forEach(([n,mx])=>{
     if(base.trinket===n&&(!TRROLL[n]||!!base.trkMax===mx))return;const st=clone(base);st.trinket=n;st.trkMax=mx;
-    add({kind:"Trinket",name:TRLAB(n,mx),replaces:base.trinket?TRLAB(base.trinket,!!base.trkMax):"",where:n==="Nomad's Compass"?"6 deposits stacked: ×1.9 total luck":n==="Senet Die"?"counted as ×1.33 luck":"",money:0,pans:0,limited:false,state:st,apply:()=>{S.trinket=n;S.trkMax=mx}})});
+    add({kind:"Trinket",name:TRLAB(n,mx),replaces:base.trinket?TRLAB(base.trinket,!!base.trkMax):"",where:n==="Nomad's Compass"?"6 deposits stacked: ×1.9 total luck":n==="Senet Die"?"counted as ×1.33 luck":n==="Candy Cane Trinket"?"counted as ×1.1 luck, and it empowers the Christmas pan and shovel":"",money:0,pans:0,limited:n==="Candy Cane Trinket",state:st,apply:()=>{S.trinket=n;S.trkMax=mx}})});
   if(base.trinket!=="Embalmer's Salt"){const st=clone(base);st.trinket="Embalmer's Salt";add({kind:"Trinket",name:"Embalmer's Salt",replaces:base.trinket||"",where:"maxed out: +100% Sell Boost",money:0,pans:0,limited:false,state:st,apply:()=>{S.trinket="Embalmer's Salt"}})}
   // totems and the XP Cookie (the cookie only comes from Cookie Time and the Christmas shop, so it counts as event)
   [["luckTotem","Luck Totem","2× luck, 300 Meteor Shards"],["strTotem","Strength Totem","2× dig and shake strength, 180 Meteor Shards"],["lumTotem","Luminant Totem","1.5× capacity, +50% speeds, 600 Meteor Shards"],["cookie","XP Cookie","+1× most stats, 1 min",true]].forEach(([k,n,fx,ev])=>{
@@ -608,6 +611,7 @@ function fillEnch(){const EN=P.ench||{pan:[],shovel:[]};
   const tkTxt=!tk?"":tk.n==="Embalmer's Salt"?`${tk.n}: counted as maxed out, +100% Sell Boost (it builds up 0.25% per item panned and resets when you sell).`
     :tr?`${tk.n}: counted at the ${S.trkMax?"max":"average"} roll, about ${fmt(tr.n,0)} minerals a pan${tk.n==="Beach Umbrella"?` × ${fmt(tr.pm*100,0)}% modified`:" (20 kept)"} = +${fmt(tr.luck,0)} base luck.`
     :tk.n==="Nomad's Compass"?`${tk.n}: counted as always stacked, 6 deposits × +15% = ×1.9 on your total luck.`:tk.n==="Senet Die"?`${tk.n}: rolls ×0.5 to ×3 luck each full pan, counted as ×1.33 on your total luck.`
+    :tk.n==="Candy Cane Trinket"?`${tk.n}: every other pan gives +20% luck, counted as ×1.1 on your total luck. The pans between give +20% items. The Gingerbread Pan and Candy Cane Shovel use their empowered stats.`
     :`${tk.n}: ${tk.fx} (not counted in the stats, it depends on what you pan)`;
   const pe=EN.pan.find(e=>e.n===S.panEn),se=EN.shovel.find(e=>e.n===S.shEn);
   $("enNote").textContent=[tkTxt,pe?`${pe.n}: `+[...Object.entries(pe.m).map(([k,v])=>`${v}× pan ${k.toLowerCase()}`),...Object.entries(pe.a).map(([k,v])=>`${v>0?"+":"−"}${Math.abs(v)}${["Shake Speed","Size Boost","Modifier Boost","Sell Boost"].includes(k)?"%":""} ${k.toLowerCase()}`)].join(", ")+".":"",se?`${se.n}: ${se.d}`:""].filter(Boolean).join(" ")}
@@ -655,6 +659,7 @@ function buildSheetText(){const L=[];const r=compute(S);const tv=(s,v)=>PCT.has(
   if(rhyOn(S))L.push(`- FADED ${S.shEn} counted at a full perfect-dig streak`);
   if(S.trinket==="Nomad's Compass")L.push("- FADED Nomad's Compass counted fully stacked");
   if(S.trinket==="Senet Die")L.push("- FADED Senet Die counted as ×1.33");
+  if(S.trinket==="Candy Cane Trinket")L.push("- FADED Candy Cane Trinket counted as ×1.1 luck");
   if(TRROLL[S.trinket])L.push(`- FADED ${S.trinket} counted at the ${S.trkMax?"max":"average"} roll`);
   if(S.trinket==="Embalmer's Salt")L.push("- FADED Embalmer's Salt counted as maxed");
   // museum: the most used modifier goes on top, any other one is written after its mineral
@@ -890,6 +895,7 @@ async function bfEngine(c,scoreTot,onProg){
   if(rhyOn(fin)&&STREAK[fin.shEn])as.push(`${fin.shEn} at a full perfect-dig streak`);
   if(noPerf)as.push("No perfect digs: autopan, which only gets your full luck with Mastered");
   if(fin.trinket==="Nomad's Compass")as.push(fin.nomadOff?"Nomad's Compass not stacked (no luck from it)":"Nomad's Compass fully stacked (×1.9 luck)");
+  if(fin.trinket==="Candy Cane Trinket")as.push("Candy Cane Trinket counted as ×1.1 luck and ×1.1 items");
   if(fin.noSun&&sunGear(fin).length)as.push("Sun Blessing not counted (you said you can't keep it charged)");
   if(!noPerf&&fin.rhy===false)as.push("Streak enchants not counted (you said you can't hold a perfect-dig streak)");
   if(fin.trinket==="Senet Die")as.push("Senet Die at its average roll (×1.33 luck)");

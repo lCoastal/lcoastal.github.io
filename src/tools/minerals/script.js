@@ -175,9 +175,9 @@ function rowHTML(m){
   const cb0=!best&&chestsOf(m)[0];
   const bestTxt=cb0?`<span data-location="${esc(cb0.place)}">${esc(cb0.name)}</span><small>${oneInN(cb0.pc)} chests</small>`:best?`<span data-location="${esc(baseLoc(best[0]))}">${esc(best[0])}</span><small>${odds(best[2])}${ch.length>1?`, +${ch.length-1} more`:""}</small>`:'<span class="none">No drop location listed</span>';
   return `<div class="row" data-mineral="${esc(m.n)}" role="button" tabindex="0" aria-label="Open ${esc(m.n)}" style="--rc:${rc(m.r)}" data-n="${esc(m.n)}">
-  <div class="c ic"><div class="icon"><img src="${m.ic}" alt="" width="44" height="44" loading="lazy"></div></div>
+  <div class="c ic"><div class="icon">${m.ic?`<img src="${m.ic}" alt="" width="44" height="44" loading="lazy">`:""}</div></div>
   <div class="c"><div class="nm"><b>${esc(m.n)}</b><span>${esc(m.r)}</span></div></div>
-  <div class="c cv"><div class="val">$${esc(m.v)}<small>per kg</small></div></div>
+  <div class="c cv"><div class="val">${m.v==null?"?<small>value not known yet</small>":`$${esc(m.v)}<small>per kg</small>`}</div></div>
   <div class="c cm"><div class="clip mus" title="${m.mu?esc(m.mu.b.map(([s,v])=>s+" "+fx(v)).join(", ")):""}">${musTxt(m)}${m.mu?`<small>max at ${m.mu.kg} kg</small>`:""}</div></div>
   <div class="c cb"><div class="clip best">${bestTxt}</div></div></div>`;
 }
@@ -210,9 +210,9 @@ function openMineral(name,fromEl){
   const ch=sortedCh(m),chs=chestsOf(m);
   const recipes=m.u.map(([e])=>e).filter((e,i,a)=>a.indexOf(e)===i).map(e=>[e,E[e]]).filter(x=>x[1]);
   page.style.setProperty("--rc",rc(m.r));
-  page.innerHTML=`<div class="ph"><div class="icon"><img src="${window.ptBig?ptBig(m.ic):m.ic}" alt="${esc(m.n)} icon" width="120" height="120"></div>
+  page.innerHTML=`<div class="ph"><div class="icon">${m.ic?`<img src="${window.ptBig?ptBig(m.ic):m.ic}" alt="${esc(m.n)} icon" width="120" height="120">`:""}</div>
     <div><h2 id="pname">${esc(m.n)}</h2><span class="rr">${esc(m.r)}</span></div>
-    <div class="pv">$${esc(m.v)}<small>per kg</small></div>
+    <div class="pv">${m.v==null?"?<small>value not known yet</small>":`$${esc(m.v)}<small>per kg</small>`}</div>
     <button type="button" class="close" id="pclose">Close</button></div>
   <div class="psec"><h3>Museum</h3><div class="mus2">${m.mu?m.mu.b.map(([s,v])=>`<span class="${v<0?"neg":""}">${s} <em>${fx(v)}</em></span>`).join("")+`<span class="kg">max boost at ${m.mu.kg} kg</span>`+(m.bw?`<span class="kg">base weight ${m.bw} kg</span>`:""):'<span class="none">No museum boost listed</span>'}</div></div>
   <div class="psec"><div class="lochd"><h3>With your stats</h3></div>
@@ -253,7 +253,7 @@ function youWire(m){CUR=m;const y=youGet(),I={yLuck:"luck",yCap:"cap",ySb:"sb"};
   youDraw()}
 window.ptYouChanged=()=>{if(scrim.hidden||!CUR)return;const y=youGet();[["yLuck","luck"],["yCap","cap"],["ySb","sb"]].forEach(([id,k])=>{const el=document.getElementById(id);if(el&&document.activeElement!==el)el.value=y[k]??""});const mg=document.getElementById("yMag");if(mg)mg.checked=!!y.mag;youDraw()};
 function locText(m,ch){const n=s=>isFinite(oneIn(s))?oneIn(s).toLocaleString("en-US"):"?";
-  return `**${m.n}** (${m.r}), $${m.v}/kg\nWhere to find it:\n`+ch.map(c=>`• ${c[0]}: ~1 in ${n(c[2])} (${c[1]})`).concat(chestsOf(m).map(c=>`• ${c.name} (from ${c.dep}): ${oneInN(c.pc)} chests (${fmtN(c.p*100,4)}% per reward, ${c.rw[0]}–${c.rw[1]} rewards)`)).join("\n")}
+  return `**${m.n}** (${m.r}), ${m.v==null?"value not known yet":`$${m.v}/kg`}\nWhere to find it:\n`+ch.map(c=>`• ${c[0]}: ~1 in ${n(c[2])} (${c[1]})`).concat(chestsOf(m).map(c=>`• ${c.name} (from ${c.dep}): ${oneInN(c.pc)} chests (${fmtN(c.p*100,4)}% per reward, ${c.rw[0]}–${c.rw[1]} rewards)`)).join("\n")}
 async function copyText(t,btn){let ok=await ptCopyText(t);
   if(!btn)return;const o=btn.textContent;btn.textContent=ok?"Copied!":"Couldn't copy";btn.classList.toggle("ok",ok);setTimeout(()=>{btn.textContent=o;btn.classList.remove("ok")},1600)}
 function closeMineral(){scrim.hidden=true;if(opener&&document.contains(opener))opener.focus();opener=null;if(window.PT_POPUP){try{window.parent.ptPopupClosed()}catch(e){}}}

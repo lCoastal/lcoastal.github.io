@@ -1302,6 +1302,24 @@ export default [
     img: "5_gold_rings.jpg",
   },
   {
+    n: "Elf's Mittens",
+    r: "Legendary",
+    slot: "Charm",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    ev: true,
+    price: 300.0,
+    cur: "Ornaments",
+    rec: [], // not known yet
+    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    cat: null,
+    st: [
+      ["Luck", 10, 15, 10, 15, 0],
+      ["Dig Speed", 6, 12, 6, 12, 1],
+      ["Shake Speed", 6, 12, 6, 12, 1],
+    ],
+    img: "",
+  },
+  {
     n: "Amulet of Spirits",
     r: "Mythic",
     slot: "Necklace",
@@ -1368,6 +1386,43 @@ export default [
       ["Walk Speed", 0.5, 2.0, 0.5, 2.25, 0, 0.25],
     ],
     img: "Santa_hat.png",
+  },
+  {
+    n: "Mistletoe Ring",
+    r: "Mythic",
+    slot: "Ring",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    ev: true,
+    price: 800.0,
+    cur: "Ornaments",
+    rec: [], // not known yet
+    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    cat: null,
+    st: [
+      ["Luck", 30, 60, 30, 60, 0],
+      ["Capacity", 30, 50, 30, 50, 0],
+      ["Sell Boost", 10, 20, 10, 20, 1],
+      ["Friend Luck", 4, 5, 4, 5, 1],
+    ],
+    img: "",
+  },
+  {
+    n: "Snow Globe Locket",
+    r: "Mythic",
+    slot: "Necklace",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    ev: true,
+    price: 1200.0,
+    cur: "Ornaments",
+    rec: [], // not known yet
+    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    cat: null,
+    st: [
+      ["Luck", 120, 200, 120, 200, 0],
+      ["Capacity", 80, 150, 80, 150, 0],
+      ["Shake Strength", 12, 23, 12, 23, 0],
+    ],
+    img: "",
   },
   {
     n: "Bunny Ears",
@@ -1514,6 +1569,46 @@ export default [
       ["Status Timer Speed", -50.0, -50.0, -50.0, -50.0, 1, 10],
     ],
     img: "Santa_bag.png",
+  },
+  {
+    n: "Frostbound Band",
+    r: "Exotic",
+    slot: "Ring",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    ev: true,
+    price: 2500.0,
+    cur: "Ornaments",
+    rec: [], // not known yet
+    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    cat: null,
+    st: [
+      ["Luck", 160, 200, 160, 200, 0],
+      ["Capacity", 80, 120, 80, 120, 0],
+      ["Modifier Boost", 20, 25, 20, 25, 1],
+      ["Shake Speed", 10, 15, 10, 15, 1],
+      ["Shard Find", 5, 7, 5, 7, 1],
+    ],
+    img: "",
+  },
+  {
+    n: "Krampus Chains",
+    r: "Exotic",
+    slot: "Necklace",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ range isn't known yet, so the 5★ numbers are used for 6★ too.",
+    ev: true,
+    price: 2500.0,
+    cur: "Ornaments",
+    rec: [], // not known yet
+    no6: true, // 6★ range not known yet: the 5★ one is repeated
+    cat: null,
+    st: [
+      ["Luck", 360, 400, 360, 400, 0],
+      ["Capacity", 340, 460, 340, 460, 0],
+      ["Dig Strength", 55, 75, 55, 75, 0],
+      ["Duplicate Chance", 4, 5, 4, 5, 1],
+      ["Inventory Size", 120, 160, 120, 160, 0],
+    ],
+    img: "",
   },
   {
     n: "Waverider",

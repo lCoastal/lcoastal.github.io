@@ -423,7 +423,7 @@ export default [
    ],
    [
     "Feather of Ma'at",
-    0.0015
+    0.008
    ],
    [
     "Heart Scarab Blueprint",
