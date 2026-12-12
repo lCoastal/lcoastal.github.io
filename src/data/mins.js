@@ -2515,7 +2515,7 @@ export default [
   {
     n: "Tinsel Quartz",
     r: "Uncommon",
-    v: null, // sell value not known yet
+    v: "20,000",
     bw: 0.15, // max-boost weight ÷ 200, as for the other minerals
     ic: "",
     ch: [["North Pole", "3.2424%", "1 in 31"]],
@@ -2525,7 +2525,7 @@ export default [
   {
     n: "Hollystone",
     r: "Epic",
-    v: null, // sell value not known yet
+    v: "150,000",
     bw: 0.2, // max-boost weight ÷ 200, as for the other minerals
     ic: "",
     ch: [["North Pole", "0.004323%", "1 in 23,131"]],
@@ -2535,7 +2535,7 @@ export default [
   {
     n: "Rime Pearl",
     r: "Legendary",
-    v: null, // sell value not known yet
+    v: "4,500,000",
     bw: 0.1, // max-boost weight ÷ 200, as for the other minerals
     ic: "",
     ch: [["North Pole", "0.0002162%", "1 in 462,626"]],
@@ -2545,7 +2545,7 @@ export default [
   {
     n: "Krampus Coal",
     r: "Exotic",
-    v: null, // sell value not known yet
+    v: "100,000,000",
     bw: 0.3, // max-boost weight ÷ 200, as for the other minerals
     ic: "",
     ch: [["North Pole", "0.00000005404%", "1 in 1,850,502,245"]],

@@ -20617,10 +20617,10 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
 {"n":"Sky Iron","r":"Mythic","v":"40,000,000","bw":0.4,"ic":"%%IMG:Mineral: Sky Iron%%","ch":[["Tomb Vein III","0.00001700%","1 in 5,881,135"]],"u":[["Nemes of the Pharaoh","Exotic",2,""]],"mu":{"kg":80,"b":[["Dig Strength",0.3],["Luck",0.3]]}},
 {"n":"Eternal Lotus","r":"Exotic","v":"600,000,000","bw":0.2,"ic":"%%IMG:Mineral: Eternal Lotus%%","ch":[["Tomb Vein III","0.0000001134%","1 in 882,170,218"]],"u":[["Heart Scarab","Exotic",1,""],["Ring of Ra","Ascended",5,""]],"mu":{"kg":40,"b":[["Modifier Boost",0.56],["Sell Boost",0.56]]}},
 {"n":"Feather of Ma'at","r":"Exotic","v":"20,000,000,000","bw":0.02,"ic":"%%IMG:Mineral: Feather of Ma'at%%","ch":[],"u":[["Heart Scarab","Exotic",1,""],["Ring of Ra","Ascended",3,""]],"mu":{"kg":4,"b":[["Luck",0.32],["Capacity",0.32],["Dig Strength",0.32],["Shake Strength",0.32],["Dig Speed",0.32],["Shake Speed",0.32],["Sell Boost",0.32],["Modifier Boost",0.32],["Size Boost",0.24]]}},
-{"n":"Tinsel Quartz","r":"Uncommon","v":null,"bw":0.15,"ic":"","ch":[["North Pole","3.2424%","1 in 31"]],"u":[],"mu":{"kg":30,"b":[["Sell Boost",0.075]]}},
-{"n":"Hollystone","r":"Epic","v":null,"bw":0.2,"ic":"","ch":[["North Pole","0.004323%","1 in 23,131"]],"u":[],"mu":{"kg":40,"b":[["Modifier Boost",0.2]]}},
-{"n":"Rime Pearl","r":"Legendary","v":null,"bw":0.1,"ic":"","ch":[["North Pole","0.0002162%","1 in 462,626"]],"u":[],"mu":{"kg":20,"b":[["Size Boost",0.24]]}},
-{"n":"Krampus Coal","r":"Exotic","v":null,"bw":0.3,"ic":"","ch":[["North Pole","0.00000005404%","1 in 1,850,502,245"]],"u":[],"mu":{"kg":60,"b":[["Capacity",1.6],["Dig Strength",0.8],["Luck",-0.8]]}}
+{"n":"Tinsel Quartz","r":"Uncommon","v":"20,000","bw":0.15,"ic":"","ch":[["North Pole","3.2424%","1 in 31"]],"u":[],"mu":{"kg":30,"b":[["Sell Boost",0.075]]}},
+{"n":"Hollystone","r":"Epic","v":"150,000","bw":0.2,"ic":"","ch":[["North Pole","0.004323%","1 in 23,131"]],"u":[],"mu":{"kg":40,"b":[["Modifier Boost",0.2]]}},
+{"n":"Rime Pearl","r":"Legendary","v":"4,500,000","bw":0.1,"ic":"","ch":[["North Pole","0.0002162%","1 in 462,626"]],"u":[],"mu":{"kg":20,"b":[["Size Boost",0.24]]}},
+{"n":"Krampus Coal","r":"Exotic","v":"100,000,000","bw":0.3,"ic":"","ch":[["North Pole","0.00000005404%","1 in 1,850,502,245"]],"u":[],"mu":{"kg":60,"b":[["Capacity",1.6],["Dig Strength",0.8],["Luck",-0.8]]}}
 ]`,
   };
   const TOOLS = {
@@ -37214,7 +37214,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       {
         n: "Tinsel Quartz",
         r: "Uncommon",
-        v: null, // sell value not known yet
+        v: "20,000",
         bw: 0.15, // max-boost weight ÷ 200, as for the other minerals
         ic: "",
         ch: [["North Pole", "3.2424%", "1 in 31"]],
@@ -37224,7 +37224,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       {
         n: "Hollystone",
         r: "Epic",
-        v: null, // sell value not known yet
+        v: "150,000",
         bw: 0.2, // max-boost weight ÷ 200, as for the other minerals
         ic: "",
         ch: [["North Pole", "0.004323%", "1 in 23,131"]],
@@ -37234,7 +37234,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       {
         n: "Rime Pearl",
         r: "Legendary",
-        v: null, // sell value not known yet
+        v: "4,500,000",
         bw: 0.1, // max-boost weight ÷ 200, as for the other minerals
         ic: "",
         ch: [["North Pole", "0.0002162%", "1 in 462,626"]],
@@ -37244,7 +37244,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       {
         n: "Krampus Coal",
         r: "Exotic",
-        v: null, // sell value not known yet
+        v: "100,000,000",
         bw: 0.3, // max-boost weight ÷ 200, as for the other minerals
         ic: "",
         ch: [["North Pole", "0.00000005404%", "1 in 1,850,502,245"]],
@@ -44776,7 +44776,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 752<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 753<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
