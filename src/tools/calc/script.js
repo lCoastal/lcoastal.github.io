@@ -92,7 +92,7 @@ function compute(S0){const S=S0||window.S;
   // Bunny: +5% Modifier Boost for every point of bonus Jump Power (gear), like Summit Seeker does with Walk Speed
   if(RU.includes("Bunny")){const jb=Math.max(0,base["Jump Power"]+flat["Jump Power"]);flat["Modifier Boost"]+=5*jb}
   if(RU.includes("Summit Seeker")){const wb=Math.max(0,base["Walk Speed"]+flat["Walk Speed"]);flat["Dig Speed"]+=5*wb;flat["Shake Speed"]+=5*wb}
-  RU.filter(n=>/Critical|Annihilation|Discovery|Explorer|Eternity|Singularity|Volcanic|Seeker/.test(n)).forEach(n=>{const r=((P.x2||{}).runes||[]).find(x=>x.n===n);if(r)notes.push(`${n}: ${r.d}`)});
+  RU.filter(n=>/Critical|Annihilation|Discovery|Explorer|Eternity|Singularity|Seeker/.test(n)).forEach(n=>{const r=((P.x2||{}).runes||[]).find(x=>x.n===n);if(r)notes.push(`${n}: ${r.d}`)});
   if(S.totemKeep)totemMult=S.totemKeep; // breakdown: the shovel's totem bonus is credited to the totem lines
   if(b.luckTotem)pile.Luck+=1*totemMult;
   if(b.strTotem){pile["Dig Strength"]+=1*totemMult;pile["Shake Strength"]+=1*totemMult}
@@ -120,7 +120,12 @@ function compute(S0){const S=S0||window.S;
   const tot={};STATS.forEach(s=>{tot[s]=["Toughness","Inventory Size"].includes(s)?base[s]+flat[s]:(base[s]+flat[s])*(1+pile[s])});
   tot.Luck*=ev*luckMult;
   if((S.runes||[]).includes("Equalizer")){const a=(tot["Dig Speed"]+tot["Shake Speed"])/2;tot["Dig Speed"]=a;tot["Shake Speed"]=a}
+  // Volcanic rune: Scorching ores come out 25% bigger. Kept beside the totals (the game's Size Boost stat doesn't change): the share of ores that are Scorching
+  const sc=RU.includes("Volcanic")&&!b.purity?modChanceCalc("Scorching",tot["Modifier Boost"],tot.Luck):0;Object.defineProperty(tot,"scorch",{value:sc});
+  if(RU.includes("Volcanic"))notes.push(`Volcanic: Scorching ores are 25% bigger. ${sc?`About ${fmt(sc*100,1)}% of your ores come out Scorching, so ores are ${fmt(sc*25,2)}% bigger on average`:b.purity?"Purity stops modifiers, so it does nothing":"With no Modifier Boost it does nothing"} (not in the Size Boost total).`);
   return {base,flat,pile,tot,ev,luckMult,mt,notes,trk,totemMult,toughness:base.Toughness}}
+// Size Boost with the Volcanic rune's average counted in
+const sizeEff=t=>(100+(t["Size Boost"]||0))*(1+.25*(t.scorch||0))-100;
 // ---- isolate parts: which groups count, and what each single part adds ----
 const GROUPS=[["tools","Tools"],["jewelry","Equipment"],["museum","Museum"],["boosts","Boosts"],["events","Events"]];
 function strip(st,g){const t=clone(st);
@@ -172,7 +177,7 @@ const TMB=B=>{const sh=G.shovels.find(x=>x.name===B.shovel);return sh&&/25% buff
 // rune switches (S.b.sun etc.) and the runes they stand for, so the breakdown names the rune instead of "sun"
 const RUNEFLAG={Sunblessed:"sun",Abyssal:"sun",Solitude:"solo",Purity:"purity",Veteran:"vet"};
 // the other runes that change a stat in the totals
-const RUNECALC=["Solitude","Purity","Veteran","Bunny","Summit Seeker","Speed I","Mountain Climber","Equalizer"];
+const RUNECALC=["Solitude","Purity","Veteran","Bunny","Summit Seeker","Speed I","Mountain Climber","Equalizer","Volcanic"];
 const runeCovers=(B,k)=>(B.runes||[]).some(n=>RUNEFLAG[n]===k);
 const BLAB={sun:"Sunblessed / Abyssal rune",solo:"Solitude rune",purity:"Purity rune",vet:"Veteran rune",trader:"Trader's Recommendation",lighthouse:"Lighthouse Blessing",ancient:"Ancient Blessing",spirits:"Blessing of the Spirits",daily:"Daily login luck",dailyStr:"Daily login strength",empower:"Empowering sluice",egg:"Easter Sluice (Egg Hunter)"};
 function brkSources(B){const L=[];const sunB=sunOn(B);const lab=k=>{if(BLAB[k])return BLAB[k];const e=document.querySelector(`[data-b="${k}"]`);return e?e.parentElement.textContent.trim():k};
@@ -319,7 +324,7 @@ const uMoneyTxt=n=>n>=1e12?"$"+fmt(n/1e12,n<1e13?1:0)+"T":n>=1e9?"$"+fmt(n/1e9,n
 const uPansTxt=p=>!p?"":p>=1e9?fmt(p/1e9,1)+"B pans":p>=1e6?fmt(p/1e6,1)+"M pans":p>=1e3?fmt(p/1e3,p<1e4?1:0)+"k pans":fmt(p,0)+" pans";
 // what the recipe would cost you in pans (unknown minerals are skipped and flagged)
 function recipeCost(x){let pans=0,unknown=(x.rec||[]).length?0:1;(x.rec||[]).forEach(([q,n])=>{const p=pansFor(n);if(p==null)unknown++;else pans+=q*p});return {pans,unknown}}
-const uScore=(tot,w)=>Object.entries(w).reduce((a,[s,k])=>a+k*Math.log(1+Math.max(0,tot[s]||0)),0);
+const uScore=(tot,w)=>Object.entries(w).reduce((a,[s,k])=>a+k*Math.log(1+Math.max(0,(s==="Size Boost"?sizeEff(tot):tot[s])||0)),0);
 // Custom goal: a weight per stat. Scores use log(1+stat), so a weight is how much a % gain in that stat is worth:
 // Luck 2, Capacity 1 means +10% luck counts as much as +20% capacity.
 const UCSTATS=["Luck","Capacity","Size Boost","Modifier Boost","Sell Boost","Dig Strength","Shake Strength","Dig Speed","Shake Speed"];
@@ -344,6 +349,7 @@ function upCandidates(){
   const base=effState(),now=compute(base),w=upGoal()[1];const s0=uScore(now.tot,w);
   const out=[];const add=(c)=>{const t=compute(c.state).tot;const gain=uScore(t,w)-s0;if(gain<=1e-9)return;
     const d={};Object.keys(w).forEach(s=>{const v=(t[s]||0)-(now.tot[s]||0);if(Math.abs(v)>0.01)d[s]=v});
+    if(c.kind==="Rune"&&c.name==="Volcanic"&&w["Size Boost"])d["Size Boost"]=sizeEff(t)-(t["Size Boost"]||0);
     if(!Object.keys(d).length)return;out.push({...c,gain,d,tot:t})};
   // pans and shovels: straight from the shop
   const limited=p=>/limited/i.test(p.section||"")||!uMoney(p.price);
@@ -404,7 +410,7 @@ function upCandidates(){
     if(n==="Purity"&&w["Modifier Boost"]>0)return;
     let b=null;(runeFull?worn.filter(o=>RUNEFLAG[o]||RUNECALC.includes(o)):[""]).forEach(o=>{const st=clone(base);runeSwap(st,o,n);const g=uScore(compute(st).tot,w);if(!b||g>b.g)b={g,o,st}});
     if(!b)return;const R=((P.x2||{}).runes||[]).find(x=>x.n===n)||{};
-    add({kind:"Rune",name:n,replaces:b.o,where:[R.d,R.w].filter(Boolean).join(" ").replace(/\.$/,""),money:0,pans:0,limited:false,state:b.st,apply:()=>{worn.forEach(x=>{if(!(S.runes||[]).includes(x)&&S.b[RUNEFLAG[x]])S.runes=(S.runes||[]).concat(x)});runeSwap(S,b.o,n)}})});
+    add({kind:"Rune",name:n,replaces:b.o,where:[R.d,n==="Volcanic"?`About ${fmt(compute(b.st).tot.scorch*100,1)}% of your ores are Scorching, so the Size Boost here is an average.`:"",R.w].filter(Boolean).join(" ").replace(/\.$/,""),money:0,pans:0,limited:false,state:b.st,apply:()=>{worn.forEach(x=>{if(!(S.runes||[]).includes(x)&&S.b[RUNEFLAG[x]])S.runes=(S.runes||[]).concat(x)});runeSwap(S,b.o,n)}})});
   const CEV={"Candy Corn":1,"Ghost Gummy":1,"Gingerbread Cookie":1};
   CONS.forEach(c=>{if((base.cons||[]).includes(c.n))return;const st=clone(base);st.cons=[...(base.cons||[]),c.n];
     add({kind:"Consumable",name:c.n,where:c.fx,money:0,pans:0,limited:!!CEV[c.n],state:st,apply:()=>{S.cons=[...(S.cons||[]),c.n]}})});

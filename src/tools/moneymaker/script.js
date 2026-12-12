@@ -66,8 +66,8 @@ function model() {
   };
   // money per pan = minerals per pan × the zone's average money per mineral × average size increase × average modifier increase
   const parts = (t, st) => {
-    const zb = zoneFor(t);
-    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z) * (st && st.trinket === "Candy Cane Trinket" ? 1.1 : 1), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1), mod: modVal(t["Modifier Boost"], t.Luck, on("x:night") || (S.boostMode === "mine" && nightMine)) };
+    const zb = zoneFor(t), mv = modVal(t["Modifier Boost"], t.Luck, on("x:night") || (S.boostMode === "mine" && nightMine));
+    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z) * (st && st.trinket === "Candy Cane Trinket" ? 1.1 : 1), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1) * volcMoney(t, mv), mod: mv };
   };
   const perMineral = (t, st) => { const p = parts(t, st); return p.base * p.zf * p.size * p.mod; };
   const perMin = (t, st) => (parts(t, st).n * 60) / panTime(t);

@@ -102,12 +102,14 @@ function goalFns(raw) {
     BZ.forEach((x) => { if (x.t > tough) return; const v = mixVal(x.mx, x.z, L); if (v > b.v) b = { z: x.z, v }; });
     return (BZC[key] = b);
   };
-  const common = (t, st, z) => sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck, S.night) * (1 + t["Sell Boost"] / 100);
+  const common = (t, st, z) => { const mv = modVal(t["Modifier Boost"], t.Luck, S.night); return sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * mv * volcMoney(t, mv) * (1 + t["Sell Boost"] / 100); };
+  // the share of ores past a roll, with the Scorching ones 25% bigger when the Volcanic rune is on
+  const sfV = (t, k) => { const w = wt(t.Capacity), s = t.scorch || 0; return s ? (1 - s) * w.sf(k) + s * w.sf(k / VOLC_X) : w.sf(k); };
   // the average value of one mineral you sell
   const perMineral = (t, st) => { const zb = zoneFor(t, st); return zb.v * common(t, st, zb.z); };
   const moneyPerPan = (t, st) => PI(t, st, zoneFor(t, st).z) * perMineral(t, st);
   const kg = +S.kg || 0;
-  const reach = (t, st) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z)); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
+  const reach = (t, st) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z)); return sfV(t, k) + 1e-12 * (1 + t["Size Boost"] / 100); };
   const perMin = (t) => 60 / panTime(t);
   const rarePM = (t, st) => effL(t, st) * PI(t, st) * perMin(t);
   // one tap with a little spare: up to 5% better for 10% spare Dig Strength, so a low roll or a lost buff still one-digs
@@ -119,7 +121,7 @@ function goalFns(raw) {
   // share of finds at museum weight (200× base, Sandsteel 150×), pulled hard up to a quarter
   const MUS_HALF = 0.25;
   const musK = (t, st) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
-  const musShare = (t, st) => wt(t.Capacity).sf(musK(t, st));
+  const musShare = (t, st) => sfV(t, musK(t, st));
   // out of reach (a top roll can't get there), a pull that grows steeply as Size Boost closes the gap
   const musReach = (t, st) => { const k = musK(t, st), sh = musShare(t, st), pull = k > WT_MAX ? 1e-3 * Math.pow(WT_MAX / k, 8) : 1e-3; return Math.min(MUS_HALF, Math.max(sh, pull)) / MUS_HALF; };
   // Dredge Master: each request in its best zone for the build
@@ -138,16 +140,16 @@ function goalFns(raw) {
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // museum hunting: Modifier Boost first (counted three times), then Size Boost (a steady ¾ power, plus a strong pull until a quarter of finds reach museum weight),
     // then luck and capacity (finds per minute at a ¼ power)
-    hybrid: { val: (t, st) => Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st), 0.25) * Math.pow(1 + Math.max(0, t["Size Boost"]) / 100, 0.75) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 3), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
-    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
+    hybrid: { val: (t, st) => Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st), 0.25) * Math.pow((1 + Math.max(0, t["Size Boost"]) / 100) * volcSize(t), 0.75) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 3), lab: ef ? `${m.n} score per minute` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
+    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * volcSize(t) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
-    custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
+    custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : s === "Size Boost" ? sizeEff(t) : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   let g = F[S.goal] || F.onetap;
   // an edited preset keeps its own score, tilted by how far each slider moved from the preset: × (1 + stat)^(change / 5)
   const adj = !raw && S.goal !== "custom" && S.adj && S.adj[S.goal];
   if (adj && adj.base && adj.w) {
-    const g0 = g, sv = (t, st, k) => Math.max(0, k === "Minerals per minute" ? PI(t, st) * perMin(t) : k === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[k] || 0);
+    const g0 = g, sv = (t, st, k) => Math.max(0, k === "Minerals per minute" ? PI(t, st) * perMin(t) : k === "Rare finds per minute" ? rarePM(t, st) / 1e6 : k === "Size Boost" ? sizeEff(t) : +t[k] || 0);
     const d = Object.keys(adj.w).map((k) => [k, (r1(adj.w[k]) - r1(adj.base[k])) / 5]).filter(([, x]) => Math.abs(x) > 1e-9);
     g = Object.assign({}, g0, { val: (t, st) => g0.val(t, st) * Math.exp(d.reduce((a, [k, x]) => a + x * Math.log(1 + sv(t, st, k)), 0)), lab: g0.lab + " (edited)", fmt: (v) => g0.fmt(v) });
   }

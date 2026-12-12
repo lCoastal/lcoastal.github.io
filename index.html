@@ -20543,6 +20543,12 @@ function modShares(mb, luck, night) {
 }
 // average price multiplier of one mineral: unmodified ones at ×1, modified ones at their modifier's multiplier
 const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), sh = modShares(mb, luck || 0, night); const avg = Object.entries(sh).reduce((a, [k, p]) => a + p * (MPRICE[k] || 1), 0); return 1 - q + q * avg; };
+// Volcanic rune: Scorching ores are 25% bigger (t.scorch = the share of ores that are Scorching, 0 without the rune; set by My setup's totals)
+const VOLC_X = 1.25;
+const volcSize = (t) => 1 + (VOLC_X - 1) * (t.scorch || 0);
+const sizeEff = (t) => (100 + (+t["Size Boost"] || 0)) * volcSize(t) - 100;
+// its effect on the average price: Scorching ores also sell for more, so they weigh more in the average
+const volcMoney = (t, mod) => 1 + ((VOLC_X - 1) * (t.scorch || 0) * (MPRICE.Scorching || 1)) / Math.max(1e-9, mod);
 // weight model, kept per capacity step (it's slow to build)
 const WTC = {};
 const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return WTC[k] || (WTC[k] = wtModel(k)); };
@@ -22071,12 +22077,14 @@ function goalFns(raw) {
     BZ.forEach((x) => { if (x.t > tough) return; const v = mixVal(x.mx, x.z, L); if (v > b.v) b = { z: x.z, v }; });
     return (BZC[key] = b);
   };
-  const common = (t, st, z) => sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * modVal(t["Modifier Boost"], t.Luck, S.night) * (1 + t["Sell Boost"] / 100);
+  const common = (t, st, z) => { const mv = modVal(t["Modifier Boost"], t.Luck, S.night); return sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * mv * volcMoney(t, mv) * (1 + t["Sell Boost"] / 100); };
+  // the share of ores past a roll, with the Scorching ones 25% bigger when the Volcanic rune is on
+  const sfV = (t, k) => { const w = wt(t.Capacity), s = t.scorch || 0; return s ? (1 - s) * w.sf(k) + s * w.sf(k / VOLC_X) : w.sf(k); };
   // the average value of one mineral you sell
   const perMineral = (t, st) => { const zb = zoneFor(t, st); return zb.v * common(t, st, zb.z); };
   const moneyPerPan = (t, st) => PI(t, st, zoneFor(t, st).z) * perMineral(t, st);
   const kg = +S.kg || 0;
-  const reach = (t, st) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z)); return wt(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100); };
+  const reach = (t, st) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z)); return sfV(t, k) + 1e-12 * (1 + t["Size Boost"] / 100); };
   const perMin = (t) => 60 / panTime(t);
   const rarePM = (t, st) => effL(t, st) * PI(t, st) * perMin(t);
   // one tap with a little spare: up to 5% better for 10% spare Dig Strength, so a low roll or a lost buff still one-digs
@@ -22088,7 +22096,7 @@ function goalFns(raw) {
   // share of finds at museum weight (200× base, Sandsteel 150×), pulled hard up to a quarter
   const MUS_HALF = 0.25;
   const musK = (t, st) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
-  const musShare = (t, st) => wt(t.Capacity).sf(musK(t, st));
+  const musShare = (t, st) => sfV(t, musK(t, st));
   // out of reach (a top roll can't get there), a pull that grows steeply as Size Boost closes the gap
   const musReach = (t, st) => { const k = musK(t, st), sh = musShare(t, st), pull = k > WT_MAX ? 1e-3 * Math.pow(WT_MAX / k, 8) : 1e-3; return Math.min(MUS_HALF, Math.max(sh, pull)) / MUS_HALF; };
   // Dredge Master: each request in its best zone for the build
@@ -22107,16 +22115,16 @@ function goalFns(raw) {
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // museum hunting: Modifier Boost first (counted three times), then Size Boost (a steady ¾ power, plus a strong pull until a quarter of finds reach museum weight),
     // then luck and capacity (finds per minute at a ¼ power)
-    hybrid: { val: (t, st) => Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st), 0.25) * Math.pow(1 + Math.max(0, t["Size Boost"]) / 100, 0.75) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 3), lab: ef ? \`\${m.n} score per minute\` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
-    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: \`\${m.n} at \${fmt(kg, 1)} kg+ per minute\`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
+    hybrid: { val: (t, st) => Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st), 0.25) * Math.pow((1 + Math.max(0, t["Size Boost"]) / 100) * volcSize(t), 0.75) * musReach(t, st) * Math.pow(modVal(t["Modifier Boost"], t.Luck, S.night), 3), lab: ef ? \`\${m.n} score per minute\` : "Hybrid score", fmt: (v) => fmt(v, v < 10 ? 2 : 0) },
+    size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: \`\${m.n} at \${fmt(kg, 1)} kg+ per minute\`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * volcSize(t) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: \`\${m.n} per minute\`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
-    custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
+    custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : s === "Size Boost" ? sizeEff(t) : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
   };
   let g = F[S.goal] || F.onetap;
   // an edited preset keeps its own score, tilted by how far each slider moved from the preset: × (1 + stat)^(change / 5)
   const adj = !raw && S.goal !== "custom" && S.adj && S.adj[S.goal];
   if (adj && adj.base && adj.w) {
-    const g0 = g, sv = (t, st, k) => Math.max(0, k === "Minerals per minute" ? PI(t, st) * perMin(t) : k === "Rare finds per minute" ? rarePM(t, st) / 1e6 : +t[k] || 0);
+    const g0 = g, sv = (t, st, k) => Math.max(0, k === "Minerals per minute" ? PI(t, st) * perMin(t) : k === "Rare finds per minute" ? rarePM(t, st) / 1e6 : k === "Size Boost" ? sizeEff(t) : +t[k] || 0);
     const d = Object.keys(adj.w).map((k) => [k, (r1(adj.w[k]) - r1(adj.base[k])) / 5]).filter(([, x]) => Math.abs(x) > 1e-9);
     g = Object.assign({}, g0, { val: (t, st) => g0.val(t, st) * Math.exp(d.reduce((a, [k, x]) => a + x * Math.log(1 + sv(t, st, k)), 0)), lab: g0.lab + " (edited)", fmt: (v) => g0.fmt(v) });
   }
@@ -23093,8 +23101,8 @@ function model() {
   };
   // money per pan = minerals per pan × the zone's average money per mineral × average size increase × average modifier increase
   const parts = (t, st) => {
-    const zb = zoneFor(t);
-    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z) * (st && st.trinket === "Candy Cane Trinket" ? 1.1 : 1), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1), mod: modVal(t["Modifier Boost"], t.Luck, on("x:night") || (S.boostMode === "mine" && nightMine)) };
+    const zb = zoneFor(t), mv = modVal(t["Modifier Boost"], t.Luck, on("x:night") || (S.boostMode === "mine" && nightMine));
+    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z) * (st && st.trinket === "Candy Cane Trinket" ? 1.1 : 1), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1) * volcMoney(t, mv), mod: mv };
   };
   const perMineral = (t, st) => { const p = parts(t, st); return p.base * p.zf * p.size * p.mod; };
   const perMin = (t, st) => (parts(t, st).n * 60) / panTime(t);
@@ -31962,7 +31970,7 @@ function compute(S0){const S=S0||window.S;
   // Bunny: +5% Modifier Boost for every point of bonus Jump Power (gear), like Summit Seeker does with Walk Speed
   if(RU.includes("Bunny")){const jb=Math.max(0,base["Jump Power"]+flat["Jump Power"]);flat["Modifier Boost"]+=5*jb}
   if(RU.includes("Summit Seeker")){const wb=Math.max(0,base["Walk Speed"]+flat["Walk Speed"]);flat["Dig Speed"]+=5*wb;flat["Shake Speed"]+=5*wb}
-  RU.filter(n=>/Critical|Annihilation|Discovery|Explorer|Eternity|Singularity|Volcanic|Seeker/.test(n)).forEach(n=>{const r=((P.x2||{}).runes||[]).find(x=>x.n===n);if(r)notes.push(\`\${n}: \${r.d}\`)});
+  RU.filter(n=>/Critical|Annihilation|Discovery|Explorer|Eternity|Singularity|Seeker/.test(n)).forEach(n=>{const r=((P.x2||{}).runes||[]).find(x=>x.n===n);if(r)notes.push(\`\${n}: \${r.d}\`)});
   if(S.totemKeep)totemMult=S.totemKeep; // breakdown: the shovel's totem bonus is credited to the totem lines
   if(b.luckTotem)pile.Luck+=1*totemMult;
   if(b.strTotem){pile["Dig Strength"]+=1*totemMult;pile["Shake Strength"]+=1*totemMult}
@@ -31990,7 +31998,12 @@ function compute(S0){const S=S0||window.S;
   const tot={};STATS.forEach(s=>{tot[s]=["Toughness","Inventory Size"].includes(s)?base[s]+flat[s]:(base[s]+flat[s])*(1+pile[s])});
   tot.Luck*=ev*luckMult;
   if((S.runes||[]).includes("Equalizer")){const a=(tot["Dig Speed"]+tot["Shake Speed"])/2;tot["Dig Speed"]=a;tot["Shake Speed"]=a}
+  // Volcanic rune: Scorching ores come out 25% bigger. Kept beside the totals (the game's Size Boost stat doesn't change): the share of ores that are Scorching
+  const sc=RU.includes("Volcanic")&&!b.purity?modChanceCalc("Scorching",tot["Modifier Boost"],tot.Luck):0;Object.defineProperty(tot,"scorch",{value:sc});
+  if(RU.includes("Volcanic"))notes.push(\`Volcanic: Scorching ores are 25% bigger. \${sc?\`About \${fmt(sc*100,1)}% of your ores come out Scorching, so ores are \${fmt(sc*25,2)}% bigger on average\`:b.purity?"Purity stops modifiers, so it does nothing":"With no Modifier Boost it does nothing"} (not in the Size Boost total).\`);
   return {base,flat,pile,tot,ev,luckMult,mt,notes,trk,totemMult,toughness:base.Toughness}}
+// Size Boost with the Volcanic rune's average counted in
+const sizeEff=t=>(100+(t["Size Boost"]||0))*(1+.25*(t.scorch||0))-100;
 // ---- isolate parts: which groups count, and what each single part adds ----
 const GROUPS=[["tools","Tools"],["jewelry","Equipment"],["museum","Museum"],["boosts","Boosts"],["events","Events"]];
 function strip(st,g){const t=clone(st);
@@ -32042,7 +32055,7 @@ const TMB=B=>{const sh=G.shovels.find(x=>x.name===B.shovel);return sh&&/25% buff
 // rune switches (S.b.sun etc.) and the runes they stand for, so the breakdown names the rune instead of "sun"
 const RUNEFLAG={Sunblessed:"sun",Abyssal:"sun",Solitude:"solo",Purity:"purity",Veteran:"vet"};
 // the other runes that change a stat in the totals
-const RUNECALC=["Solitude","Purity","Veteran","Bunny","Summit Seeker","Speed I","Mountain Climber","Equalizer"];
+const RUNECALC=["Solitude","Purity","Veteran","Bunny","Summit Seeker","Speed I","Mountain Climber","Equalizer","Volcanic"];
 const runeCovers=(B,k)=>(B.runes||[]).some(n=>RUNEFLAG[n]===k);
 const BLAB={sun:"Sunblessed / Abyssal rune",solo:"Solitude rune",purity:"Purity rune",vet:"Veteran rune",trader:"Trader's Recommendation",lighthouse:"Lighthouse Blessing",ancient:"Ancient Blessing",spirits:"Blessing of the Spirits",daily:"Daily login luck",dailyStr:"Daily login strength",empower:"Empowering sluice",egg:"Easter Sluice (Egg Hunter)"};
 function brkSources(B){const L=[];const sunB=sunOn(B);const lab=k=>{if(BLAB[k])return BLAB[k];const e=document.querySelector(\`[data-b="\${k}"]\`);return e?e.parentElement.textContent.trim():k};
@@ -32189,7 +32202,7 @@ const uMoneyTxt=n=>n>=1e12?"$"+fmt(n/1e12,n<1e13?1:0)+"T":n>=1e9?"$"+fmt(n/1e9,n
 const uPansTxt=p=>!p?"":p>=1e9?fmt(p/1e9,1)+"B pans":p>=1e6?fmt(p/1e6,1)+"M pans":p>=1e3?fmt(p/1e3,p<1e4?1:0)+"k pans":fmt(p,0)+" pans";
 // what the recipe would cost you in pans (unknown minerals are skipped and flagged)
 function recipeCost(x){let pans=0,unknown=(x.rec||[]).length?0:1;(x.rec||[]).forEach(([q,n])=>{const p=pansFor(n);if(p==null)unknown++;else pans+=q*p});return {pans,unknown}}
-const uScore=(tot,w)=>Object.entries(w).reduce((a,[s,k])=>a+k*Math.log(1+Math.max(0,tot[s]||0)),0);
+const uScore=(tot,w)=>Object.entries(w).reduce((a,[s,k])=>a+k*Math.log(1+Math.max(0,(s==="Size Boost"?sizeEff(tot):tot[s])||0)),0);
 // Custom goal: a weight per stat. Scores use log(1+stat), so a weight is how much a % gain in that stat is worth:
 // Luck 2, Capacity 1 means +10% luck counts as much as +20% capacity.
 const UCSTATS=["Luck","Capacity","Size Boost","Modifier Boost","Sell Boost","Dig Strength","Shake Strength","Dig Speed","Shake Speed"];
@@ -32214,6 +32227,7 @@ function upCandidates(){
   const base=effState(),now=compute(base),w=upGoal()[1];const s0=uScore(now.tot,w);
   const out=[];const add=(c)=>{const t=compute(c.state).tot;const gain=uScore(t,w)-s0;if(gain<=1e-9)return;
     const d={};Object.keys(w).forEach(s=>{const v=(t[s]||0)-(now.tot[s]||0);if(Math.abs(v)>0.01)d[s]=v});
+    if(c.kind==="Rune"&&c.name==="Volcanic"&&w["Size Boost"])d["Size Boost"]=sizeEff(t)-(t["Size Boost"]||0);
     if(!Object.keys(d).length)return;out.push({...c,gain,d,tot:t})};
   // pans and shovels: straight from the shop
   const limited=p=>/limited/i.test(p.section||"")||!uMoney(p.price);
@@ -32274,7 +32288,7 @@ function upCandidates(){
     if(n==="Purity"&&w["Modifier Boost"]>0)return;
     let b=null;(runeFull?worn.filter(o=>RUNEFLAG[o]||RUNECALC.includes(o)):[""]).forEach(o=>{const st=clone(base);runeSwap(st,o,n);const g=uScore(compute(st).tot,w);if(!b||g>b.g)b={g,o,st}});
     if(!b)return;const R=((P.x2||{}).runes||[]).find(x=>x.n===n)||{};
-    add({kind:"Rune",name:n,replaces:b.o,where:[R.d,R.w].filter(Boolean).join(" ").replace(/\\.$/,""),money:0,pans:0,limited:false,state:b.st,apply:()=>{worn.forEach(x=>{if(!(S.runes||[]).includes(x)&&S.b[RUNEFLAG[x]])S.runes=(S.runes||[]).concat(x)});runeSwap(S,b.o,n)}})});
+    add({kind:"Rune",name:n,replaces:b.o,where:[R.d,n==="Volcanic"?\`About \${fmt(compute(b.st).tot.scorch*100,1)}% of your ores are Scorching, so the Size Boost here is an average.\`:"",R.w].filter(Boolean).join(" ").replace(/\\.$/,""),money:0,pans:0,limited:false,state:b.st,apply:()=>{worn.forEach(x=>{if(!(S.runes||[]).includes(x)&&S.b[RUNEFLAG[x]])S.runes=(S.runes||[]).concat(x)});runeSwap(S,b.o,n)}})});
   const CEV={"Candy Corn":1,"Ghost Gummy":1,"Gingerbread Cookie":1};
   CONS.forEach(c=>{if((base.cons||[]).includes(c.n))return;const st=clone(base);st.cons=[...(base.cons||[]),c.n];
     add({kind:"Consumable",name:c.n,where:c.fx,money:0,pans:0,limited:!!CEV[c.n],state:st,apply:()=>{S.cons=[...(S.cons||[]),c.n]}})});
@@ -32902,7 +32916,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     Purity: (st) => (st.b.purity = true),
     Veteran: (st) => (st.b.vet = true),
   };
-  const RUNE_LIST = ["Sunblessed", "Abyssal", "Solitude", "Purity", "Veteran", "Bunny", "Summit Seeker", "Speed I", "Mountain Climber", "Equalizer"];
+  const RUNE_LIST = ["Sunblessed", "Abyssal", "Solitude", "Purity", "Veteran", "Bunny", "Summit Seeker", "Speed I", "Mountain Climber", "Equalizer", "Volcanic"];
   // the state with the advisor's boosts and conditions; c.runes replaces My setup's runes
   function advBase(c) {
     const base = clone(S);
@@ -44923,7 +44937,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 805<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 806<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

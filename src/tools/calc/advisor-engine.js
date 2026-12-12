@@ -24,7 +24,7 @@
     Purity: (st) => (st.b.purity = true),
     Veteran: (st) => (st.b.vet = true),
   };
-  const RUNE_LIST = ["Sunblessed", "Abyssal", "Solitude", "Purity", "Veteran", "Bunny", "Summit Seeker", "Speed I", "Mountain Climber", "Equalizer"];
+  const RUNE_LIST = ["Sunblessed", "Abyssal", "Solitude", "Purity", "Veteran", "Bunny", "Summit Seeker", "Speed I", "Mountain Climber", "Equalizer", "Volcanic"];
   // the state with the advisor's boosts and conditions; c.runes replaces My setup's runes
   function advBase(c) {
     const base = clone(S);

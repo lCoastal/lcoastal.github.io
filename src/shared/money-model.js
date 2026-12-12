@@ -40,6 +40,12 @@ function modShares(mb, luck, night) {
 }
 // average price multiplier of one mineral: unmodified ones at ×1, modified ones at their modifier's multiplier
 const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), sh = modShares(mb, luck || 0, night); const avg = Object.entries(sh).reduce((a, [k, p]) => a + p * (MPRICE[k] || 1), 0); return 1 - q + q * avg; };
+// Volcanic rune: Scorching ores are 25% bigger (t.scorch = the share of ores that are Scorching, 0 without the rune; set by My setup's totals)
+const VOLC_X = 1.25;
+const volcSize = (t) => 1 + (VOLC_X - 1) * (t.scorch || 0);
+const sizeEff = (t) => (100 + (+t["Size Boost"] || 0)) * volcSize(t) - 100;
+// its effect on the average price: Scorching ores also sell for more, so they weigh more in the average
+const volcMoney = (t, mod) => 1 + ((VOLC_X - 1) * (t.scorch || 0) * (MPRICE.Scorching || 1)) / Math.max(1e-9, mod);
 // weight model, kept per capacity step (it's slow to build)
 const WTC = {};
 const wt = (cap) => { const k = Math.round(Math.max(1, cap) / 50) * 50; return WTC[k] || (WTC[k] = wtModel(k)); };
