@@ -7159,6 +7159,21 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   padding-left:8px;
   padding-right:8px;
 }
+/* every rarity has its own table: the same column widths in all of them keep the boosts lined up */
+:where(:root[data-tool="boosts"]) #list th:nth-child(2) {
+  width: 230px;
+}
+:where(:root[data-tool="boosts"]) #list th.w {
+  width: 130px;
+}
+/* on a phone the tables are as narrow as their text allows: room for the longest mineral name in each */
+@media (max-width: 600px) {
+  :where(:root[data-tool="boosts"]) #list th:nth-child(2)::after {
+    content: "";
+    display: block;
+    width: 130px;
+  }
+}
 :where(:root[data-tool="boosts"]) td.pk,
 :where(:root[data-tool="boosts"]) th.pk {
   width:30px;
