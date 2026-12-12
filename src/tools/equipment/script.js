@@ -182,5 +182,5 @@ window.ptOpenItem=name=>{const x=BYN[String(name).toLowerCase()];if(x)showEquip(
 // picture of the list as it is now (same filters, sort, value level and tags), one fixed column grid so every group lines up
 const RHX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
 const KHX={Luck:"#c3ffb6",Capacity:"#ffe6b6","Size Boost":"#ff4444","Dig Strength":"#ffc3b0","Dig Speed":"#aadbff","Sell Boost":"#ffdb1a","Walk Speed":"#ffffff","Modifier Boost":"#2cff4a","Shake Strength":"#ffc3b0","Shake Speed":"#ffffff","Inventory Size":"#da8662","Jump Power":"#ffbc8c"};
-$("toImg").onclick=()=>{if(!LAST.some(g=>g[1].length)){toast("Nothing to show with these filters");return}ptExportSave("Equipment "+st.lvls.map(l=>LVLS[l]).join(" + "),{toast})};
+$("toImg").onclick=()=>{if(!LAST.some(g=>g[1].length)){toast("Nothing to show with these filters");return}ptExportSave("Equipment "+st.lvls.map(l=>LVLS[l]).join(" + "),{toast,title:""})};
 render();
