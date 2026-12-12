@@ -728,7 +728,7 @@ function fillPots(){const PO=((P.x2||{}).potions||[]);S.pots=(S.pots||[]).filter
   const mp=moneyPots().filter(p=>!S.pots.includes(p.n)).length;
   $("potAdd").innerHTML=`<option value="">Add a potion…</option>${mp?`<option value="__money">＋ Every money potion (${mp})</option>`:""}`+PO.filter(p=>!S.pots.includes(p.n)).map(p=>`<option value="${esc(p.n)}">${esc(p.n)}, ${esc(p.fx)}</option>`).join("");
   $("potBox").hidden=!S.pots.length;
-  $("potList").innerHTML=S.pots.map(n=>`<span class="bchip">${esc(n)}<button type="button" data-rmpot="${esc(n)}" aria-label="Remove ${esc(n)}">×</button></span>`).join("")}
+  $("potList").innerHTML=S.pots.map(n=>`<span class="bchip">${window.ptIc?ptIc(n,"Consumable"):""}${esc(n)}<button type="button" data-rmpot="${esc(n)}" aria-label="Remove ${esc(n)}">×</button></span>`).join("")}
 function toast(t){document.querySelectorAll(".ctoast").forEach(x=>x.remove());const d=document.createElement("div");d.className="ctoast";d.setAttribute("role","status");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13.5px;z-index:40";document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 // every potion bought with money, except the Traveling Merchant's (he isn't always around)
 const moneyPots=()=>((P.x2||{}).potions||[]).filter(p=>/\$/.test(p.cost)&&!/travel/i.test(p.where||""));
@@ -745,7 +745,7 @@ const bOn=([k,key])=>k==="b"?!!S.b[key]:k==="c"?(S.cons||[]).includes(key):key==
 function fillBoosts(){S.cons=(S.cons||[]).filter(n=>CONS.some(c=>c.n===n));
   $("bAdd").innerHTML=`<option value="">Add a boost…</option>`+BOOSTS.map(([g,l])=>{const off=l.filter(x=>!bOn(x));return off.length?`<optgroup label="${esc(g)}">${off.map(x=>`<option value="${x[0]}:${esc(x[1])}">${esc(x[2])}</option>`).join("")}</optgroup>`:""}).join("");
   const on=BOOSTS.flatMap(([,l])=>l.filter(bOn));
-  $("bList").innerHTML=on.map(x=>{const lab=x[0]==="c"?x[1]:x[2].replace(/\s*\(.*$/,"");return `<span class="bchip">${esc(lab)}${x[0]==="n"?`<input type="number" min="${x[1]==="friendTotem"?0:0}" data-n="${x[1]}" value="${esc(S.n[x[1]])}" aria-label="${esc(x[2])}" title="${esc(x[4])}">`:""}<button type="button" data-rmb="${x[0]}:${esc(x[1])}" aria-label="Remove ${esc(lab)}">×</button></span>`}).join("")||'<span class="hint">None on. Add totems, daily boosts, runes, events and more from the list.</span>';
+  $("bList").innerHTML=on.map(x=>{const lab=x[0]==="c"?x[1]:x[2].replace(/\s*\(.*$/,"");return `<span class="bchip">${window.ptIc?ptIc(lab,"Consumable"):""}${esc(lab)}${x[0]==="n"?`<input type="number" min="${x[1]==="friendTotem"?0:0}" data-n="${x[1]}" value="${esc(S.n[x[1]])}" aria-label="${esc(x[2])}" title="${esc(x[4])}">`:""}<button type="button" data-rmb="${x[0]}:${esc(x[1])}" aria-label="Remove ${esc(lab)}">×</button></span>`}).join("")||'<span class="hint">None on. Add totems, daily boosts, runes, events and more from the list.</span>';
   fillProg()}
 function fillProg(){const b=S.b,n=S.n;const P_=[b.trader!==false&&"Trader",b.lighthouse&&"Lighthouse",b.ancient&&"Ancient",b.spirits&&"Spirits",+n.dredge>0&&`${n.dredge} Dredge quests`,+n.xp>0&&`${n.xp} Experience`,+n.tomb>0&&`Tomb Mastery ${n.tomb}`,+n.mastery>0&&`Mastery +${n.mastery}×`].filter(Boolean);
   $("progSum").textContent=P_.length?P_.join(", "):"Nothing set yet: quest luck, Dredge quests, Experience, masteries"}

@@ -20,7 +20,7 @@ let hideTM=false;try{hideTM=localStorage.getItem("pi-hidetm")==="1"}catch(e){}
 const costHTML=c=>String(c).split(/\s*\/\s*/).map(x=>`<span class="${/shard/i.test(x)?"cs":/\$/.test(x)?"cm":""}">${esc(x)}</span>`).join(" or ");
 const shownPots=()=>{const q=$("pq").value.trim().toLowerCase();return X.potions.filter(p=>{const k=payKinds(p.cost);return (!q||(p.n+" "+p.fx+" "+p.where).toLowerCase().includes(q))&&(cur==="both"||k[cur])&&!(hideTM&&/travel/i.test(p.where||""))})};
 function pots(){document.querySelectorAll("[data-cur]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cur===cur)));const groups={};shownPots().forEach(p=>(groups[p.where]=groups[p.where]||[]).push(p));
-  $("pots").innerHTML=Object.entries(groups).map(([w,ps])=>`<div><p class="grp">${esc(w)}</p><div class="grid">${ps.map(p=>`<div class="it"><b>${esc(p.n)}</b>${fxChips(p.fx)}<p class="cost">${costHTML(p.cost)}</p>${p.d&&p.d!=="???"?`<p class="d">${esc(p.d)}</p>`:""}</div>`).join("")}</div></div>`).join("")||'<div class="empty">No potions match.</div>'}
+  $("pots").innerHTML=Object.entries(groups).map(([w,ps])=>`<div><p class="grp">${esc(w)}</p><div class="grid">${ps.map(p=>`<div class="it"><b>${window.ptIc?ptIc(p.n,"Consumable"):""}${esc(p.n)}</b>${fxChips(p.fx)}<p class="cost">${costHTML(p.cost)}</p>${p.d&&p.d!=="???"?`<p class="d">${esc(p.d)}</p>`:""}</div>`).join("")}</div></div>`).join("")||'<div class="empty">No potions match.</div>'}
 $("pq").oninput=pots;
 $("hideTM").checked=hideTM;$("hideTM").onchange=()=>{hideTM=$("hideTM").checked;try{localStorage.setItem("pi-hidetm",hideTM?"1":"0")}catch(e){}pots()};
 document.querySelector("[aria-label='Paid with']").addEventListener("click",e=>{const b=e.target.closest("[data-cur]");if(!b)return;cur=b.dataset.cur;try{localStorage.setItem("pi-cur",cur)}catch(e){}pots()});
@@ -45,7 +45,7 @@ $("trns").innerHTML=TRN.map(t=>`<div class="it"><b>${esc(t.n)}</b><p>${statText(
   ${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}
   <p class="src"><span class="lk" data-location="${esc(t.where)}">${esc(t.where)}</span>${t.quest?`, <button type="button" class="qlink" data-quest="${esc(t.quest)}">${esc(t.quest)} quest</button>`:""}</p></div>`).join("")||'<p class="hint">No trinkets found.</p>';
 document.addEventListener("click",e=>{const q=e.target.closest("[data-quest]");if(q){try{window.parent.ptCallTool("quests","ptOpenItem",q.dataset.quest)}catch(err){}}});
-$("tots").innerHTML=TOT.map(t=>`<div class="it"><b>${esc(t.n)}</b><p>${statText(t.d)}</p>${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}${t.where&&t.where!==t.cost?`<p class="src">${esc(t.where)}</p>`:""}</div>`).join("");
+$("tots").innerHTML=TOT.map(t=>`<div class="it"><b>${window.ptIc?ptIc(t.n,"Consumable"):""}${esc(t.n)}</b><p>${statText(t.d)}</p>${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}${t.where&&t.where!==t.cost?`<p class="src">${esc(t.where)}</p>`:""}</div>`).join("");
 $("slots").innerHTML=`<tr><th>Level</th><th>Rune slots</th></tr>`+X.runeSlots.map(([l,s])=>`<tr><td>${l}</td><td>${s}</td></tr>`).join("");
 const RC=n=>/Annihilation/.test(n)?"var(--neg)":/Sun|Critical|Discovery/.test(n)?"var(--c-legendary)":/Abyssal|Singularity/.test(n)?"var(--c-epic)":/Purity|Mountain|Summit|Speed/.test(n)?"var(--c-rare)":"var(--accent)";
 $("runes").innerHTML=X.runes.map(r=>`<div class="it" style="--ac:${RC(r.n)}"><b>${esc(r.n)}</b><p>${esc(r.d)}</p><p class="src">${(()=>{const l=P.locs.find(l=>r.w.includes(l.n));return l?`<span data-location="${esc(l.n)}">${esc(r.w)}</span>`:esc(r.w)})()}</p></div>`).join("");

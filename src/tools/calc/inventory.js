@@ -72,7 +72,7 @@
     const s = ptInv.status(x.k, x.n, o);
     const key = x.k + "|" + x.n, mo = more.has(key);
     const tag = s === "want" ? '<span class="itag">Want</span>' : s === "skip" ? '<span class="itag">Skipped</span>' : "";
-    return `<div class="irow" data-st="${s}"><button type="button" class="itap" data-itk="${x.k}" data-itn="${esc(x.n)}" aria-pressed="${s === "own"}"><span class="ibox" aria-hidden="true">${s === "own" ? "✓" : ""}</span><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b>${det ? `<small title="${esc(x.tag || "")}">${x.html || esc(x.tag || "")}</small>` : ""}</span>${tag}</button><button type="button" class="imore" data-imore="${esc(key)}" aria-expanded="${mo}" aria-label="More for ${esc(x.n)}" title="Want or skip">⋯</button>${mo ? `<span class="imenu">${segHTML(x.k, x.n, s)}</span>` : ""}</div>`;
+    return `<div class="irow" data-st="${s}"><button type="button" class="itap" data-itk="${x.k}" data-itn="${esc(x.n)}" aria-pressed="${s === "own"}"><span class="ibox" aria-hidden="true">${s === "own" ? "✓" : ""}</span><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${window.ptIc ? ptIc(x.n, "Consumable") : ""}${esc(x.n)}</b>${det ? `<small title="${esc(x.tag || "")}">${x.html || esc(x.tag || "")}</small>` : ""}</span>${tag}</button><button type="button" class="imore" data-imore="${esc(key)}" aria-expanded="${mo}" aria-label="More for ${esc(x.n)}" title="Want or skip">⋯</button>${mo ? `<span class="imenu">${segHTML(x.k, x.n, s)}</span>` : ""}</div>`;
   }
   function progHTML() {
     const p = ptInv.prog();

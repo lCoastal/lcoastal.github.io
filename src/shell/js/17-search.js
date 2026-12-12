@@ -133,8 +133,8 @@ const X2 = D.x2 || {};
     add(n.n, "NPC", n.reg, "", () => callTool("npcs", "ptOpenItem", n.n));
   });
 }
-(X2.potions || []).forEach((p) => add(p.n, "Potion", p.fx, "", () => callTool("items", "ptOpenTab", "pot")));
-(X2.totems || []).forEach((t) => add(t.n, "Totem", t.d, "", () => callTool("items", "ptOpenTab", "tot")));
+(X2.potions || []).forEach((p) => add(p.n, "Potion", p.fx, ptIcon("Consumable", p.n), () => callTool("items", "ptOpenTab", "pot")));
+(X2.totems || []).forEach((t) => add(t.n, "Totem", t.d, ptIcon("Consumable", t.n), () => callTool("items", "ptOpenTab", "tot")));
 (X2.trinkets || []).forEach((t) => add(t.n, "Trinket", t.fx, "", () => callTool("items", "ptOpenTab", "trn")));
 (X2.runes || []).forEach((r) =>
   add(r.n + " rune", "Rune", r.d, r.ic || "", () => callTool("runes", "ptOpenItem", r.n)),

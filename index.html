@@ -14043,6 +14043,17 @@
     font-family:var(--f-display);
     font-size:1.05rem;
   }
+  /* potion and totem pictures beside the name */
+  :where(:root[data-tool="items"]) .it b:has(> .pti) {
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  :where(:root[data-tool="items"]) .it b > .pti {
+    width:52px;
+    height:52px;
+    margin:0;
+  }
   :where(:root[data-tool="items"]) .it .src {
     font-size:12px;
     color:var(--muted);
@@ -19895,6 +19906,35 @@
     "Equipment: Krampus Chains": "src/images/equipment/krampus-chains.webp?v=f300bb57",
     "Equipment: Mistletoe Ring": "src/images/equipment/mistletoe-ring.webp?v=9d252f27",
     "Equipment: Frostbound Band": "src/images/equipment/frostbound-band.webp?v=127ca443",
+    "Consumable: Basic Luck Potion": "src/images/consumable/basic-luck-potion.webp?v=7f479ff3",
+    "Consumable: Basic Capacity Potion": "src/images/consumable/basic-capacity-potion.webp?v=79188182",
+    "Consumable: Greater Luck Potion": "src/images/consumable/greater-luck-potion.webp?v=79d61d0f",
+    "Consumable: Greater Capacity Potion": "src/images/consumable/greater-capacity-potion.webp?v=9a77db3c",
+    "Consumable: Volcanic Luck Potion": "src/images/consumable/volcanic-luck-potion.webp?v=3d4abda0",
+    "Consumable: Volcanic Strength Potion": "src/images/consumable/volcanic-strength-potion.webp?v=f8ec3f25",
+    "Consumable: Supreme Luck Potion": "src/images/consumable/supreme-luck-potion.webp?v=ae81994f",
+    "Consumable: Frozen Luck Potion": "src/images/consumable/frozen-luck-potion.webp?v=9e56b2d6",
+    "Consumable: Frozen Speed Potion": "src/images/consumable/frozen-speed-potion.webp?v=c6bb156a",
+    "Consumable: Cryonic Brew": "src/images/consumable/cryonic-brew.webp?v=be2b59b1",
+    "Consumable: Witches Brew": "src/images/consumable/witches-brew.webp?v=aa7b4399",
+    "Consumable: Ambrosia": "src/images/consumable/ambrosia.webp?v=b80cae40",
+    "Consumable: Cosmic Potion": "src/images/consumable/cosmic-potion.webp?v=a1471728",
+    "Consumable: Stardust Shake": "src/images/consumable/stardust-shake.webp?v=7f76d64c",
+    "Consumable: Traveler's Mix": "src/images/consumable/travelers-mix.webp?v=1d05f2ee",
+    "Consumable: Water of Life": "src/images/consumable/water-of-life.webp?v=b950d2ed",
+    "Consumable: Merchant’s Potion": "src/images/consumable/merchants-potion.webp?v=299a13db",
+    "Consumable: Instability Potion": "src/images/consumable/instability-potion.webp?v=51e709b5",
+    "Consumable: Quake Potion": "src/images/consumable/quake-potion.webp?v=9caf9df4",
+    "Consumable: Blitz Potion": "src/images/consumable/blitz-potion.webp?v=f061d33c",
+    "Consumable: Luck Booster": "src/images/consumable/luck-booster.webp?v=0eca37d3",
+    "Consumable: Candy Corn": "src/images/consumable/candy-corn.webp?v=74ba3add",
+    "Consumable: Gingerbread Cookie": "src/images/consumable/gingerbread-cookie.webp?v=0bfa4665",
+    "Consumable: Ghost Gummy": "src/images/consumable/ghost-gummy.webp?v=7ef93c7a",
+    "Consumable: XP Cookie": "src/images/consumable/xp-cookie.webp?v=f9a0aa4e",
+    "Consumable: Luck Totem": "src/images/consumable/luck-totem.webp?v=cc357ef4",
+    "Consumable: Strength Totem": "src/images/consumable/strength-totem.webp?v=0f799cea",
+    "Consumable: Luminant Totem": "src/images/consumable/luminant-totem.webp?v=6efa245d",
+    "Consumable: Friendship Totem": "src/images/consumable/friendship-totem.webp?v=bf421e82",
   };
   // full addresses, so they work inside the tool frames and match an <img>'s .src
   for (const k in PT_IMG) PT_IMG[k] = new URL(PT_IMG[k], document.baseURI).href;
@@ -22326,7 +22366,7 @@ const B_LAB = { always: "Always", some: "Sometimes", never: "Off" };
 function drawBuffs() {
   drawPick();
   const rows = buffRows();
-  const chip = (r) => { const st = bState(r.k); return \`<button type="button" class="bchip" data-bcyc="\${esc(r.k)}" data-st="\${st}" title="\${esc(r.fx || "")}"><b>\${esc(r.n)}<\/b><small>\${B_LAB[st]}<\/small><\/button>\`; };
+  const chip = (r) => { const st = bState(r.k); return \`<button type="button" class="bchip" data-bcyc="\${esc(r.k)}" data-st="\${st}" title="\${esc(r.fx || "")}"><b>\${window.ptIc ? ptIc(r.n, "Consumable") : ""}\${esc(r.n)}<\/b><small>\${B_LAB[st]}<\/small><\/button>\`; };
   const grps = [];
   rows.forEach((r) => { let g = grps.find((x) => x.n === r.grp); if (!g) grps.push((g = { n: r.grp, rows: [] })); g.rows.push(r); });
   const on = rows.filter((r) => bState(r.k) !== "never");
@@ -23014,7 +23054,7 @@ const on = (k) => S.boostMode === "pick" && !!S.picks[k];
 function drawBoosts() {
   $("bmode").innerHTML = [["none", "None"], ["pick", "Pick them"], ["mine", "As in My setup"]].map(([k, l]) => \`<button type="button" class="chip" data-bm="\${k}" aria-pressed="\${S.boostMode === k}">\${l}<\/button>\`).join("");
   $("bpick").hidden = S.boostMode !== "pick";
-  $("bpick").innerHTML = EXTRAS.filter(([, l]) => l.length).map(([g, l]) => \`<div class="bg"><span class="lab">\${esc(g)}\${g === "Potions" ? \` <label class="ck mpall"><input type="checkbox" data-mpall\${MONEY_POTS.every((n) => S.picks["pot:" + n]) ? " checked" : ""}> All money potions <small>(\${MONEY_POTS.length} bought with $ from an Alchemist)<\/small><\/label>\` : ""}<\/span><div class="bgl">\${l.map(([k, n, fx]) => \`<label class="ck"><input type="checkbox" data-pk="\${esc(k)}"\${S.picks[k] ? " checked" : ""}> <span><b>\${esc(n)}<\/b><small>\${esc(fx)}<\/small><\/span><\/label>\`).join("")}<\/div><\/div>\`).join("");
+  $("bpick").innerHTML = EXTRAS.filter(([, l]) => l.length).map(([g, l]) => \`<div class="bg"><span class="lab">\${esc(g)}\${g === "Potions" ? \` <label class="ck mpall"><input type="checkbox" data-mpall\${MONEY_POTS.every((n) => S.picks["pot:" + n]) ? " checked" : ""}> All money potions <small>(\${MONEY_POTS.length} bought with $ from an Alchemist)<\/small><\/label>\` : ""}<\/span><div class="bgl">\${l.map(([k, n, fx]) => \`<label class="ck"><input type="checkbox" data-pk="\${esc(k)}"\${S.picks[k] ? " checked" : ""}> <span><b>\${window.ptIc ? ptIc(n, "Consumable") : ""}\${esc(n)}<\/b><small>\${esc(fx)}<\/small><\/span><\/label>\`).join("")}<\/div><\/div>\`).join("");
   const n = Object.values(S.picks).filter(Boolean).length;
   $("bsum").textContent = S.boostMode === "none" ? "No totems, potions, relics or events (they cost money or come and go)." : S.boostMode === "mine" ? "The boosts turned on in My setup." : n ? \`\${n} picked.\` : "Tick what you'll have on.";
 }
@@ -31162,7 +31202,7 @@ render();
   <section id="p-run" hidden aria-hidden="true" data-lx="l-flex-col-g10">
     <div class="card"><h2>Rune slots<\/h2><p class="hint">Runes go in the Equipment section of the Prospector Kit. Levelling up unlocks more slots.<\/p><table class="sl" id="slots"><\/table><\/div>
     <div class="grid" id="runes"><\/div><\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);const X=P.x2||{potions:[],runes:[],runeSlots:[],totems:[]};
@@ -31186,7 +31226,7 @@ let hideTM=false;try{hideTM=localStorage.getItem("pi-hidetm")==="1"}catch(e){}
 const costHTML=c=>String(c).split(/\\s*\\/\\s*/).map(x=>\`<span class="\${/shard/i.test(x)?"cs":/\\$/.test(x)?"cm":""}">\${esc(x)}<\/span>\`).join(" or ");
 const shownPots=()=>{const q=$("pq").value.trim().toLowerCase();return X.potions.filter(p=>{const k=payKinds(p.cost);return (!q||(p.n+" "+p.fx+" "+p.where).toLowerCase().includes(q))&&(cur==="both"||k[cur])&&!(hideTM&&/travel/i.test(p.where||""))})};
 function pots(){document.querySelectorAll("[data-cur]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cur===cur)));const groups={};shownPots().forEach(p=>(groups[p.where]=groups[p.where]||[]).push(p));
-  $("pots").innerHTML=Object.entries(groups).map(([w,ps])=>\`<div><p class="grp">\${esc(w)}<\/p><div class="grid">\${ps.map(p=>\`<div class="it"><b>\${esc(p.n)}<\/b>\${fxChips(p.fx)}<p class="cost">\${costHTML(p.cost)}<\/p>\${p.d&&p.d!=="???"?\`<p class="d">\${esc(p.d)}<\/p>\`:""}<\/div>\`).join("")}<\/div><\/div>\`).join("")||'<div class="empty">No potions match.<\/div>'}
+  $("pots").innerHTML=Object.entries(groups).map(([w,ps])=>\`<div><p class="grp">\${esc(w)}<\/p><div class="grid">\${ps.map(p=>\`<div class="it"><b>\${window.ptIc?ptIc(p.n,"Consumable"):""}\${esc(p.n)}<\/b>\${fxChips(p.fx)}<p class="cost">\${costHTML(p.cost)}<\/p>\${p.d&&p.d!=="???"?\`<p class="d">\${esc(p.d)}<\/p>\`:""}<\/div>\`).join("")}<\/div><\/div>\`).join("")||'<div class="empty">No potions match.<\/div>'}
 $("pq").oninput=pots;
 $("hideTM").checked=hideTM;$("hideTM").onchange=()=>{hideTM=$("hideTM").checked;try{localStorage.setItem("pi-hidetm",hideTM?"1":"0")}catch(e){}pots()};
 document.querySelector("[aria-label='Paid with']").addEventListener("click",e=>{const b=e.target.closest("[data-cur]");if(!b)return;cur=b.dataset.cur;try{localStorage.setItem("pi-cur",cur)}catch(e){}pots()});
@@ -31211,7 +31251,7 @@ $("trns").innerHTML=TRN.map(t=>\`<div class="it"><b>\${esc(t.n)}<\/b><p>\${statT
   \${t.cost?\`<p class="cost">\${costHTML(t.cost)}<\/p>\`:""}
   <p class="src"><span class="lk" data-location="\${esc(t.where)}">\${esc(t.where)}<\/span>\${t.quest?\`, <button type="button" class="qlink" data-quest="\${esc(t.quest)}">\${esc(t.quest)} quest<\/button>\`:""}<\/p><\/div>\`).join("")||'<p class="hint">No trinkets found.<\/p>';
 document.addEventListener("click",e=>{const q=e.target.closest("[data-quest]");if(q){try{window.parent.ptCallTool("quests","ptOpenItem",q.dataset.quest)}catch(err){}}});
-$("tots").innerHTML=TOT.map(t=>\`<div class="it"><b>\${esc(t.n)}<\/b><p>\${statText(t.d)}<\/p>\${t.cost?\`<p class="cost">\${costHTML(t.cost)}<\/p>\`:""}\${t.where&&t.where!==t.cost?\`<p class="src">\${esc(t.where)}<\/p>\`:""}<\/div>\`).join("");
+$("tots").innerHTML=TOT.map(t=>\`<div class="it"><b>\${window.ptIc?ptIc(t.n,"Consumable"):""}\${esc(t.n)}<\/b><p>\${statText(t.d)}<\/p>\${t.cost?\`<p class="cost">\${costHTML(t.cost)}<\/p>\`:""}\${t.where&&t.where!==t.cost?\`<p class="src">\${esc(t.where)}<\/p>\`:""}<\/div>\`).join("");
 $("slots").innerHTML=\`<tr><th>Level<\/th><th>Rune slots<\/th><\/tr>\`+X.runeSlots.map(([l,s])=>\`<tr><td>\${l}<\/td><td>\${s}<\/td><\/tr>\`).join("");
 const RC=n=>/Annihilation/.test(n)?"var(--neg)":/Sun|Critical|Discovery/.test(n)?"var(--c-legendary)":/Abyssal|Singularity/.test(n)?"var(--c-epic)":/Purity|Mountain|Summit|Speed/.test(n)?"var(--c-rare)":"var(--accent)";
 $("runes").innerHTML=X.runes.map(r=>\`<div class="it" style="--ac:\${RC(r.n)}"><b>\${esc(r.n)}<\/b><p>\${esc(r.d)}<\/p><p class="src">\${(()=>{const l=P.locs.find(l=>r.w.includes(l.n));return l?\`<span data-location="\${esc(l.n)}">\${esc(r.w)}<\/span>\`:esc(r.w)})()}<\/p><\/div>\`).join("");
@@ -32558,7 +32598,7 @@ function fillPots(){const PO=((P.x2||{}).potions||[]);S.pots=(S.pots||[]).filter
   const mp=moneyPots().filter(p=>!S.pots.includes(p.n)).length;
   $("potAdd").innerHTML=\`<option value="">Add a potion…<\/option>\${mp?\`<option value="__money">＋ Every money potion (\${mp})<\/option>\`:""}\`+PO.filter(p=>!S.pots.includes(p.n)).map(p=>\`<option value="\${esc(p.n)}">\${esc(p.n)}, \${esc(p.fx)}<\/option>\`).join("");
   $("potBox").hidden=!S.pots.length;
-  $("potList").innerHTML=S.pots.map(n=>\`<span class="bchip">\${esc(n)}<button type="button" data-rmpot="\${esc(n)}" aria-label="Remove \${esc(n)}">×<\/button><\/span>\`).join("")}
+  $("potList").innerHTML=S.pots.map(n=>\`<span class="bchip">\${window.ptIc?ptIc(n,"Consumable"):""}\${esc(n)}<button type="button" data-rmpot="\${esc(n)}" aria-label="Remove \${esc(n)}">×<\/button><\/span>\`).join("")}
 function toast(t){document.querySelectorAll(".ctoast").forEach(x=>x.remove());const d=document.createElement("div");d.className="ctoast";d.setAttribute("role","status");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13.5px;z-index:40";document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 // every potion bought with money, except the Traveling Merchant's (he isn't always around)
 const moneyPots=()=>((P.x2||{}).potions||[]).filter(p=>/\\$/.test(p.cost)&&!/travel/i.test(p.where||""));
@@ -32575,7 +32615,7 @@ const bOn=([k,key])=>k==="b"?!!S.b[key]:k==="c"?(S.cons||[]).includes(key):key==
 function fillBoosts(){S.cons=(S.cons||[]).filter(n=>CONS.some(c=>c.n===n));
   $("bAdd").innerHTML=\`<option value="">Add a boost…<\/option>\`+BOOSTS.map(([g,l])=>{const off=l.filter(x=>!bOn(x));return off.length?\`<optgroup label="\${esc(g)}">\${off.map(x=>\`<option value="\${x[0]}:\${esc(x[1])}">\${esc(x[2])}<\/option>\`).join("")}<\/optgroup>\`:""}).join("");
   const on=BOOSTS.flatMap(([,l])=>l.filter(bOn));
-  $("bList").innerHTML=on.map(x=>{const lab=x[0]==="c"?x[1]:x[2].replace(/\\s*\\(.*$/,"");return \`<span class="bchip">\${esc(lab)}\${x[0]==="n"?\`<input type="number" min="\${x[1]==="friendTotem"?0:0}" data-n="\${x[1]}" value="\${esc(S.n[x[1]])}" aria-label="\${esc(x[2])}" title="\${esc(x[4])}">\`:""}<button type="button" data-rmb="\${x[0]}:\${esc(x[1])}" aria-label="Remove \${esc(lab)}">×<\/button><\/span>\`}).join("")||'<span class="hint">None on. Add totems, daily boosts, runes, events and more from the list.<\/span>';
+  $("bList").innerHTML=on.map(x=>{const lab=x[0]==="c"?x[1]:x[2].replace(/\\s*\\(.*$/,"");return \`<span class="bchip">\${window.ptIc?ptIc(lab,"Consumable"):""}\${esc(lab)}\${x[0]==="n"?\`<input type="number" min="\${x[1]==="friendTotem"?0:0}" data-n="\${x[1]}" value="\${esc(S.n[x[1]])}" aria-label="\${esc(x[2])}" title="\${esc(x[4])}">\`:""}<button type="button" data-rmb="\${x[0]}:\${esc(x[1])}" aria-label="Remove \${esc(lab)}">×<\/button><\/span>\`}).join("")||'<span class="hint">None on. Add totems, daily boosts, runes, events and more from the list.<\/span>';
   fillProg()}
 function fillProg(){const b=S.b,n=S.n;const P_=[b.trader!==false&&"Trader",b.lighthouse&&"Lighthouse",b.ancient&&"Ancient",b.spirits&&"Spirits",+n.dredge>0&&\`\${n.dredge} Dredge quests\`,+n.xp>0&&\`\${n.xp} Experience\`,+n.tomb>0&&\`Tomb Mastery \${n.tomb}\`,+n.mastery>0&&\`Mastery +\${n.mastery}×\`].filter(Boolean);
   $("progSum").textContent=P_.length?P_.join(", "):"Nothing set yet: quest luck, Dredge quests, Experience, masteries"}
@@ -33347,7 +33387,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     const s = ptInv.status(x.k, x.n, o);
     const key = x.k + "|" + x.n, mo = more.has(key);
     const tag = s === "want" ? '<span class="itag">Want<\/span>' : s === "skip" ? '<span class="itag">Skipped<\/span>' : "";
-    return \`<div class="irow" data-st="\${s}"><button type="button" class="itap" data-itk="\${x.k}" data-itn="\${esc(x.n)}" aria-pressed="\${s === "own"}"><span class="ibox" aria-hidden="true">\${s === "own" ? "✓" : ""}<\/span><span class="inm"><b\${x.col ? \` style="color:\${x.col}"\` : ""}>\${esc(x.n)}<\/b>\${det ? \`<small title="\${esc(x.tag || "")}">\${x.html || esc(x.tag || "")}<\/small>\` : ""}<\/span>\${tag}<\/button><button type="button" class="imore" data-imore="\${esc(key)}" aria-expanded="\${mo}" aria-label="More for \${esc(x.n)}" title="Want or skip">⋯<\/button>\${mo ? \`<span class="imenu">\${segHTML(x.k, x.n, s)}<\/span>\` : ""}<\/div>\`;
+    return \`<div class="irow" data-st="\${s}"><button type="button" class="itap" data-itk="\${x.k}" data-itn="\${esc(x.n)}" aria-pressed="\${s === "own"}"><span class="ibox" aria-hidden="true">\${s === "own" ? "✓" : ""}<\/span><span class="inm"><b\${x.col ? \` style="color:\${x.col}"\` : ""}>\${window.ptIc ? ptIc(x.n, "Consumable") : ""}\${esc(x.n)}<\/b>\${det ? \`<small title="\${esc(x.tag || "")}">\${x.html || esc(x.tag || "")}<\/small>\` : ""}<\/span>\${tag}<\/button><button type="button" class="imore" data-imore="\${esc(key)}" aria-expanded="\${mo}" aria-label="More for \${esc(x.n)}" title="Want or skip">⋯<\/button>\${mo ? \`<span class="imenu">\${segHTML(x.k, x.n, s)}<\/span>\` : ""}<\/div>\`;
   }
   function progHTML() {
     const p = ptInv.prog();
@@ -44227,6 +44267,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     else if (w.kind === "Equipment") callTool("equipment", "ptOpenItem", w.name);
     else if (GEARTOOL[w.kind]) callTool("gear", "ptOpenGear", GEARTOOL[w.kind], w.name);
     else if (w.kind === "Rune") callTool("runes", "ptOpenItem", w.name);
+    else if (w.kind === "Consumable") callTool("items", "ptOpenTab", /Totem$/.test(w.name) ? "tot" : "pot");
     else if (w.kind === "Location") ptOpen("location", w.name);
   };
   // recently viewed (kept per browser)
@@ -44882,7 +44923,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 804<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 805<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -46545,8 +46586,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       add(n.n, "NPC", n.reg, "", () => callTool("npcs", "ptOpenItem", n.n));
     });
   }
-  (X2.potions || []).forEach((p) => add(p.n, "Potion", p.fx, "", () => callTool("items", "ptOpenTab", "pot")));
-  (X2.totems || []).forEach((t) => add(t.n, "Totem", t.d, "", () => callTool("items", "ptOpenTab", "tot")));
+  (X2.potions || []).forEach((p) => add(p.n, "Potion", p.fx, ptIcon("Consumable", p.n), () => callTool("items", "ptOpenTab", "pot")));
+  (X2.totems || []).forEach((t) => add(t.n, "Totem", t.d, ptIcon("Consumable", t.n), () => callTool("items", "ptOpenTab", "tot")));
   (X2.trinkets || []).forEach((t) => add(t.n, "Trinket", t.fx, "", () => callTool("items", "ptOpenTab", "trn")));
   (X2.runes || []).forEach((r) =>
     add(r.n + " rune", "Rune", r.d, r.ic || "", () => callTool("runes", "ptOpenItem", r.n)),

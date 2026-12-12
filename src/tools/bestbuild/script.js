@@ -397,7 +397,7 @@ const B_LAB = { always: "Always", some: "Sometimes", never: "Off" };
 function drawBuffs() {
   drawPick();
   const rows = buffRows();
-  const chip = (r) => { const st = bState(r.k); return `<button type="button" class="bchip" data-bcyc="${esc(r.k)}" data-st="${st}" title="${esc(r.fx || "")}"><b>${esc(r.n)}</b><small>${B_LAB[st]}</small></button>`; };
+  const chip = (r) => { const st = bState(r.k); return `<button type="button" class="bchip" data-bcyc="${esc(r.k)}" data-st="${st}" title="${esc(r.fx || "")}"><b>${window.ptIc ? ptIc(r.n, "Consumable") : ""}${esc(r.n)}</b><small>${B_LAB[st]}</small></button>`; };
   const grps = [];
   rows.forEach((r) => { let g = grps.find((x) => x.n === r.grp); if (!g) grps.push((g = { n: r.grp, rows: [] })); g.rows.push(r); });
   const on = rows.filter((r) => bState(r.k) !== "never");

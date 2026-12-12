@@ -14017,6 +14017,17 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-family:var(--f-display);
   font-size:1.05rem;
 }
+/* potion and totem pictures beside the name */
+:where(:root[data-tool="items"]) .it b:has(> .pti) {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+:where(:root[data-tool="items"]) .it b > .pti {
+  width:52px;
+  height:52px;
+  margin:0;
+}
 :where(:root[data-tool="items"]) .it .src {
   font-size:12px;
   color:var(--muted);
