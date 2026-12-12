@@ -11,6 +11,8 @@ export default {
       "!  Modifier Boost",
     ],
     rows: [
+      // rewards not known yet
+      ["happyholidays2026", "-", "-", "-", "-", "-", "-", "-"],
       ["Halloween", "-", "300", "1h 2×", "-", "-", "-", "1h 2×"],
       ["stuff", "$10,000", "200", "30m 2×", "-", "-", "-", "-"],
       ["delay", "-", "250", "3h 2×", "-", "-", "-", "-"],
