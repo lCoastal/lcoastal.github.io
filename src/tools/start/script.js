@@ -8,6 +8,7 @@ const TASKS = [
   ]],
   ["Get a better build", [
     ["Find my best build", "bestbuild"],
+    ["See the best build for my area", "areabuilds"],
     ["See what to upgrade next", "upgrade"],
     ["Make more money", "moneymaker"],
     ["Compare builds for a mineral", "buildcmp"],
@@ -16,7 +17,7 @@ const TASKS = [
   ["Farm", [
     ["See my odds of a mineral", "odds"],
     ["Pick a luck cap", "bestcap"],
-    ["Get a modifier", "mododds"],
+    ["See my odds of a modifier", "mododds"],
     ["Do Dredge Master's requests", "dredge"],
     ["Plan builds for Dredge Master", "dredgebuilds"],
     ["Farm the most minerals", "itembuild"],

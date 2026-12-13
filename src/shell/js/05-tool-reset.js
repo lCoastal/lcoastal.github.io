@@ -36,6 +36,7 @@ const PT_RESET = {
   tierlist: { keys: ["pt-tier"], what: "your tier list arrangement" },
   testlog: { keys: ["tl-s"] },
   checklist: { keys: ["pc-list"], what: "everything on the checklist" },
+  areabuilds: { keys: ["pt-areabuilds"] },
   bestbuild: { keys: ["pt-advisor", "pt-bestbuild"], what: "the goal, choices and assumptions (your owned ticks stay)" },
   // these keep nothing between visits, so a reset just reloads them: searches, filters and open sections clear
   npcs: { keys: [], what: "the search and filters" },

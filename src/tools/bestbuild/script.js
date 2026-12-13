@@ -4,7 +4,7 @@ const PW = window.parent;
 const MUTN = ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Festive", "Sunforged", "Prismatic"];
 const X2 = P.x2 || {};
 let S = {
-  goal: "onetap", min: "", kg: "", bestZone: true, drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
+  goal: "onetap", mod: "Cosmic", min: "", kg: "", bestZone: true, drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
   curOwned: true, pick: false, pickK: { tot: true, money: true, other: false, relic: false }, showCons: true, budget: "few", nUp: 3, musMax: "Exotic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
@@ -26,13 +26,19 @@ const GOALS = [
   ["persell", "Money per sell", "The average value of what you sell: the zone's mineral mix at your luck, times sell value, average size (Size Boost and how your capacity spreads the rolls), the average modifier increase (how often you get one and which) and Sell Boost. Also shows a full backpack's worth."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
   ["hybrid", "Hybrid", "For museum hunting: finds that are rare, have a strong modifier (Cosmic or better) and are heavy enough for a good museum boost. Modifier Boost counts most. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel), then luck, capacity and speed take over."],
+  ["modifier", "Modifier hunting", "Most finds per minute with the modifier you pick: minerals per minute × the chance one gets it. Pick a mineral too, and only that one counts. More Modifier Boost isn't always better: it turns common modifiers like Shiny into rarer ones."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests and each loadout is built to finish the ones it's for in the least time, in their best zones and with their best luck caps."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
+// the modifiers a build can go for: [value, label]
+const HUNT = [["Any", "Any modifier"], ["Cosmic+", "Cosmic or rarer"]].concat(MODW.map(([k]) => [k, k + (k === "Lunar" ? " (night only)" : "")]), [["Voidtorn", "Voidtorn (Void Touched shovel)"], ["Crystalline", "Crystalline (Crystal Touch shovel)"]]);
+const huntLab = () => (S.mod === "Any" ? "modified" : S.mod === "Cosmic+" ? "Cosmic or rarer" : S.mod);
+const nightOn = () => S.night || (S.goal === "modifier" && S.mod === "Lunar");
 const GOAL_STATS = {
+  modifier: ["Modifier Boost", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Luck"],
   persell: ["Size Boost", "Modifier Boost", "Sell Boost", "Luck", "Capacity", "Inventory Size"],
   dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tomb: ["Luck", "Capacity"],
@@ -165,6 +171,8 @@ function goalFns(raw) {
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // museum hunting: finds per minute × the chance of a strong modifier × the average museum boost, weighed so Modifier Boost leads,
     // then Size Boost until finds reach museum weight, then luck, capacity and speed
+    // one modifier, on one mineral or on anything (the whisker for finds keeps the search moving before the enchant it needs is on)
+    modifier: { val: (t, st) => (modChance(S.mod, t, st, nightOn()) + 1e-7) * (ef ? each(effL(t, st)).p : 1) * PI(t, st) * perMin(t), lab: `${huntLab()} ${m ? m.n : "finds"} per minute`.replace(/^./, (c) => c.toUpperCase()), fmt: rateFmt },
     hybrid: { val: (t, st) => 1000 * Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.5) * Math.pow(musAvg(t, st), 2) * Math.pow(musMod(t, st) + 1e-9, 1.5), lab: ef ? `${m.n} hybrid score` : "Hybrid score", fmt: (v) => (v >= 10 ? fmt(v, 0) : v >= 0.01 ? fmt(v, 2) : v > 0 ? "Under 0.01" : "0") },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * volcSize(t) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
@@ -249,6 +257,7 @@ function owns(n) { if (unowned("item", n)) return false; return ptInv.status("it
 function ownsEn(n) { if (unowned("en", n)) return false; return ptEnReach(n) || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
 // areas of What I have with nothing selected count as nothing unlocked (and the results say so)
 const TRINKETS = (X2.trinkets || []).map((t) => t.n);
+const SH_ENB = new Set(((P.ench || {}).shovel || []).map((x) => x.n));
 const TRINKB = Object.fromEntries((X2.trinkets || []).map((t) => [t.n, t]));
 const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || [])].map((x) => x.n);
 function emptyAreas() {
@@ -322,6 +331,7 @@ function cfg(kind, scn) {
   (S.must || []).forEach((n) => reqs.push({ k: "must", n }));
   (S.lims || []).forEach((l) => { if (l.s && (l.min !== "" || l.max !== "")) reqs.push({ k: "stat", s: l.s, min: l.min === "" ? null : +l.min, max: l.max === "" ? null : +l.max }); });
   const owned = kind === "owned";
+  const needEn = S.goal === "modifier" && MOD_ENCH[S.mod] ? MOD_ENCH[S.mod][0] : "";
   const lock = { slots: {} };
   Object.entries(S.locks || {}).forEach(([k, v]) => { if (!v) return; if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true; else lock[k] = true; });
   const allowRune = (r) => owns(r) || (!owned && ptInv.status("item", r) === "want");
@@ -329,16 +339,16 @@ function cfg(kind, scn) {
   if (kind === "up" && S.budget === "all") {
     const nsk = (n) => ptInv.status("item", n) !== "skip";
     return Object.assign(cfgBase(kind, scn), {
-      avail: nsk, availEn: () => true, canNew: nsk,
+      avail: nsk, availEn: (n) => !needEn || n === needEn || !SH_ENB.has(n), canNew: nsk,
       detail: (n) => (owns(n) ? detailOf(n) : null), countOf: (n) => (owns(n) ? copiesOf(n) : 0),
       runeSlots: 5, runes: RUNES.filter(nsk).filter(noSolo),
       musPairs: null, musAvail: (n) => ptInv.status("min", n) !== "skip",
     });
   }
   return {
-    buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: false, night: S.night,
+    buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: false, night: nightOn(),
     avail: owned ? (n) => owns(n) || canMakeNow(n) : (n) => owns(n) || canGet(n),
-    availEn: owned ? ownsEn : (n) => ownsEn(n) || canGetEn(n),
+    availEn: (n) => (!needEn || n === needEn || !SH_ENB.has(n)) && (ownsEn(n) || (!owned && canGetEn(n))),
     detail: (n) => (owns(n) ? detailOf(n) : null),
     countOf: (n) => (owns(n) ? copiesOf(n) : 0),
     canNew: owned ? canMakeNow : canGet,
@@ -365,6 +375,7 @@ const EASY = [
   ["onetap", "Find rare minerals", "A build with lots of luck that fills the pan in one dig. Good for most players."],
   ["money", "Make money", "The most money per minute from everything you pan."],
   ["items", "Get lots of minerals", "As many minerals per minute as possible, for crafting materials and Dredge Master requests."],
+  ["modifier", "Hunt a modifier", "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one."],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
 ];
@@ -406,11 +417,14 @@ function drawForm() {
   (S.dr || []).forEach((d, i) => { const q = $("dq" + i), c = $("dc" + i); if (q && document.activeElement !== q) q.value = d.n || ""; if (c && document.activeElement !== c) c.value = d.c || 1; });
   $("bzFld").hidden = !(S.goal === "money" || S.goal === "persell");
   $("bestZone").checked = S.bestZone !== false;
-  $("capFld").hidden = !["onetap", "items", "size", "tomb"].includes(S.goal);
-  $("minWhy").textContent = S.simple && S.goal !== "money" ? "Looking for one mineral? Pick it here. Leave it empty for all of them." : S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
+  $("capFld").hidden = !["onetap", "items", "size", "tomb", "modifier"].includes(S.goal);
+  $("modFld").hidden = S.goal !== "modifier";
+  $("mod").innerHTML = HUNT.map(([k, l]) => `<option value="${k}"${S.mod === k ? " selected" : ""}>${l}</option>`).join("");
+  $("modTxt").textContent = S.mod === "Voidtorn" ? "Counts the 5% from the Void Touched shovel enchant. Galactic tools give some too, but how many isn't known." : S.mod === "Crystalline" ? "Counts the 10% from the Crystal Touch shovel enchant. Every mineral from a geode is Crystalline too." : S.mod === "Lunar" ? "Only at night, so this counts as playing at night." : "Treasured and Entombed only come from chests and the Tomb, so no build helps with them.";
+  $("minWhy").textContent = S.goal === "modifier" ? "Pick the mineral you need it on. Leave it empty for any mineral." : S.simple && S.goal !== "money" ? "Looking for one mineral? Pick it here. Leave it empty for all of them." : S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
   $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
   const p = PROG();
-  const fz = farmZone(), az = autoZone();
+  const fz = farmZone(), az = (!fz && zoneInfo().z) || autoZone();
   $("farm").innerHTML = `<option value="">Pick for me${az && !(S.goal === "money" || S.goal === "persell") ? ` (${esc(az)})` : ""}</option>` + ptAreas().concat("Limited time").map((a) => { const zs = LOCS.filter((l) => l.rg === a && (a === "Limited time" || reached(l.n))); return zs.length ? `<optgroup label="${esc(a)}">${zs.map((l) => `<option${fz === l.n ? " selected" : ""}>${esc(l.n)}</option>`).join("")}</optgroup>` : ""; }).join("");
   const li = ptLastIdx();
   $("top").innerHTML = `<option value="">Pick your last zone</option>` + ptAreas().map((r, i) => `<option value="${esc(r)}"${i === li ? " selected" : ""}>${esc(r)}${ptAreaList(r) ? `: ${esc(ptAreaList(r))}` : ""}</option>`).join("");
@@ -510,6 +524,7 @@ const PRESET_W = {
   hybrid: { "Rare finds per minute": 2, "Modifier Boost": 5, "Size Boost": 2.5 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
+  modifier: { "Minerals per minute": 5, "Modifier Boost": 3 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
   tomb: { Luck: 1, Capacity: 0.6 },
 };
@@ -521,7 +536,7 @@ async function formulaW() {
   let tot = null, st = null;
   try { const cw = await PW.ptCalcWin(); tot = cw.ptAdv.totals(); st = cw.ptAdv.snapshot(); } catch (e) {}
   if (!tot || !st) return;
-  const key = S.goal + "|" + JSON.stringify(tot) + "|" + (S.min || "") + "|" + (S.kg || "") + "|" + (zoneInfo().z || "") + "|" + S.drMode + "|" + S.bestZone;
+  const key = S.goal + "|" + JSON.stringify(tot) + "|" + (S.min || "") + "|" + (S.kg || "") + "|" + (zoneInfo().z || "") + "|" + S.drMode + "|" + S.bestZone + "|" + S.mod;
   if (FW.key === key && FW.w) return;
   let g; try { g = goalFns(true).g; } catch (e) { return; }
   const t0 = Object.assign({}, tot);
@@ -592,12 +607,15 @@ $("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.
   const l = S.lims[i]; if (l.min !== "" && l.max !== "" && +l.min > +l.max) { if (t.dataset.lmin != null) l.max = ""; else l.min = ""; ptSay("The minimum can't be above the maximum"); save(); drawForm(); return; } save(); });
 ["perfect", "streak", "mastered", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
 $("bestZone").addEventListener("change", () => { S.bestZone = $("bestZone").checked; save(); });
+$("mod").addEventListener("change", () => { S.mod = $("mod").value; save(); drawForm(); });
 $("kg").addEventListener("change", () => { S.kg = $("kg").value; save(); });
 $("allNoCons").addEventListener("change", () => { S.allNoCons = $("allNoCons").checked; save(); drawForm(); });
 $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
 $("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });
 $("pSome").addEventListener("input", () => { S.pSome = +$("pSome").value; save(); $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately."; });
 $("voidOk").addEventListener("change", () => { ptInv.setProg({ void: $("voidOk").checked }); drawForm(); });
+// opened from Best build for each area
+window.ptAdvOpen = (area, goal, rings) => { ptInv.setProg({ top: area, rings }); Object.assign(S, { goal, min: "", budget: "long" }); save(); drawForm(); window.scrollTo(0, 0); };
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (!b) return; S.simple = b.dataset.mode === "1"; save(); drawForm(); drawFolds(); if (LAST) showRes(); });
 [["farm", "farm"], ["top", "top"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
 document.addEventListener("click", (e) => { if (e.target.closest("[data-editinv]")) $("editInv").click(); });

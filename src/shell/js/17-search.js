@@ -13,7 +13,7 @@ const add = (name, type, sub, img, act, kw) =>
 // words people use for what they want to do, so a goal finds the right tool
 const KW = {
   home: "start begin",
-  bestbuild: "build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute",
+  bestbuild: "modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute",
   calc: "stats stat panel total my stats luck capacity strength speed calculate",
   moneymaker: "money maker make money best money build farming selling sell boost cash rich",
   upgrade: "upgrade next suggestions suggest what should i get stats only no gear without setup improve best stat to raise luck capacity",
@@ -21,6 +21,7 @@ const KW = {
   builds: "build guide sheet write share image",
   buildcmp: "compare builds which build better versus vs",
   odds: "chance chances odds drop rate how many pans find get mineral luck",
+  areabuilds: "best build each area zone beginner progression starter early game mid game last zone rubble creek rotwood swamp what to buy next",
   itembuild: "item farming items farm build most minerals per minute dredge autopan excavating",
   bestcap: "luck cap best luck too much luck zone where to pan",
   mododds: "modifier chance odds lunar night mutation shiny glowing how many",

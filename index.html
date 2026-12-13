@@ -5459,7 +5459,7 @@
     flex-direction:column;
     gap:14px;
   }
-  :where(:root:is([data-tool="bestbuild"],[data-tool="boosts"],[data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="reforge"],[data-tool="museumopt"])) .chips {
+  :where(:root:is([data-tool="bestbuild"],[data-tool="boosts"],[data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"],[data-tool="reforge"],[data-tool="museumopt"])) .chips {
     display:flex;
     flex-wrap:wrap;
     gap:6px;
@@ -7720,7 +7720,7 @@
   :where(:root[data-tool="minerals"]) .mus2 .kg {
     color:var(--muted);
   }
-  :where(:root:is([data-tool="minerals"],[data-tool="gear"],[data-tool="mododds"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="buildcmp"],[data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="mechanics"],[data-tool="testdata"],[data-tool="checklist"])) .tw {
+  :where(:root:is([data-tool="minerals"],[data-tool="gear"],[data-tool="mododds"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="buildcmp"],[data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="mechanics"],[data-tool="testdata"],[data-tool="checklist"])) .tw {
     overflow-x:auto;
   }
   :where(:root[data-tool="minerals"]) .lochd {
@@ -19488,36 +19488,43 @@
   }
 
   /* Item farming build */
-  :root[data-tool="itembuild"] .top { display:flex; flex-wrap:wrap; gap:8px 20px; margin:0 0 8px; }
-  :root[data-tool="itembuild"] .top .chips { margin:0; }
-  :root[data-tool="itembuild"] .card p.hint { margin:6px 0; }
-  :root[data-tool="itembuild"] table.bt thead th { font-weight:600; color:var(--fg); }
-  :root[data-tool="itembuild"] table.bt :is(th,td) { height:32px; }
-  :root[data-tool="itembuild"] table.bt :is(th,td):first-child { width:40%; padding-left:0; }
-  :root[data-tool="itembuild"] table.bt td b { margin-left:6px; }
-  :root[data-tool="itembuild"] .st { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 4px; font-size:13px; font-variant-numeric:tabular-nums; }
-  :root[data-tool="itembuild"] .st { color:var(--muted); } :root[data-tool="itembuild"] .st b { color:var(--fg); }
-  :root[data-tool="itembuild"] .st i { font-style:normal; }
-  :root[data-tool="itembuild"] #bt h3 { margin:14px 0 6px; padding-bottom:4px; border-bottom:1px solid var(--line); font-size:13px; font-weight:600; }
-  :root[data-tool="itembuild"] #bt h3 em { font-style:normal; font-weight:400; color:var(--muted); }
-  :root[data-tool="itembuild"] .ig { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:6px 14px; }
-  :root[data-tool="itembuild"] .ig.run { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
-  :root[data-tool="itembuild"] .it { min-width:0; font-size:13px; line-height:1.25; }
-  :root[data-tool="itembuild"] .it small { display:block; color:var(--muted); font-size:11.5px; }
-  :root[data-tool="itembuild"] .mr { display:grid; grid-template-columns:84px repeat(3,minmax(0,1fr)); gap:4px 14px; align-items:center; padding:3px 0; }
-  :root[data-tool="itembuild"] .mr .rl { color:var(--muted); font-size:12.5px; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .top { display:flex; flex-wrap:wrap; gap:8px 20px; margin:0 0 8px; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .top .chips { margin:0; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .card p.hint { margin:6px 0; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) table.bt thead th { font-weight:600; color:var(--fg); }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) table.bt :is(th,td) { height:32px; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) table.bt :is(th,td):first-child { width:40%; padding-left:0; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) table.bt td b { margin-left:6px; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .st { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 4px; font-size:13px; font-variant-numeric:tabular-nums; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .st { color:var(--muted); } :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .st b { color:var(--fg); }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .st i { font-style:normal; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) #bt h3 { margin:14px 0 6px; padding-bottom:4px; border-bottom:1px solid var(--line); font-size:13px; font-weight:600; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) #bt h3 em { font-style:normal; font-weight:400; color:var(--muted); }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .ig { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:6px 14px; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .ig.run { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .it { min-width:0; font-size:13px; line-height:1.25; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .it small { display:block; color:var(--muted); font-size:11.5px; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .mr { display:grid; grid-template-columns:84px repeat(3,minmax(0,1fr)); gap:4px 14px; align-items:center; padding:3px 0; }
+  :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .mr .rl { color:var(--muted); font-size:12.5px; }
   @media (max-width:640px) {
-    :root[data-tool="itembuild"] table.bt :is(th,td):first-child { width:30%; }
-    :root[data-tool="itembuild"] table.bt td { padding-top:5px; padding-bottom:5px; }
-    :root[data-tool="itembuild"] table.bt td b { display:block; margin:0; }
-    :root[data-tool="itembuild"] .ig, :root[data-tool="itembuild"] .ig.run { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
-    :root[data-tool="itembuild"] .it { font-size:12px; gap:6px; }
-    :root[data-tool="itembuild"] .it small { font-size:11px; }
-    :root[data-tool="itembuild"] .it img { width:22px; height:22px; }
-    :root[data-tool="itembuild"] .mr { grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px 8px; align-items:start; padding:4px 0; }
-    :root[data-tool="itembuild"] .mr .rl { grid-column:1/-1; font-size:11.5px; }
-    :root[data-tool="itembuild"] .mr .it:nth-child(2):last-child { grid-column:1/-1; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) table.bt :is(th,td):first-child { width:30%; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) table.bt td { padding-top:5px; padding-bottom:5px; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) table.bt td b { display:block; margin:0; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .ig, :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .ig.run { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .it { font-size:12px; gap:6px; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .it small { font-size:11px; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .it img { width:22px; height:22px; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .mr { grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px 8px; align-items:start; padding:4px 0; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .mr .rl { grid-column:1/-1; font-size:11.5px; }
+    :root:is([data-tool="itembuild"],[data-tool="areabuilds"]) .mr .it:nth-child(2):last-child { grid-column:1/-1; }
   }
+
+  /* Best build for each area */
+  :root[data-tool="areabuilds"] .top { align-items:end; margin-bottom:10px; }
+  :root[data-tool="areabuilds"] .top .fld { flex:1 1 300px; min-width:0; }
+  :root[data-tool="areabuilds"] .top select { width:100%; text-overflow:ellipsis; }
+  :root[data-tool="areabuilds"] .new { font-size:10.5px; font-weight:600; color:var(--accent); }
+  :root[data-tool="areabuilds"] .acts { margin-top:14px; }
 
   /* Dredge builds */
   :where(:root[data-tool="dredgebuilds"]) .dbin { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 16px; margin:8px 0; }
@@ -19533,24 +19540,24 @@
   :where(:root[data-tool="dredgebuilds"]) .bopt b { display:block; font-size:14px; }
   :where(:root[data-tool="dredgebuilds"]) .bopt span.d { display:block; color:var(--muted); font-size:12.5px; line-height:1.35; }
 
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it { display:flex; align-items:center; gap:8px; min-height:30px; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it img, :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it i { width:26px; height:26px; object-fit:contain; flex:none; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it i { display:inline-block; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it em { font-style:normal; color:var(--muted); }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; font-variant-numeric:tabular-nums; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt :is(th,td) { height:38px; padding:0 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; white-space:normal; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tbody th { color:var(--muted); font-weight:400; padding-left:0; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.head td { height:auto; padding:4px 10px 10px; vertical-align:top; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.head .use { color:var(--muted); font-size:12.5px; line-height:1.35; margin-top:4px; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.head .bh { display:flex; align-items:center; gap:8px; font-size:15px; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.stat td { font-weight:600; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.sec th { height:34px; padding:12px 0 4px; color:var(--fg); font-weight:600; vertical-align:bottom; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt .it span { line-height:1.25; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) .it { display:flex; align-items:center; gap:8px; min-height:30px; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) .it img, :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) .it i { width:26px; height:26px; object-fit:contain; flex:none; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) .it i { display:inline-block; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) .it em { font-style:normal; color:var(--muted); }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; font-variant-numeric:tabular-nums; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt :is(th,td) { height:38px; padding:0 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; white-space:normal; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt tbody th { color:var(--muted); font-weight:400; padding-left:0; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt tr.head td { height:auto; padding:4px 10px 10px; vertical-align:top; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt tr.head .use { color:var(--muted); font-size:12.5px; line-height:1.35; margin-top:4px; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt tr.head .bh { display:flex; align-items:center; gap:8px; font-size:15px; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt tr.stat td { font-weight:600; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt tr.sec th { height:34px; padding:12px 0 4px; color:var(--fg); font-weight:600; vertical-align:bottom; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt .it span { line-height:1.25; }
   :where(:root[data-tool="dredgebuilds"]) table.m { width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed; font-variant-numeric:tabular-nums; }
   :where(:root[data-tool="dredgebuilds"]) table.m :is(th,td) { height:40px; padding:0 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; vertical-align:middle; overflow:hidden; text-overflow:ellipsis; }
   :where(:root[data-tool="dredgebuilds"]) table.m th { position:sticky; top:0; background:var(--panel); cursor:pointer; user-select:none; font-weight:600; white-space:normal; line-height:1.25; height:auto; padding-top:8px; padding-bottom:8px; vertical-align:bottom; }
   :where(:root[data-tool="dredgebuilds"]) table.m :is(td,th).r { text-align:right; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it.noic { padding-left:34px; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) .it.noic { padding-left:34px; }
   :where(:root[data-tool="dredgebuilds"]) .mn { display:flex; align-items:center; gap:8px; min-width:0; }
   :where(:root[data-tool="dredgebuilds"]) .mn img { width:26px; height:26px; object-fit:contain; flex:none; }
   :where(:root[data-tool="dredgebuilds"]) .mn span { overflow:hidden; text-overflow:ellipsis; }
@@ -19559,9 +19566,9 @@
   :where(:root[data-tool="dredgebuilds"]) table.m .w-n { width:21%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-r { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-b { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-z { width:19%; }
   :where(:root[data-tool="dredgebuilds"]) table.m :is(.w-c,.w-pm,.w-pa,.w-t) { width:9%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-p { width:10%; }
   @media (max-width:640px) {
-    :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt { font-size:12px; }
-    :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt :is(th,td) { padding:0 6px; }
-    :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt .it img { width:22px; height:22px; }
+    :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt { font-size:12px; }
+    :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt :is(th,td) { padding:0 6px; }
+    :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt .it img { width:22px; height:22px; }
     :where(:root[data-tool="dredgebuilds"]) table.m .w-n { width:32%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-z { width:23%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-b { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-c { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-pa { width:12%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-t { width:13%; }
     :where(:root[data-tool="dredgebuilds"]) table.m :is(th,td) { padding:0 3px; }
     :where(:root[data-tool="dredgebuilds"]) table.m .vn { font-size:10px; }
@@ -19574,21 +19581,21 @@
     :where(:root[data-tool="dredgebuilds"]) .mn small { display:block; font-size:11px; margin-left:0; }
     :where(:root[data-tool="dredgebuilds"]) .mn img { width:22px; height:22px; }
   }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt td.mus { padding-top:6px; padding-bottom:6px; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt .bku { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.note td { height:auto; padding:8px 10px; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt td.mus { padding-top:6px; padding-bottom:6px; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt .bku { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt tr.note td { height:auto; padding:8px 10px; }
   :where(:root[data-tool="dredgebuilds"]) .fbr { align-items:center; margin:0 0 10px; }
   :where(:root[data-tool="dredgebuilds"]) .fbr .lab { margin-right:4px; }
   :where(:root[data-tool="dredgebuilds"]) table.m .vn { display:block; margin-top:2px; color:var(--muted); font-size:11px; line-height:1.2; white-space:nowrap; }
   :where(:root[data-tool="dredgebuilds"]) table.m td.bc { white-space:normal; height:auto; padding-top:5px; padding-bottom:5px; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.note td { color:var(--muted); font-size:12px; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt tr.note td { color:var(--muted); font-size:12px; }
   :where(:root[data-tool="dredgebuilds"]) .prog { margin-top:12px; display:grid; gap:6px; }
   :where(:root[data-tool="dredgebuilds"]) .prog[hidden] { display:none; }
   :where(:root[data-tool="dredgebuilds"]) .pbar { height:10px; border-radius:999px; background:var(--line); overflow:hidden; }
   :where(:root[data-tool="dredgebuilds"]) .pbar i { display:block; height:100%; width:0; border-radius:inherit; background:var(--accent, #4c8dff); transition:width .45s linear; }
   :where(:root[data-tool="dredgebuilds"]) .pline { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; flex-wrap:wrap; }
   :where(:root[data-tool="dredgebuilds"]) .pline .pr { font-variant-numeric:tabular-nums; color:var(--muted); }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt .why { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; white-space:normal; }
+  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="areabuilds"])) table.bt .why { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; white-space:normal; }
   :where(:root[data-tool="dredgebuilds"]) #whyOn + span { font-size:13px; }
   :where(:root[data-tool="dredgebuilds"]) .stale { margin:8px 0; padding:8px 12px; border:1px solid var(--warn, #d9a441); border-radius:8px; color:var(--warn, #d9a441); font-size:13px; }
   :where(:root[data-tool="dredgebuilds"]) .stale[hidden] { display:none; }
@@ -20795,6 +20802,18 @@ const modAvg = (N, T) => { let p = 1, s = 0; for (let i = 0; i < T.left.length; 
 const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), T = mvOf(night), L = modStrength(Math.max(1, mb) / 100, luck || 0); return 1 - q + q * (MOD_MIX[0] * modAvg(1, T) + MOD_MIX[1] * modAvg(Math.max(1, L * MOD_PART), T) + MOD_MIX[2] * modAvg(L, T)); };
 // the chance that a modified find has one of the n rarest modifiers (n counted in MODW's order)
 const modTop = (mb, luck, night, last) => { const T = mvOf(night), l = T.left[T.k.indexOf(last)], L = modStrength(Math.max(1, mb) / 100, luck || 0); return 1 - MOD_MIX[0] * l - MOD_MIX[1] * Math.pow(l, Math.max(1, L * MOD_PART)) - MOD_MIX[2] * Math.pow(l, L) - (1 - MOD_MIX[0] - MOD_MIX[1] - MOD_MIX[2]); };
+// the chance that one find has this modifier: one of the panning ones, "Any", "Cosmic+" (Cosmic or rarer), or the two an enchant gives
+// at a known rate (Void Touched 5% Voidtorn, Crystal Touch 10% Crystalline). Galactic tools give Voidtorn too, but not at a known rate
+const MOD_ENCH = { Voidtorn: ["Void Touched", 0.05], Crystalline: ["Crystal Touch", 0.1] };
+const modChance = (k, t, st, night) => {
+  if (st && st.b && st.b.purity) return 0;
+  const en = MOD_ENCH[k]; if (en) return st && st.shEn === en[0] ? en[1] : 0;
+  const mb = t["Modifier Boost"], q = ptAnyMod(mb); if (k === "Any") return q;
+  const n = night || k === "Lunar";
+  if (k === "Cosmic+") return q * modTop(mb, t.Luck, n, "Cosmic");
+  const i = mvOf(n).k.indexOf(k); if (i < 0) return 0;
+  return q * Math.max(0, modTop(mb, t.Luck, n, k) - (i ? modTop(mb, t.Luck, n, mvOf(n).k[i - 1]) : 0));
+};
 // Volcanic rune: Scorching ores are 25% bigger (t.scorch = the share of ores that are Scorching, 0 without the rune; set by My setup's totals)
 const VOLC_X = 1.25;
 const volcSize = (t) => 1 + (VOLC_X - 1) * (t.scorch || 0);
@@ -22178,6 +22197,7 @@ start();
     <p class="hint" id="goalTxt"><\/p>
     <div class="row" id="tgtRow">
       <div class="fld grow" id="minFld"><span class="lab">Target mineral <small class="opt">optional<\/small><\/span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Target mineral"><small class="hint" id="minWhy"><\/small><\/div>
+      <label class="fld" id="modFld"><span class="lab">Modifier<\/span><select id="mod"><\/select><small class="hint" id="modTxt"><\/small><\/label>
       <label class="fld" id="kgFld"><span class="lab">Target weight (kg) <small class="opt">optional<\/small><\/span><input type="number" id="kg" min="0" step="0.1" inputmode="decimal"><small class="hint">Scores the chance of a find at least this heavy.<\/small><\/label>
       <label class="ck adv" id="capFld" title="A luck cap only helps minerals that aren't the rarest in their zone. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap<\/label>
     <\/div>
@@ -22293,7 +22313,7 @@ const PW = window.parent;
 const MUTN = ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Festive", "Sunforged", "Prismatic"];
 const X2 = P.x2 || {};
 let S = {
-  goal: "onetap", min: "", kg: "", bestZone: true, drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
+  goal: "onetap", mod: "Cosmic", min: "", kg: "", bestZone: true, drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
   curOwned: true, pick: false, pickK: { tot: true, money: true, other: false, relic: false }, showCons: true, budget: "few", nUp: 3, musMax: "Exotic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
@@ -22315,13 +22335,19 @@ const GOALS = [
   ["persell", "Money per sell", "The average value of what you sell: the zone's mineral mix at your luck, times sell value, average size (Size Boost and how your capacity spreads the rolls), the average modifier increase (how often you get one and which) and Sell Boost. Also shows a full backpack's worth."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
   ["hybrid", "Hybrid", "For museum hunting: finds that are rare, have a strong modifier (Cosmic or better) and are heavy enough for a good museum boost. Modifier Boost counts most. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel), then luck, capacity and speed take over."],
+  ["modifier", "Modifier hunting", "Most finds per minute with the modifier you pick: minerals per minute × the chance one gets it. Pick a mineral too, and only that one counts. More Modifier Boost isn't always better: it turns common modifiers like Shiny into rarer ones."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests and each loadout is built to finish the ones it's for in the least time, in their best zones and with their best luck caps."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
+// the modifiers a build can go for: [value, label]
+const HUNT = [["Any", "Any modifier"], ["Cosmic+", "Cosmic or rarer"]].concat(MODW.map(([k]) => [k, k + (k === "Lunar" ? " (night only)" : "")]), [["Voidtorn", "Voidtorn (Void Touched shovel)"], ["Crystalline", "Crystalline (Crystal Touch shovel)"]]);
+const huntLab = () => (S.mod === "Any" ? "modified" : S.mod === "Cosmic+" ? "Cosmic or rarer" : S.mod);
+const nightOn = () => S.night || (S.goal === "modifier" && S.mod === "Lunar");
 const GOAL_STATS = {
+  modifier: ["Modifier Boost", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Luck"],
   persell: ["Size Boost", "Modifier Boost", "Sell Boost", "Luck", "Capacity", "Inventory Size"],
   dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tomb: ["Luck", "Capacity"],
@@ -22454,6 +22480,8 @@ function goalFns(raw) {
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
     // museum hunting: finds per minute × the chance of a strong modifier × the average museum boost, weighed so Modifier Boost leads,
     // then Size Boost until finds reach museum weight, then luck, capacity and speed
+    // one modifier, on one mineral or on anything (the whisker for finds keeps the search moving before the enchant it needs is on)
+    modifier: { val: (t, st) => (modChance(S.mod, t, st, nightOn()) + 1e-7) * (ef ? each(effL(t, st)).p : 1) * PI(t, st) * perMin(t), lab: \`\${huntLab()} \${m ? m.n : "finds"} per minute\`.replace(/^./, (c) => c.toUpperCase()), fmt: rateFmt },
     hybrid: { val: (t, st) => 1000 * Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.5) * Math.pow(musAvg(t, st), 2) * Math.pow(musMod(t, st) + 1e-9, 1.5), lab: ef ? \`\${m.n} hybrid score\` : "Hybrid score", fmt: (v) => (v >= 10 ? fmt(v, 0) : v >= 0.01 ? fmt(v, 2) : v > 0 ? "Under 0.01" : "0") },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: \`\${m.n} at \${fmt(kg, 1)} kg+ per minute\`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * volcSize(t) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: \`\${m.n} per minute\`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
@@ -22538,6 +22566,7 @@ function owns(n) { if (unowned("item", n)) return false; return ptInv.status("it
 function ownsEn(n) { if (unowned("en", n)) return false; return ptEnReach(n) || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
 // areas of What I have with nothing selected count as nothing unlocked (and the results say so)
 const TRINKETS = (X2.trinkets || []).map((t) => t.n);
+const SH_ENB = new Set(((P.ench || {}).shovel || []).map((x) => x.n));
 const TRINKB = Object.fromEntries((X2.trinkets || []).map((t) => [t.n, t]));
 const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || [])].map((x) => x.n);
 function emptyAreas() {
@@ -22611,6 +22640,7 @@ function cfg(kind, scn) {
   (S.must || []).forEach((n) => reqs.push({ k: "must", n }));
   (S.lims || []).forEach((l) => { if (l.s && (l.min !== "" || l.max !== "")) reqs.push({ k: "stat", s: l.s, min: l.min === "" ? null : +l.min, max: l.max === "" ? null : +l.max }); });
   const owned = kind === "owned";
+  const needEn = S.goal === "modifier" && MOD_ENCH[S.mod] ? MOD_ENCH[S.mod][0] : "";
   const lock = { slots: {} };
   Object.entries(S.locks || {}).forEach(([k, v]) => { if (!v) return; if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true; else lock[k] = true; });
   const allowRune = (r) => owns(r) || (!owned && ptInv.status("item", r) === "want");
@@ -22618,16 +22648,16 @@ function cfg(kind, scn) {
   if (kind === "up" && S.budget === "all") {
     const nsk = (n) => ptInv.status("item", n) !== "skip";
     return Object.assign(cfgBase(kind, scn), {
-      avail: nsk, availEn: () => true, canNew: nsk,
+      avail: nsk, availEn: (n) => !needEn || n === needEn || !SH_ENB.has(n), canNew: nsk,
       detail: (n) => (owns(n) ? detailOf(n) : null), countOf: (n) => (owns(n) ? copiesOf(n) : 0),
       runeSlots: 5, runes: RUNES.filter(nsk).filter(noSolo),
       musPairs: null, musAvail: (n) => ptInv.status("min", n) !== "skip",
     });
   }
   return {
-    buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: false, night: S.night,
+    buffs: buffSet(scn), perfect, streak: perfect && S.streak, sun: S.sun, nomad: S.nomad, trkMax: false, night: nightOn(),
     avail: owned ? (n) => owns(n) || canMakeNow(n) : (n) => owns(n) || canGet(n),
-    availEn: owned ? ownsEn : (n) => ownsEn(n) || canGetEn(n),
+    availEn: (n) => (!needEn || n === needEn || !SH_ENB.has(n)) && (ownsEn(n) || (!owned && canGetEn(n))),
     detail: (n) => (owns(n) ? detailOf(n) : null),
     countOf: (n) => (owns(n) ? copiesOf(n) : 0),
     canNew: owned ? canMakeNow : canGet,
@@ -22654,6 +22684,7 @@ const EASY = [
   ["onetap", "Find rare minerals", "A build with lots of luck that fills the pan in one dig. Good for most players."],
   ["money", "Make money", "The most money per minute from everything you pan."],
   ["items", "Get lots of minerals", "As many minerals per minute as possible, for crafting materials and Dredge Master requests."],
+  ["modifier", "Hunt a modifier", "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one."],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
 ];
@@ -22695,11 +22726,14 @@ function drawForm() {
   (S.dr || []).forEach((d, i) => { const q = $("dq" + i), c = $("dc" + i); if (q && document.activeElement !== q) q.value = d.n || ""; if (c && document.activeElement !== c) c.value = d.c || 1; });
   $("bzFld").hidden = !(S.goal === "money" || S.goal === "persell");
   $("bestZone").checked = S.bestZone !== false;
-  $("capFld").hidden = !["onetap", "items", "size", "tomb"].includes(S.goal);
-  $("minWhy").textContent = S.simple && S.goal !== "money" ? "Looking for one mineral? Pick it here. Leave it empty for all of them." : S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
+  $("capFld").hidden = !["onetap", "items", "size", "tomb", "modifier"].includes(S.goal);
+  $("modFld").hidden = S.goal !== "modifier";
+  $("mod").innerHTML = HUNT.map(([k, l]) => \`<option value="\${k}"\${S.mod === k ? " selected" : ""}>\${l}<\/option>\`).join("");
+  $("modTxt").textContent = S.mod === "Voidtorn" ? "Counts the 5% from the Void Touched shovel enchant. Galactic tools give some too, but how many isn't known." : S.mod === "Crystalline" ? "Counts the 10% from the Crystal Touch shovel enchant. Every mineral from a geode is Crystalline too." : S.mod === "Lunar" ? "Only at night, so this counts as playing at night." : "Treasured and Entombed only come from chests and the Tomb, so no build helps with them.";
+  $("minWhy").textContent = S.goal === "modifier" ? "Pick the mineral you need it on. Leave it empty for any mineral." : S.simple && S.goal !== "money" ? "Looking for one mineral? Pick it here. Leave it empty for all of them." : S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
   $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
   const p = PROG();
-  const fz = farmZone(), az = autoZone();
+  const fz = farmZone(), az = (!fz && zoneInfo().z) || autoZone();
   $("farm").innerHTML = \`<option value="">Pick for me\${az && !(S.goal === "money" || S.goal === "persell") ? \` (\${esc(az)})\` : ""}<\/option>\` + ptAreas().concat("Limited time").map((a) => { const zs = LOCS.filter((l) => l.rg === a && (a === "Limited time" || reached(l.n))); return zs.length ? \`<optgroup label="\${esc(a)}">\${zs.map((l) => \`<option\${fz === l.n ? " selected" : ""}>\${esc(l.n)}<\/option>\`).join("")}<\/optgroup>\` : ""; }).join("");
   const li = ptLastIdx();
   $("top").innerHTML = \`<option value="">Pick your last zone<\/option>\` + ptAreas().map((r, i) => \`<option value="\${esc(r)}"\${i === li ? " selected" : ""}>\${esc(r)}\${ptAreaList(r) ? \`: \${esc(ptAreaList(r))}\` : ""}<\/option>\`).join("");
@@ -22799,6 +22833,7 @@ const PRESET_W = {
   hybrid: { "Rare finds per minute": 2, "Modifier Boost": 5, "Size Boost": 2.5 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
+  modifier: { "Minerals per minute": 5, "Modifier Boost": 3 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
   tomb: { Luck: 1, Capacity: 0.6 },
 };
@@ -22810,7 +22845,7 @@ async function formulaW() {
   let tot = null, st = null;
   try { const cw = await PW.ptCalcWin(); tot = cw.ptAdv.totals(); st = cw.ptAdv.snapshot(); } catch (e) {}
   if (!tot || !st) return;
-  const key = S.goal + "|" + JSON.stringify(tot) + "|" + (S.min || "") + "|" + (S.kg || "") + "|" + (zoneInfo().z || "") + "|" + S.drMode + "|" + S.bestZone;
+  const key = S.goal + "|" + JSON.stringify(tot) + "|" + (S.min || "") + "|" + (S.kg || "") + "|" + (zoneInfo().z || "") + "|" + S.drMode + "|" + S.bestZone + "|" + S.mod;
   if (FW.key === key && FW.w) return;
   let g; try { g = goalFns(true).g; } catch (e) { return; }
   const t0 = Object.assign({}, tot);
@@ -22881,12 +22916,15 @@ $("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.
   const l = S.lims[i]; if (l.min !== "" && l.max !== "" && +l.min > +l.max) { if (t.dataset.lmin != null) l.max = ""; else l.min = ""; ptSay("The minimum can't be above the maximum"); save(); drawForm(); return; } save(); });
 ["perfect", "streak", "mastered", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
 $("bestZone").addEventListener("change", () => { S.bestZone = $("bestZone").checked; save(); });
+$("mod").addEventListener("change", () => { S.mod = $("mod").value; save(); drawForm(); });
 $("kg").addEventListener("change", () => { S.kg = $("kg").value; save(); });
 $("allNoCons").addEventListener("change", () => { S.allNoCons = $("allNoCons").checked; save(); drawForm(); });
 $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
 $("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });
 $("pSome").addEventListener("input", () => { S.pSome = +$("pSome").value; save(); $("pSomeTxt").textContent = +S.pSome > 0 ? \`Occasional buffs count \${Math.round(S.pSome * 100)}% in the ranking.\` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately."; });
 $("voidOk").addEventListener("change", () => { ptInv.setProg({ void: $("voidOk").checked }); drawForm(); });
+// opened from Best build for each area
+window.ptAdvOpen = (area, goal, rings) => { ptInv.setProg({ top: area, rings }); Object.assign(S, { goal, min: "", budget: "long" }); save(); drawForm(); window.scrollTo(0, 0); };
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (!b) return; S.simple = b.dataset.mode === "1"; save(); drawForm(); drawFolds(); if (LAST) showRes(); });
 [["farm", "farm"], ["top", "top"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
 document.addEventListener("click", (e) => { if (e.target.closest("[data-editinv]")) $("editInv").click(); });
@@ -22946,6 +22984,7 @@ function whereMin(n) {
 // Have and Want tags (not with "Anything in the game", where what you own doesn't matter)
 const statusTag = (k, n) => { if (S.budget === "all" || k === "en") return ""; const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have<\/span>' : s === "want" ? '<span class="tg tg-want">Want<\/span>' : ""; };
 
+const modP = (p) => (!(p > 0) ? "Never" : p >= 0.01 ? fmt(p * 100, p < 0.1 ? 1 : 0) + "%" : "1 in " + fmt(1 / p, 0));
 // Dig Strength to spare over what fills the pan in one dig (below 0: how much is missing)
 const tapSpare = (t) => t["Dig Strength"] - t.Capacity / digFill(1);
 // one build's numbers under a set of buffs
@@ -22957,6 +22996,7 @@ function numbers(A, st, c, fns, both) {
   const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: tapSpare(t), marginNoStr: tapSpare(noStr), perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panKept(panItems(t.Capacity), st && st.trinket) * fns.perMin(t); r.cap = e.cap; }
   r.mus = fns.musShare(t, st);
+  if (S.goal === "modifier") r.modP = modChance(S.mod, t, st, nightOn());
   if (S.goal === "hybrid") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
@@ -23122,6 +23162,7 @@ function showRes() {
     \${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
     \${fns.useBest ? row("Best zone", (n) => esc(n.zone || "-")) : ""}
     \${S.goal === "persell" && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
+    \${S.goal === "modifier" ? row(\`Chance a find is \${esc(huntLab())}\`, (n) => modP(n.modP)) : ""}
     \${S.goal === "hybrid" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
     \${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     \${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
@@ -23161,7 +23202,8 @@ function showRes() {
   const easyLine = () => {
     const a = numbers(A, L.nowSt, L.cO, fns, false), b = numbers(A, sel, curCfg(), fns, false), x = b.v / a.v, t = b.t;
     const gain = !(x > 0) || !isFinite(x) ? "" : x >= 50 ? "<b>Far better<\/b> for this goal than what's in My setup now. " : x >= 2 ? \`<b>\${fmt(x, x < 10 ? 1 : 0)}× as good<\/b> for this goal as what's in My setup now. \` : x > 1.005 ? \`<b>\${fmt((x - 1) * 100, 0)}% better<\/b> for this goal than what's in My setup now. \` : "About as good as what's in My setup now. ";
-    return \`<p class="easy">\${gain}Luck \${fmt(t.Luck, 0)}, Capacity \${fmt(t.Capacity, 0)}, \${b.digs} dig\${b.digs === 1 ? "" : "s"} and \${b.shakes} shake\${b.shakes === 1 ? "" : "s"} per pan.<\/p>\`;
+    const hunt = S.goal === "modifier" ? \`\${esc(fns.g.lab.replace(/ per minute$/, ""))}: <b>\${fns.g.fmt(b.v)}\${b.v >= 0.1 ? " per minute" : ""}<\/b>\${fns.m ? \`. One \${esc(fns.m.n)} in \${b.modP > 0 ? fmt(1 / b.modP, b.modP > 0.1 ? 1 : 0) : "-"} is \${esc(huntLab())}\` : ""}. \` : "";
+    return \`<p class="easy">\${hunt}\${gain}Luck \${fmt(t.Luck, 0)}, Capacity \${fmt(t.Capacity, 0)}, \${b.digs} dig\${b.digs === 1 ? "" : "s"} and \${b.shakes} shake\${b.shakes === 1 ? "" : "s"} per pan.<\/p>\`;
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = \`<div class="advhead"><h2>\${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "The best build up to your last zone") : "Your best build with what you own"}<\/h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image<\/button>\${S.simple ? "" : \`<button type="button" class="btn" data-towhy>Why this build ↓<\/button>\`}<\/div><\/div>\`;
@@ -23256,6 +23298,7 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   }
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(\`Keep your perfect-dig streak going for \${st.shEn}\`);
+  if (S.goal === "modifier" && S.mod === "Lunar") items.push("Only pan at night: Lunar can't drop during the day");
   if (n.margin < 0) items.push(\`It takes \${n.digs} digs to fill the pan\`);
   // why Toughened: it only adds Toughness, which counts for the zone's Toughness rule
   if (st.shEn === "Toughened" || st.panEn === "Toughened") { const zt = fns.Z ? toughOf(fns.Z) : 0, tt = +n.t.Toughness || 0; items.push(S.rTough && zt > 0 ? \`Toughened is there for \${fns.Z}'s Toughness \${zt}: you'd have \${fmt(tt - 2, 0)} without it\` : "Toughened only adds Toughness, which this goal doesn't use: any other enchant does the same here"); }
@@ -23275,6 +23318,7 @@ function assumeHTML() {
   out.push(S.craft ? "Equipment you can craft counts as available: anything that needs no blueprint, plus the blueprints you have" : "Crafting is off: only equipment in My setup and limited-time pieces you have");
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
+  if (S.goal === "modifier") out.push("Modifier chances come from the same model as Modifier odds, a rough guess since the December update. The Alchemist's Crucible can upgrade modifiers, but its order isn't known, so it isn't counted");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");
   out.push("Luck, size, speed and money are estimates from the toolkit's fitted formulas (Formulas, How it works)");
   out.push("The search tries each part in turn from a few starting points, so it's the best build found, not every combination");
@@ -23365,6 +23409,7 @@ document.addEventListener("click", async (e) => {
 // (only that build: nothing about what you own or wear now). The name is taken when the search runs, not from the form as it is now.
 function shotName(fns) {
   const g = GOALS.find((x) => x[0] === S.goal), dr = S.goal === "dredge";
+  if (S.goal === "modifier") return { title: huntLab().replace(/^./, (c) => c.toUpperCase()) + " hunting build", sub: [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" "), pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
   const sub = dr ? (fns.DR || []).map((d) => \`\${fmt(d.c, 0)}× \${d.m.n}\`).join(", ") : [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" ");
   return { title: (g ? g[1] : "Best") + (dr ? (S.drMode === "capped" ? ", capped" : ", uncapped") : "") + " build", sub, pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
 }
@@ -30674,6 +30719,194 @@ draw();
 <\/body>
 <\/html>
 `,
+    areabuilds:
+      `<!doctype html>
+<html lang="en" data-tool="areabuilds">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best build for each area<\/title>
+
+%%COMMON%%
+<\/head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Best build for each area<\/h1>
+    <p class="lede">What to aim for before you move on. Everything here can be bought, found or crafted by that area.<\/p>
+  <\/header>
+
+  <section class="card">
+    <div class="top">
+      <label class="fld"><span class="lab">My last zone<\/span><select id="area"><\/select><\/label>
+      <div class="chips" id="rg" role="group" aria-label="Ring slots"><\/div>
+    <\/div>
+    <div class="chips" id="goal" role="group" aria-label="Goal"><\/div>
+    <p class="hint" id="sum"><\/p>
+    <div class="st" id="st"><\/div>
+    <div id="bt"><\/div>
+    <div class="acts"><button type="button" class="btn pri" id="adv">Make it fit my gear in Build advisor<\/button><\/div>
+  <\/section>
+
+  <section class="card">
+    <h2>What you need to craft it<\/h2>
+    <p class="hint">One craft of every piece, with where each mineral is most common up to this area.<\/p>
+    <div class="ig" id="mat"><\/div>
+  <\/section>
+
+  <section class="card">
+    <h2>Good to know<\/h2>
+    <ul class="hint">
+      <li><b>You don't need all of it.<\/b> The button above puts it in the best order for the gear you already have.<\/li>
+      <li><b>Normal gear:<\/b> stats are with 5★ pieces at a 50% roll, no mutations, no museum modifiers and no runes, totems or potions. Anything better is extra.<\/li>
+      <li><b>Museum:<\/b> stats count each mineral at its full-boost weight. A lighter one gives less.<\/li>
+      <li><b>Enchants<\/b> are random, so take them as something to aim for.<\/li>
+      <li><b>Blueprint<\/b> means the piece needs its blueprint before you can craft it.<\/li>
+      <li>Counts perfect digs and 2 seconds of walking per pan. Limited-time gear and minerals are left out.<\/li>
+    <\/ul>
+  <\/section>
+
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
+<\/div>
+<script>// the best build for each area, worked out with the Build advisor's search (December 2026): "area|goal|ring slots" ->
+// p pan + enchant, s shovel + enchant ("" = any), t trinket, n necklace, c charm, r rings (most useful first), m museum, st stats, d digs + shakes, z zone for money, T Toughness needed
+// Gear 5★ with a 50% roll, no mutations, museum without modifiers, no runes, totems or potions, perfect digs, 2 s of walking per pan, limited-time things left out
+const AB_STATS = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost", "Toughness"];
+const AB = {
+  "Rubble Creek|onetap|8": {"p":["Silver Pan","Divine"],"s":["Reinforced Shovel","Tempered"],"t":"","n":"Topaz Necklace","c":"Crown","r":["Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Ruby Ring","Ruby Ring","Ruby Ring","Ruby Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond"],"Legendary":["Aetherite","Diamond","Rose Gold"],"Epic":["Aurorite","Opal","Emerald"],"Rare":["Meteoric Iron","Lapis Lazuli","Ruby"],"Uncommon":["Sapphire","Topaz","Titanium"],"Common":["Pyrite","Amethyst","Platinum"]},"st":[122.6,85.9,14.5,5.3,170.1,120,58.5,0,65,3],"d":[4,17],"z":"","T":2},
+  "Rubble Creek|money|8": {"p":["Silver Pan","Midas"],"s":["Reinforced Shovel","Tempered"],"t":"","n":"Topaz Necklace","c":"Crown","r":["Meteor Ring","Meteor Ring","Ruby Ring","Ruby Ring","Ruby Ring","Ruby Ring","Ruby Ring","Ruby Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond"],"Legendary":["Rose Gold","Aetherite","Diamond"],"Epic":["Osmium","Emerald","Opal"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Titanium","Sapphire","Topaz"],"Common":["Amethyst","Platinum","Gold"]},"st":[97,32.4,11,3.7,152.1,120,91.8,0,120.8,3],"d":[2,9],"z":"Rubble Creek Deposits","T":2},
+  "Rubble Creek|items|8": {"p":["Plastic Pan","Cosmic"],"s":["Silver Shovel",""],"t":"","n":"Topaz Necklace","c":"Lapis Armband","r":["Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond"],"Legendary":["Aetherite","Catseye","Rose Gold"],"Epic":["Iridium","Opal","Aurorite"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Titanium","Sapphire","Topaz"],"Common":["Platinum","Pyrite","Amethyst"]},"st":[17.6,90.1,20.5,12.9,271.7,144,25,0,20,2],"d":[3,7],"z":"","T":2},
+  "Fortune River|onetap|8": {"p":["Diamond Pan","Divine"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Topaz Necklace","c":"Crown","r":["Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Ruby Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Diamond","Rose Gold","Aetherite"],"Epic":["Iridium","Opal","Emerald"],"Rare":["Meteoric Iron","Lapis Lazuli","Ruby"],"Uncommon":["Sapphire","Titanium"],"Common":["Gold","Amethyst","Platinum"]},"st":[185,160,21.8,11.1,283.5,120,56,10,68.3,4],"d":[5,15],"z":"","T":3},
+  "Fortune River|money|8": {"p":["Diamond Pan","Midas"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Mass Accumulator","c":"Crown","r":["Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Ruby Ring","Ruby Ring","Ruby Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Diamond","Palladium","Aetherite"],"Epic":["Opal","Osmium","Emerald"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Sapphire","Titanium"],"Common":["Amethyst","Platinum","Gold"]},"st":[139,140,15.8,6.9,253.5,120,162,10,155.3,4],"d":[6,21],"z":"Fortune River","T":3},
+  "Fortune River|items|8": {"p":["Diamond Pan","Destructive"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Topaz Necklace","c":"Lapis Armband","r":["Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Aetherite","Catseye","Rose Gold"],"Epic":["Iridium","Opal","Aurorite"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Titanium","Sapphire","Topaz"],"Common":["Platinum","Gold","Amethyst"]},"st":[75.8,138,23.5,20.1,355.3,144,13.5,10,21,4],"d":[4,7],"z":"","T":3},
+  "Fortune River Delta|onetap|8": {"p":["Diamond Pan","Destructive"],"s":["Diamond Shovel",""],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Moon Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Diamond","Aetherite","Rose Gold"],"Epic":["Emerald","Aurorite","Iridium"],"Rare":["Lapis Lazuli","Silver Clamshell","Meteoric Iron"],"Uncommon":["Sapphire","Titanium","Neodymium"],"Common":["Amethyst","Platinum","Silver"]},"st":[380,250,12,12.5,627,354,104.6,90,110,4],"d":[14,20],"z":"","T":4},
+  "Fortune River Delta|money|8": {"p":["Diamond Pan","Cosmic"],"s":["Diamond Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Meteor Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring","Heart of the Ocean","Heart of the Ocean","Heart of the Ocean"],"m":{"Exotic":[],"Mythic":["Painite","Pink Diamond"],"Legendary":["Aetherite","Palladium","Diamond"],"Epic":["Emerald","Iridium","Osmium"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Neodymium","Titanium","Sapphire"],"Common":["Amethyst","Platinum","Gold"]},"st":[379,330,13.8,9.3,378,230,158.9,90,209.3,4],"d":[16,36],"z":"Fortune River","T":4},
+  "Fortune River Delta|items|8": {"p":["Diamond Pan","Destructive"],"s":["Diamond Shovel",""],"t":"","n":"Topaz Necklace","c":"Speed Coil","r":["Meteor Ring","Meteor Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Aetherite","Catseye","Rose Gold"],"Epic":["Moonstone","Aurorite","Iridium"],"Rare":["Lapis Lazuli","Ruby","Meteoric Iron"],"Uncommon":["Neodymium","Smoky Quartz","Titanium"],"Common":["Platinum","Pyrite","Amethyst"]},"st":[109.5,135,18,17,572.8,342,13.5,10,20,4],"d":[5,8],"z":"","T":4},
+  "Sunset Beach|onetap|8": {"p":["Diamond Pan","Divine"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Inferlume"],"Legendary":["Rose Gold","Aetherite","Diamond"],"Epic":["Emerald","Iridium","Aurorite"],"Rare":["Ruby","Meteoric Iron","Silver Clamshell"],"Uncommon":["Smoky Quartz","Sapphire","Neodymium"],"Common":["Pearl","Silver","Platinum"]},"st":[945,310,107,53.3,274.5,123,77.5,90,310,4],"d":[2,6],"z":"","T":3},
+  "Sunset Beach|money|8": {"p":["Magnetic Pan","Cosmic"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer"],"m":{"Exotic":[],"Mythic":["Inferlume","Painite"],"Legendary":["Palladium","Rose Gold","Diamond"],"Epic":["Ashvein","Emerald","Osmium"],"Rare":["Lapis Lazuli","Silver Clamshell","Ruby"],"Uncommon":["Sapphire","Coral","Topaz"],"Common":["Gold","Seashell","Platinum"]},"st":[650,320.7,107,46,189,84.7,198.6,80,418.5,4],"d":[2,7],"z":"Fortune River","T":3},
+  "Sunset Beach|items|8": {"p":["Diamond Pan","Destructive"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Speed Coil","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer"],"m":{"Exotic":[],"Mythic":["Inferlume","Vortessence"],"Legendary":["Rose Gold","Aetherite","Catseye"],"Epic":["Aurorite","Iridium","Opal"],"Rare":["Meteoric Iron","Lapis Lazuli","Ruby"],"Uncommon":["Neodymium","Titanium","Sapphire"],"Common":["Pyrite","Platinum","Seashell"]},"st":[450,475,107,59.5,377.4,162,32.5,90,220,4],"d":[3,8],"z":"","T":3},
+  "Crystal Caverns|onetap|8": {"p":["Worldshaker","Divine"],"s":["Meteoric Shovel","Toughened"],"t":"","n":"Phoenix Heart","c":"Royal Federation Crown","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Prismatic Star","Prismatic Star"],"m":{"Exotic":[],"Mythic":["Inferlume","Pink Diamond"],"Legendary":["Rose Gold","Diamond","Aetherite"],"Epic":["Emerald","Iridium","Borealite"],"Rare":["Meteoric Iron","Silver Clamshell","Lapis Lazuli"],"Uncommon":["Smoky Quartz","Titanium","Neodymium"],"Common":["Pearl","Silver","Amethyst"]},"st":[1487.5,282,94,47.7,343,153.8,40,25,290,6],"d":[2,6],"z":"","T":5},
+  "Crystal Caverns|money|8": {"p":["Worldshaker","Midas"],"s":["Earthbreaker","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":[],"Mythic":["Painite","Prismara"],"Legendary":["Aetherite","Diamond","Palladium"],"Epic":["Emerald","Ashvein","Osmium"],"Rare":["Meteoric Iron","Lapis Lazuli","Azuralite"],"Uncommon":["Neodymium","Titanium","Smoky Quartz"],"Common":["Pearl","Copper","Gold"]},"st":[651.9,543.8,121.9,39.3,266.5,170.6,268.2,142.5,418.5,5],"d":[3,14],"z":"Fortune River","T":5},
+  "Crystal Caverns|items|8": {"p":["Aurora Pan","Destructive"],"s":["Earthbreaker",""],"t":"","n":"Celestial Rings","c":"Speed Coil","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":[],"Mythic":["Prismara","Vortessence"],"Legendary":["Aetherite","Starshine","Rose Gold"],"Epic":["Iridium","Aurorite","Borealite"],"Rare":["Meteoric Iron","Ruby","Lapis Lazuli"],"Uncommon":["Smoky Quartz","Neodymium","Sapphire"],"Common":["Platinum","Amethyst","Pearl"]},"st":[353.1,621.3,138.1,62.6,407.1,237,60,142.5,190,5],"d":[3,10],"z":"","T":5},
+  "Caldera Park|onetap|8": {"p":["Fossilized Pan","Divine"],"s":["Fossilized Shovel","Tempered"],"t":"","n":"Phoenix Heart","c":"Phoenix Wings","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Flarebloom","Prismara"],"Legendary":["Aetherite","Diamond","Starshine"],"Epic":["Aurorite","Emerald","Borealite"],"Rare":["Meteoric Iron","Peridot","Ruby"],"Uncommon":["Coral","Titanium","Smoky Quartz"],"Common":["Pearl","Silver","Pyrite"]},"st":[2321,448.5,150.6,50.1,265.4,171.9,-14.3,87.5,266,6],"d":[2,9],"z":"","T":5},
+  "Caldera Park|money|8": {"p":["Fossilized Pan","Midas"],"s":["Fossilized Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Apocalypse Bringer","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Prismara","Pink Diamond"],"Legendary":["Diamond","Palladium","Fire Opal"],"Epic":["Osmium","Emerald","Pyronium"],"Rare":["Peridot","Pyrelith","Azuralite"],"Uncommon":["Sapphire","Titanium","Zircon"],"Common":["Gold","Copper","Obsidian"]},"st":[1124.6,687.5,118.1,31.9,241.9,187.5,288.3,217.5,603.2,6],"d":[4,22],"z":"Infernal Heart","T":5},
+  "Caldera Park|items|8": {"p":["Dragonflame Pan","Cosmic"],"s":["Fossilized Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Dragon Claw","r":["Apocalypse Bringer","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Prismara","Volcanic Core"],"Legendary":["Starshine","Aetherite","Rose Gold"],"Epic":["Aurorite","Iridium","Borealite"],"Rare":["Ruby","Azuralite","Silver Clamshell"],"Uncommon":["Smoky Quartz","Sapphire","Titanium"],"Common":["Silver","Pyrite","Pearl"]},"st":[415.6,791.7,179.3,66,438.8,272.5,190,167.5,210,6],"d":[3,12],"z":"","T":5},
+  "Snowy Mountains|onetap|8": {"p":["Frostbite Pan","Divine"],"s":["Icebreaker",""],"t":"","n":"Frostthorn Pendant","c":"Cryogenic Preserver","r":["Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring"],"m":{"Exotic":["Cryonic Artifact"],"Mythic":["Inferlume","Flarebloom"],"Legendary":["Diamond","Catseye","Starshine"],"Epic":["Opal","Moonstone","Emerald"],"Rare":["Lapis Lazuli","Glacial Quartz","Peridot"],"Uncommon":["Titanium","Topaz","Sapphire"],"Common":["Seashell","Blue Ice","Pyrite"]},"st":[3470.4,688.2,462,88,254.2,217.5,45,0,161,6],"d":[1,8],"z":"","T":6},
+  "Snowy Mountains|money|8": {"p":["Frostbite Pan","Cosmic"],"s":["Icebreaker","Tempered"],"t":"","n":"Frostthorn Pendant","c":"Royal Federation Crown","r":["Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Mythril Ring"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Prismara","Pink Diamond"],"Legendary":["Tourmaline","Palladium","Diamond"],"Epic":["Pyronium","Ashvein","Osmium"],"Rare":["Peridot","Ruby","Pyrelith"],"Uncommon":["Zircon","Titanium","Smoky Quartz"],"Common":["Copper","Gold","Obsidian"]},"st":[1607.8,843.8,315,50,202.5,197.5,443,87.5,546.2,6],"d":[2,17],"z":"Infernal Heart","T":6},
+  "Snowy Mountains|items|8": {"p":["Frostbite Pan","Cosmic"],"s":["Icebreaker",""],"t":"","n":"Frostthorn Pendant","c":"Cryogenic Preserver","r":["Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":["Cryonic Artifact"],"Mythic":["Prismara","Frostshard"],"Legendary":["Aquamarine","Catseye","Starshine"],"Epic":["Opal","Aurorite","Moonstone"],"Rare":["Glacial Quartz","Azuralite","Silver Clamshell"],"Uncommon":["Topaz","Coral","Sapphire"],"Common":["Pearl","Silver","Blue Ice"]},"st":[1218.8,1026,690.3,130.5,297.6,215.6,165,50,163,6],"d":[1,8],"z":"","T":6},
+  "Overgrown Caves|onetap|8": {"p":["Abyssal Pan","Divine"],"s":["Abyssal Shovel","Tempered"],"t":"","n":"Amulet of Life","c":"Excalibur","r":["Dredge Master's Ring","Mythril Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring"],"m":{"Exotic":["Vineheart"],"Mythic":["Prismara","Flarebloom"],"Legendary":["Rose Gold","Diamond","Starshine"],"Epic":["Emerald","Borealite","Ammonite Fossil"],"Rare":["Ruby","Peridot","Silver Clamshell"],"Uncommon":["Coral","Titanium","Sapphire"],"Common":["Platinum","Amethyst","Blue Ice"]},"st":[7957.6,1989,665.6,166.3,232.4,179.2,55,240,34.5,8],"d":[2,12],"z":"","T":7},
+  "Overgrown Caves|money|8": {"p":["Abyssal Pan","Midas"],"s":["Abyssal Shovel","Tempered"],"t":"","n":"Frostthorn Pendant","c":"Royal Federation Crown","r":["Dredge Master's Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Mythril Ring","Mythril Ring","Prismatic Star","Prismatic Star"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Chrysoberyl","Prismara"],"Legendary":["Tourmaline","Palladium","Diamond"],"Epic":["Emerald","Pyronium","Osmium"],"Rare":["Amber","Pyrelith","Peridot"],"Uncommon":["Titanium","Glowberry","Zircon"],"Common":["Gold","Obsidian","Copper"]},"st":[3641.4,1318.8,540,83.8,167.4,195,354.8,65,567.2,8],"d":[2,16],"z":"Infernal Heart","T":7},
+  "Overgrown Caves|items|8": {"p":["Lifetouched Pan","Cosmic"],"s":["Abyssal Shovel","Tempered"],"t":"","n":"Frostthorn Pendant","c":"Speed Coil","r":["Dredge Master's Ring","Mythril Ring","Mythril Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring"],"m":{"Exotic":["Umbrite"],"Mythic":["Frostshard","Prismara"],"Legendary":["Aquamarine","Aetherite","Rose Gold"],"Epic":["Iridium","Golden Pearl","Ammonite Fossil"],"Rare":["Meteoric Iron","Silver Clamshell","Ruby"],"Uncommon":["Coral","Neodymium","Smoky Quartz"],"Common":["Silver","Platinum","Pearl"]},"st":[1781.3,2448,822.5,179.7,371.3,334.2,170,90,49,8],"d":[2,14],"z":"","T":7},
+  "Swamp & Marsh|onetap|8": {"p":["Blightflow Pan","Divine"],"s":["Venomspade Shovel","Tempered"],"t":"","n":"Venomshank","c":"Timelocked Soul","r":["Ring of Champions","Dredge Master's Ring","Umbrite Ring","Umbrite Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring"],"m":{"Exotic":["Vineheart"],"Mythic":["Flarebloom","Prismara"],"Legendary":["Bismuth","Diamond","Aetherite"],"Epic":["Iridium","Emerald","Mercury"],"Rare":["Azuralite","Gloomberry","Peridot"],"Uncommon":["Smoky Quartz","Topaz","Coral"],"Common":["Pyrite","Blue Ice","Platinum"]},"st":[12502.4,1883.4,418.8,157.6,410.4,360,155,140,235,9],"d":[3,12],"z":"","T":8},
+  "Swamp & Marsh|money|8": {"p":["Blightflow Pan","Midas"],"s":["Venomspade Shovel","Tempered"],"t":"","n":"Venomshank","c":"Royal Federation Crown","r":["Ring of Champions","Dredge Master's Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Prismara","Volcanic Core"],"Legendary":["Tourmaline","Diamond","Palladium"],"Epic":["Pyronium","Osmium","Emerald"],"Rare":["Pyrelith","Peridot","Amber"],"Uncommon":["Coral","Glowberry","Electrum"],"Common":["Obsidian","Gold","Copper"]},"st":[6110,1263.5,427.5,98.8,145,315,612,140,1108.1,9],"d":[2,13],"z":"Infernal Heart","T":8},
+  "Swamp & Marsh|items|8": {"p":["Blightflow Pan","Cosmic"],"s":["Venomspade Shovel","Tempered"],"t":"","n":"Frostthorn Pendant","c":"Timelocked Soul","r":["Ring of Champions","Purifying Ring","Purifying Ring","Purifying Ring","Purifying Ring","Dredge Master's Ring","Mythril Ring","Mythril Ring"],"m":{"Exotic":["Astral Spore"],"Mythic":["Frostshard","Prismara"],"Legendary":["Rose Gold","Catseye","Luminum"],"Epic":["Ammonite Fossil","Golden Pearl","Mercury"],"Rare":["Meteoric Iron","Silver Clamshell","Ruby"],"Uncommon":["Titanium","Coral","Sapphire"],"Common":["Pyrite","Seashell","Amethyst"]},"st":[2381.3,3608.6,1207.5,302.5,442.2,429.4,275,140,149,9],"d":[2,12],"z":"","T":8},
+  "Meteor Valley|onetap|8": {"p":["Nebula Pan","Mystical"],"s":["Starcrusher",""],"t":"","n":"Meteor Core","c":"Starlight Wings","r":["Ring of Champions","Ring of the Stars","Accretion Disk","Accretion Disk","Accretion Disk","Accretion Disk","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Vineheart"],"Mythic":["Prismara","Flarebloom"],"Legendary":["Bismuth","Diamond","Luminum"],"Epic":["Emerald","Ammonite Fossil","Aurorite"],"Rare":["Ruby","Meteoric Iron","Peridot"],"Uncommon":["Coral","Titanium","Nickel"],"Common":["Amethyst","Blue Ice","Platinum"]},"st":[16571,2769.5,925,347.3,643.6,397,154,270,120,10],"d":[2,8],"z":"","T":10},
+  "Meteor Valley|money|8": {"p":["Nebula Pan","Starstruck"],"s":["Starcrusher","Tempered"],"t":"","n":"Meteor Core","c":"Clockwork","r":["Ring of Champions","Ring of the Stars","Dredge Master's Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Volcanic Core","Prismara"],"Legendary":["Palladium","Diamond","Tourmaline"],"Epic":["Osmium","Pyronium","Ashvein"],"Rare":["Peridot","Amber","Pyrelith"],"Uncommon":["Electrum","Zircon","Glowberry"],"Common":["Obsidian","Copper","Gold"]},"st":[7219.2,2031.3,690,161.3,224,314,936.3,250,854.4,10],"d":[2,13],"z":"Infernal Heart","T":10},
+  "Meteor Valley|items|8": {"p":["Nebula Pan","Hyperspeed"],"s":["Starcrusher",""],"t":"","n":"Meteor Core","c":"Starlight Wings","r":["Ring of Champions","Dredge Master's Ring","Vortex Ring","Vortex Ring","Vortex Ring","Accretion Disk","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Starpiercer"],"Mythic":["Prismara","Vortessence"],"Legendary":["Starshine","Bismuth","Luminum"],"Epic":["Mercury","Iridium","Ammonite Fossil"],"Rare":["Gloomberry","Ruby","Glacial Quartz"],"Uncommon":["Sapphire","Titanium","Topaz"],"Common":["Pyrite","Amethyst","Seashell"]},"st":[4571.1,4981.5,1660.8,623.2,538.5,366.8,278,220,120,10],"d":[2,8],"z":"","T":10},
+  "Sunscorched Desert|onetap|8": {"p":["Pharaoh's Pan","Mystical"],"s":["Pharaoh's Shovel",""],"t":"","n":"Guardian Pendant","c":"Starlight Wings","r":["Ring of Champions","Ring of the Stars","Dredge Master's Ring","Accretion Disk","Accretion Disk","Accretion Disk","Sun's Gift","Sun's Gift"],"m":{"Exotic":["Key of Life"],"Mythic":["Prismara","Flarebloom"],"Legendary":["Diamond","Depleted Shard","Firefly Stone"],"Epic":["Emerald","Golden Pearl","Ammonite Fossil"],"Rare":["Ruby","Meteoric Iron","Peridot"],"Uncommon":["Topaz","Coral","Nickel"],"Common":["Seashell","Amethyst","Pyrite"]},"st":[33294.2,4815.1,1650.8,481.7,518.7,546,155,250,240,11],"d":[2,10],"z":"","T":11},
+  "Sunscorched Desert|money|8": {"p":["Pharaoh's Pan","Starstruck"],"s":["Pharaoh's Shovel","Tempered"],"t":"","n":"Meteor Core","c":"Lunar Mask","r":["Ring of Champions","Sun's Gift","Sun's Gift","Sun's Gift","Sun's Gift","Sun's Gift","Dredge Master's Ring","Ring of the Stars"],"m":{"Exotic":["Singularium"],"Mythic":["Prismara","Agate"],"Legendary":["Tourmaline","Palladium","Jasper"],"Epic":["Osmium","Ashvein","Bone"],"Rare":["Amber","Pyrelith","Sandsteel"],"Uncommon":["Glowberry","Zircon","Electrum"],"Common":["Pyrite","Obsidian","Copper"]},"st":[16046.9,4469,996.9,248.8,408,448,1008.4,327.5,1209.5,11],"d":[3,18],"z":"Infernal Heart","T":11},
+  "Sunscorched Desert|items|8": {"p":["Pharaoh's Pan","Cosmic"],"s":["Pharaoh's Shovel",""],"t":"","n":"Meteor Core","c":"Starlight Wings","r":["Ring of Champions","Dredge Master's Ring","Vortex Ring","Vortex Ring","Accretion Disk","Accretion Disk","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Cryonic Artifact"],"Mythic":["Vortessence","Prismara"],"Legendary":["Catseye","Firefly Stone","Luminum"],"Epic":["Borealite","Aurorite","Ammonite Fossil"],"Rare":["Glacial Quartz","Gloomberry","Azuralite"],"Uncommon":["Neodymium","Topaz","Nickel"],"Common":["Pyrite","Seashell","Silver"]},"st":[11375,8108.1,2719.5,904.5,531.3,358.8,320,225,160,11],"d":[2,9],"z":"","T":11},
+  "Pharaoh's Tomb|onetap|8": {"p":["Pharaoh's Pan","Mystical"],"s":["Pharaoh's Shovel","Tempered"],"t":"","n":"Guardian Pendant","c":"Starlight Wings","r":["Ring of Champions","Embalmer's Ring","Ring of the Stars","Ring of Ra","Dredge Master's Ring","Accretion Disk","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Feather of Ma'at"],"Mythic":["Prismara","Flarebloom"],"Legendary":["Catseye","Firefly Stone","Diamond"],"Epic":["Scarab Amber","Emerald","Golden Pearl"],"Rare":["Meteoric Iron","Ruby","Peridot"],"Uncommon":["Topaz","Nickel","Coral"],"Common":["Platinum","Pyrite","Seashell"]},"st":[32741.1,5069.3,1727,634.1,666,698.3,229.4,330,376.2,11],"d":[2,8],"z":"","T":10},
+  "Pharaoh's Tomb|money|8": {"p":["Pharaoh's Pan","Starstruck"],"s":["Pharaoh's Shovel","Tempered"],"t":"","n":"Heart Scarab","c":"Nemes of the Pharaoh","r":["Ring of Champions","Ring of Ra","Dredge Master's Ring","Ring of the Stars","Sun's Gift","Sun's Gift","Sun's Gift","Sun's Gift"],"m":{"Exotic":["Feather of Ma'at"],"Mythic":["Volcanic Core","Radiant Gold"],"Legendary":["Palladium","Jasper","Dragon Bone"],"Epic":["Bone","Osmium","Meteoric Gold"],"Rare":["Sandsteel","Amber","Pyrelith"],"Uncommon":["Nickel","Topaz","Electrum"],"Common":["Obsidian","Seashell","Copper"]},"st":[18260,3618.8,1208.9,262.7,357.3,403.7,1055.7,388.1,2070.3,11],"d":[2,14],"z":"Infernal Heart","T":10},
+  "Pharaoh's Tomb|items|8": {"p":["Pharaoh's Pan","Mystical"],"s":["Pharaoh's Shovel","Tempered"],"t":"","n":"Meteor Core","c":"Starlight Wings","r":["Embalmer's Ring","Ring of Champions","Dredge Master's Ring","Vortex Ring","Vortex Ring","Vortex Ring","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Feather of Ma'at"],"Mythic":["Prismara","Frostshard"],"Legendary":["Canopic Gold","Catseye","Luminum"],"Epic":["Mercury","Golden Pearl","Ammonite Fossil"],"Rare":["Ruby","Meteoric Iron","Natron Salt"],"Uncommon":["Topaz","Titanium","Nickel"],"Common":["Seashell","Amethyst","Pyrite"]},"st":[13833.8,8836.8,2962.5,743,561.1,577.7,341,270.6,211.2,11],"d":[2,12],"z":"","T":10},
+  "Rubble Creek|onetap|6": {"p":["Silver Pan","Divine"],"s":["Reinforced Shovel","Tempered"],"t":"","n":"Topaz Necklace","c":"Crown","r":["Meteor Ring","Meteor Ring","Meteor Ring","Ruby Ring","Ruby Ring","Ruby Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond"],"Legendary":["Diamond","Aetherite","Rose Gold"],"Epic":["Emerald","Aurorite","Opal"],"Rare":["Lapis Lazuli","Ruby","Meteoric Iron"],"Uncommon":["Sapphire","Titanium"],"Common":["Amethyst","Platinum","Gold"]},"st":[114.6,76,12.8,4.5,170.1,120,49.5,0,68.3,3],"d":[4,17],"z":"","T":2},
+  "Rubble Creek|money|6": {"p":["Silver Pan","Midas"],"s":["Reinforced Shovel","Tempered"],"t":"","n":"Topaz Necklace","c":"Crown","r":["Meteor Ring","Meteor Ring","Ruby Ring","Ruby Ring","Ruby Ring","Ruby Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond"],"Legendary":["Aetherite","Rose Gold","Diamond"],"Epic":["Emerald","Opal","Osmium"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Titanium","Sapphire","Topaz"],"Common":["Gold","Platinum","Amethyst"]},"st":[81,32.4,11,3.7,152.1,120,70.2,0,120.8,3],"d":[2,9],"z":"Rubble Creek Deposits","T":2},
+  "Rubble Creek|items|6": {"p":["Silver Pan","Cosmic"],"s":["Silver Shovel",""],"t":"","n":"Topaz Necklace","c":"Lapis Armband","r":["Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond"],"Legendary":["Aetherite","Diamond","Rose Gold"],"Epic":["Iridium","Opal","Aurorite"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Titanium","Sapphire","Topaz"],"Common":["Platinum","Pyrite","Amethyst"]},"st":[26.1,100.6,17,11.7,271.7,144,25,0,20,2],"d":[4,9],"z":"","T":2},
+  "Fortune River|onetap|6": {"p":["Diamond Pan","Divine"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Topaz Necklace","c":"Crown","r":["Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Ruby Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Aetherite","Rose Gold","Diamond"],"Epic":["Iridium","Emerald","Opal"],"Rare":["Lapis Lazuli","Meteoric Iron","Ruby"],"Uncommon":["Sapphire","Titanium"],"Common":["Gold","Amethyst","Platinum"]},"st":[185,160,18.3,9.5,283.5,120,56,10,68.3,4],"d":[6,17],"z":"","T":3},
+  "Fortune River|money|6": {"p":["Diamond Pan","Midas"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Mass Accumulator","c":"Crown","r":["Ruby Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Aetherite","Palladium","Diamond"],"Epic":["Osmium","Opal","Emerald"],"Rare":["Lapis Lazuli","Ruby","Meteoric Iron"],"Uncommon":["Sapphire","Titanium"],"Common":["Gold","Amethyst","Platinum"]},"st":[123,140,15.8,6.9,253.5,120,134.1,10,155.3,4],"d":[6,21],"z":"Fortune River","T":3},
+  "Fortune River|items|6": {"p":["Diamond Pan","Destructive"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Topaz Necklace","c":"Lapis Armband","r":["Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring","Meteor Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Aetherite","Catseye","Rose Gold"],"Epic":["Iridium","Opal","Aurorite"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Titanium","Sapphire","Topaz"],"Common":["Platinum","Pyrite","Amethyst"]},"st":[75.8,143,20,18.6,355.3,144,13.5,10,20,4],"d":[5,8],"z":"","T":3},
+  "Fortune River Delta|onetap|6": {"p":["Diamond Pan","Destructive"],"s":["Diamond Shovel",""],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Moon Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Diamond","Aetherite","Rose Gold"],"Epic":["Emerald","Aurorite","Iridium"],"Rare":["Silver Clamshell","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Sapphire","Titanium","Neodymium"],"Common":["Platinum","Pearl","Amethyst"]},"st":[360,250,12,12.5,522.5,295,104.6,90,110,4],"d":[14,20],"z":"","T":4},
+  "Fortune River Delta|money|6": {"p":["Diamond Pan","Cosmic"],"s":["Diamond Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Meteor Ring","Heart of the Ocean","Moon Ring","Moon Ring","Moon Ring","Moon Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Palladium","Aetherite","Diamond"],"Epic":["Aurorite","Emerald","Osmium"],"Rare":["Ruby","Lapis Lazuli","Meteoric Iron"],"Uncommon":["Titanium","Smoky Quartz","Sapphire"],"Common":["Gold","Amethyst","Platinum"]},"st":[353,330,13.8,9.3,378,210,158.9,90,168.8,4],"d":[16,36],"z":"Fortune River","T":4},
+  "Fortune River Delta|items|6": {"p":["Diamond Pan","Destructive"],"s":["Diamond Shovel",""],"t":"","n":"Topaz Necklace","c":"Speed Coil","r":["Meteor Ring","Meteor Ring","Moon Ring","Moon Ring","Moon Ring","Moon Ring"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Painite"],"Legendary":["Aetherite","Catseye","Rose Gold"],"Epic":["Opal","Iridium","Aurorite"],"Rare":["Ruby","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Smoky Quartz","Neodymium","Sapphire"],"Common":["Amethyst","Pyrite","Platinum"]},"st":[94.5,135,18,17,472.4,282,13.5,10,20,4],"d":[5,8],"z":"","T":4},
+  "Sunset Beach|onetap|6": {"p":["Diamond Pan","Divine"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer"],"m":{"Exotic":[],"Mythic":["Inferlume","Pink Diamond"],"Legendary":["Rose Gold","Aetherite","Diamond"],"Epic":["Iridium","Aurorite","Emerald"],"Rare":["Lapis Lazuli","Meteoric Iron","Silver Clamshell"],"Uncommon":["Coral","Neodymium","Topaz"],"Common":["Pearl","Silver","Platinum"]},"st":[820,359.6,82,36.2,282,123,77.5,90,260,4],"d":[3,10],"z":"","T":3},
+  "Sunset Beach|money|6": {"p":["Diamond Pan","Cosmic"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer"],"m":{"Exotic":[],"Mythic":["Painite","Pink Diamond"],"Legendary":["Aetherite","Diamond","Palladium"],"Epic":["Osmium","Ashvein","Emerald"],"Rare":["Silver Clamshell","Meteoric Iron","Lapis Lazuli"],"Uncommon":["Sapphire","Titanium","Smoky Quartz"],"Common":["Pyrite","Seashell","Gold"]},"st":[600,363,82,33.2,238.5,113,173.2,90,351,4],"d":[3,11],"z":"Fortune River","T":3},
+  "Sunset Beach|items|6": {"p":["Diamond Pan","Destructive"],"s":["Meteoric Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Speed Coil","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer"],"m":{"Exotic":[],"Mythic":["Inferlume","Vortessence"],"Legendary":["Rose Gold","Aetherite","Catseye"],"Epic":["Iridium","Aurorite","Moonstone"],"Rare":["Meteoric Iron","Ruby","Lapis Lazuli"],"Uncommon":["Titanium","Smoky Quartz","Sapphire"],"Common":["Pyrite","Platinum","Seashell"]},"st":[375,475,82,48.1,377.4,162,32.5,90,170,4],"d":[4,10],"z":"","T":3},
+  "Crystal Caverns|onetap|6": {"p":["Worldshaker","Divine"],"s":["Meteoric Shovel","Toughened"],"t":"","n":"Phoenix Heart","c":"Royal Federation Crown","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer"],"m":{"Exotic":[],"Mythic":["Inferlume","Pink Diamond"],"Legendary":["Rose Gold","Diamond","Aetherite"],"Epic":["Moonstone","Emerald","Iridium"],"Rare":["Azuralite","Lapis Lazuli","Meteoric Iron"],"Uncommon":["Smoky Quartz","Titanium","Neodymium"],"Common":["Amethyst","Silver","Pyrite"]},"st":[1425,243.6,82,41.3,283.5,125,15,0,260,6],"d":[2,6],"z":"","T":5},
+  "Crystal Caverns|money|6": {"p":["Worldshaker","Midas"],"s":["Earthbreaker","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Apocalypse Bringer"],"m":{"Exotic":[],"Mythic":["Pink Diamond","Prismara"],"Legendary":["Palladium","Aetherite","Diamond"],"Epic":["Ashvein","Osmium","Emerald"],"Rare":["Azuralite","Silver Clamshell","Lapis Lazuli"],"Uncommon":["Titanium","Neodymium","Smoky Quartz"],"Common":["Gold","Silver","Copper"]},"st":[725.6,543.8,90.6,26.1,266.5,191.8,213.9,142.5,351,5],"d":[4,21],"z":"Fortune River","T":5},
+  "Crystal Caverns|items|6": {"p":["Worldshaker","Destructive"],"s":["Earthbreaker",""],"t":"","n":"Topaz Necklace","c":"Speed Coil","r":["Apocalypse Bringer","Apocalypse Bringer","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":[],"Mythic":["Vortessence","Prismara"],"Legendary":["Aetherite","Starshine","Rose Gold"],"Epic":["Iridium","Aurorite","Borealite"],"Rare":["Silver Clamshell","Ruby","Lapis Lazuli"],"Uncommon":["Sapphire","Smoky Quartz","Titanium"],"Common":["Platinum","Amethyst","Pearl"]},"st":[285,455,101.9,45.9,451.4,246.1,75,50,130,5],"d":[3,10],"z":"","T":5},
+  "Caldera Park|onetap|6": {"p":["Fossilized Pan","Divine"],"s":["Fossilized Shovel","Tempered"],"t":"","n":"Phoenix Heart","c":"Phoenix Wings","r":["Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Apocalypse Bringer","Prismatic Star","Prismatic Star"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Flarebloom","Prismara"],"Legendary":["Rose Gold","Aetherite","Diamond"],"Epic":["Moonstone","Iridium","Emerald"],"Rare":["Azuralite","Peridot","Lapis Lazuli"],"Uncommon":["Titanium","Sapphire","Smoky Quartz"],"Common":["Pearl","Silver","Amethyst"]},"st":[2222.4,375,127.5,42.4,246.3,162.5,-24.6,75,210,6],"d":[2,9],"z":"","T":5},
+  "Caldera Park|money|6": {"p":["Fossilized Pan","Midas"],"s":["Fossilized Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Royal Federation Crown","r":["Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Volcanic Core","Prismara"],"Legendary":["Palladium","Diamond","Fire Opal"],"Epic":["Emerald","Osmium","Pyronium"],"Rare":["Pyrelith","Peridot","Azuralite"],"Uncommon":["Titanium","Smoky Quartz","Sapphire"],"Common":["Obsidian","Gold","Copper"]},"st":[817.8,656.3,114,26.6,225.8,175,286.4,205,520,6],"d":[4,25],"z":"Infernal Heart","T":5},
+  "Caldera Park|items|6": {"p":["Dragonflame Pan","Cosmic"],"s":["Fossilized Shovel","Tempered"],"t":"","n":"Celestial Rings","c":"Dragon Claw","r":["Prismatic Star","Prismatic Star","Prismatic Star","Apocalypse Bringer","Moon Ring","Moon Ring"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Volcanic Core","Prismara"],"Legendary":["Aetherite","Rose Gold","Starshine"],"Epic":["Borealite","Aurorite","Iridium"],"Rare":["Meteoric Iron","Silver Clamshell","Ruby"],"Uncommon":["Smoky Quartz","Sapphire","Neodymium"],"Common":["Pearl","Amethyst","Platinum"]},"st":[365.6,636.3,143.3,58.1,418.1,262.7,114,117.5,126,6],"d":[3,11],"z":"","T":5},
+  "Snowy Mountains|onetap|6": {"p":["Frostbite Pan","Divine"],"s":["Icebreaker",""],"t":"","n":"Frostthorn Pendant","c":"Cryogenic Preserver","r":["Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring"],"m":{"Exotic":["Cryonic Artifact"],"Mythic":["Inferlume","Flarebloom"],"Legendary":["Diamond","Starshine","Catseye"],"Epic":["Opal","Moonstone","Emerald"],"Rare":["Glacial Quartz","Azuralite","Peridot"],"Uncommon":["Sapphire","Coral","Titanium"],"Common":["Blue Ice","Pyrite","Seashell"]},"st":[3182.4,688.2,462,88,205,172.5,45,0,132,6],"d":[1,8],"z":"","T":6},
+  "Snowy Mountains|money|6": {"p":["Frostbite Pan","Midas"],"s":["Meteoric Shovel","Toughened"],"t":"","n":"Frostthorn Pendant","c":"Royal Federation Crown","r":["Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star","Prismatic Star"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Inferlume","Prismara"],"Legendary":["Tourmaline","Diamond","Palladium"],"Epic":["Pyronium","Osmium","Ashvein"],"Rare":["Pyrelith","Ruby","Peridot"],"Uncommon":["Smoky Quartz","Zircon","Neodymium"],"Common":["Copper","Obsidian","Gold"]},"st":[1471.5,656.3,241.3,41.6,185,155,375.9,75,595,6],"d":[2,16],"z":"Infernal Heart","T":6},
+  "Snowy Mountains|items|6": {"p":["Frostbite Pan","Cosmic"],"s":["Icebreaker",""],"t":"","n":"Frostthorn Pendant","c":"Cryogenic Preserver","r":["Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Mythril Ring","Prismatic Star"],"m":{"Exotic":["Cryonic Artifact"],"Mythic":["Prismara","Frostshard"],"Legendary":["Catseye","Starshine","Aquamarine"],"Epic":["Moonstone","Aurorite","Opal"],"Rare":["Glacial Quartz","Azuralite","Silver Clamshell"],"Uncommon":["Titanium","Topaz","Coral"],"Common":["Silver","Seashell","Pearl"]},"st":[1234.4,924,637.2,115.8,276.7,208.3,127.5,12.5,132.5,6],"d":[1,8],"z":"","T":6},
+  "Overgrown Caves|onetap|6": {"p":["Abyssal Pan","Divine"],"s":["Abyssal Shovel","Tempered"],"t":"","n":"Amulet of Life","c":"Excalibur","r":["Dredge Master's Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Mythril Ring"],"m":{"Exotic":["Vineheart"],"Mythic":["Flarebloom","Prismara"],"Legendary":["Starshine","Diamond","Rose Gold"],"Epic":["Emerald","Golden Pearl","Borealite"],"Rare":["Silver Clamshell","Peridot","Ruby"],"Uncommon":["Titanium","Topaz","Sapphire"],"Common":["Pyrite","Blue Ice","Seashell"]},"st":[7031.5,1760.4,603.1,126,218.4,179.2,45,240,34.5,8],"d":[2,14],"z":"","T":7},
+  "Overgrown Caves|money|6": {"p":["Abyssal Pan","Midas"],"s":["Abyssal Shovel","Tempered"],"t":"","n":"Frostthorn Pendant","c":"Royal Federation Crown","r":["Dredge Master's Ring","Mythril Ring","Mythril Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Prismara","Inferlume"],"Legendary":["Palladium","Tourmaline","Diamond"],"Epic":["Emerald","Pyronium","Osmium"],"Rare":["Amber","Pyrelith","Peridot"],"Uncommon":["Sapphire","Glowberry","Zircon"],"Common":["Gold","Obsidian","Copper"]},"st":[3581.9,1256.3,525,78.8,140.4,170,313.5,40,489.5,8],"d":[2,16],"z":"Infernal Heart","T":7},
+  "Overgrown Caves|items|6": {"p":["Lifetouched Pan","Cosmic"],"s":["Abyssal Shovel","Tempered"],"t":"","n":"Frostthorn Pendant","c":"Speed Coil","r":["Dredge Master's Ring","Mythril Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring","Umbrite Ring"],"m":{"Exotic":["Umbrite"],"Mythic":["Frostshard","Prismara"],"Legendary":["Rose Gold","Aquamarine","Aetherite"],"Epic":["Golden Pearl","Iridium","Ammonite Fossil"],"Rare":["Ruby","Silver Clamshell","Meteoric Iron"],"Uncommon":["Neodymium","Smoky Quartz","Topaz"],"Common":["Silver","Pearl","Seashell"]},"st":[1550,2322.9,778.8,156,297,285.3,160,90,34.5,8],"d":[2,15],"z":"","T":7},
+  "Swamp & Marsh|onetap|6": {"p":["Blightflow Pan","Divine"],"s":["Venomspade Shovel","Tempered"],"t":"","n":"Venomshank","c":"Timelocked Soul","r":["Ring of Champions","Dredge Master's Ring","Umbrite Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring"],"m":{"Exotic":["Vineheart"],"Mythic":["Flarebloom","Prismara"],"Legendary":["Diamond","Aetherite","Bismuth"],"Epic":["Aurorite","Emerald","Mercury"],"Rare":["Gloomberry","Peridot","Meteoric Iron"],"Uncommon":["Topaz","Titanium","Coral"],"Common":["Amethyst","Platinum","Seashell"]},"st":[11181.8,1722.8,387.5,143.8,379.8,350,141.3,140,215,9],"d":[3,12],"z":"","T":8},
+  "Swamp & Marsh|money|6": {"p":["Blightflow Pan","Midas"],"s":["Venomspade Shovel","Tempered"],"t":"","n":"Venomshank","c":"Royal Federation Crown","r":["Ring of Champions","Dredge Master's Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Volcanic Core","Prismara"],"Legendary":["Tourmaline","Palladium","Diamond"],"Epic":["Emerald","Pyronium","Osmium"],"Rare":["Pyrelith","Amber","Peridot"],"Uncommon":["Topaz","Glowberry","Sapphire"],"Common":["Gold","Copper","Obsidian"]},"st":[5170,1263.5,427.5,98.8,135,295,549,140,971.3,9],"d":[2,13],"z":"Infernal Heart","T":8},
+  "Swamp & Marsh|items|6": {"p":["Blightflow Pan","Cosmic"],"s":["Venomspade Shovel","Tempered"],"t":"","n":"Frostthorn Pendant","c":"Timelocked Soul","r":["Ring of Champions","Purifying Ring","Purifying Ring","Purifying Ring","Dredge Master's Ring","Mythril Ring"],"m":{"Exotic":["Astral Spore"],"Mythic":["Prismara","Frostshard"],"Legendary":["Catseye","Rose Gold","Firefly Stone"],"Epic":["Mercury","Golden Pearl","Ammonite Fossil"],"Rare":["Ruby","Meteoric Iron","Silver Clamshell"],"Uncommon":["Titanium","Sapphire","Smoky Quartz"],"Common":["Pyrite","Amethyst","Seashell"]},"st":[2256.3,3348.8,1128.8,281.1,381.9,395.5,275,140,134.5,9],"d":[2,12],"z":"","T":8},
+  "Meteor Valley|onetap|6": {"p":["Nebula Pan","Mystical"],"s":["Starcrusher",""],"t":"","n":"Meteor Core","c":"Starlight Wings","r":["Ring of Champions","Ring of the Stars","Accretion Disk","Accretion Disk","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Vineheart"],"Mythic":["Prismara","Flarebloom"],"Legendary":["Bismuth","Firefly Stone","Diamond"],"Epic":["Emerald","Ammonite Fossil","Borealite"],"Rare":["Peridot","Meteoric Iron","Ruby"],"Uncommon":["Topaz","Coral","Sapphire"],"Common":["Platinum","Blue Ice","Amethyst"]},"st":[14810.4,2769.5,925,347.3,529.4,331,144,250,120,10],"d":[2,8],"z":"","T":10},
+  "Meteor Valley|money|6": {"p":["Nebula Pan","Starstruck"],"s":["Starcrusher","Tempered"],"t":"","n":"Meteor Core","c":"Clockwork","r":["Ring of Champions","Ring of the Stars","Dredge Master's Ring","Otherworldly Ring","Otherworldly Ring","Otherworldly Ring"],"m":{"Exotic":["Dinosaur Skull"],"Mythic":["Prismara","Volcanic Core"],"Legendary":["Palladium","Tourmaline","Diamond"],"Epic":["Emerald","Meteoric Gold","Osmium"],"Rare":["Pyrelith","Amber","Peridot"],"Uncommon":["Glowberry","Zircon","Electrum"],"Common":["Copper","Gold","Obsidian"]},"st":[6947.2,2031.3,690,161.3,204,294,805.7,250,747.6,10],"d":[2,13],"z":"Infernal Heart","T":10},
+  "Meteor Valley|items|6": {"p":["Nebula Pan","Hyperspeed"],"s":["Starcrusher",""],"t":"","n":"Meteor Core","c":"Starlight Wings","r":["Ring of Champions","Dredge Master's Ring","Vortex Ring","Vortex Ring","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Starpiercer"],"Mythic":["Vortessence","Prismara"],"Legendary":["Aetherite","Bismuth","Firefly Stone"],"Epic":["Golden Pearl","Aurorite","Borealite"],"Rare":["Ruby","Meteoric Iron","Silver Clamshell"],"Uncommon":["Nickel","Topaz","Coral"],"Common":["Blue Ice","Platinum","Pyrite"]},"st":[4081.8,4699,1574.3,589,464.1,323.2,268,210,120,10],"d":[2,8],"z":"","T":10},
+  "Sunscorched Desert|onetap|6": {"p":["Pharaoh's Pan","Mystical"],"s":["Pharaoh's Shovel",""],"t":"","n":"Guardian Pendant","c":"Starlight Wings","r":["Ring of Champions","Ring of the Stars","Dredge Master's Ring","Accretion Disk","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Key of Life"],"Mythic":["Prismara","Flarebloom"],"Legendary":["Depleted Shard","Firefly Stone","Diamond"],"Epic":["Golden Pearl","Ammonite Fossil","Emerald"],"Rare":["Meteoric Iron","Peridot","Azuralite"],"Uncommon":["Nickel","Topaz","Coral"],"Common":["Platinum","Seashell","Pyrite"]},"st":[30125.9,4384.7,1565.5,440.2,551.5,546,127.5,250,160,11],"d":[2,10],"z":"","T":11},
+  "Sunscorched Desert|money|6": {"p":["Pharaoh's Pan","Starstruck"],"s":["Pharaoh's Shovel","Tempered"],"t":"","n":"Meteor Core","c":"Clockwork","r":["Ring of Champions","Ring of the Stars","Sun's Gift","Sun's Gift","Sun's Gift","Sun's Gift"],"m":{"Exotic":["Singularium"],"Mythic":["Radiant Gold","Prismara"],"Legendary":["Tourmaline","Palladium","Jasper"],"Epic":["Osmium","Bone","Ashvein"],"Rare":["Pyrelith","Sandsteel","Amber"],"Uncommon":["Glowberry","Electrum","Zircon"],"Common":["Gold","Obsidian","Copper"]},"st":[13000,3929.9,875,225,308,478,982.3,205,1260,11],"d":[3,18],"z":"Infernal Heart","T":11},
+  "Sunscorched Desert|items|6": {"p":["Pharaoh's Pan","Mystical"],"s":["Pharaoh's Shovel",""],"t":"","n":"Meteor Core","c":"Starlight Wings","r":["Ring of Champions","Dredge Master's Ring","Vortex Ring","Accretion Disk","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Starpiercer"],"Mythic":["Prismara","Frostshard"],"Legendary":["Luminum","Firefly Stone","Catseye"],"Epic":["Mercury","Ammonite Fossil","Golden Pearl"],"Rare":["Meteoric Iron","Gloomberry","Ruby"],"Uncommon":["Nickel","Coral","Titanium"],"Common":["Platinum","Amethyst","Pyrite"]},"st":[11903.1,7046.8,2363.8,712.8,540.5,508,285,215,160,11],"d":[2,10],"z":"","T":11},
+  "Pharaoh's Tomb|onetap|6": {"p":["Pharaoh's Pan","Mystical"],"s":["Pharaoh's Shovel","Tempered"],"t":"","n":"Guardian Pendant","c":"Starlight Wings","r":["Ring of Champions","Embalmer's Ring","Ring of the Stars","Ring of Ra","Dredge Master's Ring","Accretion Disk"],"m":{"Exotic":["Feather of Ma'at"],"Mythic":["Flarebloom","Prismara"],"Legendary":["Catseye","Firefly Stone","Diamond"],"Epic":["Ammonite Fossil","Scarab Amber","Emerald"],"Rare":["Meteoric Iron","Ruby","Peridot"],"Uncommon":["Coral","Nickel","Topaz"],"Common":["Amethyst","Pyrite","Seashell"]},"st":[30243.4,5069.3,1727,634.1,509.6,545.2,214.6,303.6,376.2,11],"d":[2,8],"z":"","T":10},
+  "Pharaoh's Tomb|money|6": {"p":["Pharaoh's Pan","Starstruck"],"s":["Pharaoh's Shovel","Tempered"],"t":"","n":"Heart Scarab","c":"Nemes of the Pharaoh","r":["Ring of Champions","Ring of Ra","Dredge Master's Ring","Ring of the Stars","Sun's Gift","Scarab Signet"],"m":{"Exotic":["Feather of Ma'at"],"Mythic":["Prismara","Star Garnet"],"Legendary":["Palladium","Jasper","Tourmaline"],"Epic":["Ashvein","Pyronium","Osmium"],"Rare":["Pyrelith","Sandsteel","Amber"],"Uncommon":["Glowberry","Zircon","Electrum"],"Common":["Copper","Obsidian","Gold"]},"st":[17555.5,3221,1079.4,312.4,357.3,403.7,967.2,443.5,1661,11],"d":[2,11],"z":"Infernal Heart","T":10},
+  "Pharaoh's Tomb|items|6": {"p":["Pharaoh's Pan","Mystical"],"s":["Pharaoh's Shovel","Tempered"],"t":"","n":"Meteor Core","c":"Starlight Wings","r":["Ring of Champions","Embalmer's Ring","Dredge Master's Ring","Vortex Ring","Accretion Disk","Accretion Disk"],"m":{"Exotic":["Feather of Ma'at"],"Mythic":["Prismara","Vortessence"],"Legendary":["Rose Gold","Depleted Shard","Canopic Gold"],"Epic":["Ammonite Fossil","Golden Pearl","Borealite"],"Rare":["Meteoric Iron","Natron Salt","Ruby"],"Uncommon":["Nickel","Coral","Topaz"],"Common":["Seashell","Pyrite","Amethyst"]},"st":[13155.5,7448.2,2495.5,751.9,588.5,577.7,341,270.6,211.2,11],"d":[2,10],"z":"","T":10},
+};
+<\/script>
+<script>// Best build for each area: shows the stored builds in data.js
+const $ = (id) => document.getElementById(id);
+const PW = window.parent;
+const ico = (kind, n) => { let p = ""; try { p = PW.ptIcon(kind, n); } catch (e) {} return p ? \`<img src="\${p}" alt="" loading="lazy">\` : ""; };
+const AREAS = ptAreas();
+const GOALS = [
+  ["onetap", "Find rare minerals", "The most rare finds per minute: lots of luck, then minerals per pan and speed."],
+  ["money", "Make money", "The most money per minute from everything you pan."],
+  ["items", "Get lots of minerals", "The most minerals per minute, for crafting and Dredge Master requests."],
+];
+const EQB = Object.fromEntries(P.equip.map((e) => [e.n, e]));
+const GEARB = Object.fromEntries([...P.gear.pans, ...P.gear.shovels].map((g) => [g.name, g]));
+const PCT = /Boost|Speed/;
+let S = { area: "", goal: "onetap", rings: 0 };
+try { Object.assign(S, JSON.parse(localStorage.getItem("pt-areabuilds") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("pt-areabuilds", JSON.stringify(S)); } catch (e) {} };
+const area = () => (AREAS.includes(S.area) ? S.area : AREAS[Math.max(0, ptLastIdx())]);
+const rings = () => S.rings || ((+ptInv.prog().rings || 8) < 8 ? 6 : 8);
+const build = (a) => AB[[a, S.goal, rings()].join("|")];
+const names = (b) => (b ? [b.p[0], b.s[0], b.t, b.n, b.c, ...b.r] : []);
+const cell = (kind, n, sub, isNew, k) => \`<div class="it">\${ico(kind, n)}<span>\${k > 1 ? k + "× " : ""}\${esc(n)}\${isNew ? ' <b class="new">New<\/b>' : ""}\${sub ? \`<small>\${esc(sub)}<\/small>\` : ""}<\/span><\/div>\`;
+function draw() {
+  const a = area(), i = AREAS.indexOf(a), b = build(a), pv = new Set(i ? names(build(AREAS[i - 1])) : []), nw = (n) => i > 0 && !pv.has(n);
+  $("area").innerHTML = AREAS.map((r) => \`<option value="\${esc(r)}"\${r === a ? " selected" : ""}>\${esc(r)}\${ptAreaList(r) ? \`: \${esc(ptAreaList(r))}\` : ""}<\/option>\`).join("");
+  $("rg").innerHTML = [8, 6].map((n) => \`<button type="button" class="chip" data-n="\${n}" aria-pressed="\${n === rings()}">\${n} ring slots<\/button>\`).join("");
+  $("goal").innerHTML = GOALS.map(([k, l]) => \`<button type="button" class="chip" data-g="\${k}" aria-pressed="\${k === S.goal}">\${l}<\/button>\`).join("");
+  const pharaoh = /Pharaoh/.test(b.p[0] + b.s[0]);
+  $("sum").textContent = GOALS.find((g) => g[0] === S.goal)[2] + (b.z ? \` Farm in \${b.z}.\` : \` The shovel can dig every zone in \${a} (Toughness \${b.T}).\`) + (pharaoh ? " Stats are with Sun Blessing fully charged." : "");
+  $("st").innerHTML = AB_STATS.map((k, j) => (b.st[j] ? \`<span><i style="color:\${statVar(k)}">\${k}<\/i> <b>\${fmt(b.st[j], b.st[j] < 100 && !PCT.test(k) ? 1 : 0)}\${PCT.test(k) ? "%" : ""}<\/b><\/span>\` : "")).join("") + \`<span><i>Digs and shakes per pan<\/i> <b>\${b.d[0]} / \${b.d[1]}<\/b><\/span>\`;
+  const gear = (kind, [n, en]) => { const g = GEARB[n] || {}; return cell(kind, n, \`\${en || "any enchant"}\${g.price ? \` · \${/^[\\d,]+$/.test(g.price) ? "$" : ""}\${g.price}\` : ""}\${g.location ? ", " + g.location : ""}\`, nw(n)); };
+  const eq = (n, k) => { const e = EQB[n] || {}; return cell("Equipment", n, ptNeedsBp(e) ? "Blueprint" : "Craft", nw(n), k); };
+  const rc2 = []; b.r.forEach((n) => { const x = rc2.find((y) => y[0] === n); if (x) x[1]++; else rc2.push([n, 1]); });
+  const grp = (l, x) => \`<h3>\${l}<\/h3><div class="ig">\${x.join("")}<\/div>\`;
+  $("bt").innerHTML = grp(i ? "Tools and equipment <em>New = not in the build for " + esc(AREAS[i - 1]) + "<\/em>" : "Tools and equipment", [gear("Pan", b.p), gear("Shovel", b.s)].concat(b.t ? [cell("Trinket", b.t, "Trinket", nw(b.t))] : [], [eq(b.n, 1), eq(b.c, 1)])) +
+    grp("Rings <em>most useful first<\/em>", rc2.map(([n, k]) => eq(n, k))) +
+    \`<h3>Museum <em>any copy works, modifiers are a bonus<\/em><\/h3><div class="mu">\${Object.entries(b.m).filter(([, l]) => l.length).map(([r, l]) => \`<div class="mr"><span class="rl">\${r}<\/span>\${l.map((n) => cell("Mineral", n, whereMin(n, i))).join("")}<\/div>\`).join("")}<\/div>\`;
+  const need = {}; [b.n, b.c, ...b.r].forEach((n) => ((EQB[n] || {}).rec || []).forEach(([q, m]) => (need[m] = (need[m] || 0) + q)));
+  $("mat").innerHTML = Object.entries(need).sort((x, y) => y[1] - x[1]).map(([m, q]) => cell("Mineral", m, whereMin(m, i), false, q > 1 ? q : 1)).join("");
+}
+// where a mineral is most common, up to this area
+const MB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
+function whereMin(n, ti) {
+  const z = ((MB[n] || {}).ch || []).map((c) => [c[0].replace(/\\s*\\(.*\\)$/, ""), +String(c[2] || "").replace(/^1 in /, "").replace(/,/g, "")]).filter((x) => { const i = AREAS.indexOf(ptAreaOf(x[0])); return i >= 0 && i <= ti && x[1] > 0; }).sort((x, y) => x[1] - y[1])[0];
+  return z ? z[0] : n === "Voidstone" ? "The Void" : n === "Feather of Ma'at" ? "Tomb chests" : "";
+}
+$("area").addEventListener("change", () => { S.area = $("area").value; save(); draw(); });
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-g]"), n = e.target.closest("[data-n]");
+  if (g) { S.goal = g.dataset.g; save(); draw(); }
+  if (n) { S.rings = +n.dataset.n; save(); draw(); }
+});
+$("adv").onclick = () => { try { PW.ptCallTool("bestbuild", "ptAdvOpen", area(), S.goal, rings()); } catch (e) {} };
+window.ptInvChanged = draw;
+draw();
+<\/script>
+
+<\/body>
+<\/html>
+`,
     eqload:
       `<!doctype html>
 <html lang="en" data-tool="eqload">
@@ -35618,6 +35851,7 @@ const TASKS = [
   ]],
   ["Get a better build", [
     ["Find my best build", "bestbuild"],
+    ["See the best build for my area", "areabuilds"],
     ["See what to upgrade next", "upgrade"],
     ["Make more money", "moneymaker"],
     ["Compare builds for a mineral", "buildcmp"],
@@ -35626,7 +35860,7 @@ const TASKS = [
   ["Farm", [
     ["See my odds of a mineral", "odds"],
     ["Pick a luck cap", "bestcap"],
-    ["Get a modifier", "mododds"],
+    ["See my odds of a modifier", "mododds"],
     ["Do Dredge Master's requests", "dredge"],
     ["Plan builds for Dredge Master", "dredgebuilds"],
     ["Farm the most minerals", "itembuild"],
@@ -45113,6 +45347,10 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ["fitted", "Drop chances come from the game's zone weights with the fitted luck model, and pan time from the fitted pan-speed model. Walking and selling aren't counted."],
           ["unverified", "Seeker's Mark is counted as 10% more of the requested mineral and Excavating as 0.75 extra Common to Rare ores per find, from their descriptions. Crit chances add up: 20% for each Critical rune, 60% for Overdrive."]
         ],
+        areabuilds: [
+          ["fitted", "The builds come from the Build advisor's search, with the fitted luck, minerals per pan and pan speed models. It's the best build found, not every combination."],
+          ["unverified", "2 seconds of walking per pan is a guess. Which blueprints you can get by each area isn't known, so pieces that need one are marked."]
+        ],
         itembuild: [
           ["fitted", "Minerals per minute come from the minerals per pan and pan speed models. All gear is counted at 6★ and 100% quality; at 95% it's about 3% slower."],
           ["unverified", "Excavating is counted as 0.75 extra Common to Rare ores per find, from its description. Auto-pan without Mastered is counted as digs filling a third less, which is a guess on the safe side. Crit chances add up: 60% for Overdrive and 20% for each Critical rune, so all three make 100%."]
@@ -45331,6 +45569,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     { id: "quests", name: "Quests", desc: "Every quest with tickable steps" },
     { id: "dredge", name: "Dredge Master", desc: "Where to pan for his three requests" },
     { id: "dredgebuilds", name: "Dredge builds", desc: "Two builds that cover every request he can make" },
+    { id: "areabuilds", name: "Best build for each area", desc: "What to wear by your last zone, from Rubble Creek to the Tomb" },
     { id: "itembuild", name: "Item farming build", desc: "The most minerals per minute, by hand or auto-pan" },
     { id: "items", name: "Potions, Totems & Trinkets", desc: "Effects, durations and where to get them" },
     { id: "runes", name: "Runes", desc: "Every rune, what it does, and a loadout builder" },
@@ -45991,7 +46230,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 894<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 896<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -46288,6 +46527,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     tierlist: { keys: ["pt-tier"], what: "your tier list arrangement" },
     testlog: { keys: ["tl-s"] },
     checklist: { keys: ["pc-list"], what: "everything on the checklist" },
+    areabuilds: { keys: ["pt-areabuilds"] },
     bestbuild: { keys: ["pt-advisor", "pt-bestbuild"], what: "the goal, choices and assumptions (your owned ticks stay)" },
     // these keep nothing between visits, so a reset just reloads them: searches, filters and open sections clear
     npcs: { keys: [], what: "the search and filters" },
@@ -46469,6 +46709,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       "Enter your gear once and every page uses it"],
     ["g-build", "My build", "#14b8a6", true, [
         ["bestbuild", "Build advisor"],
+        ["areabuilds", "Best build for each area"],
         ["moneymaker", "Money maker"],
         ["upgrade", "What to upgrade"],
         ["buildcmp", "Compare builds for a mineral"],
@@ -47591,7 +47832,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
   // words people use for what they want to do, so a goal finds the right tool
   const KW = {
     home: "start begin",
-    bestbuild: "build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute",
+    bestbuild: "modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute",
     calc: "stats stat panel total my stats luck capacity strength speed calculate",
     moneymaker: "money maker make money best money build farming selling sell boost cash rich",
     upgrade: "upgrade next suggestions suggest what should i get stats only no gear without setup improve best stat to raise luck capacity",
@@ -47599,6 +47840,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     builds: "build guide sheet write share image",
     buildcmp: "compare builds which build better versus vs",
     odds: "chance chances odds drop rate how many pans find get mineral luck",
+    areabuilds: "best build each area zone beginner progression starter early game mid game last zone rubble creek rotwood swamp what to buy next",
     itembuild: "item farming items farm build most minerals per minute dredge autopan excavating",
     bestcap: "luck cap best luck too much luck zone where to pan",
     mododds: "modifier chance odds lunar night mutation shiny glowing how many",

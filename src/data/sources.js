@@ -75,6 +75,10 @@ export default {
       ["fitted", "Drop chances come from the game's zone weights with the fitted luck model, and pan time from the fitted pan-speed model. Walking and selling aren't counted."],
       ["unverified", "Seeker's Mark is counted as 10% more of the requested mineral and Excavating as 0.75 extra Common to Rare ores per find, from their descriptions. Crit chances add up: 20% for each Critical rune, 60% for Overdrive."]
     ],
+    areabuilds: [
+      ["fitted", "The builds come from the Build advisor's search, with the fitted luck, minerals per pan and pan speed models. It's the best build found, not every combination."],
+      ["unverified", "2 seconds of walking per pan is a guess. Which blueprints you can get by each area isn't known, so pieces that need one are marked."]
+    ],
     itembuild: [
       ["fitted", "Minerals per minute come from the minerals per pan and pan speed models. All gear is counted at 6★ and 100% quality; at 95% it's about 3% slower."],
       ["unverified", "Excavating is counted as 0.75 extra Common to Rare ores per find, from its description. Auto-pan without Mastered is counted as digs filling a third less, which is a guess on the safe side. Crit chances add up: 60% for Overdrive and 20% for each Critical rune, so all three make 100%."]

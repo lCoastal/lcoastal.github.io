@@ -7,6 +7,7 @@ const GROUPS = [
     "Enter your gear once and every page uses it"],
   ["g-build", "My build", "#14b8a6", true, [
       ["bestbuild", "Build advisor"],
+      ["areabuilds", "Best build for each area"],
       ["moneymaker", "Money maker"],
       ["upgrade", "What to upgrade"],
       ["buildcmp", "Compare builds for a mineral"],

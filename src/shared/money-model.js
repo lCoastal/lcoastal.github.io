@@ -56,6 +56,18 @@ const modAvg = (N, T) => { let p = 1, s = 0; for (let i = 0; i < T.left.length; 
 const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), T = mvOf(night), L = modStrength(Math.max(1, mb) / 100, luck || 0); return 1 - q + q * (MOD_MIX[0] * modAvg(1, T) + MOD_MIX[1] * modAvg(Math.max(1, L * MOD_PART), T) + MOD_MIX[2] * modAvg(L, T)); };
 // the chance that a modified find has one of the n rarest modifiers (n counted in MODW's order)
 const modTop = (mb, luck, night, last) => { const T = mvOf(night), l = T.left[T.k.indexOf(last)], L = modStrength(Math.max(1, mb) / 100, luck || 0); return 1 - MOD_MIX[0] * l - MOD_MIX[1] * Math.pow(l, Math.max(1, L * MOD_PART)) - MOD_MIX[2] * Math.pow(l, L) - (1 - MOD_MIX[0] - MOD_MIX[1] - MOD_MIX[2]); };
+// the chance that one find has this modifier: one of the panning ones, "Any", "Cosmic+" (Cosmic or rarer), or the two an enchant gives
+// at a known rate (Void Touched 5% Voidtorn, Crystal Touch 10% Crystalline). Galactic tools give Voidtorn too, but not at a known rate
+const MOD_ENCH = { Voidtorn: ["Void Touched", 0.05], Crystalline: ["Crystal Touch", 0.1] };
+const modChance = (k, t, st, night) => {
+  if (st && st.b && st.b.purity) return 0;
+  const en = MOD_ENCH[k]; if (en) return st && st.shEn === en[0] ? en[1] : 0;
+  const mb = t["Modifier Boost"], q = ptAnyMod(mb); if (k === "Any") return q;
+  const n = night || k === "Lunar";
+  if (k === "Cosmic+") return q * modTop(mb, t.Luck, n, "Cosmic");
+  const i = mvOf(n).k.indexOf(k); if (i < 0) return 0;
+  return q * Math.max(0, modTop(mb, t.Luck, n, k) - (i ? modTop(mb, t.Luck, n, mvOf(n).k[i - 1]) : 0));
+};
 // Volcanic rune: Scorching ores are 25% bigger (t.scorch = the share of ores that are Scorching, 0 without the rune; set by My setup's totals)
 const VOLC_X = 1.25;
 const volcSize = (t) => 1 + (VOLC_X - 1) * (t.scorch || 0);

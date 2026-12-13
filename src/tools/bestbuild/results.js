@@ -21,6 +21,7 @@ function whereMin(n) {
 // Have and Want tags (not with "Anything in the game", where what you own doesn't matter)
 const statusTag = (k, n) => { if (S.budget === "all" || k === "en") return ""; const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have</span>' : s === "want" ? '<span class="tg tg-want">Want</span>' : ""; };
 
+const modP = (p) => (!(p > 0) ? "Never" : p >= 0.01 ? fmt(p * 100, p < 0.1 ? 1 : 0) + "%" : "1 in " + fmt(1 / p, 0));
 // Dig Strength to spare over what fills the pan in one dig (below 0: how much is missing)
 const tapSpare = (t) => t["Dig Strength"] - t.Capacity / digFill(1);
 // one build's numbers under a set of buffs
@@ -32,6 +33,7 @@ function numbers(A, st, c, fns, both) {
   const r = { t, v, digs: digsOf(t), shakes: shakesOf(t), margin: tapSpare(t), marginNoStr: tapSpare(noStr), perMin: fns.perMin(t) };
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panKept(panItems(t.Capacity), st && st.trinket) * fns.perMin(t); r.cap = e.cap; }
   r.mus = fns.musShare(t, st);
+  if (S.goal === "modifier") r.modP = modChance(S.mod, t, st, nightOn());
   if (S.goal === "hybrid") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
@@ -197,6 +199,7 @@ function showRes() {
     ${fns.each ? row("Luck cap", (n) => (n.cap ? fmt(n.cap, 0) : "None")) : ""}
     ${fns.useBest ? row("Best zone", (n) => esc(n.zone || "-")) : ""}
     ${S.goal === "persell" && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
+    ${S.goal === "modifier" ? row(`Chance a find is ${esc(huntLab())}`, (n) => modP(n.modP)) : ""}
     ${S.goal === "hybrid" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
@@ -236,7 +239,8 @@ function showRes() {
   const easyLine = () => {
     const a = numbers(A, L.nowSt, L.cO, fns, false), b = numbers(A, sel, curCfg(), fns, false), x = b.v / a.v, t = b.t;
     const gain = !(x > 0) || !isFinite(x) ? "" : x >= 50 ? "<b>Far better</b> for this goal than what's in My setup now. " : x >= 2 ? `<b>${fmt(x, x < 10 ? 1 : 0)}× as good</b> for this goal as what's in My setup now. ` : x > 1.005 ? `<b>${fmt((x - 1) * 100, 0)}% better</b> for this goal than what's in My setup now. ` : "About as good as what's in My setup now. ";
-    return `<p class="easy">${gain}Luck ${fmt(t.Luck, 0)}, Capacity ${fmt(t.Capacity, 0)}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
+    const hunt = S.goal === "modifier" ? `${esc(fns.g.lab.replace(/ per minute$/, ""))}: <b>${fns.g.fmt(b.v)}${b.v >= 0.1 ? " per minute" : ""}</b>${fns.m ? `. One ${esc(fns.m.n)} in ${b.modP > 0 ? fmt(1 / b.modP, b.modP > 0.1 ? 1 : 0) : "-"} is ${esc(huntLab())}` : ""}. ` : "";
+    return `<p class="easy">${hunt}${gain}Luck ${fmt(t.Luck, 0)}, Capacity ${fmt(t.Capacity, 0)}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "The best build up to your last zone") : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
@@ -331,6 +335,7 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   }
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
+  if (S.goal === "modifier" && S.mod === "Lunar") items.push("Only pan at night: Lunar can't drop during the day");
   if (n.margin < 0) items.push(`It takes ${n.digs} digs to fill the pan`);
   // why Toughened: it only adds Toughness, which counts for the zone's Toughness rule
   if (st.shEn === "Toughened" || st.panEn === "Toughened") { const zt = fns.Z ? toughOf(fns.Z) : 0, tt = +n.t.Toughness || 0; items.push(S.rTough && zt > 0 ? `Toughened is there for ${fns.Z}'s Toughness ${zt}: you'd have ${fmt(tt - 2, 0)} without it` : "Toughened only adds Toughness, which this goal doesn't use: any other enchant does the same here"); }
@@ -350,6 +355,7 @@ function assumeHTML() {
   out.push(S.craft ? "Equipment you can craft counts as available: anything that needs no blueprint, plus the blueprints you have" : "Crafting is off: only equipment in My setup and limited-time pieces you have");
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
+  if (S.goal === "modifier") out.push("Modifier chances come from the same model as Modifier odds, a rough guess since the December update. The Alchemist's Crucible can upgrade modifiers, but its order isn't known, so it isn't counted");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");
   out.push("Luck, size, speed and money are estimates from the toolkit's fitted formulas (Formulas, How it works)");
   out.push("The search tries each part in turn from a few starting points, so it's the best build found, not every combination");
@@ -440,6 +446,7 @@ document.addEventListener("click", async (e) => {
 // (only that build: nothing about what you own or wear now). The name is taken when the search runs, not from the form as it is now.
 function shotName(fns) {
   const g = GOALS.find((x) => x[0] === S.goal), dr = S.goal === "dredge";
+  if (S.goal === "modifier") return { title: huntLab().replace(/^./, (c) => c.toUpperCase()) + " hunting build", sub: [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" "), pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
   const sub = dr ? (fns.DR || []).map((d) => `${fmt(d.c, 0)}× ${d.m.n}`).join(", ") : [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" ");
   return { title: (g ? g[1] : "Best") + (dr ? (S.drMode === "capped" ? ", capped" : ", uncapped") : "") + " build", sub, pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
 }
