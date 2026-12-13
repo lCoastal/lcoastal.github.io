@@ -347,9 +347,16 @@ function modChanceCalc(u,mbPct,luck){const anyMod=ptAnyMod;
   const f=N=>{let a=0;const o={};list.forEach(([k,w2])=>{const p=w2/tot;o[k]=Math.pow(1-a,N)-Math.pow(Math.max(0,1-a-p),N);a+=p});return o};
   const L=Math.max(1,17.49*Math.pow(Math.max(1,mbPct)/100,.838)+0.49*Math.max(0,luck)/1000),parts=[f(1),f(Math.max(1,L*.172)),f(L)];
   return anyMod(mbPct)*(.313*parts[0][u]+.127*parts[1][u]+.559*parts[2][u])}
+// Keep it one tap: an upgrade only counts if a full pan still fills in one dig (Dig Strength × 1.5 at least Capacity).
+// A setup that isn't one tap yet only gets upgrades that don't take it further away
+const tapPart=t=>digFill(t["Dig Strength"])/Math.max(1,t.Capacity||0);
+const tapNeed=t=>Math.ceil(Math.max(1,t.Capacity||0)/digFill(1)-1e-9);
+function tapNote(){if(!S.upTap)return "";const t=compute(effState()).tot,d=tapNeed(t)-t["Dig Strength"];
+  return d>1e-6?`<b>Your setup isn't one tap yet:</b> it has ${fmt(t["Dig Strength"],0)} Dig Strength and needs ${fmt(tapNeed(t),0)}. Only upgrades that don't move it further away are shown. `:`Every upgrade here keeps your pan one tap${S.b&&S.b.strTotem?", with the Strength Totem on":""}. `}
 function upCandidates(){
   const base=effState(),now=compute(base),w=upGoal()[1];const s0=uScore(now.tot,w);
-  const out=[];const add=(c)=>{const t=compute(c.state).tot;const gain=uScore(t,w)-s0;if(gain<=1e-9)return;
+  const tapMin=S.upTap?Math.min(1,tapPart(now.tot))-1e-9:-1,uGood=t=>tapPart(t)>=tapMin?uScore(t,w):-Infinity;
+  const out=[];const add=(c)=>{const t=compute(c.state).tot;const gain=uGood(t)-s0;if(gain<=1e-9)return;
     const d={};Object.keys(w).forEach(s=>{const v=(t[s]||0)-(now.tot[s]||0);if(Math.abs(v)>0.01)d[s]=v});
     if(c.kind==="Rune"&&c.name==="Volcanic"&&w["Size Boost"])d["Size Boost"]=sizeEff(t)-(t["Size Boost"]||0);
     if(!Object.keys(d).length)return;out.push({...c,gain,d,tot:t})};
@@ -368,7 +375,7 @@ function upCandidates(){
     EQ.filter(x=>x.slot===slot).forEach(x=>{
       const cur=S.slots[k]||{};if(cur.n===x.n)return;
       if(ONE_ONLY.has(x.n)&&SLOTDEF.some(([kk])=>kk!==k&&(base.slots[kk]||{}).n===x.n))return;const st=clone(base);st.slots=Object.assign({},st.slots,{[k]:{n:x.n,l:"6",q:100,m:cur.m||"None"}});
-      const t=compute(st).tot;const g=uScore(t,w)-s0;if(g<=1e-9)return;
+      const t=compute(st).tot;const g=uGood(t)-s0;if(g<=1e-9)return;
       if(!best[x.n]||g>best[x.n].gain){const c=recipeCost(x);
         best[x.n]={kind:label,replaces:cur.n||"",name:x.n,rarity:x.r,money:x.cur==="$"?uMoney(x.price):0,
           other:x.cur!=="$"?fmt(uMoney(x.price),0)+" "+x.cur:"",limited:!!x.ev,pans:c.pans,unknown:c.unknown,gain:g,
@@ -380,7 +387,7 @@ function upCandidates(){
   const ringK=SLOTDEF.filter(d=>d[2]==="Ring").map(d=>d[0]);
   if(!given)EQ.filter(x=>x.slot==="Ring"&&best[x.n]&&!ONE_ONLY.has(x.n)).forEach(x=>{let st=clone(base),sc=s0;const used=[];
     for(;;){let pick=null;ringK.forEach(k=>{const cur=st.slots[k]||{};if(cur.n===x.n)return;const t2=clone(st);t2.slots=Object.assign({},t2.slots,{[k]:{n:x.n,l:"6",q:100,m:cur.m||"None"}});
-        const g=uScore(compute(t2).tot,w);if(g>sc+1e-9&&(!pick||g>pick.g))pick={k,g,t2,was:cur.n||"empty"}});
+        const g=uGood(compute(t2).tot);if(g>sc+1e-9&&(!pick||g>pick.g))pick={k,g,t2,was:cur.n||"empty"}});
       if(!pick)break;st=pick.t2;sc=pick.g;used.push(pick)}
     if(used.length<2)return;const b1=best[x.n],nn=used.length;
     add({kind:`Rings ×${nn}`,replaces:Object.entries(used.reduce((o,u)=>(o[u.was]=(o[u.was]||0)+1,o),{})).map(([n,c])=>(c>1?c+"× ":"")+n).join(", "),name:`${x.n} ×${nn}`,rarity:x.r,money:(b1.money||0)*nn,other:b1.other?b1.other+` (×${nn})`:"",limited:b1.limited,pans:(b1.pans||0)*nn,unknown:b1.unknown,
@@ -389,7 +396,7 @@ function upCandidates(){
   // Festive needs the Christmas event, so it only shows with "Include event gear".
   const MLIM=new Set(((P.ench||{}).muts||[]).filter(m=>/event/i.test(m.ev||"")).map(m=>m.n));const bestMut={};
   SLOTDEF.forEach(([k,label])=>{const cur=(base.slots||{})[k];if(!cur||!cur.n)return;const curM=cur.m||"None";let bm=null;
-    MUTS.forEach(([u])=>{if(u===curM||u==="None"||(MLIM.has(u)&&!S.upEvent))return;const st=clone(base);st.slots=Object.assign({},st.slots,{[k]:Object.assign({},cur,{m:u})});const g=uScore(compute(st).tot,w)-s0;
+    MUTS.forEach(([u])=>{if(u===curM||u==="None"||(MLIM.has(u)&&!S.upEvent))return;const st=clone(base);st.slots=Object.assign({},st.slots,{[k]:Object.assign({},cur,{m:u})});const g=uGood(compute(st).tot)-s0;
       if(g>1e-9&&(!bm||g>bm.g))bm={u,g,st}});
     if(!bm)return;const key=cur.n+"|"+curM;if(bestMut[key]&&bestMut[key].gain>=bm.g)return;
     bestMut[key]={kind:`Mutation (${label})`,name:`${bm.u} ${cur.n}`,replaces:curM==="None"?"no mutation":curM,money:0,pans:0,limited:MLIM.has(bm.u),gain:bm.g,state:bm.st,apply:()=>{S.slots[k]=Object.assign({},S.slots[k],{m:bm.u})}}});
@@ -413,7 +420,7 @@ function upCandidates(){
   [sunN,...RUNECALC].forEach(n=>{if(worn.includes(n)||(n===sunN&&(worn.includes("Sunblessed")||worn.includes("Abyssal")))||ptInv.status("item",n)==="skip")return;
     // Purity stops modifiers, so it's no help to a goal that wants Modifier Boost
     if(n==="Purity"&&w["Modifier Boost"]>0)return;
-    let b=null;(runeFull?worn.filter(o=>RUNEFLAG[o]||RUNECALC.includes(o)):[""]).forEach(o=>{const st=clone(base);runeSwap(st,o,n);const g=uScore(compute(st).tot,w);if(!b||g>b.g)b={g,o,st}});
+    let b=null;(runeFull?worn.filter(o=>RUNEFLAG[o]||RUNECALC.includes(o)):[""]).forEach(o=>{const st=clone(base);runeSwap(st,o,n);const g=uGood(compute(st).tot);if(!b||g>b.g)b={g,o,st}});
     if(!b)return;const R=((P.x2||{}).runes||[]).find(x=>x.n===n)||{};
     add({kind:"Rune",name:n,replaces:b.o,where:[R.d,n==="Volcanic"?`About ${fmt(compute(b.st).tot.scorch*100,1)}% of your ores are Scorching, so the Size Boost here is an average.`:"",R.w].filter(Boolean).join(" ").replace(/\.$/,""),money:0,pans:0,limited:false,state:b.st,apply:()=>{worn.forEach(x=>{if(!(S.runes||[]).includes(x)&&S.b[RUNEFLAG[x]])S.runes=(S.runes||[]).concat(x)});runeSwap(S,b.o,n)}})});
   const CEV={"Candy Corn":1,"Ghost Gummy":1,"Gingerbread Cookie":1};
@@ -433,9 +440,10 @@ function upCandidates(){
     MORDER.forEach(r=>{const row=Array.from({length:MSLOTS[r]},(_,i)=>(mb[r]||[])[i]||{m:null,u:"None"});
       // weakest slot: empty first, else the one whose removal costs the least for this goal
       let wi=row.findIndex(sl=>!sl.m);if(wi<0){let lo=Infinity;row.forEach((sl,i)=>{const b2=JSON.parse(JSON.stringify(mb));b2[r]=row.map((q,j)=>j===i?{m:null,u:"None"}:q);const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;const sc=uScore(compute(t2).tot,w);if(s0-sc<lo){lo=s0-sc;wi=i}})}
-      let bestM=null;P.mins.filter(m=>m.r===r&&!shown.has(m.n.toLowerCase())).forEach(m=>{const b2=JSON.parse(JSON.stringify(mb));b2[r]=row.map((q,j)=>j===wi?{m:m.n,u:"None"}:q);const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
-        const g=uScore(compute(t2).tot,w)-s0;if(g>1e-9&&(!bestM||g>bestM.g))bestM={m,g,st:t2,b2}});
-      if(!bestM){if(!row[wi].m)noMin.add(r);return}const pn=pansFor(bestM.m.n),was=row[wi].m;
+      // Keep it one tap: that slot may hold the Dig Strength you need, so every slot in the row is tried
+      let bestM=null;(S.upTap?row.map((_,i)=>i):[wi]).forEach(wj=>P.mins.filter(m=>m.r===r&&!shown.has(m.n.toLowerCase())).forEach(m=>{const b2=JSON.parse(JSON.stringify(mb));b2[r]=row.map((q,j)=>j===wj?{m:m.n,u:"None"}:q);const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
+        const g=uGood(compute(t2).tot)-s0;if(g>1e-9&&(!bestM||g>bestM.g+1e-12))bestM={m,g,st:t2,b2,wi:wj}}));
+      if(!bestM){if(!row[wi].m)noMin.add(r);return}const pn=pansFor(bestM.m.n),was=row[bestM.wi].m;
       add({kind:`Museum (${r})`,name:bestM.m.n,replaces:was?(was==="Any"?"Any "+r:was):"",rarity:r,money:0,pans:pn==null?0:pn,unknown:pn==null,limited:false,state:bestM.st,
         apply:()=>{S.mus="custom";S.museumBoard=bestM.b2},where:[pn==null?"not panned":"",base.mus!=="custom"?"Try it copies your museum into a custom one":""].filter(Boolean).join(", ")})})}
   // museum modifiers: for every display, the best modifier for this goal. Effort = pans to find the mineral ÷ the chance it
@@ -445,12 +453,12 @@ function upCandidates(){
     MORDER.forEach(r=>Array.from({length:MSLOTS[r]},(_,i)=>(mb[r]||[])[i]).forEach((sl0,i)=>{const empty=!sl0||!sl0.m;if(empty&&!noMin.has(r))return;if(empty)noMin.delete(r);
       const sl=empty?{m:"Any",u:"None"}:sl0,curU=sl.u||"None";let bestU=null;const okU=sl.m==="Any"?new Set(ptAdv.anyMods(r)):null;
       Object.keys(MODS).forEach(u=>{if(u===curU||u==="None"||u==="Lunar"||(okU&&!okU.has(u)))return;const b2=JSON.parse(JSON.stringify(mb));b2[r]=b2[r]||[];while(b2[r].length<i)b2[r].push({m:null,u:"None"});b2[r][i]={m:sl.m,u};const t2=clone(base);t2.mus="custom";t2.museumBoard=b2;
-        const ch=modChanceCalc(u,mbx,lk);if(ch<=0&&!S.upEvent)return;const g=uScore(compute(t2).tot,w)-s0;if(g<=1e-9)return;const find=sl.m==="Any"?Math.min(...P.mins.filter(m=>m.r===r).map(m=>pansFor(m.n)).filter(v=>v!=null)):pansFor(sl.m);
+        const ch=modChanceCalc(u,mbx,lk);if(ch<=0&&!S.upEvent)return;const g=uGood(compute(t2).tot)-s0;if(g<=1e-9)return;const find=sl.m==="Any"?Math.min(...P.mins.filter(m=>m.r===r).map(m=>pansFor(m.n)).filter(v=>v!=null)):pansFor(sl.m);
         const pn=find!=null&&isFinite(find)&&ch>0?find/ch:null;const c={g,u,pn,st:t2,b2,ch};const val=g,eff=pn==null?Infinity:pn;if(!bestU||val>bestU.val+1e-9||(val>bestU.val-1e-9&&eff<(bestU.pn==null?Infinity:bestU.pn)))bestU={...c,val}});
       if(!bestU)return;
       // the mineral itself adds nothing to this goal: suggest "Any" of that rarity, so any mineral with the modifier will do
       if(sl.m!=="Any"){const b3=JSON.parse(JSON.stringify(bestU.b2));b3[r][i]={m:"Any",u:bestU.u};const t3=clone(base);t3.mus="custom";t3.museumBoard=b3;
-        if(uScore(compute(t3).tot,w)>=uScore(compute(bestU.st).tot,w)-1e-9){const fa=Math.min(...P.mins.filter(m=>m.r===r).map(m=>pansFor(m.n)).filter(v=>v!=null));
+        if(uGood(compute(t3).tot)>=uScore(compute(bestU.st).tot,w)-1e-9){const fa=Math.min(...P.mins.filter(m=>m.r===r).map(m=>pansFor(m.n)).filter(v=>v!=null));
           bestU={...bestU,b2:b3,st:t3,any:true,pn:isFinite(fa)&&bestU.ch>0?fa/bestU.ch:bestU.pn}}}
       const nm=bestU.any||sl.m==="Any"?`Any ${r}`:sl.m;
       add({kind:empty?`Museum (${r})`:`Museum modifier (${r})`,name:`${bestU.u} ${nm}`,replaces:empty?"":(bestU.any?sl.m+", ":"")+(curU==="None"?"no modifier":curU),rarity:r,money:0,pans:bestU.pn==null?0:bestU.pn,unknown:bestU.pn==null,limited:false,state:bestU.st,
@@ -461,7 +469,7 @@ function upCandidates(){
   keep.sort((a,b)=>b.gain-a.gain);
   return keep}
 function renderUp(){
-  const on=S.showUp===true;$("showUp").checked=on;$("upBody").hidden=!on;
+  const on=S.showUp===true;$("showUp").checked=on;$("upBody").hidden=!on;$("upTap").checked=!!S.upTap;$("upTapL").hidden=!on;
   $("upGoal").innerHTML=[...UGOALS.map(([n])=>n),"Custom"].map(n=>`<button type="button" class="chip" data-ug="${esc(n)}" aria-pressed="${(S.upGoal||"Luck")===n}">${esc(n)}</button>`).join("");renderUcw();
   $("upCat").innerHTML=(S.upMode==="path"?[]:UCAT).map(([v,n])=>`<button type="button" class="chip" data-ucat="${v}" aria-pressed="${(S.upCat||"all")===v}">${n}</button>`).join("");$("upCat").parentElement.hidden=S.upMode==="path";
   $("upSort").innerHTML=[["list","Top 10"],["path","Upgrade path"]].map(([v,n])=>`<button type="button" class="chip" data-um="${v}" aria-pressed="${(S.upMode||"list")===v}">${n}</button>`).join("")+(`<button type="button" class="chip" data-uev="1" aria-pressed="${!!S.upEvent}" title="Event and limited-time gear you can't just go and get">Include event gear</button>`);
@@ -485,8 +493,8 @@ const upRow=(c,i,btns)=>{const gains=Object.entries(c.d).sort((a,b)=>Math.abs(b[
 function zeroNote(){const R=compute(effState());const z=Object.keys(upGoal()[1]).filter(k=>((R.base[k]||0)+(R.flat[k]||0))<=1e-9);
   return z.length?`<br><b>${esc(z.join(", "))}</b> is 0 from your gear, and museum, totem and cookie boosts multiply what gear gives, so they can't raise it yet. Gear with ${esc(z.join(" or "))} comes first.`:""}
 function renderPath(){const steps=upPath(8);const sk=(S.upSkip||[]).length;
-  $("upHint").innerHTML=`Each step is picked after the ones above it are done. Equipment is shown at 6★ and 100% quality.`+zeroNote()+(sk?` <button type="button" class="rst" data-upunskip="1">Bring back ${sk} skipped</button>`:"");
-  if(!steps.length){$("upList").innerHTML='<p class="hint">Nothing here beats what you already have for this goal.</p>';UPLAST=[];return}
+  $("upHint").innerHTML=tapNote()+`Each step is picked after the ones above it are done. Equipment is shown at 6★ and 100% quality.`+zeroNote()+(sk?` <button type="button" class="rst" data-upunskip="1">Bring back ${sk} skipped</button>`:"");
+  if(!steps.length){$("upList").innerHTML=`<p class="hint">Nothing here beats what you already have for this goal${S.upTap?" and keeps it one tap":""}.</p>`;UPLAST=[];return}
   const tm=steps.reduce((a,c)=>a+(c.money||0),0),tp=steps.reduce((a,c)=>a+(c.pans||0),0);
   $("upList").innerHTML=steps.map((c,i)=>upRow(c,i,[`<button type="button" class="btn sm" data-upto="${i}" title="Applies steps 1 to ${i+1}">${i?"Do 1–"+(i+1):"Do it"}</button>`,`<button type="button" class="btn sm ghost" data-upskip="${i}" title="Leave this out and work the path out again">Skip</button>`])).join("")
     +`<div class="uptot"><span>Whole path</span><span class="upb">${steps.length>1?`<button type="button" class="btn sm" data-upto="${steps.length-1}" title="Applies every step at once">Do all ${steps.length}</button>`:""}</span></div>`;
@@ -497,8 +505,8 @@ const ucat=c=>/^Museum/.test(c.kind)?"museum":/^(Mutation|Pan enchant)/.test(c.k
 function renderUpList(){
   if(S.upMode==="path")return renderPath();
   const cf=S.upCat||"all";const list=upCandidates().filter(c=>cf==="all"||ucat(c)===cf).slice(0,10);
-  $("upHint").innerHTML=`Equipment is shown at 6★ and 100% quality. These are alternatives, so try one at a time; to do several at once, use the <button type="button" class="rst" data-uppath="1">Upgrade path</button>, which has a Do all button.`+zeroNote();
-  if(!list.length){$("upList").innerHTML='<p class="hint">Nothing here beats what you already have for this goal.</p>';return}
+  $("upHint").innerHTML=tapNote()+`Equipment is shown at 6★ and 100% quality. These are alternatives, so try one at a time; to do several at once, use the <button type="button" class="rst" data-uppath="1">Upgrade path</button>, which has a Do all button.`+zeroNote();
+  if(!list.length){$("upList").innerHTML=`<p class="hint">Nothing here beats what you already have for this goal${S.upTap?" and keeps it one tap":""}.</p>`;return}
   $("upList").innerHTML=list.map((c,i)=>upRow(c,i,[`<button type="button" class="btn sm" data-uptry="${i}">Try it</button>`])).join("");
   UPLAST=list}
 const fv2=(s,v)=>(v<0?"−":"+")+(PCT.has(s)?fmt(Math.abs(v),1)+"%":fmt(Math.abs(v),Math.abs(v)<10?1:0));
@@ -508,14 +516,15 @@ const upWith=(st,o,f)=>{const real=S;S=Object.assign(clone(st),{isoOff:[],only:n
 window.ptUpgrade={goals:UGOALS,cats:UCAT,cat:c=>ucat(c),pans:G.pans.map(p=>p.name),shovels:G.shovels.map(p=>p.name),
   museums:()=>musSources(),hasBoard:()=>Object.values(musBoard({mus:"board"})||{}).some(r=>(r||[]).some(sl=>sl&&sl.m)),
   setup:()=>clone(S),totals:st=>compute(st).tot,
-  list:(st,o)=>upWith(st,o,upCandidates),path:(st,o,n)=>upWith(st,o,()=>upPath(n)),
+  list:(st,o)=>upWith(st,o,upCandidates),tapNote:(st,o)=>upWith(st,o,tapNote),path:(st,o,n)=>upWith(st,o,()=>upPath(n)),
   // gear points that bring the totals to the typed ones, under the boosts in st. Repeated because luck trinkets depend on other stats
   solve:(st,t)=>{st=clone(st);st.mus=st.mus||"none";st.given={};if(S.museumBoard)st.museumBoard=clone(S.museumBoard);
     for(let i=0;i<4;i++){const R=compute(st);Object.entries(t).forEach(([k,v])=>{const m=(1+R.pile[k])*(k==="Luck"?R.ev*R.luckMult:1);st.given[k]=(st.given[k]||0)+(v-R.tot[k])/m})}
     return st},
-  use:(c,path)=>{if(path){const keep={};["upMode","upSkip","upGoal","upW","upEvent","isoOff","only"].forEach(k=>keep[k]=S[k]);Object.assign(S,clone(c.after),keep)}else c.apply();save();all()},
+  use:(c,path)=>{if(path){const keep={};["upMode","upSkip","upGoal","upW","upEvent","upTap","isoOff","only"].forEach(k=>keep[k]=S[k]);Object.assign(S,clone(c.after),keep)}else c.apply();save();all()},
   restore:st=>{Object.keys(S).forEach(k=>{if(!(k in st))delete S[k]});Object.assign(S,clone(st));save();all()}};
 $("showUp").addEventListener("change",()=>{S.showUp=$("showUp").checked;save();renderUp()});
+$("upTap").addEventListener("change",()=>{S.upTap=$("upTap").checked;save();renderUp()});
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-ug]");if(g){S.upGoal=g.dataset.ug;save();renderUp();return}
   const uc=e.target.closest("[data-ucat]");if(uc){S.upCat=uc.dataset.ucat;save();renderUp();return}

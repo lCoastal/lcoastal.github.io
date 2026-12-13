@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const PW = window.parent;
 %%MONEYMODEL%%
-let S = { mode: "stats", goal: "Luck", w: { Luck: 1 }, cat: "all", sort: "list", event: false, t: {}, mus: "", pan: "", shovel: "", got: [], skip: [] };
+let S = { mode: "stats", goal: "Luck", w: { Luck: 1 }, cat: "all", sort: "list", event: false, tap: false, t: {}, mus: "", pan: "", shovel: "", got: [], skip: [] };
 try { Object.assign(S, JSON.parse(localStorage.getItem("pt-upgrade") || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem("pt-upgrade", JSON.stringify(S)); } catch (e) {} };
 const STATS = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"];
@@ -56,7 +56,7 @@ function drawGoal() {
   $("custom").hidden = S.goal !== "Custom";
   $("custom").innerHTML = S.goal !== "Custom" ? "" : STATS.map((s) => { const v = +S.w[s] || 0; return `<label><span style="color:var(--pt-no-stat,${statHex(s)})">${s}</span><input type="range" min="0" max="5" step="0.5" value="${v}" data-w="${s}" aria-label="${s} weight"><span class="v${v ? " on" : ""}">${v || "off"}</span></label>`; }).join("") + `<p class="hint">A higher number makes that stat count for more.</p>`;
   const path = S.mode === "setup" && S.sort === "path";
-  $("sort").innerHTML = (S.mode === "setup" ? chip("sort", "list", "Top 10", !path) + chip("sort", "path", "Upgrade path", path) : "") + chip("event", "1", "Include event gear", S.event, "Event and limited-time gear you can't just go and get");
+  $("sort").innerHTML = (S.mode === "setup" ? chip("sort", "list", "Top 10", !path) + chip("sort", "path", "Upgrade path", path) : "") + chip("event", "1", "Include event gear", S.event, "Event and limited-time gear you can't just go and get") + chip("tap", "1", "Keep it one tap", S.tap, "Leaves out upgrades that would stop a full pan filling in one dig");
   $("catRow").hidden = path;
   $("cat").innerHTML = U.cats.map(([v, n]) => chip("cat", v, n, S.cat === v)).join("");
 }
@@ -86,7 +86,9 @@ function drawList() {
     if (!Object.keys(w).length) { $("list").innerHTML = `<p class="hint">Type your ${esc(none.join(" or "))} above to see what raises it.</p>`; $("hint").textContent = ""; return; }
     st = typedState();
   } else st = U.setup();
-  const o = { upGoal: "Custom", upW: w, upEvent: S.event, upSkip: S.skip };
+  // one tap needs both stats to judge by
+  const tt = S.tap && S.mode === "stats" ? typed() : null, noTap = tt ? ["Dig Strength", "Capacity"].filter((s) => !(tt[s] > 0)) : [];
+  const o = { upGoal: "Custom", upW: w, upEvent: S.event, upSkip: S.skip, upTap: S.tap && !noTap.length };
   if (S.mode === "setup" && S.sort === "path") {
     LAST = U.path(st, o, 8);
     $("list").innerHTML = LAST.map((c, i) => row(c, i, `<button type="button" class="btn sm" data-upto="${i}">${i ? "Do 1–" + (i + 1) : "Do it"}</button><button type="button" class="btn sm ghost" data-skip="${i}" title="Leave this out and work the path out again">Skip</button>`, w)).join("");
@@ -96,7 +98,8 @@ function drawList() {
     $("list").innerHTML = LAST.map((c, i) => row(c, i, S.mode === "setup" ? `<button type="button" class="btn sm" data-try="${i}" title="Puts it in My setup">Try it</button>` : U.cat(c) === "museum" || /^(Pan|Shovel)/.test(c.kind) ? "" : `<button type="button" class="btn sm" data-have="${i}" title="Leaves it out, and counts it as part of your stats">I have it</button>`, w)).join("");
     $("hint").textContent = S.mode === "setup" ? "These are alternatives, so try one at a time. Try it puts it in My setup." : "Gear gains are for an empty slot. If the slot is full, you gain the difference between the two pieces." + (none.length ? ` ${none.join(", ")} ${none.length > 1 ? "aren't" : "isn't"} counted until you type ${none.length > 1 ? "them" : "it"} in.` : "");
   }
-  if (!LAST.length) $("list").innerHTML = '<p class="hint">Nothing here beats what you already have for this goal.</p>';
+  if (S.tap) $("hint").insertAdjacentHTML("afterbegin", noTap.length ? `<b>Keep it one tap needs your ${noTap.join(" and ")}.</b> Type ${noTap.length > 1 ? "them" : "it"} in above. ` : U.tapNote(st, o));
+  if (!LAST.length) $("list").innerHTML = `<p class="hint">Nothing here beats what you already have for this goal${o.upTap ? " and keeps it one tap" : ""}.</p>`;
 }
 
 // ---- which stat to raise ----
@@ -152,6 +155,7 @@ document.addEventListener("click", (e) => {
   if ((v = at("cat")) != null) return go({ cat: v });
   if ((v = at("sort")) != null) return go({ sort: v });
   if (at("event") != null) return go({ event: !S.event });
+  if (at("tap") != null) return go({ tap: !S.tap });
   if ((v = at("on")) != null) { const k = "Totem|" + v; return go({ got: S.got.includes(k) ? S.got.filter((x) => x !== k) : [...S.got, k] }); }
   if ((v = at("ungot")) != null) return go({ got: S.got.filter((x) => x !== v) });
   if ((v = at("have")) != null) { const c = LAST[+v]; if (!c) return; const k = gotKey(c); return go({ got: [...S.got.filter((x) => !(c.kind === "Trinket" && x.startsWith("Trinket|"))), k] }); }

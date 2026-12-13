@@ -15579,6 +15579,11 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="calc"]) .bkh h2 {
   margin:0;
 }
+:where(:root[data-tool="calc"]) .upck {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 16px;
+}
 :where(:root[data-tool="calc"]) .bkt {
   font-size:13px;
   font-weight:500;
