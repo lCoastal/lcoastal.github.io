@@ -136,7 +136,6 @@ function drawTable(){if(!DATA)return all();
   rows.map(x=>`<tr><td><div class="mn">${ico("Mineral",x.m.n)}<span>${he(x.m.n)}<small>×${nf(x.m.N)}</small></span></div></td><td class="hide-sm">${x.m.r}</td><td class="bc"><span class="bk">${BOF(x.k)}</span>${VN[x.k]?`<small class="vn">${VN[x.k]==="with totems"?(sm()?"Tot.":"Totems"):(sm()?"Exc.":"Excavating")}</small>`:""}</td><td>${he(x.z)}</td><td class="r">${x.cap?cn(x.cap):"-"}</td><td class="r hide-sm">${x.per<0.01?x.per.toExponential(2):nf(x.per,2)}</td><td class="r hide-xs">${nf(1/x.per,1/x.per<10?2:0)}</td><td class="r">${cn(x.pans)}</td><td class="r">${tm(x.min)}</td></tr>`).join("")+"</tbody>";
   const by={},n={};BKEYS().forEach(k=>{by[k]=0;n[k]=0});let tot=0,nt=0;D().mins.map(pick).forEach(x=>{const k=BOF(x.k);by[k]+=x.min;n[k]++;if(x.k==="A")nt++});
   $("out").innerHTML=`Flat luck from these: <b>${nf(3*(+S.q||0)+5*(+S.x||0))}</b> · Every request once: <b>${tm(by["1"]+by["2"])}</b> (build 1: ${tm(by["1"])} for ${n["1"]}, ${nt} of them with totems; build 2: ${tm(by["2"])} for ${n["2"]})`;
-  $("how").textContent=D().log?("How each build was found: "+D().log.map(l=>`${l.k} by the ${l.how}`).join(", ")+"."):"";
 }
 function drawFb(){$("fb").innerHTML=`<span class="lab">Build</span>`+[["","All shown"],["1","1 · High luck"],["A","1 with totems"],["2","2 · Capped luck"]].map(([k,l])=>`<button type="button" class="chip" data-fb="${k}" aria-pressed="${S.fb===k}">${l}</button>`).join("")}
 function drawRar(){$("rar").innerHTML=[""].concat(ORD).map(r=>`<button type="button" class="chip" data-r="${r}" aria-pressed="${S.rar===r}">${r||"All"}</button>`).join("")}
@@ -169,7 +168,7 @@ function progShow(){const R=RUN;if(!R)return;const el=(performance.now()-R.t0)/1
   $("pfill").style.width=(f*100).toFixed(1)+"%";$("pbar").setAttribute("aria-valuenow",Math.round(f*100));$("ppct").textContent=Math.floor(f*100)+"%";
   $("plab").textContent=R.lab;$("pel").textContent=dur(el)+" so far";
   // until there's enough to go on, use how long the last run in this mode took (or a typical run)
-  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?60:35);let left;
+  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?60:20);let left;
   if(f>0.08&&el>5){const est=el*(1-f)/f;R.eta=R.eta==null?est:R.eta*0.5+est*0.5;left=R.eta}else left=Math.max(5,prev-el);
   $("peta").textContent=f>=1?"finishing":left<10?"a few seconds left":"about "+dur(left<60?Math.ceil(left/5)*5:Math.ceil(left/15)*15)+" left"}
 function progSet(f,lab){if(!RUN)return;RUN.f=Math.max(RUN.f,f);if(lab)RUN.lab=lab;progShow()}
@@ -182,7 +181,7 @@ async function recalc(){
   try{E=await engine();const H=E.bb.H;RUN.H=H;if(RUN.stop)throw new Error("stopped");progSet(0.03,"Setting up");
     await H.setup({dredge:+S.q||0,xp:+S.x||0,fresh:true});progSet(0.04);
     // loading takes the first 4%, the search the rest
-    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,restarts:6,iters:20000,say:()=>{},prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
+    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
     r.skip=S.skip.slice();r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
     S.dur=Object.assign({},S.dur,{[mode]:Math.round((performance.now()-RUN.t0)/1000)});
     DATA=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done in "+dur(S.dur[mode])+".";

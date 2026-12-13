@@ -22,21 +22,27 @@ function solve(){const own=Store.all();const W=STATS.filter(s=>S.w[s]>0).map(s=>
   const opts={};ORDER.forEach(r=>{opts[r]=[];P.mins.filter(m=>m.r===r&&m.mu&&(!S.own||(own[m.n]||{}).own)&&!(S.skip||[]).includes(m.n)).forEach(m=>{const only=MO(m.n);(only?[P.mods.find(x=>x[0]===only)].filter(Boolean):mods).forEach(md=>{if(!MA(m.n,md[0]))return;const g={};
     m.mu.b.forEach(([st,v])=>g[st]=(g[st]||0)+v);md[1].forEach(st=>g[st]=(g[st]||0)+MULT[r]*md[2]);opts[r].push({n:m.n,u:md[0],g})})})});
   const slots=[];ORDER.forEach(r=>{for(let i=0;i<SLOTS[r];i++)slots.push({r,o:null})});
-  const T={};W.forEach(([st])=>T[st]=0);
-  const score=()=>W.reduce((a,[st,w])=>a+w*fval(T[st]),0);
-  const put=(o,sign)=>{if(o)W.forEach(([st])=>{if(o.g[st])T[st]+=sign*o.g[st]})};
-  const used=()=>new Set(slots.map(x=>x.o&&x.o.n).filter(Boolean));
-  // what changing one slot to option o would add to the score
-  const gainOf=(sl,o)=>{const base=score();put(sl.o,-1);put(o,1);const d=score()-base;put(o,-1);put(sl.o,1);return d};
-  const EPS=1e-9;
-  if(W.length){
-    // 1) greedy: keep filling whichever empty display adds the most
-    for(;;){let best=null;const u=used();slots.forEach(sl=>{if(sl.o)return;opts[sl.r].forEach(o=>{if(u.has(o.n))return;const d=gainOf(sl,o);if(d>EPS&&(!best||d>best.d+EPS))best={sl,o,d}})});
-      if(!best)break;put(best.o,1);best.sl.o=best.o}
-    // 2) improve: swap any display for something better (or empty it) until nothing helps
-    for(let pass=0;pass<30;pass++){let changed=false;slots.forEach(sl=>{const u=used();if(sl.o)u.delete(sl.o.n);let best={o:null,d:sl.o?gainOf(sl,null):0};
-      opts[sl.r].forEach(o=>{if(u.has(o.n))return;const d=gainOf(sl,o);if(d>best.d+EPS)best={o,d}});
-      if(best.d>EPS){put(sl.o,-1);put(best.o,1);sl.o=best.o;changed=true}});if(!changed)break}}
+  const K=W.length,ws=W.map(x=>x[1]),T=new Float64Array(K),EPS=1e-9;
+  if(K){
+    // only choices that can be part of the best museum: one that another modifier on the same mineral matches on every weighted
+    // stat, or that as many other minerals as the rarity has displays match, is never needed (what's left is usually a handful)
+    const pool={};ORDER.forEach(r=>{const L=opts[r].map(o=>({o,n:o.n,a:W.map(([st])=>o.g[st]||0)})).filter(x=>x.a.some(v=>v));
+      const over=(x,y,first)=>{let same=true;for(let k=0;k<K;k++){if(x.a[k]<y.a[k]-1e-12)return false;if(x.a[k]>y.a[k]+1e-12)same=false}return !same||first};
+      pool[r]=L.filter((y,i)=>{const by=new Set();for(let j=0;j<L.length;j++){if(j===i||!over(L[j],y,j<i))continue;if(L[j].n===y.n)return false;by.add(L[j].n);if(by.size>=SLOTS[r])return false}return true})});
+    // the score with up to two changes: minus x, plus y
+    const at=(x1,y1,x2,y2)=>{let v=0;for(let k=0;k<K;k++)v+=ws[k]*fval(T[k]-(x1?x1.a[k]:0)+(y1?y1.a[k]:0)-(x2?x2.a[k]:0)+(y2?y2.a[k]:0));return v};
+    const has=(r,n,i,j)=>slots.some((x,q)=>q!==i&&q!==j&&x.r===r&&x.o&&x.o.n===n);
+    const put=(i,y)=>{const x=slots[i].o;for(let k=0;k<K;k++)T[k]+=(y?y.a[k]:0)-(x?x.a[k]:0);slots[i].o=y};
+    // 1) keep filling whichever empty display adds the most
+    for(;;){const now=at();let best=null;slots.forEach((sl,i)=>{if(sl.o||(i&&slots[i-1].r===sl.r&&!slots[i-1].o))return;pool[sl.r].forEach(y=>{if(has(sl.r,y.n,i))return;const d=at(null,y)-now;if(d>EPS&&(!best||d>best.d+EPS))best={i,y,d}})});
+      if(!best)break;put(best.i,best.y)}
+    // 2) change any display, or any two together, for something better (or nothing) until nothing helps
+    for(let pass=0;pass<60;pass++){const now=at();let best=null;const see=(v,f)=>{if(v>now+EPS&&(!best||v>best.v+EPS))best={v,f}};
+      slots.forEach((sl,i)=>[null,...pool[sl.r]].forEach(y=>{if(y===sl.o||(y&&has(sl.r,y.n,i)))return;see(at(sl.o,y),[[i,y]])}));
+      if(!best)for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){const A=slots[i],B=slots[j];for(const y of [null,...pool[A.r]]){if(y&&has(A.r,y.n,i,j))continue;
+        for(const z of [null,...pool[B.r]]){if(z&&(has(B.r,z.n,i,j)||(y&&A.r===B.r&&y.n===z.n)))continue;const v=at(A.o,y,B.o,z);if(v>now+EPS&&(!best||v>best.v+EPS))best={v,f:[[i,y],[j,z]]}}}}
+      if(!best)break;best.f.forEach(([i,y])=>put(i,y))}
+    slots.forEach(x=>{if(x.o)x.o=x.o.o})}
   const board={},totals={};ORDER.forEach(r=>{const mine=slots.filter(x=>x.r===r&&x.o).map(x=>x.o);
     // strongest first within a rarity
     mine.sort((a,b)=>W.reduce((t,[st,w])=>t+w*(b.g[st]||0),0)-W.reduce((t,[st,w])=>t+w*(a.g[st]||0),0));

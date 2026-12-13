@@ -27,7 +27,7 @@ const GOALS = [
   ["hybrid", "Hybrid", "For museum hunting: finds that are rare, have a strong modifier (Cosmic or better) and are heavy enough for a good museum boost. Modifier Boost counts most. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel), then luck, capacity and speed take over."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
-  ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests to see which loadout each one needs."],
+  ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests and each loadout is built to finish the ones it's for in the least time, in their best zones and with their best luck caps."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
@@ -61,15 +61,17 @@ function zoneInfo() {
 }
 
 // every zone you could farm: unlocked (furthest area; the first area only when that's not set), with its Toughness
+const zoneReg = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z)); return l ? l.rg : ""; };
+const reached = (z) => { const r = zoneReg(z); return !r || REG.indexOf(r) <= REG.indexOf(PROG().top || REG[0]); };
 function bestZones() {
-  const top = PROG().top || REG[0], ti = REG.indexOf(top);
   return Object.keys(LOC).filter((z) => fullList(z).length && (LOC[z].length > 1 || baseLoc(z) !== z) && !isTomb(z)).map((z) => {
-    const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z));
-    return { z, rg: l ? l.rg : "", t: toughOf(z) };
-  }).filter((x) => !x.rg || REG.indexOf(x.rg) <= ti).map((x) => Object.assign(x, { mx: fullList(x.z).map((y) => ({ m: y.m, f: effFn(x.z, y.m) })).filter((y) => y.f) }));
+    return { z, rg: zoneReg(z), t: toughOf(z) };
+  }).filter((x) => reached(x.z)).map((x) => Object.assign(x, { mx: fullList(x.z).map((y) => ({ m: y.m, f: effFn(x.z, y.m) })).filter((y) => y.f) }));
 }
 // ---- how a pan goes (same timing as Pan speed) ----
-const autoPan = () => PROG().play === "auto";
+// by hand or auto-pan: read from your profile when a score is set up, not for every build it looks at
+let AUTO = null;
+const autoPan = () => (AUTO === null ? (AUTO = PROG().play === "auto") : AUTO);
 const effL = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered" ? 2 / 3 : 1));
 // a rate per minute, readable when it's small: "1 every 2 h"
 const rateFmt = (v) => { if (!(v > 1e-9)) return "Out of reach"; if (v >= 0.1) return fmt(v, v < 10 ? 2 : 0); const m = 1 / v; return "1 every " + (m < 90 ? fmt(m, 0) + " min" : m < 60 * 48 ? fmt(m / 60, 1) + " h" : fmt(m / 1440, 1) + " days"); };
@@ -79,6 +81,7 @@ const PCT_STATS = ["Size Boost", "Modifier Boost", "Sell Boost", "Dig Speed", "S
 // what a stat is held at when its slider is moved down to 0 (a strong build's values)
 const W_REF = { Luck: 80000, Capacity: 4000, "Dig Strength": 3000, "Shake Strength": 600, "Size Boost": 2000, "Modifier Boost": 3000, "Sell Boost": 1000, "Dig Speed": 1500, "Shake Speed": 1500 };
 function goalFns(raw) {
+  AUTO = null;
   const m = minObj(), Z = zoneInfo().z;
   const ef = m && Z ? effFn(Z, m) : null;
   const capE = ef ? CAPS.map((c) => ef(c * CAP_EFF)) : [];
@@ -99,19 +102,20 @@ function goalFns(raw) {
   const useBest = S.bestZone !== false && (S.goal === "money" || S.goal === "persell");
   const BZ = useBest ? bestZones() : [];
   BZ.forEach((x) => (x.val = lukCurve((L) => mixVal(x.mx, x.z, L))));
+  // the same during a Volcanic Eruption, when its zones give heavier and more minerals
+  const BZE = BZ.map((x) => ({ z: x.z, t: x.t, val: ez(x.z) ? lukCurve((L) => mixVal(x.mx, x.z, L) * ERUPT_X * 1.5) : x.val }));
+  const oneMix = lukCurve((L) => mixVal(mix, Z, L));
   const zoneFor = (t, st) => {
-    if (!useBest) return { z: Z, v: mixVal(mix, Z, effL(t, st)) };
-    const L = effL(t, st), tough = +t.Toughness || 0;
-    let b = { z: "", v: 0 };
-    BZ.forEach((x) => { if (x.t > tough) return; const v = x.val(L); if (v > b.v) b = { z: x.z, v }; });
-    return b;
+    if (!useBest) return { z: Z, v: oneMix(effL(t, st)) };
+    if (!(st && st.b && st.b.erupt)) return richest(BZ, effL(t, st), +t.Toughness || 0);
+    const b = richest(BZE, effL(t, st), +t.Toughness || 0); return { z: b.z, v: b.v / (ez(b.z) ? ERUPT_X * 1.5 : 1) };
   };
   const common = (t, st, z) => { const mv = modValSt(t, st, S.night); return sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * mv * volcMoney(t, mv) * (1 + t["Sell Boost"] / 100); };
   // the share of ores past a roll, with the Scorching ones 25% bigger when the Volcanic rune is on
   const sfV = (t, k) => { const w = wt(t.Capacity), s = t.scorch || 0; return s ? (1 - s) * w.sf(k) + s * w.sf(k / VOLC_X) : w.sf(k); };
   // the average value of one mineral you sell
   const perMineral = (t, st) => { const zb = zoneFor(t, st); return zb.v * common(t, st, zb.z); };
-  const moneyPerPan = (t, st) => PI(t, st, zoneFor(t, st).z) * perMineral(t, st);
+  const moneyPerPan = (t, st) => { const zb = zoneFor(t, st); return PI(t, st, zb.z) * zb.v * common(t, st, zb.z); };
   const kg = +S.kg || 0;
   const reach = (t, st) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z)); return sfV(t, k) + 1e-12 * (1 + t["Size Boost"] / 100); };
   const perMin = (t) => 60 / panTime(t);
@@ -131,17 +135,23 @@ function goalFns(raw) {
   const musAvgAt = (w, k) => (w.musC || (w.musC = lukCurve((x) => musAvgOf(w, x / 1000))))(k * 1000); // kept per capacity step: it is slow to add up
   const musAvg = (t, st) => { const w = wt(t.Capacity), k = musK(t, st), s = t.scorch || 0; return (1 - s) * musAvgAt(w, k) + (s ? s * musAvgAt(w, k / VOLC_X) : 0); };
   // the chance a find has a modifier worth displaying: Cosmic or better
-  const musMod = (t, st) => { if (st && st.b && st.b.purity) return 0; const sh = modShares(t["Modifier Boost"], t.Luck, S.night); return ptAnyMod(t["Modifier Boost"]) * ["Perfect", "Lunar", "Mutated", "Cosmic"].reduce((a, k) => a + (sh[k] || 0), 0); };
+  const musMod = (t, st) => { if (st && st.b && st.b.purity) return 0; return ptAnyMod(t["Modifier Boost"]) * modTop(t["Modifier Boost"], t.Luck, S.night, "Cosmic"); };
   // Dredge Master: each request in its best zone for the build
-  const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: zonesOf(d.m).map((z) => ({ z, f: effFn(z, d.m) })).filter((x) => x.f) })).filter((d) => d.zs.length);
-  const drBest = (d, t, st) => { const L = effL(t, st); let b = null; d.zs.forEach((x) => { const r = x.f(L) * PI(t, st, x.z) * perMin(t); if (!b || r > b.r) b = { z: x.z, r }; }); return b; };
+  // (c: its chance there by luck; pm: at each luck cap, the best of that cap and every lower one). Zones you've reached, and never
+  // the Tomb (its pans are limited), unless it drops nowhere else
+  const drZones = (m) => { const a = zonesOf(m), b = a.filter((z) => !isTomb(z)), c = b.filter(reached); return c.length ? c : b.length ? b : a; };
+  const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: drZones(d.m).map((z) => ({ z, f: effFn(z, d.m), t: toughOf(z) })).filter((x) => x.f).map((x) => { const c = lukCurve(x.f); let b = 0, bc = null; return { ...x, c, pm: CAPS.map((k) => { const p = x.f(k * CAP_EFF); if (p > b * (1 + 1e-6)) { b = p; bc = k; } return [b, bc]; }) }; }) })).filter((d) => d.zs.length);
+  // a request's finds per minute: the best zone your shovel can dig, at the best luck cap your luck is past (or none)
+  const drBest = (d, t, st) => { const L = effL(t, st), T = +t.Toughness || 0, pm = perMin(t), n0 = panItems(t.Capacity); let n = 0; while (n < CAPS.length && CAPS[n] < L) n++; let b = null; for (const x of d.zs) { if (x.t > T) continue; let p = x.c(L), cap = null; const q = n ? x.pm[n - 1] : null; if (q && q[0] > p * (1 + 1e-6)) { p = q[0]; cap = q[1]; } const r = p * panKept(n0 * itemX(st, x.z) * temperedX(st, t, x.z), st && st.trinket) * pm; if (!b || r > b.r) b = { z: x.z, r, cap }; } return b || { z: "", r: 1e-12, cap: null }; };
   const needsCap = (d) => { const L = 1e6; return d.zs.some((x) => { const hi = x.f(L); return CAPS.some((c) => c <= 100000 && x.f(c * CAP_EFF) > hi * 1.05); }); };
-  const drMin = (t, st) => DR.reduce((a, d) => a + d.c / Math.max(1e-12, drBest(d, t, st).r), 0);
-  const timeFmt = (mins) => (!isFinite(mins) ? "-" : mins < 1 ? fmt(mins * 60, 0) + " s" : mins < 90 ? fmt(mins, mins < 10 ? 1 : 0) + " min" : mins < 60 * 48 ? fmt(mins / 60, 1) + " h" : fmt(mins / 1440, 1) + " days");
+  // with requests entered, a loadout is scored by how long the requests it's for take in total
+  const DRM = DR.filter((d) => needsCap(d) === (S.drMode === "capped"));
+  const drMin = (t, st) => DRM.reduce((a, d) => a + d.c / Math.max(1e-12, drBest(d, t, st).r), 0);
+  const timeFmt = (mins) => (!isFinite(mins) ? "-" : mins < 1 ? fmt(mins * 60, mins < 1 / 6 ? 1 : 0) + " s" : mins < 90 ? fmt(mins, mins < 10 ? 1 : 0) + " min" : mins < 60 * 48 ? fmt(mins / 60, 1) + " h" : fmt(mins / 1440, 1) + " days");
   const F = {
     onetap: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t) * spare(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => rarePM(t, st) * spare(t), lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
-    dredge: S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * PI(t, st) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
+    dredge: DRM.length ? { val: (t, st) => 1 / drMin(t, st), lab: `Time for ${DRM.length === 1 ? "the request" : `these ${DRM.length} requests`}`, fmt: (v) => timeFmt(1 / v), time: true } : S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * PI(t, st) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, PI(t, st)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * PI(t, st), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
     persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
@@ -164,7 +174,7 @@ function goalFns(raw) {
     const eased = (t) => { if (!lo.length) return t; const o = Object.assign({}, t); lo.forEach(([k, r, ref, p]) => (o[k] = (ref + p) * Math.pow(Math.max(1, (+t[k] || 0) + p) / (ref + p), r) - p)); return o; };
     g = Object.assign({}, g0, { val: (t, st) => g0.val(eased(t), st) * Math.exp(d.reduce((a, [k, x]) => a + x * Math.log(1 + sv(t, st, k)), 0)), lab: g0.lab + " (edited)", fmt: (v) => g0.fmt(v) });
   }
-  return { g, musShare, musAvg, musMod, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
+  return { g, musShare, musAvg, musMod, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, DRM, drBest, mkg, timeFmt, needsCap };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
@@ -290,6 +300,7 @@ const copiesOf = (n) => { const d = null; const inSetup = S.curOwned && CUR ? Ob
 // the search setup for one scenario
 const cfgBase = (kind, scn) => cfg(kind === "up" ? "upbase" : kind, scn);
 function cfg(kind, scn) {
+  AUTO = null;
   const prog = PROG();
   const perfect = prog.play !== "auto" && S.perfect;
   const useful = usefulOf();
@@ -332,10 +343,9 @@ function cfg(kind, scn) {
     museum: true,
     musPairs: owned ? ownedPairs() : null,
     musAvail: owned ? null : canGetMin,
-    reqs, useful, musUseful: useful.filter((k) => k !== "Dig Speed" && k !== "Shake Speed"),
+    reqs, useful, musUseful: useful,
     tieW: curW(),
     skip: ptSkipSet(),
-    restarts: S.goal === "dredge" ? (owned ? 5 : 10) : owned ? 3 : 5, kicks: ["onetap", "money", "hybrid", "items"].includes(S.goal) ? (owned ? 20 : 40) : S.goal === "dredge" ? 20 : 10, // the other goals gain nothing from more
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
@@ -350,9 +360,8 @@ function drawForm() {
   $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
   $("drRow").hidden = S.goal !== "dredge";
   $("drMode").innerHTML = [["capped", "Capped luck loadout"], ["uncapped", "Uncapped loadout"]].map(([k, l]) => `<button type="button" class="chip" data-drm="${k}" aria-pressed="${S.drMode === k}">${l}</button>`).join("");
-  $("drLuckFld").hidden = S.drMode !== "capped";
   if (document.activeElement !== $("drLuck")) $("drLuck").value = S.drLuck;
-  { const f = S.goal === "dredge" ? goalFns() : null; $("drWhich").innerHTML = f && f.DR.length ? f.DR.map((d) => `<span class="tg">${esc(d.m.n)}: ${f.needsCap(d) ? "capped" : "uncapped"}</span>`).join(" ") : ""; }
+  { const f = S.goal === "dredge" ? goalFns() : null; $("drLuckFld").hidden = S.drMode !== "capped" || !!(f && f.DRM.length); $("drWhich").innerHTML = f && f.DR.length ? f.DR.map((d) => `<span class="tg">${esc(d.m.n)}: ${f.needsCap(d) ? "capped" : "uncapped"}</span>`).join(" ") : ""; }
   const mm = minObj();
   $("musKg").textContent = "";
   (S.dr || []).forEach((d, i) => { const q = $("dq" + i), c = $("dc" + i); if (q && document.activeElement !== q) q.value = d.n || ""; if (c && document.activeElement !== c) c.value = d.c || 1; });

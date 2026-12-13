@@ -57,23 +57,11 @@ $("run").onclick = async () => {
   };
   const prog = (lab) => (i, n) => ($("prog").textContent = `${lab}… ${i + 1} of ${n}`);
   const cO = cfg("owned", "always"), sfO = mkSf(cO, "always");
-  // the capped Dredge loadout can get stuck short of the luck target; a balanced search is tried too and the better one kept
-  const rareSf = (t, st) => lg(effL(t, st) * panKept(panItems(t.Capacity), st && st.trinket) * 60 / panTime(t));
-  const best2 = async (c, sf, lab) => {
-    let R = await A.search(c, sf, prog(lab));
-    if (S.goal === "dredge" && S.drMode === "capped") {
-      const R2 = await A.search(Object.assign({}, c, { startSt: null }), rareSf, prog(lab + " (second try)"));
-      const R3 = await A.search(Object.assign({}, c, { startSt: R2.st, lock: c.lock }), sf, prog(lab + " (third try)"));
-      const sc = (x) => sf(A.evalBuild(x.st, c), x.st) - 60 * (x.viol || 0);
-      if (sc(R3) > sc(R)) R = R3;
-    }
-    return R;
-  };
-  const O = await best2(cO, sfO, "With what you own");
+  const O = await A.search(cO, sfO, prog("With what you own"));
   let U = null, cU = null, sfU = null, plan = null, UB = null;
   if (S.budget !== "owned") {
     cU = cfg("up", "always"); sfU = mkSf(cU, "always");
-    U = await best2(cU, sfU, "With upgrades");
+    U = await A.search(cU, sfU, prog("With upgrades"));
     $("prog").textContent = "Planning the upgrades…";
     await new Promise((r) => setTimeout(r, 10));
     plan = makePlan(A, O.st, U.st, cU, sfU);
@@ -178,7 +166,7 @@ function showRes() {
   const base = N[0].v;
   const zi = zoneInfo();
   const row = (lab, f, cls) => `<tr${cls ? ` class="${cls}"` : ""}><th>${lab}</th>${N.map((n, i) => `<td>${f(n, i)}</td>`).join("")}</tr>`;
-  const goalRow = (arr) => `<tr class="goal"><th>${esc(fns.g.lab)}</th>${arr.map((n, i) => `<td><b>${fns.g.fmt(n.v)}</b>${i ? `<small class="${n.v > base * 1.0005 ? "pos" : n.v < base * 0.9995 ? "neg" : ""}">${pctTxt(pct(n.v, base))}</small>` : ""}</td>`).join("")}</tr>`;
+  const goalRow = (arr) => `<tr class="goal"><th>${esc(fns.g.lab)}</th>${arr.map((n, i) => `<td><b>${fns.g.fmt(n.v)}</b>${i ? `<small class="${n.v > base * 1.0005 ? "pos" : n.v < base * 0.9995 ? "neg" : ""}">${pctTxt(pct(n.v, base))}${fns.g.time && n.v > base * 1.0005 ? " faster" : ""}</small>` : ""}</td>`).join("")}</tr>`;
   const tap = (m) => (m >= 0 ? `<span class="pos">One dig</span> <small>+${fmt(m, 0)} spare</small>` : `<span class="neg">${fmt(-m, 0)} short</span>`);
   let tbl = `<table class="advt"><thead><tr><th></th>${cols.map(([l, , , k]) => `<th>${k !== "now" ? `<button type="button" class="lnk" data-sel="${k}"${L.sel === k ? ' aria-current="true"' : ""}>${esc(l)}</button>` : esc(l)}</th>`).join("")}</tr></thead><tbody>
     ${goalRow(N)}
@@ -298,7 +286,7 @@ function planHTML() {
 function checklistHTML() {
   const L = LAST, st = curBuild(), fns = L.fns, n = numbers(L.A, st, curCfg(), fns, false);
   const items = [];
-  if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(`${d.c}× ${d.m.n}: ${cap ? "capped" : "uncapped"} loadout, farm in ${b.z}${cap === (S.drMode === "capped") ? ` (about ${fns.timeFmt(d.c / b.r)} with this build)` : ""}`); }); }
+  if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(`${d.c}× ${d.m.n}: ${cap ? "capped" : "uncapped"} loadout, farm in ${b.z || "no zone your shovel can dig"}${b.cap ? ` with a luck cap of ${fmt(b.cap, 0)}` : ""}${b.z && cap === (S.drMode === "capped") ? ` (about ${fns.timeFmt(d.c / b.r)} with this build)` : ""}`); }); }
   else if (fns.useBest && n.zone) items.push(`Farm in ${n.zone} (the best zone for this build)`);
   else if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
   if (S.showCons !== false) {
@@ -366,7 +354,7 @@ async function musHTML() {
   add("This build's board", "", clone(st.museumBoard || {}));
   add("Your current museum", "From My setup", clone((CUR && CUR.museumBoardCur) || {}));
   const runBoard = async (lab, note, extra) => {
-    const R = await A.search(Object.assign({}, c, { lock: lockAll, restarts: 1, kicks: 0, startSt: st }, extra), sf);
+    const R = await A.search(Object.assign({}, c, { lock: lockAll, startSt: st }, extra), sf);
     add(lab, note, R.st.museumBoard || {});
   };
   $("mus").innerHTML = '<p class="hint">Working out boards…</p>';

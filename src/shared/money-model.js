@@ -18,11 +18,16 @@ function effFn(loc, m) {
 const MINS = P.mins.filter((m) => Object.keys(LOC).some((l) => fullList(l).some((x) => x.m === m))).sort((a, b) => a.n.localeCompare(b.n));
 const zonesOf = (m) => Object.keys(LOC).filter((l) => fullList(l).some((x) => x.m === m) && (LOC[l].length > 1 || baseLoc(l) !== l));
 const LOCS = P.locs || [];
-const toughOf = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
+const TGH = {}, toughOf = (z) => (TGH[z] !== undefined ? TGH[z] : (TGH[z] = toughOf0(z)));
+const toughOf0 = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
 // the zone the goal is worked out in: where you farm, or the best zone for your target mineral if it doesn't drop there
 // a value that's slow to work out at every luck: worked out at fixed luck steps (2.5% apart) and drawn straight between them,
 // so more luck always counts and the answer doesn't depend on which build was tried first
-const lukCurve = (f) => { const C = {}, at = (k) => (C[k] !== undefined ? C[k] : (C[k] = f(Math.exp(k / 40)))); return (L) => { const x = Math.log(Math.max(1, L)) * 40, k = Math.floor(x); return at(k) + (at(k + 1) - at(k)) * (x - k); }; };
+// (.at(x) takes the step itself, lukStep(L), for callers that read many curves at one luck)
+const lukStep = (L) => Math.log(Math.max(1, L)) * 40;
+const lukCurve = (f) => { const C = [], at = (k) => (C[k] !== undefined ? C[k] : (C[k] = f(Math.exp(k / 40)))), rd = (x) => { const k = Math.floor(x), a = at(k); return a + (at(k + 1) - a) * (x - k); }, g = (L) => rd(lukStep(L)); g.at = rd; return g; };
+// the richest of several zones at a luck: zs [{z, t, val}] (t = Toughness it needs, val = a lukCurve)
+const richest = (zs, L, tough) => { const x = lukStep(L); let z = "", v = 0; for (let i = 0; i < zs.length; i++) { if (zs[i].t > tough) continue; const y = zs[i].val.at(x); if (y > v) { v = y; z = zs[i].z; } } return { z, v }; };
 // how a pan goes (same timing as Pan speed)
 const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / digFill(t["Dig Strength"])));
 const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));
@@ -42,7 +47,15 @@ function modShares(mb, luck, night) {
   return sh;
 }
 // average price multiplier of one mineral: unmodified ones at ×1, modified ones at their modifier's multiplier
-const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), sh = modShares(mb, luck || 0, night); const avg = Object.entries(sh).reduce((a, [k, p]) => a + p * (MPRICE[k] || 1), 0); return 1 - q + q * avg; };
+// (the same shares as modShares, summed straight into the price: a modifier's share is the difference between two powers,
+// so each power is worked out once)
+const MVT = {};
+const mvTable = (night) => { const list = MODW.filter(([k]) => night || k !== "Lunar"), tot = list.reduce((a, x) => a + x[1], 0); let a = 0; return { left: list.map(([, w]) => Math.max(0, 1 - (a += w / tot))), pr: list.map(([k]) => MPRICE[k] || 1), k: list.map((x) => x[0]) }; };
+const mvOf = (night) => MVT[night ? 1 : 0] || (MVT[night ? 1 : 0] = mvTable(night));
+const modAvg = (N, T) => { let p = 1, s = 0; for (let i = 0; i < T.left.length; i++) { const q = N === 1 ? T.left[i] : Math.pow(T.left[i], N); s += (p - q) * T.pr[i]; p = q; } return s; };
+const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), T = mvOf(night), L = modStrength(Math.max(1, mb) / 100, luck || 0); return 1 - q + q * (MOD_MIX[0] * modAvg(1, T) + MOD_MIX[1] * modAvg(Math.max(1, L * MOD_PART), T) + MOD_MIX[2] * modAvg(L, T)); };
+// the chance that a modified find has one of the n rarest modifiers (n counted in MODW's order)
+const modTop = (mb, luck, night, last) => { const T = mvOf(night), l = T.left[T.k.indexOf(last)], L = modStrength(Math.max(1, mb) / 100, luck || 0); return 1 - MOD_MIX[0] * l - MOD_MIX[1] * Math.pow(l, Math.max(1, L * MOD_PART)) - MOD_MIX[2] * Math.pow(l, L) - (1 - MOD_MIX[0] - MOD_MIX[1] - MOD_MIX[2]); };
 // Volcanic rune: Scorching ores are 25% bigger (t.scorch = the share of ores that are Scorching, 0 without the rune; set by My setup's totals)
 const VOLC_X = 1.25;
 const volcSize = (t) => 1 + (VOLC_X - 1) * (t.scorch || 0);

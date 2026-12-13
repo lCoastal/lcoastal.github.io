@@ -20057,9 +20057,9 @@ function panGrowth(cap){const C=Math.max(2,+cap||2);return (Math.log(panItems(C+
 // (19/11 to 26/11/26) in steady hours: 475% -> 73% unmodified, 1,081% -> 53%, 1,917% -> 20% (1,661% -> 25.5% sits on the line).
 // The drop speeds up past about 1,100%, so this runs through the measured points (straight lines in log space) instead of one
 // formula; past 1,917% it keeps the last slope. The old single formula (1 - 0.9369^(boost/100)) said 29% unmodified at 1,917%.
-const MOD_UN=[[0,1],[475,.73],[1081,.53],[1917,.20]];
+const MOD_UN=[[0,1],[475,.73],[1081,.53],[1917,.20]],MOD_LN=MOD_UN.map(m=>Math.log(m[1]));
 function ptAnyMod(pct){const x=Math.max(0,+pct||0);let i=1;while(i<MOD_UN.length-1&&x>MOD_UN[i][0])i++;
-  const [x0,y0]=MOD_UN[i-1],[x1,y1]=MOD_UN[i],ly=Math.log(y0)+(Math.log(y1)-Math.log(y0))*(x-x0)/(x1-x0);return 1-Math.min(1,Math.exp(ly))}
+  const x0=MOD_UN[i-1][0],x1=MOD_UN[i][0],ly=MOD_LN[i-1]+(MOD_LN[i]-MOD_LN[i-1])*(x-x0)/(x1-x0);return 1-Math.min(1,Math.exp(ly))}
 // luck model helper: minerals with the same odds share one slot evenly (otherwise whichever is listed first takes the whole slot)
 // very rare minerals (base odds about 1 in 18 million to 1 in 1.6 billion) drop about 1.9x more often than the roll model alone says;
 // measured over ~2.4M logged minerals in 11 zones. Rarer or commoner minerals are unchanged.
@@ -20567,11 +20567,16 @@ function effFn(loc, m) {
 const MINS = P.mins.filter((m) => Object.keys(LOC).some((l) => fullList(l).some((x) => x.m === m))).sort((a, b) => a.n.localeCompare(b.n));
 const zonesOf = (m) => Object.keys(LOC).filter((l) => fullList(l).some((x) => x.m === m) && (LOC[l].length > 1 || baseLoc(l) !== l));
 const LOCS = P.locs || [];
-const toughOf = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
+const TGH = {}, toughOf = (z) => (TGH[z] !== undefined ? TGH[z] : (TGH[z] = toughOf0(z)));
+const toughOf0 = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z || "")); const t = l ? parseFloat(l.t) : NaN; return isFinite(t) ? t : 0; };
 // the zone the goal is worked out in: where you farm, or the best zone for your target mineral if it doesn't drop there
 // a value that's slow to work out at every luck: worked out at fixed luck steps (2.5% apart) and drawn straight between them,
 // so more luck always counts and the answer doesn't depend on which build was tried first
-const lukCurve = (f) => { const C = {}, at = (k) => (C[k] !== undefined ? C[k] : (C[k] = f(Math.exp(k / 40)))); return (L) => { const x = Math.log(Math.max(1, L)) * 40, k = Math.floor(x); return at(k) + (at(k + 1) - at(k)) * (x - k); }; };
+// (.at(x) takes the step itself, lukStep(L), for callers that read many curves at one luck)
+const lukStep = (L) => Math.log(Math.max(1, L)) * 40;
+const lukCurve = (f) => { const C = [], at = (k) => (C[k] !== undefined ? C[k] : (C[k] = f(Math.exp(k / 40)))), rd = (x) => { const k = Math.floor(x), a = at(k); return a + (at(k + 1) - a) * (x - k); }, g = (L) => rd(lukStep(L)); g.at = rd; return g; };
+// the richest of several zones at a luck: zs [{z, t, val}] (t = Toughness it needs, val = a lukCurve)
+const richest = (zs, L, tough) => { const x = lukStep(L); let z = "", v = 0; for (let i = 0; i < zs.length; i++) { if (zs[i].t > tough) continue; const y = zs[i].val.at(x); if (y > v) { v = y; z = zs[i].z; } } return { z, v }; };
 // how a pan goes (same timing as Pan speed)
 const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / digFill(t["Dig Strength"])));
 const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));
@@ -20591,7 +20596,15 @@ function modShares(mb, luck, night) {
   return sh;
 }
 // average price multiplier of one mineral: unmodified ones at ×1, modified ones at their modifier's multiplier
-const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), sh = modShares(mb, luck || 0, night); const avg = Object.entries(sh).reduce((a, [k, p]) => a + p * (MPRICE[k] || 1), 0); return 1 - q + q * avg; };
+// (the same shares as modShares, summed straight into the price: a modifier's share is the difference between two powers,
+// so each power is worked out once)
+const MVT = {};
+const mvTable = (night) => { const list = MODW.filter(([k]) => night || k !== "Lunar"), tot = list.reduce((a, x) => a + x[1], 0); let a = 0; return { left: list.map(([, w]) => Math.max(0, 1 - (a += w / tot))), pr: list.map(([k]) => MPRICE[k] || 1), k: list.map((x) => x[0]) }; };
+const mvOf = (night) => MVT[night ? 1 : 0] || (MVT[night ? 1 : 0] = mvTable(night));
+const modAvg = (N, T) => { let p = 1, s = 0; for (let i = 0; i < T.left.length; i++) { const q = N === 1 ? T.left[i] : Math.pow(T.left[i], N); s += (p - q) * T.pr[i]; p = q; } return s; };
+const modVal = (mb, luck, night) => { const q = ptAnyMod(mb), T = mvOf(night), L = modStrength(Math.max(1, mb) / 100, luck || 0); return 1 - q + q * (MOD_MIX[0] * modAvg(1, T) + MOD_MIX[1] * modAvg(Math.max(1, L * MOD_PART), T) + MOD_MIX[2] * modAvg(L, T)); };
+// the chance that a modified find has one of the n rarest modifiers (n counted in MODW's order)
+const modTop = (mb, luck, night, last) => { const T = mvOf(night), l = T.left[T.k.indexOf(last)], L = modStrength(Math.max(1, mb) / 100, luck || 0); return 1 - MOD_MIX[0] * l - MOD_MIX[1] * Math.pow(l, Math.max(1, L * MOD_PART)) - MOD_MIX[2] * Math.pow(l, L) - (1 - MOD_MIX[0] - MOD_MIX[1] - MOD_MIX[2]); };
 // Volcanic rune: Scorching ores are 25% bigger (t.scorch = the share of ores that are Scorching, 0 without the rune; set by My setup's totals)
 const VOLC_X = 1.25;
 const volcSize = (t) => 1 + (VOLC_X - 1) * (t.scorch || 0);
@@ -22053,7 +22066,7 @@ const GOALS = [
   ["hybrid", "Hybrid", "For museum hunting: finds that are rare, have a strong modifier (Cosmic or better) and are heavy enough for a good museum boost. Modifier Boost counts most. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel), then luck, capacity and speed take over."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
-  ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests to see which loadout each one needs."],
+  ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests and each loadout is built to finish the ones it's for in the least time, in their best zones and with their best luck caps."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
@@ -22087,15 +22100,17 @@ function zoneInfo() {
 }
 
 // every zone you could farm: unlocked (furthest area; the first area only when that's not set), with its Toughness
+const zoneReg = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z)); return l ? l.rg : ""; };
+const reached = (z) => { const r = zoneReg(z); return !r || REG.indexOf(r) <= REG.indexOf(PROG().top || REG[0]); };
 function bestZones() {
-  const top = PROG().top || REG[0], ti = REG.indexOf(top);
   return Object.keys(LOC).filter((z) => fullList(z).length && (LOC[z].length > 1 || baseLoc(z) !== z) && !isTomb(z)).map((z) => {
-    const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z));
-    return { z, rg: l ? l.rg : "", t: toughOf(z) };
-  }).filter((x) => !x.rg || REG.indexOf(x.rg) <= ti).map((x) => Object.assign(x, { mx: fullList(x.z).map((y) => ({ m: y.m, f: effFn(x.z, y.m) })).filter((y) => y.f) }));
+    return { z, rg: zoneReg(z), t: toughOf(z) };
+  }).filter((x) => reached(x.z)).map((x) => Object.assign(x, { mx: fullList(x.z).map((y) => ({ m: y.m, f: effFn(x.z, y.m) })).filter((y) => y.f) }));
 }
 // ---- how a pan goes (same timing as Pan speed) ----
-const autoPan = () => PROG().play === "auto";
+// by hand or auto-pan: read from your profile when a score is set up, not for every build it looks at
+let AUTO = null;
+const autoPan = () => (AUTO === null ? (AUTO = PROG().play === "auto") : AUTO);
 const effL = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered" ? 2 / 3 : 1));
 // a rate per minute, readable when it's small: "1 every 2 h"
 const rateFmt = (v) => { if (!(v > 1e-9)) return "Out of reach"; if (v >= 0.1) return fmt(v, v < 10 ? 2 : 0); const m = 1 / v; return "1 every " + (m < 90 ? fmt(m, 0) + " min" : m < 60 * 48 ? fmt(m / 60, 1) + " h" : fmt(m / 1440, 1) + " days"); };
@@ -22105,6 +22120,7 @@ const PCT_STATS = ["Size Boost", "Modifier Boost", "Sell Boost", "Dig Speed", "S
 // what a stat is held at when its slider is moved down to 0 (a strong build's values)
 const W_REF = { Luck: 80000, Capacity: 4000, "Dig Strength": 3000, "Shake Strength": 600, "Size Boost": 2000, "Modifier Boost": 3000, "Sell Boost": 1000, "Dig Speed": 1500, "Shake Speed": 1500 };
 function goalFns(raw) {
+  AUTO = null;
   const m = minObj(), Z = zoneInfo().z;
   const ef = m && Z ? effFn(Z, m) : null;
   const capE = ef ? CAPS.map((c) => ef(c * CAP_EFF)) : [];
@@ -22125,19 +22141,20 @@ function goalFns(raw) {
   const useBest = S.bestZone !== false && (S.goal === "money" || S.goal === "persell");
   const BZ = useBest ? bestZones() : [];
   BZ.forEach((x) => (x.val = lukCurve((L) => mixVal(x.mx, x.z, L))));
+  // the same during a Volcanic Eruption, when its zones give heavier and more minerals
+  const BZE = BZ.map((x) => ({ z: x.z, t: x.t, val: ez(x.z) ? lukCurve((L) => mixVal(x.mx, x.z, L) * ERUPT_X * 1.5) : x.val }));
+  const oneMix = lukCurve((L) => mixVal(mix, Z, L));
   const zoneFor = (t, st) => {
-    if (!useBest) return { z: Z, v: mixVal(mix, Z, effL(t, st)) };
-    const L = effL(t, st), tough = +t.Toughness || 0;
-    let b = { z: "", v: 0 };
-    BZ.forEach((x) => { if (x.t > tough) return; const v = x.val(L); if (v > b.v) b = { z: x.z, v }; });
-    return b;
+    if (!useBest) return { z: Z, v: oneMix(effL(t, st)) };
+    if (!(st && st.b && st.b.erupt)) return richest(BZ, effL(t, st), +t.Toughness || 0);
+    const b = richest(BZE, effL(t, st), +t.Toughness || 0); return { z: b.z, v: b.v / (ez(b.z) ? ERUPT_X * 1.5 : 1) };
   };
   const common = (t, st, z) => { const mv = modValSt(t, st, S.night); return sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * mv * volcMoney(t, mv) * (1 + t["Sell Boost"] / 100); };
   // the share of ores past a roll, with the Scorching ones 25% bigger when the Volcanic rune is on
   const sfV = (t, k) => { const w = wt(t.Capacity), s = t.scorch || 0; return s ? (1 - s) * w.sf(k) + s * w.sf(k / VOLC_X) : w.sf(k); };
   // the average value of one mineral you sell
   const perMineral = (t, st) => { const zb = zoneFor(t, st); return zb.v * common(t, st, zb.z); };
-  const moneyPerPan = (t, st) => PI(t, st, zoneFor(t, st).z) * perMineral(t, st);
+  const moneyPerPan = (t, st) => { const zb = zoneFor(t, st); return PI(t, st, zb.z) * zb.v * common(t, st, zb.z); };
   const kg = +S.kg || 0;
   const reach = (t, st) => { if (!m || !kg) return 1; const k = kg / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z)); return sfV(t, k) + 1e-12 * (1 + t["Size Boost"] / 100); };
   const perMin = (t) => 60 / panTime(t);
@@ -22157,17 +22174,23 @@ function goalFns(raw) {
   const musAvgAt = (w, k) => (w.musC || (w.musC = lukCurve((x) => musAvgOf(w, x / 1000))))(k * 1000); // kept per capacity step: it is slow to add up
   const musAvg = (t, st) => { const w = wt(t.Capacity), k = musK(t, st), s = t.scorch || 0; return (1 - s) * musAvgAt(w, k) + (s ? s * musAvgAt(w, k / VOLC_X) : 0); };
   // the chance a find has a modifier worth displaying: Cosmic or better
-  const musMod = (t, st) => { if (st && st.b && st.b.purity) return 0; const sh = modShares(t["Modifier Boost"], t.Luck, S.night); return ptAnyMod(t["Modifier Boost"]) * ["Perfect", "Lunar", "Mutated", "Cosmic"].reduce((a, k) => a + (sh[k] || 0), 0); };
+  const musMod = (t, st) => { if (st && st.b && st.b.purity) return 0; return ptAnyMod(t["Modifier Boost"]) * modTop(t["Modifier Boost"], t.Luck, S.night, "Cosmic"); };
   // Dredge Master: each request in its best zone for the build
-  const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: zonesOf(d.m).map((z) => ({ z, f: effFn(z, d.m) })).filter((x) => x.f) })).filter((d) => d.zs.length);
-  const drBest = (d, t, st) => { const L = effL(t, st); let b = null; d.zs.forEach((x) => { const r = x.f(L) * PI(t, st, x.z) * perMin(t); if (!b || r > b.r) b = { z: x.z, r }; }); return b; };
+  // (c: its chance there by luck; pm: at each luck cap, the best of that cap and every lower one). Zones you've reached, and never
+  // the Tomb (its pans are limited), unless it drops nowhere else
+  const drZones = (m) => { const a = zonesOf(m), b = a.filter((z) => !isTomb(z)), c = b.filter(reached); return c.length ? c : b.length ? b : a; };
+  const DR = (S.dr || []).map((d) => ({ m: MINS.find((x) => x.n === d.n), c: Math.max(1, +d.c || 1) })).filter((d) => d.m).map((d) => ({ ...d, zs: drZones(d.m).map((z) => ({ z, f: effFn(z, d.m), t: toughOf(z) })).filter((x) => x.f).map((x) => { const c = lukCurve(x.f); let b = 0, bc = null; return { ...x, c, pm: CAPS.map((k) => { const p = x.f(k * CAP_EFF); if (p > b * (1 + 1e-6)) { b = p; bc = k; } return [b, bc]; }) }; }) })).filter((d) => d.zs.length);
+  // a request's finds per minute: the best zone your shovel can dig, at the best luck cap your luck is past (or none)
+  const drBest = (d, t, st) => { const L = effL(t, st), T = +t.Toughness || 0, pm = perMin(t), n0 = panItems(t.Capacity); let n = 0; while (n < CAPS.length && CAPS[n] < L) n++; let b = null; for (const x of d.zs) { if (x.t > T) continue; let p = x.c(L), cap = null; const q = n ? x.pm[n - 1] : null; if (q && q[0] > p * (1 + 1e-6)) { p = q[0]; cap = q[1]; } const r = p * panKept(n0 * itemX(st, x.z) * temperedX(st, t, x.z), st && st.trinket) * pm; if (!b || r > b.r) b = { z: x.z, r, cap }; } return b || { z: "", r: 1e-12, cap: null }; };
   const needsCap = (d) => { const L = 1e6; return d.zs.some((x) => { const hi = x.f(L); return CAPS.some((c) => c <= 100000 && x.f(c * CAP_EFF) > hi * 1.05); }); };
-  const drMin = (t, st) => DR.reduce((a, d) => a + d.c / Math.max(1e-12, drBest(d, t, st).r), 0);
-  const timeFmt = (mins) => (!isFinite(mins) ? "-" : mins < 1 ? fmt(mins * 60, 0) + " s" : mins < 90 ? fmt(mins, mins < 10 ? 1 : 0) + " min" : mins < 60 * 48 ? fmt(mins / 60, 1) + " h" : fmt(mins / 1440, 1) + " days");
+  // with requests entered, a loadout is scored by how long the requests it's for take in total
+  const DRM = DR.filter((d) => needsCap(d) === (S.drMode === "capped"));
+  const drMin = (t, st) => DRM.reduce((a, d) => a + d.c / Math.max(1e-12, drBest(d, t, st).r), 0);
+  const timeFmt = (mins) => (!isFinite(mins) ? "-" : mins < 1 ? fmt(mins * 60, mins < 1 / 6 ? 1 : 0) + " s" : mins < 90 ? fmt(mins, mins < 10 ? 1 : 0) + " min" : mins < 60 * 48 ? fmt(mins / 60, 1) + " h" : fmt(mins / 1440, 1) + " days");
   const F = {
     onetap: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t) * spare(t), lab: \`\${m.n} per minute\`, fmt: rateFmt } : { val: (t, st) => rarePM(t, st) * spare(t), lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
-    dredge: S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * PI(t, st) * perMin(t), lab: \`Minerals per minute at \${fmt(+S.drLuck || 75000, 0)} luck\`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
+    dredge: DRM.length ? { val: (t, st) => 1 / drMin(t, st), lab: \`Time for \${DRM.length === 1 ? "the request" : \`these \${DRM.length} requests\`}\`, fmt: (v) => timeFmt(1 / v), time: true } : S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * PI(t, st) * perMin(t), lab: \`Minerals per minute at \${fmt(+S.drLuck || 75000, 0)} luck\`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, PI(t, st)), lab: \`\${m.n} chance per pan\`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * PI(t, st), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
     persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
@@ -22190,7 +22213,7 @@ function goalFns(raw) {
     const eased = (t) => { if (!lo.length) return t; const o = Object.assign({}, t); lo.forEach(([k, r, ref, p]) => (o[k] = (ref + p) * Math.pow(Math.max(1, (+t[k] || 0) + p) / (ref + p), r) - p)); return o; };
     g = Object.assign({}, g0, { val: (t, st) => g0.val(eased(t), st) * Math.exp(d.reduce((a, [k, x]) => a + x * Math.log(1 + sv(t, st, k)), 0)), lab: g0.lab + " (edited)", fmt: (v) => g0.fmt(v) });
   }
-  return { g, musShare, musAvg, musMod, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, drBest, mkg, timeFmt, needsCap };
+  return { g, musShare, musAvg, musMod, each: ef ? each : null, m, Z, perMin, digsOf, shakesOf, moneyPerPan, reach, mixN: useBest ? BZ.length : mix.length, perMineral, zoneFor, useBest, DR, DRM, drBest, mkg, timeFmt, needsCap };
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
@@ -22316,6 +22339,7 @@ const copiesOf = (n) => { const d = null; const inSetup = S.curOwned && CUR ? Ob
 // the search setup for one scenario
 const cfgBase = (kind, scn) => cfg(kind === "up" ? "upbase" : kind, scn);
 function cfg(kind, scn) {
+  AUTO = null;
   const prog = PROG();
   const perfect = prog.play !== "auto" && S.perfect;
   const useful = usefulOf();
@@ -22358,10 +22382,9 @@ function cfg(kind, scn) {
     museum: true,
     musPairs: owned ? ownedPairs() : null,
     musAvail: owned ? null : canGetMin,
-    reqs, useful, musUseful: useful.filter((k) => k !== "Dig Speed" && k !== "Shake Speed"),
+    reqs, useful, musUseful: useful,
     tieW: curW(),
     skip: ptSkipSet(),
-    restarts: S.goal === "dredge" ? (owned ? 5 : 10) : owned ? 3 : 5, kicks: ["onetap", "money", "hybrid", "items"].includes(S.goal) ? (owned ? 20 : 40) : S.goal === "dredge" ? 20 : 10, // the other goals gain nothing from more
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
@@ -22376,9 +22399,8 @@ function drawForm() {
   $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
   $("drRow").hidden = S.goal !== "dredge";
   $("drMode").innerHTML = [["capped", "Capped luck loadout"], ["uncapped", "Uncapped loadout"]].map(([k, l]) => \`<button type="button" class="chip" data-drm="\${k}" aria-pressed="\${S.drMode === k}">\${l}<\/button>\`).join("");
-  $("drLuckFld").hidden = S.drMode !== "capped";
   if (document.activeElement !== $("drLuck")) $("drLuck").value = S.drLuck;
-  { const f = S.goal === "dredge" ? goalFns() : null; $("drWhich").innerHTML = f && f.DR.length ? f.DR.map((d) => \`<span class="tg">\${esc(d.m.n)}: \${f.needsCap(d) ? "capped" : "uncapped"}<\/span>\`).join(" ") : ""; }
+  { const f = S.goal === "dredge" ? goalFns() : null; $("drLuckFld").hidden = S.drMode !== "capped" || !!(f && f.DRM.length); $("drWhich").innerHTML = f && f.DR.length ? f.DR.map((d) => \`<span class="tg">\${esc(d.m.n)}: \${f.needsCap(d) ? "capped" : "uncapped"}<\/span>\`).join(" ") : ""; }
   const mm = minObj();
   $("musKg").textContent = "";
   (S.dr || []).forEach((d, i) => { const q = $("dq" + i), c = $("dc" + i); if (q && document.activeElement !== q) q.value = d.n || ""; if (c && document.activeElement !== c) c.value = d.c || 1; });
@@ -22661,23 +22683,11 @@ $("run").onclick = async () => {
   };
   const prog = (lab) => (i, n) => ($("prog").textContent = \`\${lab}… \${i + 1} of \${n}\`);
   const cO = cfg("owned", "always"), sfO = mkSf(cO, "always");
-  // the capped Dredge loadout can get stuck short of the luck target; a balanced search is tried too and the better one kept
-  const rareSf = (t, st) => lg(effL(t, st) * panKept(panItems(t.Capacity), st && st.trinket) * 60 / panTime(t));
-  const best2 = async (c, sf, lab) => {
-    let R = await A.search(c, sf, prog(lab));
-    if (S.goal === "dredge" && S.drMode === "capped") {
-      const R2 = await A.search(Object.assign({}, c, { startSt: null }), rareSf, prog(lab + " (second try)"));
-      const R3 = await A.search(Object.assign({}, c, { startSt: R2.st, lock: c.lock }), sf, prog(lab + " (third try)"));
-      const sc = (x) => sf(A.evalBuild(x.st, c), x.st) - 60 * (x.viol || 0);
-      if (sc(R3) > sc(R)) R = R3;
-    }
-    return R;
-  };
-  const O = await best2(cO, sfO, "With what you own");
+  const O = await A.search(cO, sfO, prog("With what you own"));
   let U = null, cU = null, sfU = null, plan = null, UB = null;
   if (S.budget !== "owned") {
     cU = cfg("up", "always"); sfU = mkSf(cU, "always");
-    U = await best2(cU, sfU, "With upgrades");
+    U = await A.search(cU, sfU, prog("With upgrades"));
     $("prog").textContent = "Planning the upgrades…";
     await new Promise((r) => setTimeout(r, 10));
     plan = makePlan(A, O.st, U.st, cU, sfU);
@@ -22782,7 +22792,7 @@ function showRes() {
   const base = N[0].v;
   const zi = zoneInfo();
   const row = (lab, f, cls) => \`<tr\${cls ? \` class="\${cls}"\` : ""}><th>\${lab}<\/th>\${N.map((n, i) => \`<td>\${f(n, i)}<\/td>\`).join("")}<\/tr>\`;
-  const goalRow = (arr) => \`<tr class="goal"><th>\${esc(fns.g.lab)}<\/th>\${arr.map((n, i) => \`<td><b>\${fns.g.fmt(n.v)}<\/b>\${i ? \`<small class="\${n.v > base * 1.0005 ? "pos" : n.v < base * 0.9995 ? "neg" : ""}">\${pctTxt(pct(n.v, base))}<\/small>\` : ""}<\/td>\`).join("")}<\/tr>\`;
+  const goalRow = (arr) => \`<tr class="goal"><th>\${esc(fns.g.lab)}<\/th>\${arr.map((n, i) => \`<td><b>\${fns.g.fmt(n.v)}<\/b>\${i ? \`<small class="\${n.v > base * 1.0005 ? "pos" : n.v < base * 0.9995 ? "neg" : ""}">\${pctTxt(pct(n.v, base))}\${fns.g.time && n.v > base * 1.0005 ? " faster" : ""}<\/small>\` : ""}<\/td>\`).join("")}<\/tr>\`;
   const tap = (m) => (m >= 0 ? \`<span class="pos">One dig<\/span> <small>+\${fmt(m, 0)} spare<\/small>\` : \`<span class="neg">\${fmt(-m, 0)} short<\/span>\`);
   let tbl = \`<table class="advt"><thead><tr><th><\/th>\${cols.map(([l, , , k]) => \`<th>\${k !== "now" ? \`<button type="button" class="lnk" data-sel="\${k}"\${L.sel === k ? ' aria-current="true"' : ""}>\${esc(l)}<\/button>\` : esc(l)}<\/th>\`).join("")}<\/tr><\/thead><tbody>
     \${goalRow(N)}
@@ -22902,7 +22912,7 @@ function planHTML() {
 function checklistHTML() {
   const L = LAST, st = curBuild(), fns = L.fns, n = numbers(L.A, st, curCfg(), fns, false);
   const items = [];
-  if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(\`\${d.c}× \${d.m.n}: \${cap ? "capped" : "uncapped"} loadout, farm in \${b.z}\${cap === (S.drMode === "capped") ? \` (about \${fns.timeFmt(d.c / b.r)} with this build)\` : ""}\`); }); }
+  if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(\`\${d.c}× \${d.m.n}: \${cap ? "capped" : "uncapped"} loadout, farm in \${b.z || "no zone your shovel can dig"}\${b.cap ? \` with a luck cap of \${fmt(b.cap, 0)}\` : ""}\${b.z && cap === (S.drMode === "capped") ? \` (about \${fns.timeFmt(d.c / b.r)} with this build)\` : ""}\`); }); }
   else if (fns.useBest && n.zone) items.push(\`Farm in \${n.zone} (the best zone for this build)\`);
   else if (fns.Z) items.push(\`Farm in \${fns.Z}\` + (n.cap ? \` with a luck cap of \${fmt(n.cap, 0)}\` : ""));
   if (S.showCons !== false) {
@@ -22970,7 +22980,7 @@ async function musHTML() {
   add("This build's board", "", clone(st.museumBoard || {}));
   add("Your current museum", "From My setup", clone((CUR && CUR.museumBoardCur) || {}));
   const runBoard = async (lab, note, extra) => {
-    const R = await A.search(Object.assign({}, c, { lock: lockAll, restarts: 1, kicks: 0, startSt: st }, extra), sf);
+    const R = await A.search(Object.assign({}, c, { lock: lockAll, startSt: st }, extra), sf);
     add(lab, note, R.st.museumBoard || {});
   };
   $("mus").innerHTML = '<p class="hint">Working out boards…<\/p>';
@@ -23094,7 +23104,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-towhy]")
     <div class="acts"><button type="button" class="btn pri" id="run">Find the money builds<\/button><span class="hint" id="prog" aria-live="polite"><\/span><\/div>
   <\/section>
   <section class="card" id="resCard" hidden><div id="res"><\/div><\/section>
-  <p class="foot">Uses the same luck, weight, modifier and speed models as the rest of the toolkit, which are estimates fitted on testing. Last edited 12/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same luck, weight, modifier and speed models as the rest of the toolkit, which are estimates fitted on testing. Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Money maker: the best farming build and the best selling build, no settings to weigh ----
 const $ = (id) => document.getElementById(id);
@@ -23113,7 +23123,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-mo
 const X2 = P.x2 || {};
 const EXTRAS = [
   ["Totems", [["b:luckTotem", "Luck Totem", "+1× luck"], ["b:strTotem", "Strength Totem", "+1× dig and shake strength"], ["b:lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["n:friendTotem", "Friendship Totem", "luck from players nearby"]]],
-  ["Events and time", [["b:meteor", "Meteor Shower", "×2 luck"], ["b:weather", "Weather event", "×1.5 luck"], ["x:eruption", "Volcanic Eruption", "×1.5 size in its zones"], ["x:night", "Night", "Night Luck and the Lunar modifier"]]],
+  ["Events and time", [["b:meteor", "Meteor Shower", "×2 luck"], ["b:weather", "Weather event", "×1.5 luck"], ["x:eruption", "Volcanic Eruption", "×1.5 size and minerals in its zones"], ["x:night", "Night", "Night Luck and the Lunar modifier"]]],
   ["Held items", [["x:mag", "Solar Magnifier", "×1.5 weight"]]],
   ["Daily", [["b:daily", "Daily login luck", "2× luck"], ["b:dailyStr", "Daily login strength", "2× dig strength"]]],
   ["Potions", (X2.potions || []).map((p) => ["pot:" + p.n, p.n, p.fx])],
@@ -23154,18 +23164,16 @@ let nightMine = false;
 function model() {
   const ZS = zones();
   const zf = (z) => zoneSize(z) * (on("x:eruption") && ERUPT_ZONES.has(baseLoc(z)) ? ERUPT_X : 1);
+  const itemX = (z) => (on("x:eruption") && ERUPT_ZONES.has(baseLoc(z)) ? 1.5 : 1); // an eruption also gives 1.5× the minerals in its zones
   const mixVal = (x, L) => { let tot = 0, val = 0; x.mx.forEach((y) => { const p = y.f(L); tot += p; val += p * price(y.m) * (y.m.bw || 0); }); return tot > 0 ? (val / tot) * zf(x.z) : 0; };
-  ZS.forEach((x) => (x.val = lukCurve((L) => mixVal(x, L))));
+  ZS.forEach((x) => (x.val = lukCurve((L) => mixVal(x, L) * itemX(x.z))));
   const zoneFor = (t) => {
-    const tough = +t.Toughness || 0;
-    let b = { z: "", v: 0 };
-    ZS.forEach((x) => { if (x.t > tough) return; const v = x.val(t.Luck); if (v > b.v) b = { z: x.z, v }; });
-    return b;
+    return richest(ZS, t.Luck, +t.Toughness || 0);
   };
   // money per pan = minerals per pan × the zone's average money per mineral × average size increase × average modifier increase
   const parts = (t, st) => {
     const zb = zoneFor(t), mv = modValSt(t, st, on("x:night") || (S.boostMode === "mine" && nightMine));
-    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z) * (st && st.trinket === "Candy Cane Trinket" ? 1.1 : 1), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1) * volcMoney(t, mv), mod: mv };
+    return { n: panKept(panItems(t.Capacity) * itemX(zb.z || "") * temperedX(st, t, zb.z), st && st.trinket), zone: zb.z, base: zb.v / itemX(zb.z || "") / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1) * volcMoney(t, mv), mod: mv };
   };
   const perMineral = (t, st) => { const p = parts(t, st); return p.base * p.zf * p.size * p.mod; };
   const perMin = (t, st) => (parts(t, st).n * 60) / panTime(t);
@@ -23184,7 +23192,7 @@ function cfg(cw, extra) {
     ringSlots: all ? 8 : +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
     runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || own(r)),
     museum: true, musAvail: all ? null : (n) => ptInv.status("min", n) === "own",
-    reqs: S.tap ? [{ k: "onetap" }] : [], skip: ptSkipSet(), restarts: 6, kicks: 10,
+    reqs: S.tap ? [{ k: "onetap" }] : [], skip: ptSkipSet(),
   }, extra || {});
 }
 const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
@@ -23205,7 +23213,7 @@ $("run").onclick = async () => {
   const USE = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"];
   const one = S.mode === "one";
   const useF = one ? USE : USE.filter((k) => k !== "Sell Boost");
-  const cF = cfg(cw, { anneal: { runs: 12, n: 60000 }, useful: useF, musUseful: useF.slice(0, -1) });
+  const cF = cfg(cw, { runs: 12, n: 60000, useful: useF, musUseful: useF.slice(0, -1) });
   if (one) {
     const F = await A.search(cF, (t, st) => rate(t, st) + lg(1 + t["Sell Boost"] / 100), prog("Build"));
     const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true, tap: S.tap }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
@@ -23213,7 +23221,7 @@ $("run").onclick = async () => {
   // two separate builds, each with its own museum. Farming never counts Sell Boost (it only matters when you sell), and
   // selling counts nothing else (an ore's size and modifier are set when it's panned)
   const F = await A.search(cF, rate, prog("Farming build"));
-  const cS = cfg(cw, { lock: { runes: true, slots: {} }, startSt: F.st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"], restarts: 3, kicks: 10 });
+  const cS = cfg(cw, { lock: { runes: true, slots: {} }, startSt: F.st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"], runs: 4, again: 2 });
   const SL = await A.search(cS, (t) => lg(1 + t["Sell Boost"] / 100), prog("Selling build"));
   // the same pan or shovel keeps its enchant: nobody enchants it again before every sale
   [["pan", "panEn"], ["shovel", "shEn"]].forEach(([k, e]) => { if (SL.st[k] === F.st[k]) { SL.st[e] = F.st[e]; if (SL.st.anyParts) delete SL.st.anyParts[e]; } });
@@ -26895,12 +26903,11 @@ window.ptYouChanged=()=>window.ptRefresh();
       <li>Seeker's Mark counts as 10% more of the requested mineral. Critical I/II give each dig a 20% chance of 2× strength, so digs per pan is an average. Mythical counts as 10% more Mythic and Exotic finds; Excavating as 0.75 extra Common to Rare ores per find.<\/li>
       <li>Museum modifiers add different stats: Treasured and Entombed 2× luck, Perfect luck + capacity, Mutated luck + dig strength, Cosmic capacity + shake strength, Voidtorn luck + capacity. Where a build barely uses luck, or needs dig strength to save a dig, a "worse" modifier can win.<\/li>
       <li>Veteran assumes your regions are fully mastered. Purity stops modifiers. Solitude assumes a private server. Quests: +3 luck each, experience +5 luck each.<\/li>
-      <li>Calculating runs the Build advisor's search with your skips (and a second, slower search when Thorough is on). It doesn't change anything in your other tools.<\/li>
+      <li>Calculating runs the Build advisor's search with your skips (and about four times as many tries when Thorough is on). It doesn't change anything in your other tools.<\/li>
     <\/ul>
-    <p class="hint" id="how"><\/p>
   <\/section>
 
-  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// what builds usually use (the skip suggestions) and every name you can skip, plus the search code that works out the builds
 const D0={
@@ -29522,18 +29529,6 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   };
   // shovel enchants the toolkit's stats don't cover, as multipliers on finds (see notes)
   H.enX = (st, r) => (st.shEn === "Excavating" && /^(Common|Uncommon|Rare)$/.test(r) ? 1 + 0.25 * 3 : 1) * (st.shEn === "Mythical" && /^(Mythic|Exotic)$/.test(r) ? 1.1 : 1);
-  // Overdrive: 60% of digs hit for 2× strength, counted as 1.6× dig strength for the dig count
-  H.tPan = (t, st) => { const tt = st && st.shEn === "Overdrive" ? Object.assign({}, t, { "Dig Strength": t["Dig Strength"] * 1.6 }) : t; return panTime(tt); };
-  H.digs = (t, st) => digsOf(st && st.shEn === "Overdrive" ? Object.assign({}, t, { "Dig Strength": t["Dig Strength"] * 1.6 }) : t);
-  // finds of one mineral per minute: best allowed zone your shovel can dig
-  H.rate = (x, t, st) => {
-    const L = effL(t, st), sec = H.tPan(t, st); let b = null;
-    x.zs.forEach((y) => { if (y.t > (t.Toughness || 0)) return; const pc = H.pcap(y.f, L); const items = panKept(panItems(t.Capacity) * temperedX(st, t, y.z) * H.enX(st, x.r), st && st.trinket); const r = (pc.p * items * 60) / sec; if (!b || r > b.r) b = { r, z: y.z, cap: pc.cap, p: pc.p, items, sec }; });
-    return b || { r: 1e-12, z: "", cap: 0, p: 0, items: 0, sec };
-  };
-  // a group's score: minutes to finish every request in it (smaller is better), as a log for the search
-  H.groupMin = (G, t, st) => G.reduce((a, x) => a + x.N / Math.max(1e-12, H.rate(x, t, st).r), 0);
-  H.sf = (G) => (t, st) => -Math.log(H.groupMin(G, t, st));
   // game setup: furthest area, 8 rings, 5 runes, hand panning; quests and experience
   H.setup = async (o) => {
     const cw = await PW.ptCalcWin();
@@ -29553,6 +29548,8 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   H.limited = (n) => LIMG.has(n) || !!(EQB[n] && EQB[n].ev) || (GEARB[n] && limRegs.has((P.locs.find((l) => l.n === GEARB[n].location) || {}).rg));
   H.minLimited = minLimited;
   // engine config: anything in the game but limited-time; money potions always; totems when asked
+  // stats a museum boost can help these builds with
+  H.MUSE = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed", "Toughness"];
   H.cfg = (o) => {
     const c = cfg("up", "always");
     const sk = new Set(o.skip || []);
@@ -29560,15 +29557,16 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     c.avail = ok; c.canNew = ok; c.availEn = o.en ? (n) => o.en.includes(n) && !sk.has(n) : (n) => !sk.has(n);
     c.musAvail = (n) => !minLimited(n) && !sk.has(n);
     c.ringSlots = 8; c.runeSlots = 5;
-    c.runes = RUNES.filter((r) => r !== "Bunny" && !sk.has(r));
+    c.runes = [...new Set([...RUNES, "Seeker's Mark", "Critical I", "Critical II"])].filter((r) => r !== "Bunny" && !sk.has(r));
     c.buffs = { b: { luckTotem: !!o.totems, strTotem: !!o.totems, lumTotem: !!o.totems }, n: { friendTotem: -1 }, pots: MONEY_POTS.slice(), cons: [] };
     c.perfect = !!o.perfect; c.streak = !!o.perfect;
     c.reqs = o.onetap ? [{ k: "onetap" }] : [];
     if (o.luckMax) c.reqs.push({ k: "stat", s: "Luck", min: null, max: o.luckMax });
     c.useful = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed", "Toughness"];
-    c.musUseful = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Toughness"];
+    c.ownRunes = ["Seeker's Mark", "Critical I", "Critical II"];
+    c.musUseful = H.MUSE;
     c.tieW = { Luck: 1, Capacity: 1, "Dig Strength": 1, "Shake Strength": 1, "Dig Speed": 1, "Shake Speed": 1 };
-    c.restarts = o.restarts ?? 6;
+    if (o.hard) { c.runs = 16; c.n = 100000; c.again = 6; c.pairK = 20; c.pairRuns = 2; }
     c.lock = { slots: {} };
     // one enchanted pan and one enchanted shovel exist: a build either uses that piece (with its enchant) or another one with no enchant
     if (o.E) {
@@ -29585,18 +29583,12 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   H.totals = (st, c) => { const t = H.A.evalBuild(st, c); const o = {}; ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed", "Toughness"].forEach((k) => (o[k] = t[k])); return o; };
   H._p = () => {}; H._stop = false;
   H._y = async (f) => { if (f != null) H._p(f); await new Promise((r) => setTimeout(r, 0)); if (H._stop) throw new Error("stopped"); };
-  H.search = async (G, o) => { const c = H.cfg(o); c.onSub = (rep, it, n) => { if (H._stop) throw new Error("stopped"); H._p((rep + Math.min(0.95, 1 - Math.pow(0.6, it))) / n); }; const sf = o.corr ? (t, st) => -Math.log(H.groupMinC(G, st, c)) : H.sf(G); const R = await H.A.search(c, sf, (rep, n) => { H._p(rep / n); if (H._stop) throw new Error("stopped"); }); return { st: JSON.parse(JSON.stringify(R.st)), viol: R.viol || 0, c }; };
+  H.search = async (G, o) => { const c = H.cfg(o); c.onSub = (rep, it, n) => { if (H._stop) throw new Error("stopped"); H._p((rep + Math.min(0.95, it / 6)) / n); }; const R = await H.A.search(c, (t, st) => -Math.log(H.groupMinC(G, st, c, t)), (rep, n) => { H._p(rep / n); if (H._stop) throw new Error("stopped"); }); return { st: JSON.parse(JSON.stringify(R.st)), viol: R.viol || 0, c }; };
 })();
 (() => {
   const H = window.H;
   H.grp = (rs) => H.MIN.filter((x) => rs.includes(x.r));
   H.pick = (st) => ({ pan: st.pan, panEn: st.panEn || "", shovel: st.shovel, shEn: st.shEn || "", trinket: st.trinket || "", slots: st.slots, runes: st.advRunes || st.runes || [], mus: st.museumBoard || {} });
-  // a found build, summed up for one group
-  H.sum = (R, G) => { const t = H.totals(R.st, R.c); return { t, min: H.groupMin(G, t, R.st), digs: H.digs(t, R.st), shakes: shakesOf(t), sec: H.tPan(t, R.st), items: panItems(t.Capacity) }; };
-  // try several searches, keep the fastest for the group
-  H.best = async (G, list) => { let best = null; const tried = []; for (const o of list) { const R = await H.search(G, o); const s = H.sum(R, G); tried.push({ o, min: s.min, t: s.t, digs: s.digs, shakes: s.shakes, viol: R.viol, st: H.pick(R.st) }); if (!R.viol && (!best || s.min < best.s.min)) best = { R, s, o }; } return { best, tried }; };
-  // every mineral against a build: zone, cap, chance, pans and minutes to finish his maximum ask
-  H.table = (st, c) => { const t = H.totals(st, c); return H.MIN.map((x) => { const q = H.rate(x, t, st); const perPan = q.p * q.items; return { n: x.n, r: x.r, N: x.N, z: q.z, cap: q.cap, p: q.p, items: q.items, perPan, pans: x.N / Math.max(1e-12, perPan), min: x.N / Math.max(1e-12, q.r), sec: q.sec }; }); };
 })();
 // ---- corrected evaluation (things the toolkit's stats leave out) and a second search ----
 (() => {
@@ -29604,11 +29596,14 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   const SUNR = ["Sunblessed", "Abyssal"];
   const runesOf = (st) => st.advRunes || [];
   // Sunblessed only works in sunlight and Abyssal only at night: with one of them, half the time; with both, always
-  H.tVariants = (st, c) => {
+  // the same boosts with some of them changed, kept so the same boosts are the same object (the stats are worked out once for each)
+  H.withB = (memo) => (b, ch) => { let o = memo.get(b); if (!o) memo.set(b, (o = Object.assign({}, b, ch))); return o; };
+  const sunOff = H.withB(new WeakMap());
+  H.tVariants = (st, c, t) => {
     const R = runesOf(st), n = SUNR.filter((r) => R.includes(r)).length;
-    const on = H.A.evalBuild(st, c);
+    const on = t || H.A.evalBuild(st, c);
     if (n !== 1) return [[1, on]];
-    const off = H.A.evalBuild(Object.assign({}, st, { b: Object.assign({}, st.b, { sun: false }) }), c);
+    const off = H.A.evalBuild(Object.assign({}, st, { b: sunOff(st.b, { sun: false }) }), c);
     return [[0.5, on], [0.5, off]];
   };
   // Critical I / II: 20% of digs at 2× strength each; Overdrive: 60% at 2×
@@ -29616,97 +29611,72 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   // chance a dig hits for 2× strength: Overdrive 60%, Critical I 20%, Critical II 20% (any of them = 2×)
   H.critQ = (st) => { const R = runesOf(st); return 1 - (st.shEn === "Overdrive" ? 0.4 : 1) * (R.includes("Critical I") ? 0.8 : 1) * (R.includes("Critical II") ? 0.8 : 1); };
   // average digs to fill the pan when each dig is 1 or 2 units of strength
-  H.expDigs = (t, st) => { const x = Math.max(1, t.Capacity) / digFill(t["Dig Strength"]), q = H.critQ(st); if (q <= 0) return digsOf(t); const n = Math.ceil(x); const fr = x - (n - 1); const f = [0]; for (let i = 1; i <= n; i++) { const xi = fr + (i - 1); f[i] = 1 + (1 - q) * (xi - 1 > 0 ? f[i - 1] : 0) + q * (xi - 2 > 0 ? f[i - 2] || 0 : 0); } return Math.min(Math.ceil(Math.max(1, t.Capacity)), f[n]); };
+  // (DQ: digs for a pan that takes n ordinary ones, at each chance)
+  const DQ = {}, dq = (q, n) => { const f = DQ[q] || (DQ[q] = [0, 1]); for (let i = f.length; i <= n; i++) f[i] = 1 + (1 - q) * f[i - 1] + (i > 2 ? q * f[i - 2] : 0); return f[n]; };
+  H.expDigs = (t, st) => { const C = Math.max(1, t.Capacity), n = Math.ceil(C / digFill(t["Dig Strength"])), q = H.critQ(st); return Math.min(Math.ceil(C), q <= 0 ? n : dq(q, Math.min(n, 2000))); };
   H.panTime2 = (t, st) => H.expDigs(t, st) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / ((23.514 * Math.max(1, t["Shake Speed"])) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
   // Seeker's Mark: items for active quests 10% easier, counted as 10% more of them
   H.seekX = (st) => (runesOf(st).includes("Seeker's Mark") ? 1.1 : 1);
-  H.rate2 = (x, t, st) => {
-    const L = effL(t, st), sec = H.panTime2(t, st), ed = H.expDigs(t, st); let b = null;
-    x.zs.forEach((y) => { if (y.t > (t.Toughness || 0) || (H.noZ && H.noZ.includes(y.z))) return; const pc = H.pcap(y.f, L); const items = panKept(panItems(t.Capacity) * temperedX(st, t, y.z) * H.enX(st, x.r) * H.seekX(st), st && st.trinket); const r = (pc.p * items * 60) / sec; if (!b || r > b.r) b = { r, z: y.z, cap: pc.cap, p: pc.p, items, sec, digs: ed, shakes: shakesOf(t) }; });
-    return b || { r: 1e-12, z: "", cap: 0, p: 0, items: 0, sec, digs: 0, shakes: 0 };
-  };
   // time-shared rate (sun rune half the time)
   H.rateC = (x, st, c, TV) => { TV = TV || H.tVariants(st, c); let r = 0, first = null; TV.forEach(([w, t]) => { const q = H.rate2(x, t, st); r += w * q.r; if (!first) first = q; }); return Object.assign({}, first, { r }); };
-  H.groupMinC = (G, st, c) => { const TV = H.tVariants(st, c); return G.reduce((a, x) => a + x.N / Math.max(1e-12, H.rateC(x, st, c, TV).r), 0); };
-  H.tableC = (st, c) => { const TV = H.tVariants(st, c); return H.MIN.map((x) => { const q = H.rateC(x, st, c, TV); const perPan = q.p * q.items; return { n: x.n, r: x.r, N: x.N, z: q.z, cap: q.cap, p: q.p, items: q.items, perPan, pans: x.N / Math.max(1e-12, perPan), min: x.N / Math.max(1e-12, q.r), sec: q.sec, digs: q.digs, shakes: q.shakes }; }); };
-  // the toolkit's build with the runes it can't see: try each rune slot swapped for Seeker's Mark / Critical I / Critical II
-  H.runeFix = (G, st, c, skip) => {
-    let best = { st, v: H.groupMinC(G, st, c) };
-    const extra = ["Seeker's Mark", "Critical I", "Critical II"].filter((r) => !(skip || []).includes(r));
-    for (let pass = 0; pass < 3; pass++) {
-      const R = runesOf(best.st);
-      for (let i = 0; i < 5; i++) for (const e of extra) { if (R.includes(e)) continue; const nl = R.slice(); nl[i] = e; const s2 = Object.assign({}, best.st, H.A.withRunes(best.st, nl.filter(Boolean))); const v = H.groupMinC(G, s2, c); if (v < best.v - 1e-9) best = { st: s2, v }; }
-    }
-    return best;
+  // A group's score: minutes to finish every request in it (smaller is better). Same sums as rateC, but quick enough for the search:
+  // each mineral's best chance is kept in a table by luck (lukCurve's steps, straight lines between them), and the best pan to stop at
+  // is found once per build.
+  const CS = CAPS.slice().sort((a, b) => a - b), CLS = { Common: 0, Uncommon: 0, Rare: 0, Epic: 1, Legendary: 1, Mythic: 2, Exotic: 2 }, GD = new WeakMap(), NL = 720;
+  const tab = (y) => y.tab || (y.tab = Float64Array.from({ length: NL + 1 }, (_, k) => y.f(Math.exp(k / 40))));
+  const groupData = (G) => {
+    let m = GD.get(G); if (!m) GD.set(G, (m = {}));
+    const key = H.noZ ? H.noZ.join("|") : ""; if (m[key]) return m[key];
+    const X = G.map((x) => ({ N: x.N, c: CLS[x.r], zs: x.zs.filter((y) => !(H.noZ && H.noZ.includes(y.z))) }));
+    const T = [...new Set(X.flatMap((x) => x.zs.map((y) => y.t)))].sort((a, b) => a - b);
+    // a mineral's chance in the best of some zones: p at your own luck, pm[k] at the best of the k luck caps below it
+    const best = (zs) => {
+      const p = new Float64Array(NL + 1).fill(1e-12), pm = new Float64Array(CS.length + 1);
+      zs.forEach((y) => { H.pcap(y.f, 2); const a = tab(y), q = y.f._cap.pm; for (let k = 0; k <= NL; k++) if (a[k] > p[k]) p[k] = a[k]; for (let k = 0; k < CS.length; k++) if (q[k] > pm[k + 1]) pm[k + 1] = q[k]; });
+      return { p, pm };
+    };
+    X.forEach((x) => {
+      x.upTo = T.map((t) => best(x.zs.filter((y) => y.t <= t)));
+      x.at = T.map((t, i) => [i, x.zs.filter((y) => y.t === t)]).filter(([, zs]) => zs.length).map(([i, zs]) => Object.assign({ i }, best(zs)));
+    });
+    // minutes for a whole class of rarities at 1 find a second, by [class][caps below][luck]
+    const sum = T.map((t, i) => [0, 1, 2].map((c) => { const Y = X.filter((x) => x.c === c).map((x) => [x.N, x.upTo[i]]); return Y.length ? Array.from({ length: CS.length + 1 }, (_, k) => Float64Array.from({ length: NL + 1 }, (_, l) => Y.reduce((a, [N, u]) => a + N / Math.max(u.p[l], u.pm[k]), 0))) : null; }));
+    return (m[key] = { X, T, sum });
   };
-  // ---- second search: simulated annealing from an empty build, single and double moves ----
-  H.anneal = async (G, o) => {
-    const c = H.cfg(o), A = H.A;
-    const base = A.base(c);
-    const ok = (n) => c.avail(n);
-    const EN = P.ench;
-    const pans = P.gear.pans.filter((x) => ok(x.name)).map((x) => x.name), shovels = P.gear.shovels.filter((x) => ok(x.name)).map((x) => x.name);
-    const panEns = ["", ...EN.pan.map((x) => x.n).filter(c.availEn)], shEns = ["", ...EN.shovel.map((x) => x.n).filter((n) => c.availEn(n) && (o.perfect || !["Rhythmic", "Non Euclidean"].includes(n)))];
-    const TRN = ["", ...((P.x2 || {}).trinkets || []).map((t) => t.n).filter(ok)];
-    const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && ok(x.n)).map((x) => x.n)));
-    const MUTS = A.mutNames().filter((m) => m !== "Festive");
-    const RUN = ["", ...c.runes];
-    const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
-    const MS = A.mslots(), MO = A.morder();
-    const useful = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Toughness"];
-    const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
-    const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u === "None" || okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
-    const UNIQ = new Set(["Dredge Master's Ring", "Ring of Champions", "Ring of the Stars", "Scarab Signet", "Embalmer's Ring", "Ring of Ra"]);
-    const lockPan = c.lock && c.lock.pan, lockSh = c.lock && c.lock.shovel;
-    const rnd = (() => { let s = o.seed || 777; return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648); })();
-    const pickR = (a) => a[Math.floor(rnd() * a.length)];
-    const mk = () => {
-      const st = JSON.parse(JSON.stringify(base));
-      st.slots = {}; st.mus = "custom"; st.museumBoard = {}; MO.forEach((r) => (st.museumBoard[r] = Array.from({ length: MS[r] }, () => ({ m: "Any", u: "None" }))));
-      if (!lockPan) { st.pan = pickR(pans); st.panEn = ""; } if (!lockSh) { st.shovel = pickR(shovels); st.shEn = ""; }
-      st.trinket = "";
-      return Object.assign(st, A.withRunes(st, []));
-    };
-    const cost = (st) => { const v = H.groupMinC(G, st, c); const t = H.A.evalBuild(st, c); const q = A.checkReqs(st, c); return Math.log(v) + 60 * (q.v || 0); };
-    const clone = (x) => JSON.parse(JSON.stringify(x));
-    const usedNames = (st, k) => Object.entries(st.slots).filter(([kk]) => kk !== k).map(([, v]) => v && v.n);
-    const move = (st) => {
-      const s = clone(st); const k = rnd();
-      if (k < 0.45) { const [sk, , sl] = pickR(SL); if (rnd() < 0.1) delete s.slots[sk]; else { const n = pickR(POOL[sl]); if (UNIQ.has(n) && usedNames(s, sk).includes(n)) return s; s.slots[sk] = { n, l: "6", m: pickR(MUTS), q: 100 }; } }
-      else if (k < 0.55) { const ks = Object.keys(s.slots); if (ks.length) s.slots[pickR(ks)].m = pickR(MUTS); }
-      else if (k < 0.62) { if (!lockPan) { s.pan = pickR(pans); } if (!lockPan) s.panEn = pickR(panEns); }
-      else if (k < 0.69) { if (!lockSh) { s.shovel = pickR(shovels); s.shEn = pickR(shEns); } }
-      else if (k < 0.73) s.trinket = pickR(TRN);
-      else if (k < 0.82) { const R = (s.advRunes || []).slice(); while (R.length < 5) R.push(""); const i = Math.floor(rnd() * 5); const r = pickR(RUN); if (!r || !R.includes(r)) R[i] = r; Object.assign(s, A.withRunes(s, R.filter(Boolean))); }
-      else { const r = pickR(MO); const i = Math.floor(rnd() * MS[r]); const used = new Set(Object.values(s.museumBoard).flat().map((x) => x.m)); const p = rnd() < 0.1 ? { m: "Any", u: "None" } : pickR(MC[r]); if (p.m === "Any" || !used.has(p.m)) s.museumBoard[r][i] = { m: p.m, u: p.u }; }
-      return s;
-    };
-    let best = null;
-    for (let rs = 0; rs < (o.runs || 3); rs++) {
-      let cur = mk(), cv = cost(cur);
-      const N = o.iters || 30000; let T = 1.0;
-      for (let i = 0; i < N; i++) {
-        T = 1.0 * Math.pow(0.0005, i / N);
-        let nx = move(cur); if (rnd() < 0.3) nx = move(nx);
-        const nv = cost(nx);
-        if (nv < cv || rnd() < Math.exp((cv - nv) / T)) { cur = nx; cv = nv; }
-        if (!best || cv < best.v) best = { st: clone(cur), v: cv };
-        if (i % 2000 === 0) await H._y(((rs + i / N) / (o.runs || 3)) * 0.85);
+  // finds a second at 1 find per item, for each multiplier on the items: the best of a full pan and every smaller one worth stopping at
+  const pans = (t, st) => {
+    const C = Math.max(1, t.Capacity), ds = digFill(t["Dig Strength"]), ss = Math.max(1e-9, t["Shake Strength"]), q = H.critQ(st), SS = Math.max(1, t["Shake Speed"]);
+    const dt = 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324), sh = (442.88 + SS) / (23.514 * SS), I = [], S = [];
+    const add = (cap) => { const U = Math.ceil(cap), n = Math.ceil(cap / ds); I.push(panItems(cap)); S.push(Math.min(U, q <= 0 ? n : dq(q, Math.min(n, 2000))) * dt + Math.min(U, Math.ceil(cap / ss)) * sh + 1.15); };
+    add(C);
+    for (let k = 1; k * ds < C && k <= 40; k++) add(Math.max(1, k * ds));
+    for (let m = 1; m * ss < C && m <= 60; m++) add(Math.max(1, m * ss));
+    const at = (x) => { let b = 0; for (let i = 0; i < I.length; i++) { const r = panKept(I[i] * x, st.trinket) / S[i]; if (r > b) b = r; } return b; };
+    if (st.trinket === "Mass Reactor") return at;
+    const one = at(1); return (x) => one * x;
+  };
+  H.groupMinC = (G, st, c, t0) => {
+    const D = groupData(G), T = D.T, TV = H.tVariants(st, c, t0), sk = H.seekX(st), low = st.shEn === "Excavating" ? 1.75 : 1, hi = st.shEn === "Mythical" ? 1.1 : 1, tem = st.shEn === "Tempered";
+    const W = TV.map(([w, t]) => {
+      const tg = +t.Toughness || 0, P = pans(t, st), L = effL(t, st), x = Math.min(NL - 1e-6, lukStep(L)), l = Math.floor(x);
+      let k = -1, n = 0; while (k + 1 < T.length && T[k + 1] <= tg) k++; while (n < CS.length && CS[n] < L) n++;
+      return { w, k, n, l, f: x - l, F: tem ? T.map((z) => P(sk * (1 + 0.05 * Math.min(5, Math.max(0, tg - z))))) : [P(sk * low), P(sk), P(sk * hi)] };
+    });
+    let v = 0;
+    if (W.length === 1 && !tem) { const a = W[0]; if (a.k < 0) return 1e15; const S3 = D.sum[a.k]; for (let i = 0; i < 3; i++) if (S3[i]) { const q = S3[i][a.n], y = q[a.l]; v += (y + (q[a.l + 1] - y) * a.f) / a.F[i]; } return v / 60; }
+    const X = D.X;
+    for (let i = 0; i < X.length; i++) {
+      const x = X[i]; let r = 0;
+      for (let j = 0; j < W.length; j++) {
+        const a = W[j]; if (a.k < 0) continue;
+        if (!tem) { const u = x.upTo[a.k], y = u.p[a.l], p = y + (u.p[a.l + 1] - y) * a.f, q = u.pm[a.n]; r += a.w * (p > q ? p : q) * a.F[x.c]; continue; }
+        let b = 0;
+        for (let h = 0; h < x.at.length; h++) { const u = x.at[h]; if (u.i > a.k) break; const y = u.p[a.l], p = y + (u.p[a.l + 1] - y) * a.f, q = (p > u.pm[a.n] ? p : u.pm[a.n]) * a.F[u.i]; if (q > b) b = q; }
+        r += a.w * b;
       }
-      // finish with single-slot best responses
-      let improved = true; cur = clone(best.st); cv = best.v;
-      while (improved) { improved = false;
-        for (const [sk, , sl] of SL) for (const n of [null, ...POOL[sl]]) for (const m of n ? MUTS : [null]) { if (n && UNIQ.has(n) && usedNames(cur, sk).includes(n)) continue; const s = clone(cur); if (n) s.slots[sk] = { n, l: "6", m, q: 100 }; else delete s.slots[sk]; const v = cost(s); if (v < cv - 1e-9) { cur = s; cv = v; improved = true; } }
-        for (const r of MO) for (let i = 0; i < MS[r]; i++) for (const p of [{ m: "Any", u: "None" }, ...MC[r]]) { const used = new Set(Object.values(cur.museumBoard).flat().map((x) => x.m)); if (p.m !== "Any" && used.has(p.m) && cur.museumBoard[r][i].m !== p.m) continue; const s = clone(cur); s.museumBoard[r][i] = { m: p.m, u: p.u }; const v = cost(s); if (v < cv - 1e-9) { cur = s; cv = v; improved = true; } }
-        for (let i = 0; i < 5; i++) for (const r of RUN) { const R = (cur.advRunes || []).slice(); while (R.length < 5) R.push(""); if (r && R.includes(r)) continue; R[i] = r; const s = Object.assign(clone(cur), A.withRunes(cur, R.filter(Boolean))); const v = cost(s); if (v < cv - 1e-9) { cur = s; cv = v; improved = true; } }
-        if (!lockPan) for (const p of pans) for (const e of panEns) { const s = Object.assign(clone(cur), { pan: p, panEn: e }); const v = cost(s); if (v < cv - 1e-9) { cur = s; cv = v; improved = true; } }
-        if (!lockSh) for (const p of shovels) for (const e of shEns) { const s = Object.assign(clone(cur), { shovel: p, shEn: e }); const v = cost(s); if (v < cv - 1e-9) { cur = s; cv = v; improved = true; } }
-        for (const n of TRN) { const s = Object.assign(clone(cur), { trinket: n }); const v = cost(s); if (v < cv - 1e-9) { cur = s; cv = v; improved = true; } }
-      }
-      if (cv < best.v) best = { st: cur, v: cv };
+      v += x.N / Math.max(1e-12, r * 60);
     }
-    return { st: best.st, c, min: H.groupMinC(G, best.st, c), viol: H.A.checkReqs(best.st, c).v };
+    return v;
   };
 })();
 // ---- export: per build, per mineral, with the constants the spreadsheet needs to redo the chance ----
@@ -29729,24 +29699,24 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   const H = window.H;
   H.polish = async (G, st, o) => {
     const c = H.cfg(o), A = H.A, clone = (x) => JSON.parse(JSON.stringify(x));
-    const goal = (s) => H.groupMinC(G, s, c);
-    const sec = (s) => { const t = A.evalBuild(s, c); return ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].reduce((a, k) => a + Math.log(1 + Math.max(0, t[k] || 0)), 0); };
+    const sec = (t) => { return ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].reduce((a, k) => a + Math.log(1 + Math.max(0, t[k] || 0)), 0); };
     const UNIQ = new Set(["Dredge Master's Ring", "Ring of Champions", "Ring of the Stars", "Scarab Signet", "Embalmer's Ring", "Ring of Ra"]);
     const MUTS = A.mutNames().filter((m) => m !== "Festive");
-    const useful = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Toughness"];
+    const useful = H.MUSE;
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
     const MO = A.morder(), MS = A.mslots();
     const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u !== "None" && okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
-    let cur = clone(st), g0 = goal(cur), s0 = sec(cur);
-    const tryS = (s) => { const g = goal(s); if (g < g0 * (1 - 1e-9) || (g <= g0 * (1 + 1e-4) && sec(s) > s0 + 1e-9)) { cur = s; g0 = Math.min(g0, g); s0 = sec(s); return true; } return false; };
+    const copy = (x) => Object.assign({}, x, { slots: Object.assign({}, x.slots), museumBoard: Object.fromEntries(Object.entries(x.museumBoard || {}).map(([r, a]) => [r, a.slice()])) });
+    let cur = clone(st), g0, s0; { const t = A.evalBuild(cur, c); g0 = H.groupMinC(G, cur, c, t); s0 = sec(t); }
+    const tryS = (s) => { const t = A.evalBuild(s, c), g = H.groupMinC(G, s, c, t), b = sec(t); if (g < g0 * (1 - 1e-9) || (g <= g0 * (1 + 1e-4) && b > s0 + 1e-9)) { cur = s; g0 = Math.min(g0, g); s0 = b; return true; } return false; };
     for (let pass = 0; pass < 3; pass++) {
-      for (let si = 0; si < SL.length; si++) { const [sk, , sl] = SL[si]; await H._y((pass + (si / SL.length) * 0.8) / 3); for (const n of POOL[sl]) for (const m of MUTS) { if (UNIQ.has(n) && Object.entries(cur.slots).some(([k2, v]) => k2 !== sk && v && v.n === n)) continue; const s = clone(cur); s.slots[sk] = { n, l: "6", m, q: 100 }; tryS(s); } }
+      for (let si = 0; si < SL.length; si++) { const [sk, , sl] = SL[si]; await H._y((pass + (si / SL.length) * 0.8) / 3); for (const n of POOL[sl]) for (const m of MUTS) { if (UNIQ.has(n) && Object.entries(cur.slots).some(([k2, v]) => k2 !== sk && v && v.n === n)) continue; const s = copy(cur); s.slots[sk] = { n, l: "6", m, q: 100 }; tryS(s); } }
       await H._y((pass + 0.8) / 3);
-      for (const r of MO) for (let i = 0; i < MS[r]; i++) for (const p of MC[r]) { const used = new Set(Object.values(cur.museumBoard).flat().map((x) => x.m)); if (p.m !== "Any" && used.has(p.m) && cur.museumBoard[r][i].m !== p.m) continue; const s = clone(cur); s.museumBoard[r][i] = { m: p.m, u: p.u }; tryS(s); }
-      for (const n of ["", ...((P.x2 || {}).trinkets || []).map((t) => t.n).filter(c.avail)]) tryS(Object.assign(clone(cur), { trinket: n }));
+      for (const r of MO) for (let i = 0; i < MS[r]; i++) for (const p of MC[r]) { const used = new Set(Object.values(cur.museumBoard).flat().map((x) => x.m)); if (p.m !== "Any" && used.has(p.m) && cur.museumBoard[r][i].m !== p.m) continue; const s = copy(cur); s.museumBoard[r][i] = { m: p.m, u: p.u }; tryS(s); }
+      for (const n of ["", ...((P.x2 || {}).trinkets || []).map((t) => t.n).filter(c.avail)]) tryS(Object.assign(copy(cur), { trinket: n }));
     }
     return { st: cur, min: g0 };
   };
@@ -29754,46 +29724,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
 // ---- everything in one go (used by the page too): three builds with skips, then the data the page shows ----
 (() => {
   const H = window.H;
-  H.GROUPS = { A: ["Exotic", "Mythic"], B: ["Legendary"], C: ["Common", "Uncommon", "Rare"], D: ["Epic"] };
   H.fromPick = (b, o) => { const c = H.cfg(o), base = H.A.base(c); const st = Object.assign(JSON.parse(JSON.stringify(base)), { pan: b.pan, panEn: b.panEn, shovel: b.shovel, shEn: b.shEn, trinket: b.trinket, slots: b.slots, mus: "custom", museumBoard: b.mus }); return Object.assign(st, H.A.withRunes(st, b.runes)); };
-  H.runAll = async (opt) => {
-    const say = opt.say || (() => {}), skip = opt.skip || [], out = { builds: {}, log: [] };
-    const one = async (k, o) => {
-      const G = H.grp(H.GROUPS[k]);
-      say(\\\`Build \\\${k}: toolkit search\\\`);
-      const R = await H.search(G, Object.assign({ corr: true }, o));
-      let best = H.runeFix(G, R.st, R.c, skip); let how = "toolkit";
-      if (opt.thorough) { say(\\\`Build \\\${k}: second search\\\`); const S2 = await H.anneal(G, Object.assign({ iters: opt.iters || 20000, runs: 1 }, o)); if (!S2.viol && S2.min < best.v) { best = { st: S2.st, v: S2.min }; how = "separate search"; } }
-      say(\\\`Build \\\${k}: tidying ties\\\`);
-      const P2 = await H.polish(G, best.st, o);
-      out.log.push({ k, how, min: P2.min });
-      return P2.st;
-    };
-    const oA = { totems: true, restarts: opt.restarts || 6, skip };
-    const stA = await one("A", oA);
-    const E = { pan: stA.pan, panEn: stA.panEn, shovel: stA.shovel, shEn: stA.shEn };
-    const oB = { E, lockPan: true, lockSh: true, restarts: opt.restarts || 6, skip }, oC = Object.assign({}, oB);
-    const stB = await one("B", oB);
-    // C: Commons to Rares on a second shovel with Excavating (never Lifespring Oasis); D: Epics on the enchanted Pharaoh's Shovel with a luck cap
-    const oC2 = { E, lockPan: true, lockSh: false, exc: true, restarts: opt.restarts || 6, skip: skip.concat([E.shovel]), noZ: ["Lifespring Oasis"] };
-    H.noZ = oC2.noZ; const stC = await one("C", oC2); H.noZ = null;
-    const stD = await one("D", oC);
-    const per = { A: [stA, oA], B: [stB, oB], C: [stC, oC2], D: [stD, oC] };
-    // A and B share one museum, C and D another
-    out.museums = {};
-    for (const [k1, k2] of [["A", "B"], ["C", "D"]]) {
-      say(\\\`Museum for \\\${k1} and \\\${k2}\\\`);
-      const R = await H.sharedMuseum([[per[k1][0], per[k1][1], H.grp(H.GROUPS[k1])], [per[k2][0], per[k2][1], H.grp(H.GROUPS[k2])]]);
-      per[k1][0].museumBoard = JSON.parse(JSON.stringify(R.board)); per[k2][0].museumBoard = JSON.parse(JSON.stringify(R.board));
-      out.museums[k1 + k2] = { bk: R.bk, min: R.min };
-    }
-    out.mins = [];
-    const ex = {};
-    for (const k of "ABCD") { H.noZ = per[k][1].noZ || null; ex[k] = H.export(per[k][0], per[k][1]); } H.noZ = null;
-    for (const k of "ABCD") { const e = ex[k], st = e.st; out.builds[k] = { pan: st.pan, panEn: st.panEn, shovel: st.shovel, shEn: st.shEn, trinket: st.trinket, slots: ["neck", "charm", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7"].map((s) => st.slots[s] || null), runes: st.runes, mus: st.mus, t: e.tOn, M: e.M, digs: e.rows[0].digs, shakes: e.rows[0].shakes, sec: e.rows[0].sec, items: e.items, crit: H.critQ(e.stFull) }; }
-    H.MIN.forEach((x, i) => { const row = { n: x.n, r: x.r, N: x.N }; for (const k of "ABCD") { const q = ex[k].rows[i]; row[k] = [q.z, q.zt, q.cap, q.items, q.sec, q.k.lo, q.k.hi, q.k.sn, q.k.rb]; } out.mins.push(row); });
-    return out;
-  };
 })();
 // ---- one museum shared by two builds (A with B, C with D), with a backup mineral and a backup modifier for each slot ----
 (() => {
@@ -29802,7 +29733,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     // list: [[st, o, G], ...]; every build gets the same board
     const A = H.A, clone = (x) => JSON.parse(JSON.stringify(x));
     const cs = list.map(([, o]) => H.cfg(o));
-    const useful = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Toughness"];
+    const useful = H.MUSE;
     const MODL = (P.mods || []).filter((m) => (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
     const MO = A.morder(), MS = A.mslots(), c0 = cs[0];
@@ -29853,33 +29784,32 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   const H = window.H;
   const g0 = H.groupMinC;
   // a "combo" group scores one build over several requests that use it slightly differently
-  H.groupMinC = (G, st, c) => (G && G.combo ? G.f(st, c) : g0(G, st, c));
-  H.noTot = (st) => Object.assign({}, st, { b: Object.assign({}, st.b, { luckTotem: false, strTotem: false, lumTotem: false }) });
+  H.groupMinC = (G, st, c, t) => (G && G.combo ? G.f(st, c, t) : g0(G, st, c, t));
+  const totOff = H.withB(new WeakMap());
+  H.noTot = (st) => Object.assign({}, st, { b: totOff(st.b, { luckTotem: false, strTotem: false, lumTotem: false }) });
   H.withSh = (st, sh) => Object.assign({}, st, { shovel: sh.shovel, shEn: sh.shEn });
   H.runAll2 = async (opt) => {
     const say = opt.say || (() => {}), skip = opt.skip || [], out = { builds: {}, log: [], merged: { 1: ["A", "B"], 2: ["C", "D"] } };
     const GA = H.grp(["Exotic", "Mythic"]), GB = H.grp(["Legendary"]), GC = H.grp(["Common", "Uncommon", "Rare"]), GD = H.grp(["Epic"]);
-    const combo1 = { combo: true, f: (st, c) => g0(GA, st, c) + g0(GB, H.noTot(st), c) };
+    const combo1 = { combo: true, f: (st, c, t) => g0(GA, st, c, t) + g0(GB, H.noTot(st), c) };
     // progress: each step has a rough weight (seconds it took on a test run), so the bar moves at an even pace
     const th = !!opt.thorough, prog = opt.prog || (() => {});
-    const W = (bi) => [["search", "searching gear", [17, 10][bi]]].concat(th ? [["anneal", "second search", [10, 15][bi]]] : []).concat([["polish", "trying swaps", [2, 2.2][bi]], ["museum", "museum and backups", [0.5, 0.9][bi]], ["why", "working out backups", [0.6, 0.8][bi]]]);
+    const W = (bi) => [["search", "searching gear", [4, 6][bi] * (th ? 4 : 1)], ["polish", "trying swaps", 0.2], ["museum", "museum and backups", 0.15], ["why", "working out backups", 0.12]];
     const plan = W(0).concat(W(1)); let total = plan.reduce((a, x) => a + x[2], 0);
     const step = (i, k) => { const before = plan.slice(0, i).reduce((a, x) => a + x[2], 0), w = plan[i][2], lab = \\\`Build \\\${k}: \\\${plan[i][1]}\\\`; let last = 0;
       H._p = (f) => { f = Math.max(last, Math.min(1, +f || 0)); last = f; prog((before + w * f) / total, lab); }; H._p(0); say(lab); };
     const fin = async (k, G, o, base) => {
       step(base, k);
-      const R = await H.search(G, Object.assign({ corr: true }, o));
-      let best = H.runeFix(G, R.st, R.c, skip), how = "toolkit", n = 1;
-      if (th) { step(base + n++, k); const S2 = await H.anneal(G, Object.assign({ iters: opt.iters || 20000, runs: 1 }, o)); if (!S2.viol && S2.min < best.v) { best = { st: S2.st, v: S2.min }; how = "separate search"; } }
+      const R = await H.search(G, Object.assign({ hard: th }, o)); let n = 1;
       step(base + n++, k);
-      let P2 = await H.polish(G, best.st, o);
+      const P2 = await H.polish(G, R.st, o);
       step(base + n++, k);
       const M = await H.sharedMuseum([[P2.st, o, G]]); P2.st.museumBoard = M.board;
       H._p(1);
-      out.log.push({ k, how, min: M.min });
-      return { st: P2.st, bk: M.bk };
+      out.log.push({ k, min: M.min });
+      return { st: P2.st, bk: M.bk, min: M.min };
     };
-    const o1 = { totems: true, restarts: opt.restarts || 6, skip };
+    const o1 = { totems: true, skip };
     const per1 = W(0).length; const b1 = await fin("1", combo1, o1, 0); let b2base = per1;
     const c1 = H.cfg(o1); step(per1 - 1, "1"); const why1 = await H.why(combo1, b1.st, o1, [["with totems", (s) => s, c1], ["without totems", (s) => H.noTot(s), c1]], skip);
     const E = { pan: b1.st.pan, panEn: b1.st.panEn, shovel: b1.st.shovel, shEn: b1.st.shEn };
@@ -29887,13 +29817,21 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     const shovels = P.gear.shovels.map((x) => x.name).filter((n) => n !== E.shovel && !H.limited(n) && !skip.includes(n));
     const XE = skip.includes("Excavating") ? "" : "Excavating"; let S2 = { shovel: "Starcrusher", shEn: XE };
     if (!shovels.includes(S2.shovel)) S2.shovel = shovels[0];
-    const mk2 = (S2) => ({ combo: true, f: (st, c) => { H.noZ = ["Lifespring Oasis"]; const a = g0(GC, H.withSh(st, S2), c); H.noZ = null; return a + g0(GD, st, c); } });
-    const o2 = { E, lockPan: true, lockSh: true, exc: true, restarts: opt.restarts || 6, skip };
+    const mk2 = (S2) => ({ combo: true, f: (st, c, t) => { H.noZ = ["Lifespring Oasis"]; const a = g0(GC, H.withSh(st, S2), c); H.noZ = null; return a + g0(GD, st, c, t); } });
+    const o2 = { E, lockPan: true, lockSh: true, exc: true, skip };
     let b2 = await fin("2", mk2(S2), o2, per1);
     // which second shovel suits this build best
-    const c2 = H.cfg(o2); let bestS = null;
-    shovels.forEach((n) => { const s = { shovel: n, shEn: XE }; const v = mk2(s).f(b2.st, c2); if (!bestS || v < bestS.v) bestS = { s, v }; });
-    if (bestS && bestS.s.shovel !== S2.shovel) { S2 = bestS.s; const at = plan.length; b2base = at; W(1).forEach((x) => plan.push(x)); total = plan.reduce((a, x) => a + x[2], 0); b2 = await fin("2", mk2(S2), o2, at); out.log.splice(out.log.length - 2, 1); }
+    const c2 = H.cfg(o2), tried = [S2.shovel];
+    for (let i = 0; i < 2; i++) {
+      let bestS = null;
+      shovels.forEach((n) => { const s = { shovel: n, shEn: XE }; const v = mk2(s).f(b2.st, c2); if (!bestS || v < bestS.v * (1 - 1e-9)) bestS = { s, v }; });
+      if (!bestS || tried.includes(bestS.s.shovel)) break;
+      // a build made for that shovel, kept if it's faster
+      tried.push(bestS.s.shovel);
+      const at = plan.length; W(1).forEach((x) => plan.push(x)); total = plan.reduce((a, x) => a + x[2], 0);
+      const b3 = await fin("2", mk2(bestS.s), o2, at), L = out.log;
+      if (b3.min < b2.min) { b2 = b3; S2 = bestS.s; b2base = at; L.splice(L.length - 2, 1); } else { L.pop(); break; }
+    }
     out.museums = { 1: { bk: b1.bk }, 2: { bk: b2.bk } };
     // why each piece was picked over the next best one
     const c2w = H.cfg(o2);
@@ -30128,7 +30066,6 @@ function drawTable(){if(!DATA)return all();
   rows.map(x=>\`<tr><td><div class="mn">\${ico("Mineral",x.m.n)}<span>\${he(x.m.n)}<small>×\${nf(x.m.N)}<\/small><\/span><\/div><\/td><td class="hide-sm">\${x.m.r}<\/td><td class="bc"><span class="bk">\${BOF(x.k)}<\/span>\${VN[x.k]?\`<small class="vn">\${VN[x.k]==="with totems"?(sm()?"Tot.":"Totems"):(sm()?"Exc.":"Excavating")}<\/small>\`:""}<\/td><td>\${he(x.z)}<\/td><td class="r">\${x.cap?cn(x.cap):"-"}<\/td><td class="r hide-sm">\${x.per<0.01?x.per.toExponential(2):nf(x.per,2)}<\/td><td class="r hide-xs">\${nf(1/x.per,1/x.per<10?2:0)}<\/td><td class="r">\${cn(x.pans)}<\/td><td class="r">\${tm(x.min)}<\/td><\/tr>\`).join("")+"<\/tbody>";
   const by={},n={};BKEYS().forEach(k=>{by[k]=0;n[k]=0});let tot=0,nt=0;D().mins.map(pick).forEach(x=>{const k=BOF(x.k);by[k]+=x.min;n[k]++;if(x.k==="A")nt++});
   $("out").innerHTML=\`Flat luck from these: <b>\${nf(3*(+S.q||0)+5*(+S.x||0))}<\/b> · Every request once: <b>\${tm(by["1"]+by["2"])}<\/b> (build 1: \${tm(by["1"])} for \${n["1"]}, \${nt} of them with totems; build 2: \${tm(by["2"])} for \${n["2"]})\`;
-  $("how").textContent=D().log?("How each build was found: "+D().log.map(l=>\`\${l.k} by the \${l.how}\`).join(", ")+"."):"";
 }
 function drawFb(){$("fb").innerHTML=\`<span class="lab">Build<\/span>\`+[["","All shown"],["1","1 · High luck"],["A","1 with totems"],["2","2 · Capped luck"]].map(([k,l])=>\`<button type="button" class="chip" data-fb="\${k}" aria-pressed="\${S.fb===k}">\${l}<\/button>\`).join("")}
 function drawRar(){$("rar").innerHTML=[""].concat(ORD).map(r=>\`<button type="button" class="chip" data-r="\${r}" aria-pressed="\${S.rar===r}">\${r||"All"}<\/button>\`).join("")}
@@ -30161,7 +30098,7 @@ function progShow(){const R=RUN;if(!R)return;const el=(performance.now()-R.t0)/1
   $("pfill").style.width=(f*100).toFixed(1)+"%";$("pbar").setAttribute("aria-valuenow",Math.round(f*100));$("ppct").textContent=Math.floor(f*100)+"%";
   $("plab").textContent=R.lab;$("pel").textContent=dur(el)+" so far";
   // until there's enough to go on, use how long the last run in this mode took (or a typical run)
-  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?60:35);let left;
+  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?60:20);let left;
   if(f>0.08&&el>5){const est=el*(1-f)/f;R.eta=R.eta==null?est:R.eta*0.5+est*0.5;left=R.eta}else left=Math.max(5,prev-el);
   $("peta").textContent=f>=1?"finishing":left<10?"a few seconds left":"about "+dur(left<60?Math.ceil(left/5)*5:Math.ceil(left/15)*15)+" left"}
 function progSet(f,lab){if(!RUN)return;RUN.f=Math.max(RUN.f,f);if(lab)RUN.lab=lab;progShow()}
@@ -30174,7 +30111,7 @@ async function recalc(){
   try{E=await engine();const H=E.bb.H;RUN.H=H;if(RUN.stop)throw new Error("stopped");progSet(0.03,"Setting up");
     await H.setup({dredge:+S.q||0,xp:+S.x||0,fresh:true});progSet(0.04);
     // loading takes the first 4%, the search the rest
-    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,restarts:6,iters:20000,say:()=>{},prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
+    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
     r.skip=S.skip.slice();r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
     S.dur=Object.assign({},S.dur,{[mode]:Math.round((performance.now()-RUN.t0)/1000)});
     DATA=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done in "+dur(S.dur[mode])+".";
@@ -30989,21 +30926,27 @@ function solve(){const own=Store.all();const W=STATS.filter(s=>S.w[s]>0).map(s=>
   const opts={};ORDER.forEach(r=>{opts[r]=[];P.mins.filter(m=>m.r===r&&m.mu&&(!S.own||(own[m.n]||{}).own)&&!(S.skip||[]).includes(m.n)).forEach(m=>{const only=MO(m.n);(only?[P.mods.find(x=>x[0]===only)].filter(Boolean):mods).forEach(md=>{if(!MA(m.n,md[0]))return;const g={};
     m.mu.b.forEach(([st,v])=>g[st]=(g[st]||0)+v);md[1].forEach(st=>g[st]=(g[st]||0)+MULT[r]*md[2]);opts[r].push({n:m.n,u:md[0],g})})})});
   const slots=[];ORDER.forEach(r=>{for(let i=0;i<SLOTS[r];i++)slots.push({r,o:null})});
-  const T={};W.forEach(([st])=>T[st]=0);
-  const score=()=>W.reduce((a,[st,w])=>a+w*fval(T[st]),0);
-  const put=(o,sign)=>{if(o)W.forEach(([st])=>{if(o.g[st])T[st]+=sign*o.g[st]})};
-  const used=()=>new Set(slots.map(x=>x.o&&x.o.n).filter(Boolean));
-  // what changing one slot to option o would add to the score
-  const gainOf=(sl,o)=>{const base=score();put(sl.o,-1);put(o,1);const d=score()-base;put(o,-1);put(sl.o,1);return d};
-  const EPS=1e-9;
-  if(W.length){
-    // 1) greedy: keep filling whichever empty display adds the most
-    for(;;){let best=null;const u=used();slots.forEach(sl=>{if(sl.o)return;opts[sl.r].forEach(o=>{if(u.has(o.n))return;const d=gainOf(sl,o);if(d>EPS&&(!best||d>best.d+EPS))best={sl,o,d}})});
-      if(!best)break;put(best.o,1);best.sl.o=best.o}
-    // 2) improve: swap any display for something better (or empty it) until nothing helps
-    for(let pass=0;pass<30;pass++){let changed=false;slots.forEach(sl=>{const u=used();if(sl.o)u.delete(sl.o.n);let best={o:null,d:sl.o?gainOf(sl,null):0};
-      opts[sl.r].forEach(o=>{if(u.has(o.n))return;const d=gainOf(sl,o);if(d>best.d+EPS)best={o,d}});
-      if(best.d>EPS){put(sl.o,-1);put(best.o,1);sl.o=best.o;changed=true}});if(!changed)break}}
+  const K=W.length,ws=W.map(x=>x[1]),T=new Float64Array(K),EPS=1e-9;
+  if(K){
+    // only choices that can be part of the best museum: one that another modifier on the same mineral matches on every weighted
+    // stat, or that as many other minerals as the rarity has displays match, is never needed (what's left is usually a handful)
+    const pool={};ORDER.forEach(r=>{const L=opts[r].map(o=>({o,n:o.n,a:W.map(([st])=>o.g[st]||0)})).filter(x=>x.a.some(v=>v));
+      const over=(x,y,first)=>{let same=true;for(let k=0;k<K;k++){if(x.a[k]<y.a[k]-1e-12)return false;if(x.a[k]>y.a[k]+1e-12)same=false}return !same||first};
+      pool[r]=L.filter((y,i)=>{const by=new Set();for(let j=0;j<L.length;j++){if(j===i||!over(L[j],y,j<i))continue;if(L[j].n===y.n)return false;by.add(L[j].n);if(by.size>=SLOTS[r])return false}return true})});
+    // the score with up to two changes: minus x, plus y
+    const at=(x1,y1,x2,y2)=>{let v=0;for(let k=0;k<K;k++)v+=ws[k]*fval(T[k]-(x1?x1.a[k]:0)+(y1?y1.a[k]:0)-(x2?x2.a[k]:0)+(y2?y2.a[k]:0));return v};
+    const has=(r,n,i,j)=>slots.some((x,q)=>q!==i&&q!==j&&x.r===r&&x.o&&x.o.n===n);
+    const put=(i,y)=>{const x=slots[i].o;for(let k=0;k<K;k++)T[k]+=(y?y.a[k]:0)-(x?x.a[k]:0);slots[i].o=y};
+    // 1) keep filling whichever empty display adds the most
+    for(;;){const now=at();let best=null;slots.forEach((sl,i)=>{if(sl.o||(i&&slots[i-1].r===sl.r&&!slots[i-1].o))return;pool[sl.r].forEach(y=>{if(has(sl.r,y.n,i))return;const d=at(null,y)-now;if(d>EPS&&(!best||d>best.d+EPS))best={i,y,d}})});
+      if(!best)break;put(best.i,best.y)}
+    // 2) change any display, or any two together, for something better (or nothing) until nothing helps
+    for(let pass=0;pass<60;pass++){const now=at();let best=null;const see=(v,f)=>{if(v>now+EPS&&(!best||v>best.v+EPS))best={v,f}};
+      slots.forEach((sl,i)=>[null,...pool[sl.r]].forEach(y=>{if(y===sl.o||(y&&has(sl.r,y.n,i)))return;see(at(sl.o,y),[[i,y]])}));
+      if(!best)for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){const A=slots[i],B=slots[j];for(const y of [null,...pool[A.r]]){if(y&&has(A.r,y.n,i,j))continue;
+        for(const z of [null,...pool[B.r]]){if(z&&(has(B.r,z.n,i,j)||(y&&A.r===B.r&&y.n===z.n)))continue;const v=at(A.o,y,B.o,z);if(v>now+EPS&&(!best||v>best.v+EPS))best={v,f:[[i,y],[j,z]]}}}}
+      if(!best)break;best.f.forEach(([i,y])=>put(i,y))}
+    slots.forEach(x=>{if(x.o)x.o=x.o.o})}
   const board={},totals={};ORDER.forEach(r=>{const mine=slots.filter(x=>x.r===r&&x.o).map(x=>x.o);
     // strongest first within a rarity
     mine.sort((a,b)=>W.reduce((t,[st,w])=>t+w*(b.g[st]||0),0)-W.reduce((t,[st,w])=>t+w*(a.g[st]||0),0));
@@ -33044,14 +32987,12 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
 //   muts [names]               mutations a piece may get
 //   ringSlots, runeSlots       how many you have
 //   runes [names] | null       runes you may use (null: keep My setup's)
+//   ownRunes [names]           runes the stats don't show but the caller's own score counts
 //   lock {pan, shovel, trinket, runes, museum, slots:{k:true}}
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   useful, musUseful          stats worth spending a slot on
-//   anneal {runs, n}         instead of fresh starts: runs random builds, each changed n times, first wildly (worse builds are
-//                              often kept) and then less and less; slower, but finds builds that need several changes at once
-//   restarts, kicks         fresh starts, then how often the best build so far is shaken up (a few pieces and displays
-//                              at random) and improved again, to get out of builds no single swap can better
+//   runs, n, again             how hard to look: random builds, changes tried on each, and times the best one is warmed up and improved again
 (function () {
   const RUNE_FX = {
     Sunblessed: (st) => (st.b.sun = true),
@@ -33096,12 +33037,97 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     return o;
   }
   const noPerfOf = (c) => c.perfect === false;
-  // exactly My setup's numbers (autopan luck is handled in the advisor's scoring, not here)
-  function totOf(st, c) {
-    return compute(st).tot;
+  // ---- exactly My setup's numbers, but quickly (autopan luck is handled in the advisor's scoring, not here) ----
+  // A search looks at hundreds of thousands of builds that mostly share their parts. Each part's share of the stats (a pan with its
+  // enchant, a ring, a museum display, a set of boosts) is worked out once BY compute() ITSELF and kept, so a build is only a sum of
+  // kept parts and can't drift from My setup when a stat or rule changes there. Only the few rules that need the whole build (trinkets
+  // that read your Capacity, runes that read another stat, the last multiplication) are repeated in fastTot.
+  const SI = Object.fromEntries(STATS.map((k, i) => [k, i])), NS = STATS.length;
+  const iL = SI.Luck, iC = SI.Capacity, iM = SI["Modifier Boost"], iW = SI["Walk Speed"], iJ = SI["Jump Power"], iDS = SI["Dig Speed"], iSS = SI["Shake Speed"], iT = SI.Toughness, iI = SI["Inventory Size"];
+  const VEC = Symbol("stats");
+  const bare = (o) => Object.assign({ pan: "", shovel: "", panEn: "", shEn: "", trinket: "", slots: {}, mus: "none", b: { trader: false }, n: { friendTotem: -1 }, pots: [], cons: [], runes: [] }, o);
+  // only the stats that aren't 0: [index, value, index, value…]
+  const sparse = (o) => { const a = []; STATS.forEach((k, i) => { if (o[k]) a.push(i, o[k]); }); return a; };
+  const PC = new Map(), kept = (key, f) => { let v = PC.get(key); if (v === undefined) { if (PC.size > 60000) PC.clear(); PC.set(key, (v = f())); } return v; };
+  const CANDY = "Candy Cane Trinket";
+  const panPart = (p, e, cd) => kept("p|" + p + "|" + e + "|" + cd, () => { const r = compute(bare({ pan: p, panEn: e, trinket: cd ? CANDY : "" })); return { b: sparse(Object.assign({}, r.base, { Toughness: 0 })), p: sparse(r.pile) }; });
+  const shPart = (s, e, cd, rhy) => kept("s|" + s + "|" + e + "|" + cd + "|" + rhy, () => { const r = compute(bare({ shovel: s, shEn: e, trinket: cd ? CANDY : "", rhy: rhy ? undefined : false })); return { b: sparse(r.base), p: sparse(r.pile), tm: r.totemMult }; });
+  // what a pan and a shovel only do together (the Pharaoh Set's Sun Blessing)
+  const pairPart = (p, s, ch) => kept("ps|" + p + "|" + s + "|" + ch, () => {
+    const o = { noSun: false, sunCh: ch }, a = compute(bare(Object.assign({ pan: p, shovel: s }, o))).pile, b = compute(bare(Object.assign({ pan: p }, o))).pile, d = compute(bare(Object.assign({ shovel: s }, o))).pile;
+    const x = {}; STATS.forEach((k) => { const v = a[k] - b[k] - d[k]; if (Math.abs(v) > 1e-12) x[k] = v; }); return sparse(x);
+  });
+  const trPart = (t, off) => kept("t|" + t + "|" + off, () => { const r = compute(bare({ trinket: t, nomadOff: off })); return { b: sparse(r.base), lm: r.luckMult, roll: !!TRROLL[t] }; });
+  const pieceVec = (v, night) => {
+    const h = v[VEC];
+    if (h && h.n === v.n && h.l === v.l && h.m === v.m && h.q === v.q && h.night === night) return h.a;
+    const calc = () => sparse(compute(bare({ slots: { neck: v }, b: { trader: false, night } })).base);
+    if (v.manualRoll) return kept("e|" + night + JSON.stringify(v), calc);
+    const a = kept("g|" + v.n + "|" + v.l + "|" + v.m + "|" + v.q + "|" + night, calc);
+    v[VEC] = { n: v.n, l: v.l, m: v.m, q: v.q, night, a };
+    return a;
+  };
+  const musVec = (r, x) => {
+    const h = x[VEC];
+    if (h && h.m === x.m && h.u === x.u && h.r === r) return h.a;
+    const a = kept("m|" + r + "|" + x.m + "|" + x.u, () => sparse(musTotals({ mus: "custom", museumBoard: { [r]: [x] } }).t));
+    x[VEC] = { m: x.m, u: x.u, r, a };
+    return a;
+  };
+  // boosts, quest luck, potions and runes; kept per set, found again by the object they're in
+  const BC = new WeakMap();
+  const boostPart = (st, tm) => {
+    let h = BC.get(st.b);
+    if (!h || h.n !== st.n || h.pots !== st.pots || h.cons !== st.cons || h.runes !== st.runes) BC.set(st.b, (h = { n: st.n, pots: st.pots, cons: st.cons, runes: st.runes, key: JSON.stringify([st.b, st.n, st.pots, st.cons, st.runes]), at: {} }));
+    return h.at[tm] || (h.at[tm] = kept("b|" + tm + "|" + h.key, () => {
+      const RU = st.runes || [], r = compute(bare({ b: st.b, n: st.n, pots: st.pots || [], cons: st.cons || [], runes: RU.filter((x) => x !== "Bunny" && x !== "Summit Seeker"), totemKeep: tm }));
+      return { f: Float64Array.from(STATS, (k) => r.flat[k]), p: Float64Array.from(STATS, (k) => r.pile[k]), ev: r.ev, bunny: RU.includes("Bunny"), summit: RU.includes("Summit Seeker"), equal: RU.includes("Equalizer"), volc: RU.includes("Volcanic") && !st.b.purity };
+    }));
+  };
+  const B = new Float64Array(NS), PL_ = new Float64Array(NS), FL = new Float64Array(NS);
+  const add = (to, a) => { for (let i = 0; i < a.length; i += 2) to[a[i]] += a[i + 1]; };
+  let LP = {}, LS = {}, LS2 = {}, LT = {}, LK = {}; // the parts used last (two shovels: a build can be scored with each)
+  const iSH = SI["Shake Strength"], iDG = SI["Dig Strength"], iSZ = SI["Size Boost"], iSE = SI["Sell Boost"];
+  function fastTot(st) {
+    const tr = st.trinket || "", cd = tr === CANDY ? 1 : 0, night = !!st.b.night;
+    const pn = st.pan || "", pe = st.panEn || "", sh = st.shovel || "", se = st.shEn || "", rh = st.rhy !== false, no = !!st.nomadOff;
+    if (pn !== LP.n || pe !== LP.e || cd !== LP.c) LP = { n: pn, e: pe, c: cd, v: panPart(pn, pe, cd) };
+    if (sh !== LS.n || se !== LS.e || cd !== LS.c || rh !== LS.r) { const o = LS; LS = LS2; LS2 = o; }
+    if (sh !== LS.n || se !== LS.e || cd !== LS.c || rh !== LS.r) LS = { n: sh, e: se, c: cd, r: rh, v: shPart(sh, se, cd, rh) };
+    if (tr !== LT.n || no !== LT.o) LT = { n: tr, o: no, v: trPart(tr, no) };
+    const P_ = LP.v, S_ = LS.v, T_ = LT.v, C_ = boostPart(st, S_.tm);
+    B.fill(0); PL_.set(C_.p); FL.set(C_.f);
+    add(B, P_.b); add(B, S_.b); add(B, T_.b); add(PL_, P_.p); add(PL_, S_.p);
+    if (!st.noSun) { if (pn !== LK.p || sh !== LK.s || st.sunCh !== LK.c) LK = { p: pn, s: sh, c: st.sunCh, v: pairPart(pn, sh, st.sunCh) }; if (LK.v.length) add(PL_, LK.v); }
+    const sl = st.slots;
+    for (let i = 0; i < SLOTDEF.length; i++) { const v = sl[SLOTDEF[i][0]]; if (v && v.n) add(B, pieceVec(v, night)); }
+    if (st.mus === "custom") { const bd = st.museumBoard; if (bd) for (const r in bd) { const a = bd[r]; if (a) for (let i = 0; i < a.length; i++) { const x = a[i]; if (x && x.m) add(PL_, musVec(r, x)); } } }
+    else if (st.mus && st.mus !== "none") Object.entries(musTotals(st).t).forEach(([k, v]) => { if (k in SI) PL_[SI[k]] += v; });
+    if (C_.bunny) FL[iM] += 5 * Math.max(0, B[iJ] + FL[iJ]);
+    if (C_.summit) { const w = 5 * Math.max(0, B[iW] + FL[iW]); FL[iDS] += w; FL[iSS] += w; }
+    if (T_.roll) B[iL] += trkLuck(tr, (B[iC] + FL[iC]) * (1 + PL_[iC]), (B[iM] + FL[iM]) * (1 + PL_[iM]), !!st.trkMax).luck;
+    for (let i = 0; i < NS; i++) B[i] = i === iT || i === iI ? B[i] + FL[i] : (B[i] + FL[i]) * (1 + PL_[i]);
+    const t = { Luck: B[iL], Capacity: B[iC], "Shake Strength": B[iSH], "Shake Speed": B[iSS], "Dig Strength": B[iDG], "Dig Speed": B[iDS], "Size Boost": B[iSZ], "Modifier Boost": B[iM], "Sell Boost": B[iSE], "Inventory Size": B[iI], "Walk Speed": B[iW], "Jump Power": B[iJ], Toughness: B[iT], scorch: 0 };
+    t.Luck *= C_.ev * T_.lm;
+    if (C_.equal) t["Dig Speed"] = t["Shake Speed"] = (t["Dig Speed"] + t["Shake Speed"]) / 2;
+    if (C_.volc) t.scorch = modChanceCalc("Scorching", t["Modifier Boost"], t.Luck);
+    return t;
   }
+  const totOf = (st) => (st.given || st.sunKeep || st.totemKeep || st.trkFix != null ? compute(st).tot : fastTot(st));
   // the same build with some boosts switched (for "with your occasional buffs" and "without the Strength Totem")
+  // (the boosts are kept, so the same switch on the same boosts is the same object and its stats are only worked out once)
+  const VB = new WeakMap();
   function variant(st, b, extra) {
+    const e = extra || {}, same = (h) => h && h.k === (b ? Object.values(b).join() + Object.keys(b).join() : "") && h.en === e.n && h.ep === e.pots && h.ec === e.cons && h.n === st.n && h.pots === st.pots && h.cons === st.cons;
+    const L = VB.get(st.b) || [], hit = L.find(same);
+    if (hit) return Object.assign({}, st, hit.o);
+    const o = variant0(st, b, extra);
+    if (L.length > 7) L.shift();
+    L.push({ k: b ? Object.values(b).join() + Object.keys(b).join() : "", en: e.n, ep: e.pots, ec: e.cons, n: st.n, pots: st.pots, cons: st.cons, o: { b: o.b, n: o.n, pots: o.pots, cons: o.cons } });
+    VB.set(st.b, L);
+    return o;
+  }
+  function variant0(st, b, extra) {
     const o = Object.assign({}, st, { b: Object.assign({}, st.b, b || {}) });
     if (extra) {
       if (extra.n) o.n = Object.assign({}, st.n, extra.n);
@@ -33136,16 +33162,38 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     });
     return { v, fails };
   }
+  // the same distance, without the list of what's missed (the search asks this for every build)
+  function missBy(st, t, c) {
+    const R = c.reqs; if (!R || !R.length) return 0;
+    let v = 0;
+    for (let i = 0; i < R.length; i++) {
+      const r = R[i];
+      if (r.k === "onetap") {
+        const tt = r.noStr && st.b.strTotem ? totOf(variant(st, { strTotem: false })) : t, min = (tt.Capacity / digFill(1)) * (1 + 1e-12);
+        if (tt["Dig Strength"] < min) v += (min - tt["Dig Strength"]) / Math.max(1, min);
+      } else if (r.k === "stat") {
+        const x = +t[r.s] || 0;
+        if (r.min != null && r.min !== "" && x < +r.min) v += (+r.min - x) / Math.max(1, Math.abs(+r.min));
+        if (r.max != null && r.max !== "" && x > +r.max) v += (x - +r.max) / Math.max(1, Math.abs(+r.max));
+      } else if (r.k === "tough") { const x = +t.Toughness || 0; if (x < r.v) v += (r.v - x) / Math.max(1, r.v); }
+      else if (r.k === "must") {
+        const n = r.n; let has = st.pan === n || st.shovel === n || st.trinket === n || (st.advRunes || []).includes(n);
+        if (!has) for (const k in st.slots) { const x = st.slots[k]; if (x && x.n === n) { has = true; break; } }
+        if (!has) v += 1;
+      } else if (r.k === "rings") { let n = 0; for (let j = 0; j < RINGK.length; j++) { const x = st.slots[RINGK[j]]; if (x && x.n) n++; } if (n < r.n) v += (r.n - n) / r.n; }
+    }
+    return v;
+  }
   // ties: when a choice does nothing for the goal, the one with the most of the stats the goal weighs wins, then the most of every other stat
   const SEC = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"];
   function scorer(c, sf) {
     const score0 = (st) => sf(totOf(st, c), st);
     const full = (st) => {
       const t = totOf(st, c);
-      const q = checkReqs(st, t, c);
+      const q = missBy(st, t, c);
       // tie-break: the goal's own stat weights first (c.tieW), then a little of every stat
       const TW = c.tieW || {};
-      return sf(t, st) - 60 * q.v + 1e-6 * SEC.reduce((a, k) => a + ((+TW[k] || 0) / 5 + 0.05) * Math.log(1 + Math.max(0, +t[k] || 0)), 0);
+      return sf(t, st) - 60 * q + 1e-6 * SEC.reduce((a, k) => a + ((+TW[k] || 0) / 5 + 0.05) * Math.log(1 + Math.max(0, +t[k] || 0)), 0);
     };
     return { score0, full };
   }
@@ -33166,7 +33214,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     const TRN = ((P.x2 || {}).trinkets || []).map((t) => t.n).filter(ok);
     const POOL = {};
     ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = EQ.filter((x) => x.slot === sl && EQB[x.n] && ok(x.n)).map((x) => x.n)));
-    const RUN = c.runes ? c.runes.filter((r) => RUNE_LIST.includes(r) && !skI.has(r)) : null;
+    const RUN = c.runes ? c.runes.filter((r) => (RUNE_LIST.includes(r) || (c.ownRunes || []).includes(r)) && !skI.has(r)) : null;
     const musUseful = c.musUseful || c.useful || ["Luck", "Capacity"];
     let MC;
     const AM = {};
@@ -33220,66 +33268,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
   // a board with no gaps (an empty display is "Any")
   const normBoard = (b) => { const o = {}; MORDER.forEach((r) => { const a = (b || {})[r] || []; o[r] = Array.from({ length: Math.max(a.length, 0) }, (_, i) => (a[i] && a[i].m ? { m: a[i].m, u: a[i].u || "None" } : { m: "Any", u: "None" })); }); return o; };
   const slotsOf = (c) => SLOTDEF.filter(([k, , slot]) => slot !== "Ring" || +k.slice(1) < (c.ringSlots ?? 8));
-  const rnd0 = () => { let rs = 12345; return () => { rs = (rs * 1103515245 + 12345) % 2147483648; return rs / 2147483648; }; };
 
-  // one random build, improved by simulated annealing (see c.anneal)
+  // ---- the search ----
+  // 1. A few random builds, each changed thousands of times: wildly at first (worse builds are often kept), then less and less
+  //    (simulated annealing), so it can walk through a worse build to a better one.
+  // 2. The best ones are improved one part at a time, trying everything in every slot, until no single swap helps.
+  // 3. Then two parts at a time, with each part's most promising choices: for pairs that only pay off together
+  //    (more Capacity with the Dig Strength to still fill it in one dig). Back to 2 after every gain.
+  // c.runs, c.n: random builds and changes each (fewer when only a few parts are free). The same question always gives the same build.
   const breathe = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); r(); }; ch.port2.postMessage(0); });
-  async function anneal(c, PL, SL, lock, sf, st0, seed, N) {
-    let rs = (seed + 1) * 7919 + 13;
-    const R = () => (rs = (rs * 48271) % 2147483647) / 2147483647, pk = (a) => a[Math.floor(R() * a.length)];
-    const slots = SL.filter(([k, , sl]) => !lock.slots[k] && PL.POOL[sl].length);
-    const mus = c.museum && !lock.museum, runes = PL.RUN && !lock.runes ? PL.RUN : null, nR = runes ? Math.min(runes.length, Math.max(0, c.runeSlots ?? 5)) : 0;
-    const NONE = { m: "Any", u: "None" }, MP = {};
-    if (mus) MORDER.forEach((r) => (MP[r] = PL.MC[r].concat(PL.AM[r] || []).length ? PL.MC[r].concat(PL.AM[r] || []) : [NONE]));
-    const pen = seed % 2 ? 3 : 8;
-    let feas = null;
-    const val = (st) => { const t = totOf(st, c), q = checkReqs(st, t, c).v; return { v: sf(t, st) - (q > 0 ? pen * q + 0.02 : 0), ok: !(q > 0) }; };
-    const piece = (st, k, sl) => { const n = pk(PL.POOL[sl]), o = pieceOpts(c, n, ownUsed(st, k, n)); return o.length ? Object.assign({}, pk(o)) : null; };
-    // no one-only piece twice, no mineral on two displays
-    const twice = (a) => new Set(a).size !== a.length;
-    const legal = (st) => !twice(Object.values(st.slots).filter((x) => x && BF_UNIQ.has(x.n)).map((x) => x.n)) && !(mus && twice(Object.values(st.museumBoard).flat().filter((x) => x.m !== "Any").map((x) => x.m)));
-    let st = clone(st0);
-    slots.forEach(([k, , sl]) => { for (let i = 0; i < 40; i++) { const p = piece(st, k, sl); if (!p) continue; st.slots[k] = p; if (legal({ slots: st.slots, museumBoard: {} })) return; } delete st.slots[k]; });
-    if (mus) { st.mus = "custom"; st.museumBoard = {}; MORDER.forEach((r) => { const a = []; for (let i = 0; i < MSLOTS[r]; i++) { let p = pk(MP[r]); for (let j = 0; j < 40 && p.m !== "Any" && a.some((x) => x.m === p.m); j++) p = pk(MP[r]); a.push(p.m !== "Any" && a.some((x) => x.m === p.m) ? NONE : { m: p.m, u: p.u }); } st.museumBoard[r] = a; }); }
-    const tools = c.tools !== false;
-    if (tools && !lock.pan && PL.pans.length) { st.pan = pk(PL.pans); st.panEn = pk(PL.panEns); }
-    if (tools && !lock.shovel && PL.shovels.length) { st.shovel = pk(PL.shovels); st.shEn = pk(PL.shEns); }
-    if (nR) st = withRunes(st, runes.slice().sort(() => R() - 0.5).slice(0, nR));
-    const TR = ["", ...PL.TRN];
-    const move = (s) => {
-      let n = Object.assign({}, s);
-      const x = R();
-      if (x < 0.5 && slots.length) {
-        n.slots = Object.assign({}, s.slots);
-        for (let i = 1 + (R() < 0.35) + (R() < 0.12); i > 0; i--) {
-          const [k, , sl] = pk(slots), cur = n.slots[k];
-          if (cur && R() < 0.3) { const o = pieceOpts(c, cur.n, ownUsed(n, k, cur.n)); if (o.length) n.slots[k] = Object.assign({}, pk(o)); } else { const p = piece(n, k, sl); if (p) n.slots[k] = p; }
-        }
-      }
-      if (x > 0.35 && x < 0.85 && mus) {
-        n.museumBoard = Object.assign({}, s.museumBoard);
-        for (let i = 1 + (R() < 0.3); i > 0; i--) { const r = pk(MORDER), a = n.museumBoard[r].slice(), p = pk(MP[r]); a[Math.floor(R() * a.length)] = { m: p.m, u: p.u }; n.museumBoard[r] = a; }
-      }
-      if (x > 0.85) {
-        const y = R();
-        if (y < 0.42) { if (tools && !lock.pan) { if (y < 0.22) n.pan = pk(PL.pans) || n.pan; else n.panEn = pk(PL.panEns); } }
-        else if (y < 0.65) { if (tools && !lock.shovel) { if (y < 0.52) n.shovel = pk(PL.shovels) || n.shovel; else n.shEn = pk(PL.shEns); } }
-        else if (y < 0.78) { if (c.trinket !== false && !lock.trinket) n.trinket = pk(TR); }
-        else if (nR) { const l = (s.advRunes || []).slice(); l[Math.floor(R() * nR)] = pk(runes); if (!twice(l)) n = withRunes(n, l); }
-      }
-      return n;
-    };
-    let cur = val(st), best = { v: cur.v, st }, t0 = performance.now();
-    for (let i = 0; i < N; i++) {
-      const T = 0.6 * Math.pow(0.0008 / 0.6, i / N), n = move(st);
-      if (legal(n)) {
-        const v = val(n);
-        if (v.v >= cur.v || R() < Math.exp((v.v - cur.v) / T)) { st = n; cur = v; if (v.ok && (!feas || v.v > feas.v)) feas = { v: v.v, st }; if (v.v > best.v) best = { v: v.v, st }; }
-      }
-      if (performance.now() - t0 > 60) { await breathe(); t0 = performance.now(); }
-    }
-    return clone((feas || best).st);
-  }
 
   async function search(c, sf, onProg) {
     const base = advBase(c);
@@ -33301,99 +33298,200 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
       if (v && v.n && !PL.POOL[slot].includes(v.n)) delete start.slots[k];
       else if (v && v.n) { const o = pieceOpts(c, v.n, ownUsed(start, k, v.n)); const ow = o.find((x) => x.own); if (ow) start.slots[k] = Object.assign({}, ow); else if (o.length) start.slots[k] = Object.assign({}, o[0]); else delete start.slots[k]; }
     });
-    if (c.museum && !lock.museum && start.museumBoard) MORDER.forEach((r) => (start.museumBoard[r] || []).forEach((x, i, a) => { if (x && x.m && x.m !== "Any" && !PL.MC[r].some((p) => p.m === x.m)) a[i] = { m: "Any", u: "None" }; }));
+    const freeMus = c.museum && !lock.museum;
+    if (freeMus) {
+      start.mus = "custom"; start.museumBoard = start.museumBoard || {};
+      MORDER.forEach((r) => { const a = (start.museumBoard[r] || []).slice(0, MSLOTS[r]); for (let i = 0; i < MSLOTS[r]; i++) { const x = a[i]; a[i] = x && x.m && (x.m === "Any" || PL.MC[r].some((p) => p.m === x.m)) ? { m: x.m, u: x.u || "None" } : { m: "Any", u: "None" }; } start.museumBoard[r] = a; });
+    }
     let st0 = PL.RUN && !lock.runes && !c.startSt ? withRunes(start, []) : start;
     if (lock.runes && c.runes && !c.startSt) st0 = withRunes(start, (S.runes || []).concat(["sun", "solo", "purity", "vet"].filter((k) => S.b[k]).map((k) => ({ sun: "Sunblessed", solo: "Solitude", purity: "Purity", vet: "Veteran" })[k])));
-    const rnd = rnd0();
-    let best = null;
-    const ANN = c.anneal && !c.musPairs ? c.anneal : null;
-    const FRESH = ANN ? ANN.runs : c.restarts || 5, RESTARTS = FRESH + (c.kicks || 0);
-    const pick = (a) => a[Math.floor(rnd() * a.length)];
-    for (let rep = 0; rep < RESTARTS; rep++) {
-      if (onProg) onProg(rep, RESTARTS);
-      await new Promise((r) => setTimeout(r, 15));
-      const kick = rep >= FRESH && !!best;
-      let st = ANN && !kick ? await anneal(c, PL, SL, lock, sf, st0, rep, ANN.n) : clone(kick ? best.st : st0);
-      const hit = kick ? new Set(Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => pick(SL)[0])) : null;
-      if (rep > 0 && (kick || !ANN)) SL.forEach(([k, , slot]) => {
-        if (lock.slots[k] || (hit && !hit.has(k))) return;
-        const pool = PL.POOL[slot];
-        if (!pool.length) return;
-        let n, tries = 0;
-        const twice = () => BF_UNIQ.has(n) && Object.entries(st.slots).some(([kk, v]) => kk !== k && v && v.n === n);
-        do { n = pool[Math.floor(rnd() * pool.length)]; } while (twice() && tries++ < 50);
-        if (twice()) return; // only one-only rings left, all worn already: the slot stays as it is
-        const o = pieceOpts(c, n, ownUsed(st, k, n));
-        if (o.length) st.slots[k] = Object.assign({}, o[Math.floor(rnd() * o.length)]);
+
+    // ---- every part that may change, with everything it may be ----
+    // set(o) puts a choice in, get() is what's in now; ok(o) says whether it's allowed next to the rest of the build
+    let st = st0;
+    const NONE = { m: "Any", u: "None" }, OPT = {}, V = [];
+    ["Necklace", "Charm", "Ring"].forEach((sl) => {
+      const L = [];
+      PL.POOL[sl].forEach((n) => { const nw = pieceOpts(c, n, Infinity), all = pieceOpts(c, n, 0), have = all.length - nw.length ? (c.countOf ? c.countOf(n) : 1) : 0, one = ONE_ONLY.has(n); all.forEach((o) => L.push({ o, n, one, have: o.own ? have : 0 })); });
+      OPT[sl] = L;
+    });
+    const tools = c.tools !== false;
+    if (tools && !lock.pan && PL.pans.length) V.push({ g: "pan", w: 3, L: PL.pans.flatMap((p) => PL.panEns.map((e) => ({ p, e }))), get: () => ({ p: st.pan, e: st.panEn || "" }), set: (o) => { st.pan = o.p; st.panEn = o.e; }, same: (a, b) => a.p === b.p && a.e === b.e });
+    if (tools && !lock.shovel && PL.shovels.length) V.push({ g: "shovel", w: 3, L: PL.shovels.flatMap((p) => PL.shEns.map((e) => ({ p, e }))), get: () => ({ p: st.shovel, e: st.shEn || "" }), set: (o) => { st.shovel = o.p; st.shEn = o.e; }, same: (a, b) => a.p === b.p && a.e === b.e });
+    if (c.trinket !== false && !lock.trinket) V.push({ g: "trinket", w: 1, L: ["", ...PL.TRN].map((n) => ({ n })), get: () => ({ n: st.trinket || "" }), set: (o) => { st.trinket = o.n; }, same: (a, b) => a.n === b.n });
+    SL.forEach(([k, , sl]) => {
+      if (lock.slots[k] || !OPT[sl].length) return;
+      V.push({
+        g: sl, w: 5, L: OPT[sl].concat([{ o: null, n: "", one: false, have: 0 }]), get: () => ({ o: st.slots[k] || null }), set: (x) => { if (x.o) st.slots[k] = x.o; else delete st.slots[k]; },
+        same: (a, b) => a.o === b.o || (!!a.o && !!b.o && a.o.n === b.o.n && a.o.m === b.o.m && a.o.l === b.o.l && (a.o.q ?? 100) === (b.o.q ?? 100) && !!a.o.own === !!b.o.own),
+        ok: (x) => { if (!x.one && !x.have) return true; let u = 0; for (const kk in st.slots) { if (kk === k) continue; const v = st.slots[kk]; if (v && v.n === x.n) { if (x.one) return false; if (v.own) u++; } } return !x.have || u < x.have; },
       });
-      if (kick && c.museum && !lock.museum) for (let j = Math.floor(rnd() * 6); j > 0; j--) {
-        const r = pick(MORDER), i = Math.floor(rnd() * MSLOTS[r]), used = new Set(Object.values(st.museumBoard).flat().filter(Boolean).map((x) => x.m));
-        const l = PL.MC[r].filter((p) => !used.has(p.m));
-        if (l.length) { while (st.museumBoard[r].length <= i) st.museumBoard[r].push({ m: "Any", u: "None" }); const p = pick(l); st.museumBoard[r][i] = { m: p.m, u: p.u }; }
-      }
-      let cur = full(st), changed = true, it = 0;
-      const tryState = (o) => { const v = full(o); return v; };
-      while (changed && it++ < 25) {
-        changed = false;
-        // let the page breathe between rounds; c.onSub (optional) gets how far this restart has got
-        await new Promise((r) => setTimeout(r, 0)); if (c.onSub) c.onSub(rep, it, RESTARTS);
-        if (c.tools !== false) {
-          if (!lock.pan) { let bb = null; for (const p of PL.pans) for (const e of PL.panEns) { const v = tryState(Object.assign({}, st, { pan: p, panEn: e })); if (!bb || v > bb.v) bb = { v, p, e }; } if (bb && bb.v > cur + 1e-12) { st.pan = bb.p; st.panEn = bb.e; cur = bb.v; changed = true; } }
-          if (!lock.shovel) { let bb = null; for (const p of PL.shovels) for (const e of PL.shEns) { const v = tryState(Object.assign({}, st, { shovel: p, shEn: e })); if (!bb || v > bb.v) bb = { v, p, e }; } if (bb && bb.v > cur + 1e-12) { st.shovel = bb.p; st.shEn = bb.e; cur = bb.v; changed = true; } }
-          if (!lock.pan && !lock.shovel) { let bb = null; for (const p of PL.pans) for (const q of PL.shovels) { const v = tryState(Object.assign({}, st, { pan: p, shovel: q })); if (!bb || v > bb.v) bb = { v, p, q }; } if (bb && bb.v > cur + 1e-12) { st.pan = bb.p; st.shovel = bb.q; cur = bb.v; changed = true; } }
-        }
-        if (c.trinket !== false && !lock.trinket) { let bb = null; for (const n of ["", ...PL.TRN]) { const v = tryState(Object.assign({}, st, { trinket: n })); if (!bb || v > bb.v) bb = { v, n }; } if (bb && bb.v > cur + 1e-12) { st.trinket = bb.n; cur = bb.v; changed = true; } }
-        for (const [k, , slot] of SL) {
-          if (lock.slots[k]) continue;
-          if (c.onSub) { await new Promise((r) => setTimeout(r, 0)); c.onSub(rep, it, RESTARTS); }
-          const keep = st.slots[k];
-          const others = Object.entries(st.slots).filter(([kk]) => kk !== k).map(([, v]) => v && v.n);
-          let bb = null;
-          for (const n of PL.POOL[slot]) {
-            if (BF_UNIQ.has(n) && others.includes(n)) continue;
-            for (const o of pieceOpts(c, n, ownUsed(st, k, n))) { st.slots[k] = o; const v = full(st); if (!bb || v > bb.v) bb = { v, o }; }
-          }
-          { delete st.slots[k]; const v = full(st); if (!bb || v > bb.v + 1e-9) bb = { v, o: null }; }
-          st.slots[k] = keep;
-          if (bb && bb.v > cur + 1e-12) { if (bb.o) st.slots[k] = Object.assign({}, bb.o); else delete st.slots[k]; cur = bb.v; changed = true; }
-        }
-        if (PL.RUN && !lock.runes) {
-          const n = Math.max(0, c.runeSlots ?? 5);
-          for (let i = 0; i < n; i++) {
-            const curR = (st.advRunes || []).slice();
-            let bb = null;
-            for (const r of ["", ...PL.RUN]) {
-              if (r && curR.includes(r) && curR[i] !== r) continue;
-              const nl = curR.slice(); nl[i] = r;
-              const o = withRunes(st, nl.filter(Boolean));
-              const v = full(o);
-              if (!bb || v > bb.v) bb = { v, o };
-            }
-            if (bb && bb.v > cur + 1e-12) { st = Object.assign(st, { b: bb.o.b, runes: bb.o.runes, advRunes: bb.o.advRunes }); cur = bb.v; changed = true; }
-          }
-        }
-        if (c.museum && !lock.museum) {
-          const brd = st.museumBoard;
-          for (const r of MORDER) {
-            brd[r] = (brd[r] || []).slice(0, MSLOTS[r]);
-            for (let i = 0; i < MSLOTS[r]; i++) {
-              const keep = brd[r][i];
-              const used = new Set(Object.values(brd).flat().filter((x) => x && x.m && x.m !== "Any").map((x) => x.m));
-              let bb = null;
-              for (const p of PL.MC[r].concat(PL.AM[r] || [], [{ m: "Any", u: "None" }])) {
-                if (p.m !== "Any" && used.has(p.m) && !(keep && keep.m === p.m)) continue;
-                brd[r][i] = { m: p.m, u: p.u };
-                const v = full(st);
-                if (!bb || v > bb.v) bb = { v, p };
-              }
-              brd[r][i] = keep;
-              if (bb && bb.v > cur + 1e-12) { brd[r][i] = { m: bb.p.m, u: bb.p.u }; cur = bb.v; changed = true; }
-            }
-          }
-        }
-      }
-      if (!best || cur > best.sc + 1e-12) best = { sc: cur, st };
+    });
+    if (PL.RUN && !lock.runes) {
+      // the runes as a whole list: each set is kept, so the same runes are the same object
+      const RS = new Map(), b0 = st0.b;
+      const runesOf = (l) => { const key = l.join("|"); let v = RS.get(key); if (!v) { const o = withRunes({ b: b0 }, l.filter(Boolean)); RS.set(key, (v = { b: o.b, runes: o.runes, adv: o.advRunes })); } return v; };
+      const n = Math.max(0, c.runeSlots ?? 5), cur = [];
+      for (let i = 0; i < n; i++) cur.push((st0.advRunes || [])[i] || "");
+      for (let i = 0; i < n; i++) V.push({
+        g: "rune", w: 1, L: ["", ...PL.RUN].map((r) => ({ r })), get: () => ({ r: (st.rn || (st.rn = cur.slice()))[i] }), same: (a, b) => a.r === b.r,
+        set: (o) => { const l = (st.rn || cur).slice(); l[i] = o.r; const v = runesOf(l); st.rn = l; st.b = v.b; st.runes = v.runes; st.advRunes = v.adv; },
+        ok: (o) => { if (!o.r) return true; const l = st.rn || cur; for (let j = 0; j < l.length; j++) if (j !== i && l[j] === o.r) return false; return true; },
+      });
     }
+    if (freeMus) MORDER.forEach((r) => {
+      const L = PL.MC[r].concat(PL.AM[r] || [], [NONE]).map((p) => ({ m: p.m, u: p.u }));
+      if (L.length > 1) for (let i = 0; i < MSLOTS[r]; i++) V.push({
+        g: "mus" + r, w: 2.2, L, get: () => st.museumBoard[r][i], set: (o) => { st.museumBoard[r][i] = o; }, same: (a, b) => a.m === b.m && a.u === b.u,
+        ok: (o) => { if (o.m === "Any") return true; const a = st.museumBoard[r]; for (let j = 0; j < a.length; j++) if (j !== i && a[j].m === o.m) return false; return true; },
+      });
+    });
+    const copy = (s) => { const o = Object.assign({}, s, { slots: Object.assign({}, s.slots) }); if (freeMus) { o.museumBoard = {}; MORDER.forEach((r) => (o.museumBoard[r] = s.museumBoard[r].slice())); } return o; };
+    const okV = (v, o) => !v.ok || v.ok(o);
+    let tick = performance.now();
+    const rest = async () => { if (performance.now() - tick > 45) { await breathe(); tick = performance.now(); } };
+
+    // ---- what annealing draws from: choices that another choice beats on every stat the goal uses are left out ----
+    // (only here: steps 2 and 3 try everything). More Capacity can cost a one-dig pan, so a choice with more of it only beats
+    // another if it brings the Dig Strength for it too.
+    const US = new Set(c.useful || STATS), RN = PL.RUN || [];
+    if (RN.includes("Summit Seeker") && (US.has("Dig Speed") || US.has("Shake Speed"))) US.add("Walk Speed");
+    if (RN.includes("Bunny") && US.has("Modifier Boost")) US.add("Jump Power");
+    (c.reqs || []).forEach((r) => { if (r.k === "onetap") { US.add("Dig Strength"); US.add("Capacity"); } else if (r.k === "stat") US.add(r.s); else if (r.k === "tough") US.add("Toughness"); });
+    if (US.has("Luck")) ["Capacity", "Modifier Boost"].forEach((k) => US.add(k)); // some trinkets turn these into luck
+    const UI = [...US].map((k) => SI[k]).filter((i) => i != null), tight = (c.reqs || []).some((r) => r.k === "onetap"), capped = new Set((c.reqs || []).filter((r) => r.k === "stat" && r.max != null && r.max !== "").map((r) => SI[r.s]));
+    const dense = (...L) => { const a = new Float64Array(NS * L.length); L.forEach((x, j) => { for (let i = 0; i < x.length; i += 2) a[j * NS + x[i]] += x[i + 1]; }); return a; };
+    const beats = (a, b) => {
+      let more = false;
+      for (let j = 0; j < a.length; j += NS) {
+        for (let q = 0; q < UI.length; q++) { const i = j + UI[q], d = a[i] - b[i]; if (d < -1e-12 || (d > 1e-12 && capped.has(UI[q]))) return false; if (d > 1e-12) more = true; }
+        if (tight) { const d = a[j + iC] - b[j + iC]; if (d > 1e-12 && digFill(1) * (a[j + iDG] - b[j + iDG]) < d) return false; }
+      }
+      return more ? 1 : 2; // 2: the same
+    };
+    // keeps what fewer than n others beat (of those that can stand in for it: by())
+    const front = (L, vec, n, by) => { const A = L.map(vec); return L.filter((x, i) => { const S2 = new Set(); for (let j = 0; j < L.length; j++) { if (j === i || !by(L[j], x)) continue; const w = beats(A[j], A[i]); if (w === 1 || (w === 2 && j < i)) { if (x.m !== undefined && L[j].m === x.m) return false; S2.add(L[j].m !== undefined ? L[j].m : j); if (S2.size >= n) return false; } } return true; }); };
+    const FR = {};
+    const night = !!st0.b.night, set2 = (p) => /sun blessing/i.test((p && (p.passive || "") + (p.description || "")) || "") || !!(p && p.emp);
+    V.forEach((v) => {
+      if (FR[v.g]) { v.A = FR[v.g]; return; }
+      let L = v.L;
+      if (v.L[0] && v.L[0].o) { const one = v.L.filter((x) => x.o); L = front(one, (x) => dense(pieceVec(x.o, night)), 1, (a, b) => (!a.one && !a.have) || a.n === b.n); }
+      else if (v.g === "pan") { const sp = new Set(G.pans.filter(set2).map((x) => x.name)); L = front(v.L, (x) => { const p = panPart(x.p, x.e, 0); return dense(p.b, p.p); }, 1, (a, b) => a.p === b.p || !sp.has(b.p)); }
+      else if (v.g === "shovel") { const sp = new Set(G.shovels.filter((x) => set2(x) || /totem/i.test(x.passive || "")).map((x) => x.name)); L = front(v.L, (x) => { const p = shPart(x.p, x.e, 0, st0.rhy !== false); return dense(p.b, p.p); }, 1, (a, b) => a.e === b.e && !sp.has(b.p)); }
+      else if (/^mus/.test(v.g)) { const r = v.g.slice(3); L = front(v.L, (x) => dense(musVec(r, x)), MSLOTS[r], () => true); if (!L.length) L = v.L; }
+      v.A = FR[v.g] = L.length ? L : v.L;
+    });
+
+    // ---- 1: annealing ----
+    const RUNS = V.length ? c.runs || 10 : 0, N0 = Math.round((c.n || 50000) * Math.min(1, V.length / 20)), AGAIN = V.length ? c.again ?? 4 : 0, STEPS = RUNS + AGAIN + 1;
+    const bag = []; V.forEach((v) => { for (let i = Math.round(v.w * 5); i > 0; i--) bag.push(v); });
+    const BYN = {};
+    Object.keys(OPT).forEach((sl) => { const L = FR[sl] || []; const m = (BYN[sl] = new Map()); L.forEach((x) => { if (m.has(x.n)) m.get(x.n).push(x); else m.set(x.n, [x]); }); });
+    const anneal = async (seed, from, hot, N) => {
+      let rs = (seed + 1) * 7919 + 13;
+      const R = () => (rs = (rs * 48271) % 2147483647) / 2147483647, pk = (a) => a[(R() * a.length) | 0];
+      st = copy(from || st0);
+      if (!from) V.forEach((v) => { for (let i = 0; i < 40; i++) { const o = pk(v.A); if (okV(v, o)) { v.set(o); return; } } });
+      const pen = c.pen || 1;
+      let ok = false;
+      const val = () => { const t = totOf(st), q = missBy(st, t, c); ok = !(q > 0); return sf(t, st) - (ok ? 0 : pen * q + 0.02); };
+      let cur = val(), feas = null, best = { v: cur, st: copy(st) };
+      const uv = [null, null, null], uo = [null, null, null];
+      const T0 = hot, T1 = c.t1 || 0.0008, cool = Math.pow(T1 / T0, 1 / N);
+      for (let i = 0, T = T0; i < N; i++, T *= cool) {
+        const x = R(), n = x < 0.62 ? 1 : x < 0.92 ? 2 : 3;
+        let m = 0;
+        for (let j = 0; j < n; j++) {
+          const v = pk(bag), now = v.get();
+          let o;
+          // some of the time only the mutation or the enchant changes
+          if (now.o && R() < 0.3) { const same = BYN[v.g].get(now.o.n); o = pk(same || v.A); }
+          else if (now.p !== undefined && R() < 0.6) { o = R() < 0.5 ? { p: now.p, e: pk(v.A).e } : { p: pk(v.A).p, e: now.e }; }
+          else o = pk(v.A);
+          if (v.same(now, o) || !okV(v, o)) continue;
+          uv[m] = v; uo[m++] = now; v.set(o);
+        }
+        if (!m) continue;
+        const nv = val();
+        if (nv >= cur || R() < Math.exp((nv - cur) / T)) {
+          cur = nv;
+          if (ok && (!feas || nv > feas.v + 1e-12)) feas = { v: nv, st: copy(st) };
+          if (nv > best.v) best = { v: nv, st: ok ? feas.st : copy(st) };
+        } else while (m--) uv[m].set(uo[m]);
+        if (!(i & 255)) { await rest(); if (c.onSub && !(i & 4095)) c.onSub(Math.min(seed, STEPS - 1), (6 * i) / N, STEPS); }
+      }
+      return (feas || best).st;
+    };
+    // ---- 2: the best choice for one part at a time, until nothing helps ----
+    const climb = async (quick) => {
+      let cur = full(st);
+      for (let it = 0, moved = true; moved && it < 40; it++) {
+        moved = false;
+        for (const v of V) {
+          const now = v.get(); let bo = null, bv = cur + 1e-12;
+          for (const o of quick ? v.A : v.L) { if (!okV(v, o)) continue; v.set(o); const x = full(st); if (x > bv) { bv = x; bo = o; } }
+          v.set(bo || now);
+          if (bo) { cur = bv; moved = true; }
+          await rest();
+        }
+      }
+      return cur;
+    };
+    // ---- 3: two parts at a time ----
+    const pairs = async (cur, K) => {
+      // each part's best choices on their own; parts that hold the same thing as another of their kind are tried once
+      const cand = [], seen = {};
+      for (const v of V) {
+        const now = v.get(), L = [];
+        const id = v.g + "|" + (now.o ? now.o.n + now.o.m + now.o.l + now.o.q : now.o === null ? "" : JSON.stringify(now));
+        if (!/^mus/.test(v.g)) { seen[id] = (seen[id] || 0) + 1; if (seen[id] > 2) continue; }
+        for (const o of v.L) { if (v.same(now, o)) continue; v.set(o); const t = totOf(st), q = missBy(st, t, c), y = sf(t, st); L.push({ o, x: y - 60 * q, y: y - 2 * q }); }
+        v.set(now);
+        // the best that fit as they are, and the best that would if something else made room for them
+        const pickL = new Set(L.sort((a, b) => b.x - a.x).slice(0, Math.ceil(K / 2)).map((x) => x.o));
+        L.sort((a, b) => b.y - a.y); for (const x of L) { if (pickL.size >= K) break; pickL.add(x.o); }
+        cand.push({ v, now, id, L: [...pickL].map((o) => ({ o })) });
+        await rest();
+      }
+      let best = null, bv = cur + 1e-9;
+      for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
+        const a = cand[i], b = cand[j], twin = a.id === b.id;
+        for (let p = 0; p < a.L.length; p++) {
+          a.v.set(a.L[p].o);
+          for (let q = twin ? p : 0; q < b.L.length; q++) {
+            b.v.set(b.L[q].o); const x = full(st);
+            if (x > bv && okV(a.v, a.L[p].o) && okV(b.v, b.L[q].o)) { bv = x; best = [a.v, a.L[p].o, b.v, b.L[q].o]; }
+          }
+          b.v.set(b.now);
+        }
+        a.v.set(a.now);
+        await rest();
+      }
+      if (!best) return null;
+      best[0].set(best[1]); best[2].set(best[3]);
+      return bv;
+    };
+    const found = [];
+    const keep = async () => { const sc = await climb(true); found.push({ sc, st }); };
+    for (let r = 0; r < RUNS; r++) { if (onProg) onProg(r, STEPS); await breathe(); tick = performance.now(); st = await anneal(r, null, c.t0 || 0.05, N0); await keep(); }
+    // the best so far, warmed up a little and cooled again: looks around it without starting over
+    for (let r = 0; r < AGAIN; r++) { if (onProg) onProg(RUNS + r, STEPS); await breathe(); tick = performance.now(); const b = found.reduce((a, x) => (x.sc > a.sc ? x : a)); st = await anneal(RUNS + r, b.st, c.t2 || 0.02, Math.round(N0 * (c.n2 || 1))); await keep(); }
+    if (onProg) onProg(STEPS - 1, STEPS);
+    // what you have now, improved, is always one of them
+    st = copy(st0); await keep();
+    found.sort((a, b) => b.sc - a.sc);
+    let best = null;
+    const K = c.pairK || 14, tried = [];
+    for (const f of found) {
+      if (tried.length >= (c.pairRuns || 1)) break;
+      if (tried.some((x) => Math.abs(x - f.sc) < 1e-9)) continue; // the same build again
+      tried.push(f.sc); st = f.st;
+      let sc = await climb();
+      for (let i = 0; i < 12; i++) { const p = await pairs(sc, K); if (p == null) break; sc = await climb(); }
+      if (!best || sc > best.sc + 1e-12) best = { sc, st };
+    }
+    best.st = clone(best.st); delete best.st.rn;
     // anything that adds nothing to the goal becomes "Any" (or comes off): museum slots, enchants, trinket, gear
     const f = best.st, ref = () => full(f);
     let r0 = ref();
@@ -33446,7 +33544,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
       const others = Object.entries(st.slots).filter(([kk]) => kk !== k).map(([, v]) => v && v.n);
       const alts = [];
       PL.POOL[slot].forEach((n) => {
-        if (BF_UNIQ.has(n) && others.includes(n)) return;
+        if (ONE_ONLY.has(n) && others.includes(n)) return;
         let bb = null;
         pieceOpts(c, n, ownUsed(st, k, n)).forEach((o) => {
           if (v0 && o.n === v0.n && o.m === v0.m && o.l === v0.l && (o.q ?? 100) === (v0.q ?? 100)) return;
@@ -45218,7 +45316,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 830<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 838<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

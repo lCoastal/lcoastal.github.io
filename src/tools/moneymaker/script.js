@@ -15,7 +15,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-mo
 const X2 = P.x2 || {};
 const EXTRAS = [
   ["Totems", [["b:luckTotem", "Luck Totem", "+1× luck"], ["b:strTotem", "Strength Totem", "+1× dig and shake strength"], ["b:lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["n:friendTotem", "Friendship Totem", "luck from players nearby"]]],
-  ["Events and time", [["b:meteor", "Meteor Shower", "×2 luck"], ["b:weather", "Weather event", "×1.5 luck"], ["x:eruption", "Volcanic Eruption", "×1.5 size in its zones"], ["x:night", "Night", "Night Luck and the Lunar modifier"]]],
+  ["Events and time", [["b:meteor", "Meteor Shower", "×2 luck"], ["b:weather", "Weather event", "×1.5 luck"], ["x:eruption", "Volcanic Eruption", "×1.5 size and minerals in its zones"], ["x:night", "Night", "Night Luck and the Lunar modifier"]]],
   ["Held items", [["x:mag", "Solar Magnifier", "×1.5 weight"]]],
   ["Daily", [["b:daily", "Daily login luck", "2× luck"], ["b:dailyStr", "Daily login strength", "2× dig strength"]]],
   ["Potions", (X2.potions || []).map((p) => ["pot:" + p.n, p.n, p.fx])],
@@ -56,18 +56,16 @@ let nightMine = false;
 function model() {
   const ZS = zones();
   const zf = (z) => zoneSize(z) * (on("x:eruption") && ERUPT_ZONES.has(baseLoc(z)) ? ERUPT_X : 1);
+  const itemX = (z) => (on("x:eruption") && ERUPT_ZONES.has(baseLoc(z)) ? 1.5 : 1); // an eruption also gives 1.5× the minerals in its zones
   const mixVal = (x, L) => { let tot = 0, val = 0; x.mx.forEach((y) => { const p = y.f(L); tot += p; val += p * price(y.m) * (y.m.bw || 0); }); return tot > 0 ? (val / tot) * zf(x.z) : 0; };
-  ZS.forEach((x) => (x.val = lukCurve((L) => mixVal(x, L))));
+  ZS.forEach((x) => (x.val = lukCurve((L) => mixVal(x, L) * itemX(x.z))));
   const zoneFor = (t) => {
-    const tough = +t.Toughness || 0;
-    let b = { z: "", v: 0 };
-    ZS.forEach((x) => { if (x.t > tough) return; const v = x.val(t.Luck); if (v > b.v) b = { z: x.z, v }; });
-    return b;
+    return richest(ZS, t.Luck, +t.Toughness || 0);
   };
   // money per pan = minerals per pan × the zone's average money per mineral × average size increase × average modifier increase
   const parts = (t, st) => {
     const zb = zoneFor(t), mv = modValSt(t, st, on("x:night") || (S.boostMode === "mine" && nightMine));
-    return { n: panItems(t.Capacity) * temperedX(st, t, zb.z) * (st && st.trinket === "Candy Cane Trinket" ? 1.1 : 1), zone: zb.z, base: zb.v / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1) * volcMoney(t, mv), mod: mv };
+    return { n: panKept(panItems(t.Capacity) * itemX(zb.z || "") * temperedX(st, t, zb.z), st && st.trinket), zone: zb.z, base: zb.v / itemX(zb.z || "") / Math.max(1e-9, zf(zb.z || "")), zf: zf(zb.z || ""), size: (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * (on("x:mag") ? 1.5 : 1) * volcMoney(t, mv), mod: mv };
   };
   const perMineral = (t, st) => { const p = parts(t, st); return p.base * p.zf * p.size * p.mod; };
   const perMin = (t, st) => (parts(t, st).n * 60) / panTime(t);
@@ -86,7 +84,7 @@ function cfg(cw, extra) {
     ringSlots: all ? 8 : +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
     runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || own(r)),
     museum: true, musAvail: all ? null : (n) => ptInv.status("min", n) === "own",
-    reqs: S.tap ? [{ k: "onetap" }] : [], skip: ptSkipSet(), restarts: 6, kicks: 10,
+    reqs: S.tap ? [{ k: "onetap" }] : [], skip: ptSkipSet(),
   }, extra || {});
 }
 const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
@@ -107,7 +105,7 @@ $("run").onclick = async () => {
   const USE = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Toughness"];
   const one = S.mode === "one";
   const useF = one ? USE : USE.filter((k) => k !== "Sell Boost");
-  const cF = cfg(cw, { anneal: { runs: 12, n: 60000 }, useful: useF, musUseful: useF.slice(0, -1) });
+  const cF = cfg(cw, { runs: 12, n: 60000, useful: useF, musUseful: useF.slice(0, -1) });
   if (one) {
     const F = await A.search(cF, (t, st) => rate(t, st) + lg(1 + t["Sell Boost"] / 100), prog("Build"));
     const tF = A.evalBuild(F.st, cF); btn.disabled = false; $("prog").textContent = ""; LAST = { A, cw, F: F.st, SL: F.st, tF, tS: tF, M, cF, cS: cF, one: true, tap: S.tap }; show(); $("resCard").scrollIntoView({ behavior: "smooth", block: "start" }); return;
@@ -115,7 +113,7 @@ $("run").onclick = async () => {
   // two separate builds, each with its own museum. Farming never counts Sell Boost (it only matters when you sell), and
   // selling counts nothing else (an ore's size and modifier are set when it's panned)
   const F = await A.search(cF, rate, prog("Farming build"));
-  const cS = cfg(cw, { lock: { runes: true, slots: {} }, startSt: F.st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"], restarts: 3, kicks: 10 });
+  const cS = cfg(cw, { lock: { runes: true, slots: {} }, startSt: F.st, reqs: [], useful: ["Sell Boost"], musUseful: ["Sell Boost"], runs: 4, again: 2 });
   const SL = await A.search(cS, (t) => lg(1 + t["Sell Boost"] / 100), prog("Selling build"));
   // the same pan or shovel keeps its enchant: nobody enchants it again before every sale
   [["pan", "panEn"], ["shovel", "shEn"]].forEach(([k, e]) => { if (SL.st[k] === F.st[k]) { SL.st[e] = F.st[e]; if (SL.st.anyParts) delete SL.st.anyParts[e]; } });
