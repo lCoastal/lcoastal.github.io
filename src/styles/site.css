@@ -19277,6 +19277,34 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-size:24px;
   color:var(--accent);
 }
+:where(:root[data-tool="bestbuild"]) .shcons {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px 16px;
+}
+:where(:root[data-tool="bestbuild"]) .shcons > div {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+:where(:root[data-tool="bestbuild"]) .shcons > div > span:last-child {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+:where(:root[data-tool="bestbuild"]) .shcons small {
+  color:var(--muted);
+}
+:where(:root[data-tool="bestbuild"]) .shcons :is(img,.noimg) {
+  flex:none;
+  width:34px;
+  height:34px;
+  object-fit:contain;
+}
+:where(:root[data-tool="bestbuild"]) .shcons .noimg {
+  visibility:hidden;
+}
 :where(:root[data-tool="bestbuild"]) .shrunes {
   display:flex;
   flex-wrap:wrap;

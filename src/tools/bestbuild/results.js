@@ -283,14 +283,15 @@ function planHTML() {
   }).join("")}</ol></div>`;
 }
 // how to run the build
-function checklistHTML(st = curBuild(), c = curCfg()) {
+// (shot: in a saved picture the consumables have their own list)
+function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, false);
   const items = [];
   if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(`${d.c}× ${d.m.n}: ${cap ? "capped" : "uncapped"} loadout, farm in ${b.z || "no zone your shovel can dig"}${b.cap ? ` with a luck cap of ${fmt(b.cap, 0)}` : ""}${b.z && cap === (S.drMode === "capped") ? ` (about ${fns.timeFmt(d.c / b.r)} with this build)` : ""}`); }); }
   else if (fns.useBest && n.zone) items.push(`Farm in ${n.zone} (the best zone for this build)`);
   else if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
-  if (S.showCons !== false) {
-    const PK = pickedSet(), picked = new Set([...PK.b.map((k) => (TOT_K.find((x) => x[0] === k) || [])[1]), ...PK.pots, ...PK.cons]);
+  if (!shot && S.showCons !== false) {
+    const PK = pickedSet(), picked = new Set([...PK.b.map((k) => (BUFF_B.find((x) => x[0] === k) || [])[1]), ...PK.pots, ...PK.cons]);
     const alw = buffRows().filter((r) => bState(r.k) === "always" && !picked.has(r.n)).map((r) => r.n);
     if (alw.length) items.push("Keep these up: " + alw.join(", "));
     if (L.some) items.push("When you have them, also use: " + someNames().join(", "));
@@ -410,24 +411,42 @@ document.addEventListener("click", async (e) => {
 function shotName(fns) {
   const g = GOALS.find((x) => x[0] === S.goal), dr = S.goal === "dredge";
   const sub = dr ? (fns.DR || []).map((d) => `${fmt(d.c, 0)}× ${d.m.n}`).join(", ") : [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" ");
-  return { title: (g ? g[1] : "Best") + (dr ? (S.drMode === "capped" ? ", capped" : ", uncapped") : "") + " build", sub };
+  return { title: (g ? g[1] : "Best") + (dr ? (S.drMode === "capped" ? ", capped" : ", uncapped") : "") + " build", sub, pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
 }
 function shotHTML(st, c, both) {
   const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, both);
-  const tile = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ""}><span class="lab">${esc(k)}</span><b>${v}</b></div>`;
+  const tile = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ""}><span class="lab"${statKey(k) ? ` style="color:${statVar(k)}"` : ""}>${esc(k)}</span><b>${v}</b></div>`;
   const stats = ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"].concat(S.goal === "persell" ? ["Inventory Size"] : []);
   const runes = st.advRunes || st.runes || [];
   return `<div class="shstats">${tile(fns.g.lab, fns.g.fmt(n.v), "main")}${stats.map((k) => tile(k, fv(k, n.t[k]))).join("")}${tile("Digs and shakes per pan", `${n.digs} / ${n.shakes}`)}${tile("Pans per minute", fmt(n.perMin, 2))}</div>
-    ${both ? `<p class="hint">With ${esc(someNames().join(", "))} on.</p>` : ""}
     ${ptBuildCards(st, L.cw, { skip: false })}
     ${runes.length ? `<h3 class="sec">Runes</h3><div class="shrunes">${runes.map((r) => `<span>${ptBkPic(ptBkIC("Rune", r), r)}${esc(r)}</span>`).join("")}</div>` : ""}
-    ${checklistHTML(st, c)}`;
+    ${shotCons(st, c, both)}
+    ${checklistHTML(st, c, true)}`;
+}
+// the consumables and boosts a build's numbers count on. Ones the advisor picked are only listed when they help the goal
+function shotCons(st, c, both) {
+  const L = LAST, SH = L.shot, bs = both ? SH.set : { b: st.b || {}, n: st.n || {}, pots: st.pots || [], cons: st.cons || [] };
+  const picked = new Set(), PK = SH.pk;
+  PK.b.forEach((k) => picked.add((BUFF_B.find((x) => x[0] === k) || [])[1])); PK.pots.concat(PK.cons).forEach((n) => picked.add(n));
+  const helps = new Set(picked.size ? consGains(L.A, st, c, L.fns, PK).map((u) => u.n) : []);
+  const fxOf = Object.fromEntries(potList().concat(CONSL.map((x) => [x.n, x.fx])));
+  const all = BUFF_B.filter(([k]) => (k === "friendTotem" ? bs.n && bs.n.friendTotem >= 0 : bs.b[k])).map(([k, n, fx]) => ({ k, n, fx }))
+    .concat(bs.pots.map((n) => ({ k: "pot:" + n, n, fx: fxOf[n] })), bs.cons.map((n) => ({ k: "cons:" + n, n, fx: fxOf[n] })));
+  const use = (x) => !picked.has(x.n) || SH.state[x.k] === "always" || (both && SH.state[x.k] === "some") || helps.has(x.n);
+  const on = all.filter(use), idle = all.filter((x) => !use(x)).map((x) => x.n);
+  const fxT = (t) => esc(String(t).replace(/ *\([^()]*\)$/, "")).replace(/\b(luck|capacity|(?:size|sell|modifier) boost|(?:dig|shake) (?:strength|speed)|walk ?speed|jump power|inventory size)\b/gi, (w) => `<span style="color:${statVar(w)}">${w}</span>`);
+  const item = (x) => { const ic = ptBkIC("Consumable", x.n); return `<div>${ic ? `<img src="${ic}" alt="">` : '<span class="noimg" aria-hidden="true"></span>'}<span><b>${esc(x.n)}</b>${x.fx ? `<small>${fxT(x.fx)}</small>` : ""}</span></div>`; };
+  const some = !both && L.some ? SH.some : [];
+  return `<h3 class="sec">Consumables and boosts</h3>${on.length ? `<div class="shcons">${on.map(item).join("")}</div>` : '<p class="hint">None: these numbers are without potions, totems or events.</p>'}${idle.length ? `<p class="hint">Also counted in the stats, but no help for this goal: ${esc(idle.join(", "))}</p>` : ""}${some.length ? `<p class="hint">Not in these numbers, but use when you have them: ${esc(some.join(", "))}</p>` : ""}`;
 }
 async function saveShot(which) {
   const L = LAST, B = which === "B";
   const box = document.createElement("section");
   box.className = "card shot";
   box.innerHTML = shotHTML(B ? L.B.st : curBuild(), B ? L.cB : curCfg(), B);
+  // stat names on museum minerals take their stat colour
+  box.querySelectorAll(".pt-mls .pt-ml").forEach((x) => { const t = x.firstChild, k = t && t.nodeType === 3 ? t.textContent.trim() : ""; if (!statKey(k)) return; const s = document.createElement("span"); s.style.color = statVar(k); s.textContent = k; t.replaceWith(s, " "); });
   await ptExportSave(L.shot.title, { els: box, subtitle: L.shot.sub });
 }
 // what loading changes in My setup, before it does
@@ -463,11 +482,11 @@ drawSkips();
 document.addEventListener("pt-skips", (e) => { drawSkips(); drawForm(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });
 
 // the picked consumables that help: the goal with each one taken off, best first
-function consGains(A, st, c, fns) {
-  const PK = pickedSet(), v0 = fns.g.val(A.evalBuild(st, c), st), out = [];
+function consGains(A, st, c, fns, PK = pickedSet()) {
+  const v0 = fns.g.val(A.evalBuild(st, c), st), out = [];
   if (!(v0 > 0)) return out;
   const test = (n, mod) => { const s2 = JSON.parse(JSON.stringify(st)); mod(s2); const v = fns.g.val(A.evalBuild(s2, c), s2); const g = v0 / Math.max(1e-300, v) - 1; if (g > 0.001) out.push({ n, g }); };
-  PK.b.forEach((k) => test((TOT_K.find((x) => x[0] === k) || [])[1], (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
+  PK.b.forEach((k) => test((BUFF_B.find((x) => x[0] === k) || [])[1], (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
   PK.pots.forEach((p) => test(p, (s2) => { s2.pots = (s2.pots || []).filter((x) => x !== p); }));
   PK.cons.forEach((p) => test(p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); }));
   return out.sort((a, b) => b.g - a.g);
