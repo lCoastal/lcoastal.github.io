@@ -52,6 +52,8 @@ $("catQ").oninput=e=>{CF.q=e.target.value;cats()};$("catM").onchange=e=>{CF.m=e.
 $("catClr").onclick=()=>{Object.assign(CF,{q:"",m:"",slot:"",er:[]});cats()};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-cf]");if(!b)return;const k=b.dataset.cf,v=b.dataset.v;if(k==="slot")CF.slot=v;else if(k==="erall")CF.er=[];else CF[k]=CF[k].includes(v)?CF[k].filter(x=>x!==v):CF[k].concat(v);if(CF.er.length===ers.length)CF.er=[];cats()});
 cats();
+// opened from the search: the whole catalyst list, at the top of the screen
+window.ptCatalysts=()=>{window.ptOpenTab("mut");$("catClr").click();const go=()=>$("catCard").scrollIntoView({block:"start"});requestAnimationFrame(go);setTimeout(go,250)};
 $("imgCat").onclick=()=>{if(!catRows().length){ptToast("Nothing to save, no items match");return}ptExportSave("Equipment catalysts",{els:$("cats")})};
 // odds shown as % (as in game) or "1 in N"; one setting for both enchant tabs, kept per browser
 let OF="pct";try{OF=localStorage.getItem("pmu-ofmt")||"pct"}catch(e){}

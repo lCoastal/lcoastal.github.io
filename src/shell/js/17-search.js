@@ -90,6 +90,7 @@ D.locs.forEach((l) =>
 ((D.ench || {}).shovel || []).forEach((e) =>
   add(e.n + " (shovel enchant)", "Enchant", "Shovel enchant", "", () => callTool("mutations", "ptOpenTab", "sh")),
 );
+add("Catalysts for each equipment", "Catalyst", "The full list: which mineral each ring, necklace and charm needs to roll a mutation", "", () => callTool("mutations", "ptCatalysts"), "mutation forge material reroll list what which");
 ((D.ench || {}).muts || []).forEach((m) => {
   if (m.cat) add(m.cat, "Catalyst", "Gives equipment the " + m.n + " mutation", ptIcon("Relic", m.cat), () => callTool("mutations", "ptOpenTab", "mut"));
 });
