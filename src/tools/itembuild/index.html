@@ -17,31 +17,30 @@
 
   <section class="card">
     <h2>Which shovel enchant to use</h2>
-    <div class="chips" id="rg" role="group" aria-label="Ring slots"></div>
-    <div class="chips" id="mu" role="group" aria-label="Exotic in the museum"></div>
+    <div class="top"><div class="chips" id="rg" role="group" aria-label="Ring slots"></div><div class="chips" id="mu" role="group" aria-label="Exotic in the museum"></div></div>
     <p class="hint" id="muTxt"></p>
     <div class="tw"><table class="bt" id="use"></table></div>
-    <p class="hint">Minerals per minute of panning, every rarity together. Tempered is shown for a Toughness 8 deposit; it gets better in easier ones. Walking and selling aren't counted.</p>
+    <p class="hint">Numbers are minerals per minute of panning, every rarity together, without walking or selling. Tempered is for a Toughness 8 deposit; it gets better in easier ones.</p>
   </section>
 
   <section class="card">
     <h2>The build</h2>
-    <p class="hint">Everything 6★ and Prismatic. Grey text is what to use if you don't have a piece, and how much slower it is.</p>
-    <div class="tw"><table class="bt" id="bt"></table></div>
+    <p class="hint">Everything 6★ and Prismatic. Grey text is the backup and how much slower it is. Stats are with Excavating.</p>
+    <div class="st" id="st"></div>
+    <div id="bt"></div>
   </section>
 
   <section class="card">
     <h2>Tips</h2>
     <ul class="hint">
       <li><b>Boosts:</b> every money potion, plus Strength and Luminant Totems. Without the Luminant Totem it's 10% slower; without either, 25%.</li>
-      <li><b>Set a luck cap</b> for the mineral you want (Best luck cap has the number). For Mythics and Exotics, luck matters more than minerals per minute: use build 1 in Dredge builds.</li>
-      <li><b>Pharaoh's Pan and Shovel</b> beat these tools only while Sun Blessing is charged: about 5% faster at half charge, 13% at full charge, and slightly slower when it's empty. They need to be used together.</li>
-      <li><b>Overdrive</b> has a 60% crit chance, and Critical I and II add 20% each, so every dig crits and one perfect dig fills the pan. Keep both runes on.</li>
-      <li><b>Tempered</b> gives 5% more minerals for each point of Toughness you have above the deposit, up to 25%. This build has 10, so it pays off in deposits of 8 or less. In Toughness 9 and 10 deposits use Overdrive by hand and Mastered on auto-pan.</li>
-      <li><b>Non Euclidean</b> needs a full perfect-dig streak. Even then it's 1% slower than Overdrive with 8 rings, and 1% faster with 6.</li>
-      <li><b>Two digs are fine.</b> Without Overdrive the pan takes two digs, or one when a Critical rune hits. The second dig costs about 0.2 s and the bigger pan more than makes up for it.</li>
+      <li><b>Luck cap:</b> set one for the mineral you want (see Best luck cap). For Mythics and Exotics luck matters more, so use build 1 in Dredge builds.</li>
+      <li><b>Overdrive</b> (60%) and both Critical runes (20% each) make every dig crit, so one perfect dig fills the pan. Without Overdrive it takes two digs at most, which is fine.</li>
+      <li><b>Tempered</b> gives 5% more minerals for each Toughness you have above the deposit, up to 25%. This build has 10.</li>
+      <li><b>Non Euclidean</b> at a full perfect-dig streak is about level with Overdrive.</li>
+      <li><b>Pharaoh's Pan and Shovel</b>, used together, are 13% faster with Sun Blessing full, 5% at half, and slightly slower when it's empty.</li>
       <li><b>Fungal Marsh:</b> swap one Vortex Ring for a Purifying Ring (4% slower).</li>
-      <li><b>Calibrator trinket:</b> gives 2× minerals when you pan in a different deposit than last time. Only worth it if getting to the other deposit takes less than about 2 seconds.</li>
+      <li><b>Calibrator trinket:</b> 2× minerals when you change deposit each pan. Only worth it if that takes less than about 2 seconds.</li>
     </ul>
   </section>
 

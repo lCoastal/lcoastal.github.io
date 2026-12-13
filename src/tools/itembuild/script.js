@@ -5,11 +5,11 @@ const PW = window.parent;
 const he = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const nf = (v, d = 0) => Number(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const ico = (kind, n) => { let p = ""; try { p = PW.ptIcon(kind, n); } catch (e) {} return p ? `<img src="${p}" alt="">` : "<i></i>"; };
-// minerals a minute: [what it's for, enchant, with Feather, with Krampus Coal] by ring slots. Critical I, Critical II (20% each) and Overdrive (60%)
-// are added up, so Overdrive always crits. Tempered is counted in a Toughness 8 deposit (+10%)
+// minerals a minute: [what it's for, by hand, auto-pan], each [enchant, with Feather, with Krampus Coal], by ring slots. Critical I, Critical II (20% each)
+// and Overdrive (60%) add up, so Overdrive always crits. Tempered is counted in a Toughness 8 deposit (+10%)
 const USE = {
-  8: [["Commons to Rares, by hand", "Excavating", 10395, 10929], ["Commons to Rares, auto-pan", "Excavating", 9653, 10145], ["Epics and up, by hand", "Overdrive", 6324, 6651], ["Epics and up, by hand, deposit Toughness 8 or less", "Tempered", 6534, 6870], ["Epics and up, auto-pan", "Mastered", 5940, 6245], ["Epics and up, auto-pan, deposit Toughness 8 or less", "Tempered", 6067, 6377]],
-  6: [["Commons to Rares, by hand", "Excavating", 9355, 9820], ["Commons to Rares, auto-pan", "Excavating", 8616, 9111], ["Epics and up, by hand", "Overdrive", 5734, 6026], ["Epics and up, by hand, deposit Toughness 8 or less", "Tempered", 5881, 6173], ["Epics and up, auto-pan", "Mastered", 5346, 5612], ["Epics and up, auto-pan, deposit Toughness 8 or less", "Tempered", 5416, 5727]],
+  8: [["Commons to Rares", ["Excavating", 10395, 10929], ["Excavating", 9653, 10145]], ["Epics and up", ["Overdrive", 6324, 6651], ["Mastered", 5940, 6245]], ["Epics and up, deposit Toughness 8 or less", ["Tempered", 6534, 6870], ["Tempered", 6067, 6377]]],
+  6: [["Commons to Rares", ["Excavating", 9355, 9820], ["Excavating", 8616, 9111]], ["Epics and up", ["Overdrive", 5734, 6026], ["Mastered", 5346, 5612]], ["Epics and up, deposit Toughness 8 or less", ["Tempered", 5881, 6173], ["Tempered", 5416, 5727]]],
 };
 // stats with Excavating on: [stat, with Feather, with Krampus Coal, unit]
 const STATS = {
@@ -21,8 +21,8 @@ const same = "same";
 // pieces are [name, extra, backup]
 const TOOLS = [
   ["Pan", "Pan", ["Nebula Pan", "Hyperspeed", "Mystical enchant, 1.2% slower"]],
-  ["Shovel", "Shovel", ["Starcrusher", "enchant from the table above"]],
-  ["Trinket", "", ["Duplicator", "", "any: trinkets don't change minerals per minute here"]],
+  ["Shovel", "Shovel", ["Starcrusher", "", "enchant from the table above"]],
+  ["Trinket", "", ["Duplicator", "", "any trinket works"]],
   ["Necklace", E, ["Meteor Core", "", "Heart Scarab, 2.1% slower"]],
   ["Charm", E, ["Starlight Wings", "", "Timelocked Soul, 18% slower"]],
 ];
@@ -44,10 +44,12 @@ const MUS = [
 // Krampus Coal museum: Feather museum mineral -> what replaces it (all Cosmic)
 const KSWAP = { "Feather of Ma'at": "Krampus Coal", "Vortessence": "Aetherium", "Luminum": "Rose Gold", "Bismuth": "Specterite", "Silver": "Seashell" };
 // the backups were worked out for the Feather museum, so the Krampus Coal one only says what changed
-const musNew = (x) => (!K ? x : KSWAP[x[0]] ? [KSWAP[x[0]], "", "instead of " + x[0]] : [x[0]]);
+const musNew = (x) => (!K ? x : KSWAP[x[0]] ? [KSWAP[x[0]], "", "was " + x[0]] : [x[0]]);
+// a backup reads "or Umbrite, −3.9%"
+const bkTxt = (t) => (/slower|, same$|^Umbrite Ring$/.test(t) ? "or " + t.replace(/([\d.]+)% slower/, "−$1%") : t);
 const cell = (kind, x) => {
   const bare = x[0].replace(/^\d+× /, "");
-  return `<div class="it">${kind ? ico(kind, bare) : "<i></i>"}<span>${he(x[0])}${x[1] ? ` <em>${he(x[1])}</em>` : ""}${x[2] ? `<small>${he(x[2])}</small>` : ""}</span></div>`;
+  return `<div class="it">${kind ? ico(kind, bare) : ""}<span>${he(x[0])}${x[1] ? ` <em>${he(x[1])}</em>` : ""}${x[2] ? `<small>${he(bkTxt(x[2]))}</small>` : ""}</span></div>`;
 };
 let N = (+ptInv.prog().rings || 8) < 8 ? 6 : 8;
 let K = false; // Krampus Coal museum shown
@@ -58,15 +60,12 @@ function draw() {
     ? "About 5% more minerals per minute, but roughly 40% less Luck. Best for Commons to Rares. Krampus Coal only drops at the North Pole."
     : "Has more Luck, so it's the better pick for Epics and up. Krampus Coal gives about 5% more minerals per minute if you have one.";
   const pick = (f, c) => nf(K ? c : f);
-  $("use").innerHTML = `<thead><tr><th>For</th><th>Enchant</th><th class="r">Minerals per minute</th></tr></thead><tbody>` +
-    USE[N].map(([l, e, f, c]) => `<tr><td>${he(l)}</td><td>${he(e)}</td><td class="r"><b>${pick(f, c)}</b></td></tr>`).join("") + "</tbody>";
-  const sec = (t) => `<tr class="sec"><th colspan="2">${t}</th></tr>`, row = (l, a) => `<tr class="item"><th>${he(l)}</th><td>${a}</td></tr>`;
-  $("bt").innerHTML = `<colgroup><col class="c1"><col></colgroup><tbody>` +
-    sec("Stats with Excavating") + STATS[N].map(([k, f, c, u]) => `<tr class="stat"><th style="color:${statVar(k)}">${k}</th><td>${pick(f, c)}${u || ""}</td></tr>`).join("") +
-    sec("Gear") + TOOLS.map(([l, k, x]) => row(l, cell(k, x))).join("") +
-    RINGS[N].map((x, i) => row(i ? "" : "Rings", cell(E, x))).join("") +
-    sec("Runes") + RUNES.map((x, i) => row(i ? "" : "Runes", cell("Rune", [x]))).join("") +
-    sec("Museum (Cosmic unless it says otherwise)") + MUS.map(([r, a]) => a.map((x, i) => row(i ? "" : r, cell(M, musNew(x)))).join("")).join("") + "</tbody>";
+  const en = ([e, f, c]) => `<td>${he(e)} <b>${pick(f, c)}</b></td>`;
+  $("use").innerHTML = `<thead><tr><th>Farming</th><th>By hand</th><th>Auto-pan</th></tr></thead><tbody>` + USE[N].map(([l, h, a]) => `<tr><td>${he(l)}</td>${en(h)}${en(a)}</tr>`).join("") + "</tbody>";
+  $("st").innerHTML = STATS[N].map(([k, f, c, u]) => `<span><i style="color:${statVar(k)}">${k}</i> <b>${pick(f, c)}${u || ""}</b></span>`).join("");
+  const grp = (l, a, c) => `<h3>${l}</h3><div class="ig${c || ""}">${a.join("")}</div>`;
+  $("bt").innerHTML = grp("Tools and equipment", TOOLS.map(([, k, x]) => cell(k, x))) + grp("Rings", RINGS[N].map((x) => cell(E, x))) + grp("Runes", RUNES.map((x) => cell("Rune", [x])), " run") +
+    `<h3>Museum <em>Cosmic unless it says otherwise</em></h3><div class="mu">${MUS.map(([r, a]) => `<div class="mr"><span class="rl">${r}</span>${a.map((x) => cell(M, musNew(x))).join("")}</div>`).join("")}</div>`;
 }
 $("rg").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (!b) return; N = +b.dataset.n; draw(); });
 $("mu").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; K = b.dataset.k === "1"; draw(); });
