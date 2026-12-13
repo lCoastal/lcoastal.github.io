@@ -19457,13 +19457,11 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="itembuild"]) .chips { margin:0 0 10px; }
 :where(:root[data-tool="itembuild"]) table.bt thead th { font-weight:600; color:var(--fg); }
 :where(:root[data-tool="itembuild"]) table.bt .r { text-align:right; }
-:where(:root[data-tool="itembuild"]) table.bt .up { color:var(--good,#4ade80); font-weight:600; }
 :where(:root[data-tool="itembuild"]) table.bt .c1 { width:120px; }
 :where(:root[data-tool="itembuild"]) table.bt tr.item td { padding-top:5px; padding-bottom:5px; }
 :where(:root[data-tool="itembuild"]) table.bt .it small { display:block; color:var(--muted); font-size:12px; }
-:where(:root[data-tool="itembuild"]) #use th:first-child { width:34%; } :where(:root[data-tool="itembuild"]) #use :is(td,th):first-child { padding-left:0; }
+:where(:root[data-tool="itembuild"]) #use th:first-child { width:50%; } :where(:root[data-tool="itembuild"]) #use :is(td,th):first-child { padding-left:0; }
 @media (max-width:640px) { :where(:root[data-tool="itembuild"]) table.bt .c1 { width:78px; } :where(:root[data-tool="itembuild"]) .it small { font-size:11px; }
-  :root[data-tool="itembuild"] #use th:nth-child(1) { width:25%; } :root[data-tool="itembuild"] #use th:nth-child(2) { width:20%; } :root[data-tool="itembuild"] #use th:nth-child(3) { width:13.5%; } :root[data-tool="itembuild"] #use th:nth-child(4) { width:10.5%; }
   :root[data-tool="itembuild"] #use td { padding-top:5px; padding-bottom:5px; } }
 
 /* Dredge builds */
