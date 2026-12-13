@@ -2,7 +2,7 @@
 const M=%%MINS%%;
 try{((window.parent.PTCUSTOM||{}).mins||[]).forEach(m=>M.push(m))}catch(e){}
 const E={
-  "Gold Ring": {"r":"Common","n":"","i":[[5,"Gold"]]},
+  "Gold Ring": {"r":"Common","n":"","i":[[3,"Gold"]]},
   "Garden Glove": {"r":"Common","n":"","i":[[5,"Pyrite"],[1,"Titanium"],[5,"Gold"]]},
   "Lapis Armband": {"r":"Rare","n":"","i":[[4,"Gold"],[2,"Lapis Lazuli"]]},
   "Crown": {"r":"Legendary","n":"","i":[[8,"Gold"],[3,"Ruby"],[2,"Emerald"],[1,"Diamond"],[3,"Sapphire"]]},
@@ -13,7 +13,7 @@ const E={
   "Elf's Mittens": {"r":"Legendary","n":"limited","i":[[5,"Candy Cane"],[8,"Tinsel Quartz"]]},
   "5 Gold Rings": {"r":"Legendary","n":"limited","i":[[7,"Candy Cane"],[2,"Peppermint Prism"],[20,"Gold"]]},
   "Helm of the Round": {"r":"Mythic","n":"","i":[[5,"Rose Gold"],[1,"Mythril"],[1,"Radiant Gold"],[5,"Gold"]]},
-  "Clockwork": {"r":"Ascended","n":"","i":[[1,"Celestium"],[3,"Gold"],[3,"Dinosaur Skull"],[2,"Bloodstone"]]},
+  "Clockwork": {"r":"Ascended","n":"","i":[[1,"Celestium"],[5,"Gold"],[3,"Dinosaur Skull"],[2,"Bloodstone"]]},
   "Amethyst Pendant": {"r":"Common","n":"","i":[[2,"Amethyst"],[8,"Platinum"]]},
   "Heart of the Ocean": {"r":"Epic","n":"","i":[[10,"Coral"],[5,"Silver Clamshell"],[3,"Golden Pearl"]]},
   "Fossilized Crown": {"r":"Exotic","n":"","i":[[1,"Dinosaur Skull"],[5,"Cinnabar"],[1,"Volcanic Core"],[5,"Dragon Bone"]]},
@@ -92,15 +92,16 @@ const E={
     "i": [[1,"Eternium"],[1,"Astral Spore"],[3,"Red Beryl"],[5,"Radiant Gold"],[1,"Umbrite"]]
   },
   "Meteor Core": {"r":"Exotic","n":"","i":[[5,"Sunstone"],[1,"Astral Spore"],[1,"Singularium"],[10,"Depleted Shard"]]},
-  "Accretion Disc": {"r":"Exotic","n":"","i":[[1,"Celestium"],[5,"Sunstone"],[1,"Eternium"],[10,"Mythril"]]},
+  "Accretion Disk": {"r":"Exotic","n":"","i":[[1,"Celestium"],[5,"Sunstone"],[1,"Eternium"],[10,"Mythril"]]},
   "Excalibur": {"r":"Exotic","n":"","i":[[1,"Adamantine"],[10,"Radiant Gold"],[2,"Prismara"],[5,"Mythril"]]},
   "Starlight Wings": {"r":"Exotic","n":"","i":[[5,"Vortessence"],[5,"Star Garnet"],[1,"Starpiercer"],[10,"Depleted Shard"]]},
   "Ring of the Stars": {"r":"Ascended","n":"","i":[[1,"Celestium"],[1,"Starpiercer"],[1,"Singularium"]]},
   "Lunar Mask": {"r":"Exotic","n":"","i":[[1,"Singularium"],[3,"Umbrite"],[1,"Eye of the Sands"],[5,"Aetherium"]]},
+  "Shell Necklace": {"r":"Mythic","n":"limited","i":[[5,"Ammonite Fossil"],[5,"Nautilus Shell"],[1,"Inferlume"]]},
   "Waverider": {
     "r": "Exotic",
     "n": "limited",
-    "i": [[1,"Luminum"],[2,"Opal"],[1,"Forgotten Totem"],[2,"Painite"],[2,"Inferlume"],[10,"Nautilus Shell"]]
+    "i": [[1,"Forgotten Totem"],[2,"Painite"],[2,"Inferlume"],[10,"Nautilus Shell"]]
   },
   "Ruby Ring": {"r":"Rare","n":"","i":[[5,"Platinum"],[1,"Ruby"]]},
   "Pearl Necklace": {"r":"Uncommon","n":"","i":[[8,"Pearl"]]},

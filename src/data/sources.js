@@ -43,13 +43,13 @@ export default {
     ],
     odds: [
       ["fitted", "Each mineral's base chance comes straight from the game's zone weights; how luck turns those into rolls is fitted on test logs. It matches most minerals closely; the rarest can be off."],
-      ["measured", "The luck cap (0.56 × capacity) is measured in test logs."],
+      ["measured", "That a luck cap counts as about 0.56 × its number is measured in test logs."],
       ["unverified", "The December update changed how luck is rolled at very high luck to cut lag. The odds should be the same, but above about 100,000 luck that hasn't been re-checked yet."],
       ["left", "Shovel enchants that change drops (like Mythical), events other than the luck ones you can pick, and weather aren't counted."]
     ],
     bestcap: [
       ["fitted", "The suggested caps come from the fitted luck model, not the game's own formula. Treat them as a strong hint rather than a sure thing."],
-      ["measured", "The luck cap (0.56 × capacity) is measured in test logs."]
+      ["measured", "That a luck cap counts as about 0.56 × its number is measured in test logs."]
     ],
     weightrange: [
       ["measured", "The lightest roll (0.75 × base weight) and the zone factors are measured in test logs."],

@@ -1,7 +1,6 @@
 
 const C=P.codes||{};const A=C["Active Codes"]||{hdr:[],rows:[]},X=C["Expired Codes"]||{hdr:[],rows:[]};
 const hn=h=>h.replace(/^!\s*/,"").trim();
-const up=C.updated?new Date(C.updated):null;
 document.getElementById("upd").textContent="Codes can expire without notice, so if one says it's invalid it has probably ended.";
 const rewards=(hdr,r)=>hdr.slice(1).map((h,i)=>[hn(h),r[i+1]]).filter(([,v])=>v&&v!=="-"&&v!=="-");
 const CC=C.custom||[];

@@ -2,8 +2,23 @@
 const $=id=>document.getElementById(id);
 const Q=(P.x2&&P.x2.quests||[]).map((q,i)=>({...q,id:q.loc+"|"+q.npc+"|"+q.n,i}));
 let D={};try{D=JSON.parse(localStorage.getItem("pq-done")||"{}")||{}}catch(e){}
+// quests whose name, giver or place was corrected: carry the ticks saved under the old one over
+[
+  ["Rubble Creek|Sluice Mechanic|New Sluice [1]","Rubble Creek|Mechanic|New Sluice [1]"],
+  ["Rubble Creek|Sluice Mechanic|New Sluice [2]","Rubble Creek|Mechanic|New Sluice [2]"],
+  ["Fortune River|Steve|He sells Sea Shells [1]","Fortune River|Steve|He Sells Sea Shells [1]"],
+  ["Museum|Museum Receptionist|Museum Restoration [2]","Museum|Receptionist|Museum Restoration [2]"],
+  ["Sunset Beach|Drake|Unpearlelled Beauty (Only available after completing He Sells Sea Shells [2]","Sunset Beach|Drake|Unpearlelled Beauty (Only available after completing He Sells Sea Shells [2])"],
+  ["The Magma Furnace|Master of the Forge|The Deep Forge","Magma Furnace|Master of the Forge|The Deep Forge"],
+  ["Frostbitten Path|Mountain Surveyor|Clearing The Path [3]","Frostbitten Path|Mountain Surveyor|Clearing the Path [3]"],
+  ["Enchanted Ruins|Ruins Archaeologist|Legacy of the Round table [1]","Enchanted Ruins|Ruins Archaeologist|Legacy of the Round Table [1]"],
+  ["Enchanted Ruins|Ruins Archaeologist|Legacy of the Round table [2]","Enchanted Ruins|Ruins Archaeologist|Legacy of the Round Table [2]"],
+  ["Enchanted Ruins|Ruins Archaeologist|Legacy of the Round table [3]","Enchanted Ruins|Ruins Archaeologist|Legacy of the Round Table [3]"],
+  ["Meteor Valley|Valley Girl|Clockwork Coolant","Meteor Valley|Clockmaker|Clockwork Coolant"],
+].forEach(([a,b])=>{if(D[a]){D[b]=D[b]||D[a];delete D[a]}});
 let F={hide:false,bp:false,buff:false,loc:""};try{Object.assign(F,JSON.parse(localStorage.getItem("pq-f")||"{}"))}catch(e){}
-const saveD=()=>{try{localStorage.setItem("pq-done",JSON.stringify(D))}catch(e){}};const saveF=()=>{try{localStorage.setItem("pq-f",JSON.stringify(F))}catch(e){}};
+const saveD=()=>{try{localStorage.setItem("pq-done",JSON.stringify(D))}catch(e){}};if(F.loc==="The Magma Furnace")F.loc="Magma Furnace";
+const saveF=()=>{try{localStorage.setItem("pq-f",JSON.stringify(F))}catch(e){}};
 const LOCS=[...new Set(Q.map(q=>q.loc))];$("loc").innerHTML+=LOCS.map(l=>`<option${l===F.loc?" selected":""}>${esc(l)}</option>`).join("");
 // link mineral names inside step text so Ctrl+click opens them
 const MNAMES=P.mins.map(m=>m.n).sort((a,b)=>b.length-a.length);

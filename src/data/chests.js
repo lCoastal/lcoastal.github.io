@@ -1,9 +1,9 @@
 export default [
  {
   "id": "Abyssal Depths_Treasure",
-  "place": "Abyssal Depths",
+  "place": "Abyssal Depth",
   "chest": "Treasure",
-  "dep": "Abyssal Depths",
+  "dep": "Abyssal Depth",
   "rw": [
    4,
    9

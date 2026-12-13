@@ -34,7 +34,7 @@ const LIST = [
   { id: "runes", name: "Runes", desc: "Every rune, what it does, and a loadout builder" },
   { id: "events", name: "Events", desc: "Next event roll and timed areas, live" },
   { id: "npcs", name: "NPCs", desc: "Who's where and which quests they give" },
-  { id: "minmuts", name: "Modifier list", desc: "Sell value, chance and museum boost of each" },
+  { id: "minmuts", name: "Modifiers", desc: "Sell value, chance and museum boost of each" },
   { id: "mutations", name: "Mutations & Enchants", desc: "Equipment mutations, pan and shovel enchants" },
   { id: "equipment", name: "Equipment", desc: "Every ring, necklace and charm" },
   { id: "gear", name: "Pans, Shovels & Sluices", desc: "Every pan, shovel and sluice with its stats" },

@@ -119,11 +119,12 @@ const today = () => {
   return ddmmyy(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
 };
 function edited(id) {
-  const dir = `src/tools/${id}`;
+  // the Codes page is all data, so its date follows the codes themselves
+  const dir = [`src/tools/${id}`, ...(id === "codes" ? ["src/data/codes.js"] : [])];
   try {
     const git = (args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    if (git(["status", "--porcelain", "--", dir])) return today();
-    const iso = git(["log", "-1", "--format=%cs", "--", dir]);
+    if (git(["status", "--porcelain", "--", ...dir])) return today();
+    const iso = git(["log", "-1", "--format=%cs", "--", ...dir]);
     return iso ? ddmmyy(iso) : today();
   } catch (e) {
     return today();

@@ -161,7 +161,7 @@ export default {
       strength: "10",
       speed: "1.1",
       passive: "-10% Size Boost",
-      location: "The Magma Furnace",
+      location: "Magma Furnace",
       section: "List of Pans",
     },
     {

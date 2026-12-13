@@ -64,10 +64,10 @@ export default [
     ],
     u: [
       ["5 Gold Rings", "Legendary", 20, "limited"],
-      ["Clockwork", "Ascended", 3, ""],
+      ["Clockwork", "Ascended", 5, ""],
       ["Crown", "Legendary", 8, ""],
       ["Garden Glove", "Common", 5, ""],
-      ["Gold Ring", "Common", 5, ""],
+      ["Gold Ring", "Common", 3, ""],
       ["Helm of the Round", "Mythic", 5, ""],
       ["Lapis Armband", "Rare", 4, ""],
     ],
@@ -252,6 +252,7 @@ export default [
     ],
     u: [
       ["Phoenix Heart", "Mythic", 1, ""],
+      ["Shell Necklace", "Mythic", 1, "limited"],
       ["Sun's Gift", "Exotic", 10, ""],
       ["Waverider", "Exotic", 2, "limited"],
       ["Witch Hat", "Exotic", 1, "limited"],
@@ -372,7 +373,10 @@ export default [
       ["Seashell Beach", "0.005666%", "1 in 17,649"],
       ["The Void (when in the loot pool)", "0.003623%", "1 in 27,604"],
     ],
-    u: [["Dragon Claw", "Legendary", 5, ""]],
+    u: [
+      ["Dragon Claw", "Legendary", 5, ""],
+      ["Shell Necklace", "Mythic", 5, "limited"],
+    ],
     mu: { kg: 50, b: [["Capacity", 0.2]] },
   },
   {
@@ -921,7 +925,7 @@ export default [
     ic: "%%IMG:Mineral: Eternium%%",
     ch: [["Timelocked Sanctuary", "0.00000002713%", "1 in 3,686,458,325"]],
     u: [
-      ["Accretion Disc", "Exotic", 1, ""],
+      ["Accretion Disk", "Exotic", 1, ""],
       ["Ring of Champions", "Ascended", 1, ""],
       ["Timelocked Soul", "Exotic", 1, ""],
     ],
@@ -974,7 +978,7 @@ export default [
     ic: "%%IMG:Mineral: Celestium%%",
     ch: [["Astral Caverns", "0.000000005200%", "1 in 19,231,962,681"]],
     u: [
-      ["Accretion Disc", "Exotic", 1, ""],
+      ["Accretion Disk", "Exotic", 1, ""],
       ["Clockwork", "Ascended", 1, ""],
       ["Ring of the Stars", "Ascended", 1, ""],
     ],
@@ -1527,7 +1531,7 @@ export default [
       ["The Void (when in the loot pool)", "0.000002536%", "1 in 39,434,575"],
     ],
     u: [
-      ["Accretion Disc", "Exotic", 10, ""],
+      ["Accretion Disk", "Exotic", 10, ""],
       ["Cryogenic Preserver", "Mythic", 1, ""],
       ["Excalibur", "Exotic", 5, ""],
       ["Helm of the Round", "Mythic", 1, ""],
@@ -1633,7 +1637,6 @@ export default [
     u: [
       ["Lightkeeper's Ring", "Legendary", 2, ""],
       ["Opal Amulet", "Epic", 1, ""],
-      ["Waverider", "Exotic", 2, "limited"],
     ],
     mu: { kg: 20, b: [["Shake Speed", 0.2]] },
   },
@@ -1724,7 +1727,6 @@ export default [
       ["Bunny Ears", "Mythic", 5, "limited"],
       ["Lightkeeper's Ring", "Legendary", 1, ""],
       ["Prismatic Star", "Mythic", 1, ""],
-      ["Waverider", "Exotic", 1, "limited"],
     ],
     mu: { kg: 40, b: [["Capacity", 0.3]] },
   },
@@ -2018,7 +2020,10 @@ export default [
       ["Seashell Beach", "0.0005666%", "1 in 176,488"],
       ["The Void (when in the loot pool)", "0.0001811%", "1 in 552,084"],
     ],
-    u: [["Waverider", "Exotic", 10, "limited"]],
+    u: [
+      ["Shell Necklace", "Mythic", 5, "limited"],
+      ["Waverider", "Exotic", 10, "limited"],
+    ],
     mu: { kg: 50, b: [["Capacity", 0.3]] },
   },
   {
@@ -2385,7 +2390,7 @@ export default [
       ["The Void (when in the loot pool)", "0.000002536%", "1 in 39,434,575"],
     ],
     u: [
-      ["Accretion Disc", "Exotic", 5, ""],
+      ["Accretion Disk", "Exotic", 5, ""],
       ["Meteor Core", "Exotic", 5, ""],
     ],
     mu: { kg: 40, b: [["Sell Boost", 0.5]] },

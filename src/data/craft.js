@@ -49,7 +49,7 @@ export default {
     "Otherworldly Ring": [["Astral Spore",1,0,0.5], ["Vineheart",1,0,0.5], ["Red Beryl",3,0,0.5], ["Gloomcap",10,0,1]],
     "Santa's Bag": [["North Star",1,0,0.6], ["Frostshard",2,0,1], ["Peppermint Prism",6,0,1]],
     "Santa Hat": [["Frostshard",1,0,1], ["Candy Cane",8,0,1], ["Peppermint Prism",4,0,1]],
-    "5 Gold Rings": [["Candy Cane",10,0,1], ["Peppermint Prism",2,0,1], ["Gold",20,0,1]],
+    "5 Gold Rings": [["Candy Cane",7,0,1], ["Peppermint Prism",2,0,1], ["Gold",20,0,1]],
     "Timelocked Soul": [["Eternium",1,0,1], ["Astral Spore",1,0,1], ["Red Beryl",3,0,1], ["Radiant Gold",5,0,1], ["Umbrite",1,0,1]],
     "Lava Lantern": [["Peridot",5,0,0.4], ["Onyx",5,0,0.4], ["Pyronium",3,0,0.4]],
     "Eye of Fire": [["Cinnabar",1,0,0.3], ["Fire Opal",1,0,0.3], ["Pyrelith",10,0,0.3]],

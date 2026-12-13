@@ -65,7 +65,7 @@ export default {
     },
     {
       loc: "Rubble Creek",
-      npc: "Sluice Mechanic",
+      npc: "Mechanic",
       n: "New Sluice [1]",
       sub: "Get familiar with using a sluice!",
       steps: ["Purchase a Wood Sluice Box."],
@@ -74,7 +74,7 @@ export default {
     },
     {
       loc: "Rubble Creek",
-      npc: "Sluice Mechanic",
+      npc: "Mechanic",
       n: "New Sluice [2]",
       sub: "Get familiar with using a sluice!",
       steps: ["Collect 5 items using a Sluice."],
@@ -111,7 +111,7 @@ export default {
     {
       loc: "Fortune River",
       npc: "Steve",
-      n: "He sells Sea Shells [1]",
+      n: "He Sells Sea Shells [1]",
       sub: "Find cool shells for Drake!",
       steps: ["Talk to Drake."],
       rw: "",
@@ -222,7 +222,7 @@ export default {
     },
     {
       loc: "Museum",
-      npc: "Museum Receptionist",
+      npc: "Receptionist",
       n: "Museum Restoration [2]",
       sub: "Restore the Museum to its former glory!",
       steps: ["Place a common item in a museum display."],
@@ -300,7 +300,7 @@ export default {
     {
       loc: "Sunset Beach",
       npc: "Drake",
-      n: "Unpearlelled Beauty (Only available after completing He Sells Sea Shells [2]",
+      n: "Unpearlelled Beauty (Only available after completing He Sells Sea Shells [2])",
       sub: "Help Drake with another task.",
       steps: ["Bring 1 Golden Pearl to Drake."],
       rw: "$750,000 • 1,000 XP",
@@ -469,7 +469,7 @@ export default {
       buff: "",
     },
     {
-      loc: "The Magma Furnace",
+      loc: "Magma Furnace",
       npc: "Master of the Forge",
       n: "The Deep Forge",
       sub: "",
@@ -526,7 +526,7 @@ export default {
     {
       loc: "Frostbitten Path",
       npc: "Mountain Surveyor",
-      n: "Clearing The Path [3]",
+      n: "Clearing the Path [3]",
       sub: "Help the Mountain Surveyor weaken the debris blocking the trail.",
       steps: ["Bring 1 Volcanic Core to the Surveyor.", "Bring 1 Vortessence to the Surveyor."],
       rw: "$25,000,000 • 500,000 XP • 1 Blueprint • 1,500 Meteor Shards",
@@ -616,7 +616,7 @@ export default {
     {
       loc: "Enchanted Ruins",
       npc: "Ruins Archaeologist",
-      n: "Legacy of the Round table [1]",
+      n: "Legacy of the Round Table [1]",
       sub: "Help the Ruins Archaeologist gather samples of varying metals found within the ruins.",
       steps: [
         "Collect 500 Gold.",
@@ -631,7 +631,7 @@ export default {
     {
       loc: "Enchanted Ruins",
       npc: "Ruins Archaeologist",
-      n: "Legacy of the Round table [2]",
+      n: "Legacy of the Round Table [2]",
       sub: "Continue assisting the Archaeologist with his research.",
       steps: ["Talk to the Ruins Archaeologist."],
       rw: "",
@@ -640,7 +640,7 @@ export default {
     {
       loc: "Enchanted Ruins",
       npc: "Ruins Archaeologist",
-      n: "Legacy of the Round table [3]",
+      n: "Legacy of the Round Table [3]",
       sub: "Bring the required artifact to decipher the ancient text.",
       steps: ["Bring 1 Amulet of Life to the Ruins Archaeologist."],
       rw: "$25,000,000 • 500,000 XP • 1 Blueprint • 1,500 Meteor Shards",
@@ -870,7 +870,7 @@ export default {
     },
     {
       loc: "Meteor Valley",
-      npc: "Valley Girl",
+      npc: "Clockmaker",
       n: "Clockwork Coolant",
       sub: "The clockmaker needs a coolant for their new invention.",
       steps: [
@@ -1115,6 +1115,11 @@ export default {
       d: "The Receptionist is an NPC located in the Museum. They can be found at the front desk after entering.",
     },
     {
+      n: "Bored Resident",
+      reg: "Museum",
+      d: "The Bored Resident is a quest-giving NPC at the Museum. Their quest sends you to the Receptionist.",
+    },
+    {
       n: "Pirate",
       reg: "Sunset Beach",
       d: "The Pirate is a quest-giving NPC located at Sunset Beach. They are searching for a legendary treasure, but ultimately give up after the player succeeds in finding it.",
@@ -1278,12 +1283,12 @@ export default {
     {
       n: "Flame Priest",
       reg: "Magma Furnace",
-      d: "The Flame Priest is a quest-giving NPC found below the volcano on Caldera Park. He blocks access to the The Magma Furnace until the player completes his quest, Fire Protection, by bringing him a Fire Opal.",
+      d: "The Flame Priest is a quest-giving NPC found below the volcano on Caldera Park. He blocks access to the Magma Furnace until the player completes his quest, Fire Protection, by bringing him a Fire Opal.",
     },
     {
       n: "Master of the Forge",
       reg: "Magma Furnace",
-      d: "The Master of the Forge is a quest-giving NPC in The Magma Furnace, inside the volcano in Caldera Park. A boisterous smith who demands great sacrifice for top-tier gear, he is happy to mentor any aspiring crafter, so long as they don't leave a mess or sue him for magma-related injuries.",
+      d: "The Master of the Forge is a quest-giving NPC in the Magma Furnace, inside the volcano in Caldera Park. A boisterous smith who demands great sacrifice for top-tier gear, he is happy to mentor any aspiring crafter, so long as they don't leave a mess or sue him for magma-related injuries.",
     },
     {
       n: "Arctic Traveler",
@@ -1387,9 +1392,9 @@ export default {
     {
       n: "Ancient Sword",
       reg: "Enchanted Ruins",
-      d: "The Ancient Sword is an interactive object located in a the Enchanted Ruins. It is a legendary weapon that requires the player to wear the Helm of the Round to start its multi-stage quest-line.",
+      d: "The Ancient Sword is an interactive object located in the Enchanted Ruins. It is a legendary weapon that requires the player to wear the Helm of the Round to start its multi-stage quest-line.",
     },
-    { n: "Skeleton", reg: "Abyssal Depths", d: "" },
+    { n: "Skeleton", reg: "Abyssal Depth", d: "" },
     {
       n: "Merchant",
       reg: "Haunted Creek",
@@ -1482,6 +1487,11 @@ export default {
       d: "The Froggy is a quest-giving NPC located at the Fungal Marsh. He communicates through various ribbits and appears to be hungry.",
     },
     {
+      n: "Bog Witch",
+      reg: "Fungal Marsh",
+      d: "The Bog Witch is an NPC located in the Fungal Marsh. She makes the new crucible in the Brewing Trouble quest.",
+    },
+    {
       n: "Merchant",
       reg: "North Pole",
       d: "The Merchant is a recurring NPC in Prospecting!. They appear in multiple towns and digsites, allowing the player to sell Minerals and equipment for money.",
@@ -1525,6 +1535,11 @@ export default {
       d: "The Concussed Resident is a quest-giving NPC located in the Meteor Valley. He is currently recovering from a direct hit to the head by a falling meteor, an unfortunate accident that caused him to drop all of his belongings into the river and left him far too dizzy to retrieve them himself.",
     },
     {
+      n: "Clockmaker",
+      reg: "Meteor Falls",
+      d: "The Clockmaker is a quest-giving NPC located at Meteor Falls. They need a coolant for their new invention.",
+    },
+    {
       n: "Meteor Wisp",
       reg: "Starfall River",
       d: 'The Meteor Wisp is a quest-giving NPC located in the Meteor Valley. This nearly intangible spirit refers to players as "fleshlings" and is currently undergoing a mid-eternity crisis because it\'s fading away.',
@@ -1540,6 +1555,11 @@ export default {
       d: 'The Valley Golem is a quest-giving NPC located in the Meteor Valley. A gentle but loud giant who simply wants to collect "shinies." Because he has grown too large to move effectively, he relies on "tiny person things" to bring him a hoard of colorful gems, rewarding them with the meteor shards that naturally sprout from his stony skin.',
     },
     {
+      n: "Fallen Crate",
+      reg: "Starfall River",
+      d: "The Fallen Crate is a mysterious crate at Starfall River that starts a quest.",
+    },
+    {
       n: "Meteor Guardian",
       reg: "Astral Caverns",
       d: "The Meteor Guardian is a quest-giving NPC located in the Meteor Valley. He is a dramatic spirit who insists the sky is falling-literally.",
@@ -1552,7 +1572,7 @@ export default {
     {
       n: "Cave Diver",
       reg: "Astral Caverns",
-      d: "The Cave Diver can be found risking his life[ahem, sorry] exploring a flooded underground passage off of the Astral Caverns. If you help him fix his boat, he can use the underground route to take you to the Sunscorched Desert.",
+      d: "The Cave Diver can be found risking his life exploring a flooded underground passage off of the Astral Caverns. If you help him fix his boat, he can use the underground route to take you to the Sunscorched Desert.",
     },
     {
       n: "Trader",
@@ -1604,7 +1624,7 @@ export default {
     {
       n: "Cave Diver",
       reg: "Sandstone Stream",
-      d: "The Cave Diver can be found risking his life[ahem, sorry] exploring a flooded underground passage off of the Astral Caverns. If you help him fix his boat, he can use the underground route to take you to the Sunscorched Desert.",
+      d: "The Cave Diver can be found risking his life exploring a flooded underground passage off of the Astral Caverns. If you help him fix his boat, he can use the underground route to take you to the Sunscorched Desert.",
     },
     {
       n: "Craftsman",
@@ -1617,12 +1637,12 @@ export default {
       d: "The River Researcher is a quest-giving NPC standing on the dock at the Sandstone Stream.",
     },
     {
-      n: "Desert_Kid",
+      n: "Desert Kid",
       reg: "Sandstone Stream",
       d: "The Kid is an NPC in the town near Sandstone Stream in the Sunscorched Desert.",
     },
     {
-      n: "Desert_Resident",
+      n: "Desert Resident",
       reg: "Sandstone Stream",
       d: "The Resident is an NPC standing under one of the few trees in the Sandstone Stream town.",
     },
@@ -1630,6 +1650,11 @@ export default {
       n: "Resting Traveler",
       reg: "Sandstone Stream",
       d: "The Resting Traveler is a quest-giving NPC near the Pyramid in the Sunscorched Desert.",
+    },
+    {
+      n: "Desert Alchemist",
+      reg: "Sunscorched Desert",
+      d: "The Desert Alchemist is a potion-selling NPC in the Sunscorched Desert. Their crucible cracked, and they need help getting a new one.",
     },
     {
       n: "Camel",
@@ -1652,7 +1677,7 @@ export default {
       d: "There are two Tourist NPCs standing near the Pyramid's entrance in the Sunscorched Desert.",
     },
     {
-      n: "Pyramid_Resident",
+      n: "Pyramid Resident",
       reg: "Mystic Floodplains",
       d: "The Resident is an NPC standing near the Mystic Floodplains waypoint, next to the pyramid.",
     },
@@ -1720,7 +1745,7 @@ export default {
     {
       n: "Nimue's Blessing",
       relic: ["Spirit Orb"],
-      d: "Nimue's Blessing is an every-30-minute event lasting 15 minutes in the Overgrown Caves (not including Abyssal Depths). It can also be spawned using the Spirit Orb relic.",
+      d: "Nimue's Blessing is an every-30-minute event lasting 15 minutes in the Overgrown Caves (not including Abyssal Depth). It can also be spawned using the Spirit Orb relic.",
       fx: [
         "Multiplicative 1.5× Luck and increased modifier chance from panning at following locations:",
         "  Overgrown Grotto",

@@ -44,7 +44,7 @@ function passive(p){const o={};let lm=1;String(p||"").split(/,\s*/).forEach(t=>{
 const eqVal=(s,l,q,mult)=>{const lo=l==="5"?s[1]:s[3],hi=l==="5"?s[2]:s[4];return (lo+(hi-lo)*q/100)*ptMutMul(s[0],mult)};
 // Beach Umbrella and Mass Reactor add base luck for the next pan, from how many minerals a pan holds.
 // Minerals per pan: average panItems (the game's formula, shared), most ≈ 2.5 × √capacity.
-// Umbrella: +25 per modified mineral (chance 1 − 0.937^(Modifier Boost ×)). Reactor: +25 per mineral over 20.
+// Umbrella: +25 per modified mineral (chance: ptAnyMod). Reactor: +25 per mineral over 20.
 const TRROLL={"Beach Umbrella":1,"Mass Reactor":1};
 function trkLuck(n,cap,mb,max){const c=Math.max(0,cap),k=max?2.5*Math.sqrt(c):panItems(c),pm=ptAnyMod(mb);
   return {n:k,pm,luck:n==="Beach Umbrella"?25*k*pm:Math.max(0,25*(k-20))}}
