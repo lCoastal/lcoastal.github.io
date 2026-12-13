@@ -17,7 +17,7 @@ function render(){const t=$("q").value.trim().toLowerCase();
   $("count").textContent=`${rows.length} quests, ${Q.filter(isDone).length} of ${Q.length} finished`;
   $("list").innerHTML=LOCS.map(l=>{const rs=rows.filter(q=>q.loc===l);if(!rs.length)return "";const all=Q.filter(q=>q.loc===l),dn=all.filter(isDone).length;
     return `<section class="loc"><div class="lh"><h2>${esc(l)}</h2><span class="lbar">${dn} / ${all.length} done<span class="bar"><i style="width:${all.length?dn/all.length*100:0}%"></i></span></span></div><div class="qs">${rs.map(q=>{const s=st(q),done=isDone(q);
-      const rw=q.rw?q.rw.split(/\s*•\s*/).filter(Boolean).map(r=>`<span class="${/blueprint/i.test(r)?"bp":""}">${esc(r)}</span>`).join(""):"";
+      const rw=q.rw?q.rw.split(/\s*•\s*/).filter(Boolean).map(r=>`<span class="${/blueprint/i.test(r)?"bp":""}">${/blueprint/i.test(r)&&window.ptIc?ptIc("Blueprint","Relic"):""}${esc(r)}</span>`).join(""):"";
       return `<article class="q${done?" done":""}"><div class="qh"><div><b>${esc(q.n)}</b><div class="npc">${q.npc?"From "+esc(q.npc):""}</div></div><button type="button" class="donebtn" data-done="${q.i}" aria-pressed="${done}">${done?"✓ Done":"Mark done"}</button></div>
         ${q.sub?`<p class="qsub">${esc(q.sub)}</p>`:""}
         ${q.steps.length?`<ul class="steps">${q.steps.map((x,k)=>`<li><label class="${s.s[k]||s.d?"ok":""}"><input type="checkbox" data-q="${q.i}" data-k="${k}"${s.s[k]||s.d?" checked":""}><span>${linkM(x)}</span></label></li>`).join("")}</ul>`:""}

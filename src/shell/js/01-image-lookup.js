@@ -27,6 +27,8 @@ window.ptOpenWho = (w) => {
   else if (GEARTOOL[w.kind]) callTool("gear", "ptOpenGear", GEARTOOL[w.kind], w.name);
   else if (w.kind === "Rune") callTool("runes", "ptOpenItem", w.name);
   else if (w.kind === "Consumable") callTool("items", "ptOpenTab", /Totem$/.test(w.name) ? "tot" : "pot");
+  else if (w.kind === "Relic" && /Catalyst$/.test(w.name)) callTool("mutations", "ptOpenTab", "mut");
+  else if (w.kind === "Relic" && w.name === "Blueprint") show("equipment");
   else if (w.kind === "Relic") show("events");
   else if (w.kind === "Location") ptOpen("location", w.name);
 };

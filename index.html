@@ -14373,6 +14373,7 @@
     gap:8px;
   }
   :where(:root[data-tool="mutations"]) .mc {
+    position:relative;
     border:1px solid var(--line);
     border-top:4px solid var(--mc);
     border-radius:8px;
@@ -14385,6 +14386,18 @@
   :where(:root[data-tool="mutations"]) .mc b {
     font-family:var(--f-display);
     font-size:1.1rem;
+  }
+  /* the catalyst that gives this mutation */
+  :where(:root[data-tool="mutations"]) .mc .cat {
+    position:absolute;
+    top:8px;
+    right:10px;
+  }
+  :where(:root[data-tool="mutations"]) .mc .cat .pti {
+    width:44px;
+    height:44px;
+    margin:0;
+    display:block;
   }
   :where(:root[data-tool="mutations"]) .mc .x {
     font-family:var(--f-mono);
@@ -14916,6 +14929,14 @@
     padding:8px 12px;
     font-size:13.5px;
     background:color-mix(in srgb,var(--bp) 8%,transparent);
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  :where(:root[data-tool="equipment"]) .bpbox > .pti {
+    width:44px;
+    height:44px;
+    margin:0;
   }
   :where(:root[data-tool="equipment"]) .bpbox b {
     display:block;
@@ -18917,8 +18938,17 @@
     border-bottom:1px dashed var(--line);
   }
   :where(:root[data-tool="calc"]) .ibprow {
-    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-columns:auto minmax(0,1fr) auto;
     cursor:pointer;
+  }
+  /* blueprint picture: faded until you have it */
+  :where(:root[data-tool="calc"]) .ibprow > .pti {
+    width:30px;
+    height:30px;
+    margin:0;
+  }
+  :where(:root[data-tool="calc"]) .ibprow:not(:has(input:checked)) > .pti {
+    opacity:.4;
   }
   /* stars, roll and copies for owned pieces: their own line, under the buttons */
   :where(:root[data-tool="calc"]) .irow > .idet {
@@ -20061,6 +20091,14 @@
     "Relic: Starcaller": "src/images/relic/starcaller.webp?v=2c44e802",
     "Relic: Sand Spirit": "src/images/relic/sand-spirit.webp?v=1fac865d",
     "Relic: Void Shard": "src/images/relic/void-shard.webp?v=a89d547e",
+    "Relic: Blueprint": "src/images/relic/blueprint.webp?v=1444e739",
+    "Relic: Diamond Catalyst": "src/images/relic/diamond-catalyst.webp?v=a7641197",
+    "Relic: Festive Catalyst": "src/images/relic/festive-catalyst.webp?v=33ed5609",
+    "Relic: Scarab Catalyst": "src/images/relic/scarab-catalyst.webp?v=0c1afea5",
+    "Relic: Prismatic Catalyst": "src/images/relic/prismatic-catalyst.webp?v=c00e1506",
+    "Relic: Snow Globe": "src/images/relic/snow-globe.webp?v=f89a42cf",
+    "Relic: Mythic Summon": "src/images/relic/mythic-summon.webp?v=755c2d56",
+    "Relic: Warp Device": "src/images/relic/warp-device.webp?v=49dbfba4",
   };
   // full addresses, so they work inside the tool frames and match an <img>'s .src
   for (const k in PT_IMG) PT_IMG[k] = new URL(PT_IMG[k], document.baseURI).href;
@@ -31622,7 +31660,7 @@ render();
     <span class="count" id="count"><\/span>
   <\/section>
   <div id="list" data-lx="l-flex-col-g18"><\/div>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);
@@ -31643,7 +31681,7 @@ function render(){const t=$("q").value.trim().toLowerCase();
   $("count").textContent=\`\${rows.length} quests, \${Q.filter(isDone).length} of \${Q.length} finished\`;
   $("list").innerHTML=LOCS.map(l=>{const rs=rows.filter(q=>q.loc===l);if(!rs.length)return "";const all=Q.filter(q=>q.loc===l),dn=all.filter(isDone).length;
     return \`<section class="loc"><div class="lh"><h2>\${esc(l)}<\/h2><span class="lbar">\${dn} / \${all.length} done<span class="bar"><i style="width:\${all.length?dn/all.length*100:0}%"><\/i><\/span><\/span><\/div><div class="qs">\${rs.map(q=>{const s=st(q),done=isDone(q);
-      const rw=q.rw?q.rw.split(/\\s*•\\s*/).filter(Boolean).map(r=>\`<span class="\${/blueprint/i.test(r)?"bp":""}">\${esc(r)}<\/span>\`).join(""):"";
+      const rw=q.rw?q.rw.split(/\\s*•\\s*/).filter(Boolean).map(r=>\`<span class="\${/blueprint/i.test(r)?"bp":""}">\${/blueprint/i.test(r)&&window.ptIc?ptIc("Blueprint","Relic"):""}\${esc(r)}<\/span>\`).join(""):"";
       return \`<article class="q\${done?" done":""}"><div class="qh"><div><b>\${esc(q.n)}<\/b><div class="npc">\${q.npc?"From "+esc(q.npc):""}<\/div><\/div><button type="button" class="donebtn" data-done="\${q.i}" aria-pressed="\${done}">\${done?"✓ Done":"Mark done"}<\/button><\/div>
         \${q.sub?\`<p class="qsub">\${esc(q.sub)}<\/p>\`:""}
         \${q.steps.length?\`<ul class="steps">\${q.steps.map((x,k)=>\`<li><label class="\${s.s[k]||s.d?"ok":""}"><input type="checkbox" data-q="\${q.i}" data-k="\${k}"\${s.s[k]||s.d?" checked":""}><span>\${linkM(x)}<\/span><\/label><\/li>\`).join("")}<\/ul>\`:""}
@@ -31820,8 +31858,9 @@ $("tz").textContent=\`Times are shown in your local time (\${Intl.DateTimeFormat
 let onlyReg=false;
 function render(){const q=$("q").value.trim().toLowerCase();$("onlyReg").setAttribute("aria-pressed",String(onlyReg));
   const groups={};EV.filter(e=>(!onlyReg||/Regular/.test(e.cat))&&(!q||(e.n+" "+e.d+" "+(e.relic||[]).join(" ")+" "+e.fx.join(" ")).toLowerCase().includes(q))).forEach(e=>(groups[e.cat||"Other"]=groups[e.cat||"Other"]||[]).push(e));
+  const ORL=onlyReg?[]:((P.x2&&P.x2.relics)||[]).filter(r=>!q||(r.n+" "+r.d).toLowerCase().includes(q));
   const COL={"Regular Events":"var(--pt-no-event,var(--accent))","Limited-Time Events":"var(--ev)","Admin-Exclusive Events":"var(--pt-no-event,var(--c-exotic))"};
-  $("evs").innerHTML=Object.entries(groups).map(([c,es])=>\`<p class="grp">\${esc(c)}<\/p><div class="ev">\${es.map(e=>\`<div class="e" style="border-top:3px solid \${COL[c]||"var(--line)"}"><b>\${esc(e.n)}<\/b>\${(e.relic||[]).map(r=>\`<div class="rl">\${window.ptIc?ptIc(r,"Relic"):""}<span><span class="lab">Relic<\/span>\${esc(r)}<\/span><\/div>\`).join("")}\${e.d?\`<p>\${esc(e.d)}<\/p>\`:""}\${e.fx.length?\`<ul>\${e.fx.map(f=>\`<li\${f.startsWith("  ")?' data-lx="l-ff3657"':""}>\${esc(f.trim())}<\/li>\`).join("")}<\/ul>\`:""}<\/div>\`).join("")}<\/div>\`).join("")||'<div class="empty">No events match.<\/div>'}
+  $("evs").innerHTML=Object.entries(groups).map(([c,es])=>\`<p class="grp">\${esc(c)}<\/p><div class="ev">\${es.map(e=>\`<div class="e" style="border-top:3px solid \${COL[c]||"var(--line)"}"><b>\${esc(e.n)}<\/b>\${(e.relic||[]).map(r=>\`<div class="rl">\${window.ptIc?ptIc(r,"Relic"):""}<span><span class="lab">Relic<\/span>\${esc(r)}<\/span><\/div>\`).join("")}\${e.d?\`<p>\${esc(e.d)}<\/p>\`:""}\${e.fx.length?\`<ul>\${e.fx.map(f=>\`<li\${f.startsWith("  ")?' data-lx="l-ff3657"':""}>\${esc(f.trim())}<\/li>\`).join("")}<\/ul>\`:""}<\/div>\`).join("")}<\/div>\`).join("")+(ORL.length?\`<p class="grp">Other relics<\/p><div class="ev">\${ORL.map(r=>\`<div class="e" style="border-top:3px solid var(--line)"><div class="rl">\${window.ptIc?ptIc(r.n,"Relic"):""}<span>\${esc(r.n)}<\/span><\/div><p>\${esc(r.d)}<\/p><\/div>\`).join("")}<\/div>\`:"")||'<div class="empty">No events match.<\/div>'}
 $("q").oninput=render;$("onlyReg").onclick=()=>{onlyReg=!onlyReg;render()};
 render();tick();setInterval(tick,1000);
 <\/script>
@@ -31899,7 +31938,7 @@ render();
 
   <section id="p-mut" role="tabpanel" aria-labelledby="tab-mut" data-lx="l-flex-col-g14">
     <div class="card"><div class="top"><h2>What each mutation does<\/h2><button type="button" class="btn" id="imgMut">Save as image<\/button><\/div><p class="muted" data-lx="l-6cacdb">A mutation multiplies every stat on the item. Some also add a flat bonus on top. Each item can only have one mutation, and it's kept when you reforge or merge to 6★.<\/p><div class="mcards" id="mcards"><\/div><\/div>
-    <div class="card"><h2>Chance per roll at the Mutation Forge<\/h2><p class="muted" data-lx="l-6cacdb">The forge at Frozen Peak rerolls the mutation using the item's catalyst. Putting in more catalysts makes the better mutations more likely. These are the odds without any event running. Type any number in the Custom column to see the odds for that many catalysts.<\/p><div class="tw"><table class="t heat" id="chance"><\/table><\/div><p class="muted" data-lx="l-3e65a2"><b>How to read this:<\/b> these odds go by <b>how many<\/b> catalysts you put in, with no event running. Events can change them. A Prismatic Catalyst applies Prismatic directly, and a Festive Catalyst applies Festive.<\/p><\/div>
+    <div class="card"><h2>Chance per roll at the Mutation Forge<\/h2><p class="muted" data-lx="l-6cacdb">The forge at Frozen Peak rerolls the mutation using the item's catalyst. Putting in more catalysts makes the better mutations more likely. These are the odds without any event running. Type any number in the Custom column to see the odds for that many catalysts.<\/p><div class="tw"><table class="t heat" id="chance"><\/table><\/div><p class="muted" data-lx="l-3e65a2"><b>How to read this:<\/b> these odds go by <b>how many<\/b> catalysts you put in, with no event running. Events can change them. A Diamond, Festive or Prismatic Catalyst applies that mutation directly, and a Scarab Catalyst applies Sunforged.<\/p><\/div>
     <div class="card"><div class="top"><h2>Which catalyst each item needs<\/h2><button type="button" class="btn" id="imgCat">Save as image<\/button><\/div>
       <div class="tool"><input type="search" id="catQ" placeholder="Search equipment or catalyst…" aria-label="Search catalysts" autocomplete="off"><select id="catM" aria-label="Catalyst"><\/select><select id="catS" aria-label="Sort by"><option value="er">Sort: item rarity<\/option><option value="en">Sort: item name<\/option><option value="cn">Sort: catalyst<\/option><\/select><\/div>
       <div class="cfr"><span class="lab">Slot<\/span><span class="chips" id="catSlot"><\/span><\/div>
@@ -31939,7 +31978,7 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
 document.querySelector(".tabs").addEventListener("keydown",e=>{const i=TABS.findIndex(t=>t[0]===tab);if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const n=TABS[(i+(e.key==="ArrowRight"?1:TABS.length-1))%TABS.length][0];setTab(n);$("tab-"+n).focus()}});
 window.ptOpenTab=t=>setTab(t);
 // gear mutations
-$("mcards").innerHTML=X.muts.map(m=>\`<div class="mc" style="--mc:var(--pt-no-mutation,\${MC[m.n]||"var(--accent)"})"><b>\${esc(m.n)}<\/b><span class="x">×\${m.x}<\/span><small>\${Object.entries(m.a).map(([k,v])=>\`+\${v}\${PCTS.has(k)?"%":""} \${esc(k)}\`).join(", ")||"all stats"}\${m.ev?\`, \${esc(m.ev)}\`:""}<\/small><\/div>\`).join("");
+$("mcards").innerHTML=X.muts.map(m=>\`<div class="mc" style="--mc:var(--pt-no-mutation,\${MC[m.n]||"var(--accent)"})"><b>\${esc(m.n)}<\/b>\${m.cat&&window.ptIc?\`<span class="cat" title="\${esc(m.cat)}">\${ptIc(m.cat,"Relic")}<\/span>\`:""}<span class="x">×\${m.x}<\/span><small>\${Object.entries(m.a).map(([k,v])=>\`+\${v}\${PCTS.has(k)?"%":""} \${esc(k)}\`).join(", ")||"all stats"}\${m.ev?\`, \${esc(m.ev)}\`:""}<\/small><\/div>\`).join("");
 const order=["Prismatic","Overclocked","Granite","Diamond","Gold","Silver","None"];
 // the table above follows one rule: each catalyst has a 25% chance to roll a mutation (Silver 50, Gold 20, Diamond 9,
 // Granite 4.5, Overclocked 4.5, Prismatic 2 out of 90) and you keep the best one rolled. That gives the custom column.
@@ -32148,9 +32187,11 @@ const oneTag=x=>ONE_ONLY.has(x.n)?\`<span class="one1" title="You can only wear 
 const QUESTS=(P.x2&&P.x2.quests)||[];
 function bpQuests(x){const m=String(x.bp||"").match(/[“"]([^”"]+)[”"]/);if(!m)return [];const nz=t=>t.toLowerCase().replace(/[‘’]/g,"'").trim();const n=nz(m[1]);
   return QUESTS.filter(q=>{const qn=nz(q.n);return qn===n||qn.startsWith(n+" [")})}
+// where the blueprint comes from, without repeating "Needs a blueprint" or the full stop
+const bpText=x=>String(x.bp).replace(/^Needs a blueprint\\.\\s*/,"").replace(/\\.$/,"");
 function bpSection(x){if(!x.bp)return "";const qs=bpQuests(x);
   return \`<div class="psec" id="bpq"><h3><span>Blueprint<\/span>\${qs.length?\`<button type="button" class="btn" data-qopen="\${esc(qs[0].n.replace(/\\s*\\[\\d+\\]$/,""))}" data-lx="l-433164">Open in Quests<\/button>\`:""}<\/h3>
-    <p data-lx="l-11a525">\${esc(x.bp)}.<\/p>\${!qs.length&&/^Quest/.test(x.bp)?\`<p class="muted" data-lx="l-d34974">The quest's steps aren't in the Quests yet.<\/p>\`:""}
+    <p data-lx="l-11a525">\${esc(bpText(x))}.<\/p>\${!qs.length&&/^Quest/.test(x.bp)?\`<p class="muted" data-lx="l-d34974">The quest's steps aren't in the Quests yet.<\/p>\`:""}
     \${qs.map(q=>\`<div class="bpq"><div class="bpqh"><b>\${esc(q.n)}<\/b><span>\${esc(q.npc||"")}\${q.loc?\`, <span class="lk" data-location="\${esc(q.loc)}">\${esc(q.loc)}<\/span>\`:""}<\/span><\/div>
       \${q.steps&&q.steps.length?\`<ol>\${q.steps.map(t=>\`<li>\${esc(t)}<\/li>\`).join("")}<\/ol>\`:""}
       \${q.rw?\`<div class="bprw"><span class="lab">Rewards<\/span> \${esc(q.rw)}<\/div>\`:""}<\/div>\`).join("")}<\/div>\`}
@@ -32222,7 +32263,7 @@ function showEquip(i){
       <button type="button" class="btn" id="pclose">Close<\/button><\/div>
     \${x.d?\`<p class="desc">\${esc(x.d)}<\/p>\`:""}
     \${ONE_ONLY.has(x.n)?\`<p data-lx="l-9bea0d">Only one can be worn at a time.<\/p>\`:""}
-    \${x.bp?\`<div class="bpbox"><b>Needs a blueprint<\/b>\${x.bp==="Needs a blueprint"?"Where this blueprint comes from isn't known yet":esc(x.bp)}.<\/div>\`:""}
+    \${x.bp?\`<div class="bpbox">\${window.ptIc?ptIc("Blueprint","Relic"):""}<div><b>Needs a blueprint<\/b>\${x.bp==="Needs a blueprint"?"Where this blueprint comes from isn't known yet":esc(bpText(x))}.<\/div><\/div>\`:""}
     <div class="acts">\${tgHtml(x.n)}<button type="button" class="btn pri" id="addCk">Add to crafting checklist<\/button><button type="button" class="btn" id="addCk6">Add as 6★ (2 crafts)<\/button><\/div>
     <div class="psec"><h3>Stats by star level<\/h3><div class="tw"><table class="st"><tr><th>Stat<\/th><th>5★ max<\/th><th>6★ max<\/th><th>6★ Prismatic<\/th><th>6★ Sunforged<\/th><\/tr>
       \${(()=>{const S=statsAt(x,"s");return S.map(r=>{const s=x.st.find(z=>z[0]===r[0]);const u=r[2]?"%":"";return \`<tr><td>\${sName(r[0])}<\/td><td>\${s?fmt(at(s,"5"))+u:"-"}<\/td><td>\${s?fmt(at(s,"6"))+u:"-"}<\/td><td>\${s?fmt(at(s,"p"))+u:"-"}<\/td><td>\${fmt(r[1])+u}<\/td><\/tr>\`}).join("")})()}<\/table><\/div>
@@ -33975,7 +34016,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
   function rowHTML(x, o) {
     if (x.bpOnly) {
       const bp = ptInv.bp(x.n, o);
-      return \`<label class="irow ibprow"><span class="inm"><b\${x.col ? \` style="color:\${x.col}"\` : ""}>\${esc(x.n)}<\/b>\${det ? \`<small>\${esc(x.tag || "")}<\/small>\` : ""}<\/span><span class="ck"><input type="checkbox" data-ibp="\${esc(x.n)}"\${bp ? " checked" : ""} aria-label="I have the \${esc(x.n)} blueprint"> I have the blueprint<\/span><\/label>\`;
+      return \`<label class="irow ibprow">\${window.ptIc ? ptIc("Blueprint", "Relic") : ""}<span class="inm"><b\${x.col ? \` style="color:\${x.col}"\` : ""}>\${esc(x.n)}<\/b>\${det ? \`<small>\${esc(x.tag || "")}<\/small>\` : ""}<\/span><span class="ck"><input type="checkbox" data-ibp="\${esc(x.n)}"\${bp ? " checked" : ""} aria-label="I have the \${esc(x.n)} blueprint"> I have the blueprint<\/span><\/label>\`;
     }
     const s = ptInv.status(x.k, x.n, o);
     const key = x.k + "|" + x.n, mo = more.has(key);
@@ -39086,17 +39127,18 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       muts: [
         { n: "Silver", x: 1.1, a: {} },
         { n: "Gold", x: 1.2, a: {} },
-        { n: "Diamond", x: 1.35, a: {} },
+        { n: "Diamond", x: 1.35, a: {}, cat: "Diamond Catalyst", ev: "also via Diamond Catalyst" },
         { n: "Granite", x: 1.36, a: { "Dig Strength": 24, "Shake Strength": 6 } },
         { n: "Overclocked", x: 1.36, a: { "Dig Speed": 10, "Shake Speed": 10 } },
-        { n: "Festive", x: 1.4, a: { Luck: 50, "Size Boost": 10 }, ev: "Festive Catalyst / Candy Cane event" },
+        { n: "Festive", x: 1.4, a: { Luck: 50, "Size Boost": 10 }, cat: "Festive Catalyst", ev: "Festive Catalyst / Candy Cane event" },
         {
           n: "Sunforged",
           x: 1.5,
           a: { Luck: 300, "Sell Boost": 30 },
+          cat: "Scarab Catalyst",
           ev: "Scarab Catalyst only (Royal chests and the Sarcophagus in the Pharaoh's Tomb)",
         },
-        { n: "Prismatic", x: 1.6, a: {}, ev: "also via Prismatic Catalyst" },
+        { n: "Prismatic", x: 1.6, a: {}, cat: "Prismatic Catalyst", ev: "also via Prismatic Catalyst" },
       ],
       chances: {
         Prismatic: [
@@ -40969,6 +41011,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           d: "The Environmentalist is a quest-giving NPC standing on the shore of the lake in Lifespring Oasis.",
         },
       ],
+      // relics that do not start an event
+      relics: [{ n: "Warp Device", d: "A waypoint relic, used to travel around the map." }],
       events: [
         {
           n: "Blizzard",
@@ -41009,6 +41053,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Mythic Rift",
+          relic: ["Mythic Summon"],
           d: "",
           fx: [
             "Guarantees that one player will find a mythic ore from that area.",
@@ -44844,6 +44889,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     else if (GEARTOOL[w.kind]) callTool("gear", "ptOpenGear", GEARTOOL[w.kind], w.name);
     else if (w.kind === "Rune") callTool("runes", "ptOpenItem", w.name);
     else if (w.kind === "Consumable") callTool("items", "ptOpenTab", /Totem$/.test(w.name) ? "tot" : "pot");
+    else if (w.kind === "Relic" && /Catalyst$/.test(w.name)) callTool("mutations", "ptOpenTab", "mut");
+    else if (w.kind === "Relic" && w.name === "Blueprint") show("equipment");
     else if (w.kind === "Relic") show("events");
     else if (w.kind === "Location") ptOpen("location", w.name);
   };
@@ -45644,7 +45691,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 861<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 866<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -47319,6 +47366,9 @@ document.getElementById("jobs").addEventListener("click", (e) => {
   ((D.ench || {}).shovel || []).forEach((e) =>
     add(e.n + " (shovel enchant)", "Enchant", "Shovel enchant", "", () => callTool("mutations", "ptOpenTab", "sh")),
   );
+  ((D.ench || {}).muts || []).forEach((m) => {
+    if (m.cat) add(m.cat, "Catalyst", "Gives equipment the " + m.n + " mutation", ptIcon("Relic", m.cat), () => callTool("mutations", "ptOpenTab", "mut"));
+  });
   ((D.ench || {}).muts || []).forEach((m) =>
     add(m.n + " (mutation)", "Mutation", "Equipment mutation ×" + m.x, "", () =>
       callTool("mutations", "ptOpenTab", "mut"),
@@ -47374,6 +47424,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     add(e.n, "Event", e.cat || "Event", "", () => show("events"));
     (e.relic || []).forEach((r) => add(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")));
   });
+  (X2.relics || []).forEach((r) => add(r.n, "Relic", r.d, ptIcon("Relic", r.n), () => show("events")));
   LIST.forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
   GROUPS.forEach((g) =>
     g[4]

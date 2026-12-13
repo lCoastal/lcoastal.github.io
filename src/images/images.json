@@ -324,5 +324,13 @@
   ["Relic: Concentrated Chaos","relic/concentrated-chaos.webp"],
   ["Relic: Starcaller","relic/starcaller.webp"],
   ["Relic: Sand Spirit","relic/sand-spirit.webp"],
-  ["Relic: Void Shard","relic/void-shard.webp"]
+  ["Relic: Void Shard","relic/void-shard.webp"],
+  ["Relic: Blueprint","relic/blueprint.webp"],
+  ["Relic: Diamond Catalyst","relic/diamond-catalyst.webp"],
+  ["Relic: Festive Catalyst","relic/festive-catalyst.webp"],
+  ["Relic: Scarab Catalyst","relic/scarab-catalyst.webp"],
+  ["Relic: Prismatic Catalyst","relic/prismatic-catalyst.webp"],
+  ["Relic: Snow Globe","relic/snow-globe.webp"],
+  ["Relic: Mythic Summon","relic/mythic-summon.webp"],
+  ["Relic: Warp Device","relic/warp-device.webp"]
 ]

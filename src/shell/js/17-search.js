@@ -89,6 +89,9 @@ D.locs.forEach((l) =>
 ((D.ench || {}).shovel || []).forEach((e) =>
   add(e.n + " (shovel enchant)", "Enchant", "Shovel enchant", "", () => callTool("mutations", "ptOpenTab", "sh")),
 );
+((D.ench || {}).muts || []).forEach((m) => {
+  if (m.cat) add(m.cat, "Catalyst", "Gives equipment the " + m.n + " mutation", ptIcon("Relic", m.cat), () => callTool("mutations", "ptOpenTab", "mut"));
+});
 ((D.ench || {}).muts || []).forEach((m) =>
   add(m.n + " (mutation)", "Mutation", "Equipment mutation ×" + m.x, "", () =>
     callTool("mutations", "ptOpenTab", "mut"),
@@ -144,6 +147,7 @@ const X2 = D.x2 || {};
   add(e.n, "Event", e.cat || "Event", "", () => show("events"));
   (e.relic || []).forEach((r) => add(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")));
 });
+(X2.relics || []).forEach((r) => add(r.n, "Relic", r.d, ptIcon("Relic", r.n), () => show("events")));
 LIST.forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
 GROUPS.forEach((g) =>
   g[4]

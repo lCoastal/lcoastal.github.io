@@ -1667,6 +1667,8 @@ export default {
       d: "The Environmentalist is a quest-giving NPC standing on the shore of the lake in Lifespring Oasis.",
     },
   ],
+  // relics that do not start an event
+  relics: [{ n: "Warp Device", d: "A waypoint relic, used to travel around the map." }],
   events: [
     {
       n: "Blizzard",
@@ -1707,6 +1709,7 @@ export default {
     },
     {
       n: "Mythic Rift",
+      relic: ["Mythic Summon"],
       d: "",
       fx: [
         "Guarantees that one player will find a mythic ore from that area.",

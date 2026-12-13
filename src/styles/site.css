@@ -14347,6 +14347,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   gap:8px;
 }
 :where(:root[data-tool="mutations"]) .mc {
+  position:relative;
   border:1px solid var(--line);
   border-top:4px solid var(--mc);
   border-radius:8px;
@@ -14359,6 +14360,18 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="mutations"]) .mc b {
   font-family:var(--f-display);
   font-size:1.1rem;
+}
+/* the catalyst that gives this mutation */
+:where(:root[data-tool="mutations"]) .mc .cat {
+  position:absolute;
+  top:8px;
+  right:10px;
+}
+:where(:root[data-tool="mutations"]) .mc .cat .pti {
+  width:44px;
+  height:44px;
+  margin:0;
+  display:block;
 }
 :where(:root[data-tool="mutations"]) .mc .x {
   font-family:var(--f-mono);
@@ -14890,6 +14903,14 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   padding:8px 12px;
   font-size:13.5px;
   background:color-mix(in srgb,var(--bp) 8%,transparent);
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+:where(:root[data-tool="equipment"]) .bpbox > .pti {
+  width:44px;
+  height:44px;
+  margin:0;
 }
 :where(:root[data-tool="equipment"]) .bpbox b {
   display:block;
@@ -18891,8 +18912,17 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   border-bottom:1px dashed var(--line);
 }
 :where(:root[data-tool="calc"]) .ibprow {
-  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-columns:auto minmax(0,1fr) auto;
   cursor:pointer;
+}
+/* blueprint picture: faded until you have it */
+:where(:root[data-tool="calc"]) .ibprow > .pti {
+  width:30px;
+  height:30px;
+  margin:0;
+}
+:where(:root[data-tool="calc"]) .ibprow:not(:has(input:checked)) > .pti {
+  opacity:.4;
 }
 /* stars, roll and copies for owned pieces: their own line, under the buttons */
 :where(:root[data-tool="calc"]) .irow > .idet {

@@ -67,7 +67,7 @@
   function rowHTML(x, o) {
     if (x.bpOnly) {
       const bp = ptInv.bp(x.n, o);
-      return `<label class="irow ibprow"><span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b>${det ? `<small>${esc(x.tag || "")}</small>` : ""}</span><span class="ck"><input type="checkbox" data-ibp="${esc(x.n)}"${bp ? " checked" : ""} aria-label="I have the ${esc(x.n)} blueprint"> I have the blueprint</span></label>`;
+      return `<label class="irow ibprow">${window.ptIc ? ptIc("Blueprint", "Relic") : ""}<span class="inm"><b${x.col ? ` style="color:${x.col}"` : ""}>${esc(x.n)}</b>${det ? `<small>${esc(x.tag || "")}</small>` : ""}</span><span class="ck"><input type="checkbox" data-ibp="${esc(x.n)}"${bp ? " checked" : ""} aria-label="I have the ${esc(x.n)} blueprint"> I have the blueprint</span></label>`;
     }
     const s = ptInv.status(x.k, x.n, o);
     const key = x.k + "|" + x.n, mo = more.has(key);

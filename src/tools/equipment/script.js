@@ -73,9 +73,11 @@ const oneTag=x=>ONE_ONLY.has(x.n)?`<span class="one1" title="You can only wear o
 const QUESTS=(P.x2&&P.x2.quests)||[];
 function bpQuests(x){const m=String(x.bp||"").match(/[“"]([^”"]+)[”"]/);if(!m)return [];const nz=t=>t.toLowerCase().replace(/[‘’]/g,"'").trim();const n=nz(m[1]);
   return QUESTS.filter(q=>{const qn=nz(q.n);return qn===n||qn.startsWith(n+" [")})}
+// where the blueprint comes from, without repeating "Needs a blueprint" or the full stop
+const bpText=x=>String(x.bp).replace(/^Needs a blueprint\.\s*/,"").replace(/\.$/,"");
 function bpSection(x){if(!x.bp)return "";const qs=bpQuests(x);
   return `<div class="psec" id="bpq"><h3><span>Blueprint</span>${qs.length?`<button type="button" class="btn" data-qopen="${esc(qs[0].n.replace(/\s*\[\d+\]$/,""))}" data-lx="l-433164">Open in Quests</button>`:""}</h3>
-    <p data-lx="l-11a525">${esc(x.bp)}.</p>${!qs.length&&/^Quest/.test(x.bp)?`<p class="muted" data-lx="l-d34974">The quest's steps aren't in the Quests yet.</p>`:""}
+    <p data-lx="l-11a525">${esc(bpText(x))}.</p>${!qs.length&&/^Quest/.test(x.bp)?`<p class="muted" data-lx="l-d34974">The quest's steps aren't in the Quests yet.</p>`:""}
     ${qs.map(q=>`<div class="bpq"><div class="bpqh"><b>${esc(q.n)}</b><span>${esc(q.npc||"")}${q.loc?`, <span class="lk" data-location="${esc(q.loc)}">${esc(q.loc)}</span>`:""}</span></div>
       ${q.steps&&q.steps.length?`<ol>${q.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}
       ${q.rw?`<div class="bprw"><span class="lab">Rewards</span> ${esc(q.rw)}</div>`:""}</div>`).join("")}</div>`}
@@ -147,7 +149,7 @@ function showEquip(i){
       <button type="button" class="btn" id="pclose">Close</button></div>
     ${x.d?`<p class="desc">${esc(x.d)}</p>`:""}
     ${ONE_ONLY.has(x.n)?`<p data-lx="l-9bea0d">Only one can be worn at a time.</p>`:""}
-    ${x.bp?`<div class="bpbox"><b>Needs a blueprint</b>${x.bp==="Needs a blueprint"?"Where this blueprint comes from isn't known yet":esc(x.bp)}.</div>`:""}
+    ${x.bp?`<div class="bpbox">${window.ptIc?ptIc("Blueprint","Relic"):""}<div><b>Needs a blueprint</b>${x.bp==="Needs a blueprint"?"Where this blueprint comes from isn't known yet":esc(bpText(x))}.</div></div>`:""}
     <div class="acts">${tgHtml(x.n)}<button type="button" class="btn pri" id="addCk">Add to crafting checklist</button><button type="button" class="btn" id="addCk6">Add as 6★ (2 crafts)</button></div>
     <div class="psec"><h3>Stats by star level</h3><div class="tw"><table class="st"><tr><th>Stat</th><th>5★ max</th><th>6★ max</th><th>6★ Prismatic</th><th>6★ Sunforged</th></tr>
       ${(()=>{const S=statsAt(x,"s");return S.map(r=>{const s=x.st.find(z=>z[0]===r[0]);const u=r[2]?"%":"";return `<tr><td>${sName(r[0])}</td><td>${s?fmt(at(s,"5"))+u:"-"}</td><td>${s?fmt(at(s,"6"))+u:"-"}</td><td>${s?fmt(at(s,"p"))+u:"-"}</td><td>${fmt(r[1])+u}</td></tr>`}).join("")})()}</table></div>

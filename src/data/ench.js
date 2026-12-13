@@ -161,17 +161,18 @@ export default {
   muts: [
     { n: "Silver", x: 1.1, a: {} },
     { n: "Gold", x: 1.2, a: {} },
-    { n: "Diamond", x: 1.35, a: {} },
+    { n: "Diamond", x: 1.35, a: {}, cat: "Diamond Catalyst", ev: "also via Diamond Catalyst" },
     { n: "Granite", x: 1.36, a: { "Dig Strength": 24, "Shake Strength": 6 } },
     { n: "Overclocked", x: 1.36, a: { "Dig Speed": 10, "Shake Speed": 10 } },
-    { n: "Festive", x: 1.4, a: { Luck: 50, "Size Boost": 10 }, ev: "Festive Catalyst / Candy Cane event" },
+    { n: "Festive", x: 1.4, a: { Luck: 50, "Size Boost": 10 }, cat: "Festive Catalyst", ev: "Festive Catalyst / Candy Cane event" },
     {
       n: "Sunforged",
       x: 1.5,
       a: { Luck: 300, "Sell Boost": 30 },
+      cat: "Scarab Catalyst",
       ev: "Scarab Catalyst only (Royal chests and the Sarcophagus in the Pharaoh's Tomb)",
     },
-    { n: "Prismatic", x: 1.6, a: {}, ev: "also via Prismatic Catalyst" },
+    { n: "Prismatic", x: 1.6, a: {}, cat: "Prismatic Catalyst", ev: "also via Prismatic Catalyst" },
   ],
   chances: {
     Prismatic: [
