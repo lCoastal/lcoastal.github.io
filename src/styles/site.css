@@ -11735,13 +11735,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   gap:8px;
   font-weight:600;
 }
-:where(:root[data-tool="buildcmp"]) .bn i {
-  width:10px;
-  height:10px;
-  border-radius:3px;
-  background:var(--bc);
-  flex:none;
-}
 :where(:root[data-tool="buildcmp"]) .bn small {
   display:block;
   font-weight:400;
