@@ -19476,3 +19476,19 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="upgrade"]) .iso[hidden] {
   display:none;
 }
+/* My setup: the line under Counting is always one row high, so the card doesn't jump */
+:where(:root[data-tool="calc"]) #isoNote {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  height:26px;
+  margin:4px 0;
+  white-space:nowrap;
+}
+:where(:root[data-tool="calc"]) #isoNote>span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+:where(:root[data-tool="calc"]) #isoNote>button {
+  flex:none;
+}

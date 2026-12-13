@@ -12,6 +12,8 @@ const MULT={Common:.005,Uncommon:.0075,Rare:.0125,Epic:.02,Legendary:.03,Mythic:
 const MODS=Object.fromEntries(P.mods.map(m=>[m[0],m]));
 window.S=null;let S={pan:"Rusty Pan",shovel:"Rusty Shovel",slots:{},mus:"board",b:{},n:{friendTotem:-1,friends:0,mastery:0,flatLuck:0,flatDig:0},owned:false};
 window.S=S;try{const s=JSON.parse(localStorage.getItem("pcalc")||"null");if(s)S=Object.assign(S,s,{b:Object.assign({},s.b),n:Object.assign(S.n,s.n)})}catch(e){}
+// a potion or consumable is on or off: drop copies an older version could add twice
+["pots","cons"].forEach(k=>{if(Array.isArray(S[k]))S[k]=[...new Set(S[k])]});
 {const seen=new Set();Object.keys(S.slots).sort().forEach(k=>{const v=S.slots[k];if(v&&["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"].includes(v.n)){if(seen.has(v.n))v.n="";else seen.add(v.n)}})}
 window.S=S;Object.values(S.slots).forEach(v=>{if(v&&v.l==="p"){v.l="6";v.m="Prismatic"}});
 const save=()=>{try{localStorage.setItem("pcalc",JSON.stringify(S,ptSkipDraftRoll))}catch(e){}};
@@ -283,7 +285,7 @@ const ANSI={Luck:32,Capacity:33,"Size Boost":31,"Modifier Boost":36,"Sell Boost"
 $("brkLvl").addEventListener("input",()=>{S.brkLevel=+$("brkLvl").value;save();renderParts()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-lvl]");if(!b)return;S.brkLevel=+b.dataset.lvl;save();renderParts()});
 function renderIso(){const off=S.isoOff||[];$("isoChips").innerHTML=GROUPS.map(([g,l])=>`<button type="button" class="chip" data-iso="${g}" aria-pressed="${!off.includes(g)&&!S.only}">${l}</button>`).join("");
-  const n=$("isoNote");if(S.only){const lbl=(parts(S).find(p=>p[0]===S.only)||[0,"that part"])[1];n.hidden=false;n.innerHTML=`Showing only <b>${esc(lbl)}</b>. <button type="button" class="rst" data-only-clear>Show everything</button>`}else if(off.length){n.hidden=false;n.textContent="Left out: "+off.map(g=>GROUPS.find(x=>x[0]===g)[1]).join(", ")+"."}else n.hidden=true}
+  const n=$("isoNote");if(S.only){const lbl=(parts(S).find(p=>p[0]===S.only)||[0,"that part"])[1];n.innerHTML=`<span>Showing only <b>${esc(lbl)}</b></span> <button type="button" class="rst" data-only-clear>Show everything</button>`}else n.textContent=off.length?"Left out: "+GROUPS.filter(([g])=>off.includes(g)).map(([,l])=>l).join(", ")+".":"Nothing left out."}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-iso]");if(c){S.only=null;const g=c.dataset.iso;const off=new Set(S.isoOff||[]);off.has(g)?off.delete(g):off.add(g);S.isoOff=[...off];save();render();return}
   if(e.target.closest("[data-only-clear]")){S.only=null;save();render();return}
   const p=e.target.closest("[data-only]");if(p){S.only=S.only===p.dataset.only?null:p.dataset.only;save();render();return}
@@ -351,12 +353,22 @@ function modChanceCalc(u,mbPct,luck){const anyMod=ptAnyMod;
 // A setup that isn't one tap yet only gets upgrades that don't take it further away
 const tapPart=t=>digFill(t["Dig Strength"])/Math.max(1,t.Capacity||0);
 const tapNeed=t=>Math.ceil(Math.max(1,t.Capacity||0)/digFill(1)-1e-9);
-function tapNote(){if(!S.upTap)return "";const t=compute(effState()).tot,d=tapNeed(t)-t["Dig Strength"];
-  return d>1e-6?`<b>Your setup isn't one tap yet:</b> it has ${fmt(t["Dig Strength"],0)} Dig Strength and needs ${fmt(tapNeed(t),0)}. Only upgrades that don't move it further away are shown. `:`Every upgrade here keeps your pan one tap${S.b&&S.b.strTotem?", with the Strength Totem on":""}. `}
+function tapNote(){if(!S.upTap)return "";const st=upState(),t=compute(st).tot,d=tapNeed(t)-t["Dig Strength"];
+  return d>1e-6?`<b>Your setup isn't one tap yet:</b> it has ${fmt(t["Dig Strength"],0)} Dig Strength and needs ${fmt(tapNeed(t),0)}. Only upgrades that don't move it further away are shown. `:`Every upgrade here keeps your pan one tap${st.b&&st.b.strTotem?", with the Strength Totem on":""}. `}
+// What the suggestions are worked out on: your setup without the groups left out under Counting. Showing a single part in the
+// breakdown is only a view, so it doesn't count here
+const upState=()=>{const k=S.only;S.only=null;try{return effState()}finally{S.only=k}};
+// the Counting group a suggestion belongs to. A left-out group looks empty here, so nothing from it is suggested:
+// it would offer what you already have, and Try it would go over your real gear or museum
+const upGroup=c=>/^Museum/.test(c.kind)?"museum":/^(Potion|Consumable|Totem|Rune)$/.test(c.kind)?"boosts":/^(Pan|Shovel|Trinket|Pan enchant)$/.test(c.kind)?"tools":"jewelry";
+const upOff=()=>GROUPS.filter(([g])=>g!=="events"&&(S.isoOff||[]).includes(g)).map(([,l])=>l);
+const upOffNote=()=>{const l=upOff();return l.length?`<b>${esc(l.join(", "))}</b> ${l.length>1||l[0]!=="Equipment"&&l[0]!=="Museum"?"are":"is"} left out under Counting in Your stats, so nothing from there is suggested. `:""};
+const upNone=()=>({boost:"boosts",museum:"museum"})[S.upCat]&&(S.isoOff||[]).includes({boost:"boosts",museum:"museum"}[S.upCat])?"Nothing to show: that group is left out under Counting in Your stats.":`Nothing here beats what you already have for this goal${S.upTap?" and keeps it one tap":""}.`;
 function upCandidates(){
-  const base=effState(),now=compute(base),w=upGoal()[1];const s0=uScore(now.tot,w);
+  const base=upState(),now=compute(base),w=upGoal()[1];const s0=uScore(now.tot,w);
   const tapMin=S.upTap?Math.min(1,tapPart(now.tot))-1e-9:-1,uGood=t=>tapPart(t)>=tapMin?uScore(t,w):-Infinity;
-  const out=[];const add=(c)=>{const t=compute(c.state).tot;const gain=uGood(t)-s0;if(gain<=1e-9)return;
+  const offG=new Set(S.isoOff||[]);
+  const out=[];const add=(c)=>{if(offG.has(upGroup(c)))return;const t=compute(c.state).tot;const gain=uGood(t)-s0;if(gain<=1e-9)return;
     const d={};Object.keys(w).forEach(s=>{const v=(t[s]||0)-(now.tot[s]||0);if(Math.abs(v)>0.01)d[s]=v});
     if(c.kind==="Rune"&&c.name==="Volcanic"&&w["Size Boost"])d["Size Boost"]=sizeEff(t)-(t["Size Boost"]||0);
     if(!Object.keys(d).length)return;out.push({...c,gain,d,tot:t})};
@@ -403,7 +415,7 @@ function upCandidates(){
   Object.values(bestMut).forEach(c=>add(c));
   // potions and limited consumables you don't have on yet. Halloween and Christmas treats only show with "Include event gear".
   ((P.x2||{}).potions||[]).forEach(po=>{if((base.pots||[]).includes(po.n))return;const st=clone(base);st.pots=[...(base.pots||[]),po.n];
-    const m=/\$/.test(po.cost||"")?uMoney(po.cost):0;add({kind:"Potion",name:po.n,where:[po.fx,po.where].filter(Boolean).join(", "),money:m,other:m?"":String(po.cost||"").replace(/Meteor Shards/i,"shards"),pans:0,limited:false,state:st,apply:()=>{S.pots=[...(S.pots||[]),po.n]}})});
+    const m=/\$/.test(po.cost||"")?uMoney(po.cost):0;add({kind:"Potion",name:po.n,where:[po.fx,po.where].filter(Boolean).join(", "),money:m,other:m?"":String(po.cost||"").replace(/Meteor Shards/i,"shards"),pans:0,limited:false,state:st,apply:()=>{S.pots=[...new Set([...(S.pots||[]),po.n])]}})});
   // luck trinkets, Beach Umbrella and Mass Reactor at both the average and the max roll
   [["Beach Umbrella",false],["Beach Umbrella",true],["Mass Reactor",false],["Mass Reactor",true],["Nomad's Compass",false],["Senet Die",false],["Candy Cane Trinket",false]].forEach(([n,mx])=>{
     if(base.trinket===n&&(!TRROLL[n]||!!base.trkMax===mx))return;const st=clone(base);st.trinket=n;st.trkMax=mx;
@@ -425,7 +437,7 @@ function upCandidates(){
     add({kind:"Rune",name:n,replaces:b.o,where:[R.d,n==="Volcanic"?`About ${fmt(compute(b.st).tot.scorch*100,1)}% of your ores are Scorching, so the Size Boost here is an average.`:"",R.w].filter(Boolean).join(" ").replace(/\.$/,""),money:0,pans:0,limited:false,state:b.st,apply:()=>{worn.forEach(x=>{if(!(S.runes||[]).includes(x)&&S.b[RUNEFLAG[x]])S.runes=(S.runes||[]).concat(x)});runeSwap(S,b.o,n)}})});
   const CEV={"Candy Corn":1,"Ghost Gummy":1,"Gingerbread Cookie":1};
   CONS.forEach(c=>{if((base.cons||[]).includes(c.n))return;const st=clone(base);st.cons=[...(base.cons||[]),c.n];
-    add({kind:"Consumable",name:c.n,where:c.fx,money:0,pans:0,limited:!!CEV[c.n],state:st,apply:()=>{S.cons=[...(S.cons||[]),c.n]}})});
+    add({kind:"Consumable",name:c.n,where:c.fx,money:0,pans:0,limited:!!CEV[c.n],state:st,apply:()=>{S.cons=[...new Set([...(S.cons||[]),c.n])]}})});
   // pan enchants: each one you don't have. Effort = rolls to hit it on the best enchant table (one roll counted as 10 pans),
   // or 1 when there's an Enchant Book for it
   const EN=P.ench||{pan:[]};
@@ -490,11 +502,11 @@ const upRow=(c,i,btns)=>{const gains=Object.entries(c.d).sort((a,b)=>Math.abs(b[
     return `<div class="upi${btns.length>1?" pth":""}">${btns.length>1?`<span class="upnum">${i+1}</span>`:""}<span class="upn"><b>${esc(c.name)}</b><span class="uph" title="${esc(meta)}">${esc(meta)}</span><span class="upg">${gains}</span></span>
       <span class="upb">${btns.join("")}</span></div>`};
 // boosts multiply (gear + flat points), so a goal stat at 0 from gear can't be raised by museum, totems or cookies
-function zeroNote(){const R=compute(effState());const z=Object.keys(upGoal()[1]).filter(k=>((R.base[k]||0)+(R.flat[k]||0))<=1e-9);
+function zeroNote(){const R=compute(upState());const z=Object.keys(upGoal()[1]).filter(k=>((R.base[k]||0)+(R.flat[k]||0))<=1e-9);
   return z.length?`<br><b>${esc(z.join(", "))}</b> is 0 from your gear, and museum, totem and cookie boosts multiply what gear gives, so they can't raise it yet. Gear with ${esc(z.join(" or "))} comes first.`:""}
 function renderPath(){const steps=upPath(8);const sk=(S.upSkip||[]).length;
-  $("upHint").innerHTML=tapNote()+`Each step is picked after the ones above it are done. Equipment is shown at 6★ and 100% quality.`+zeroNote()+(sk?` <button type="button" class="rst" data-upunskip="1">Bring back ${sk} skipped</button>`:"");
-  if(!steps.length){$("upList").innerHTML=`<p class="hint">Nothing here beats what you already have for this goal${S.upTap?" and keeps it one tap":""}.</p>`;UPLAST=[];return}
+  $("upHint").innerHTML=upOffNote()+tapNote()+`Each step is picked after the ones above it are done. Equipment is shown at 6★ and 100% quality.`+zeroNote()+(sk?` <button type="button" class="rst" data-upunskip="1">Bring back ${sk} skipped</button>`:"");
+  if(!steps.length){$("upList").innerHTML=`<p class="hint">${upNone()}</p>`;UPLAST=[];return}
   const tm=steps.reduce((a,c)=>a+(c.money||0),0),tp=steps.reduce((a,c)=>a+(c.pans||0),0);
   $("upList").innerHTML=steps.map((c,i)=>upRow(c,i,[`<button type="button" class="btn sm" data-upto="${i}" title="Applies steps 1 to ${i+1}">${i?"Do 1–"+(i+1):"Do it"}</button>`,`<button type="button" class="btn sm ghost" data-upskip="${i}" title="Leave this out and work the path out again">Skip</button>`])).join("")
     +`<div class="uptot"><span>Whole path</span><span class="upb">${steps.length>1?`<button type="button" class="btn sm" data-upto="${steps.length-1}" title="Applies every step at once">Do all ${steps.length}</button>`:""}</span></div>`;
@@ -505,8 +517,8 @@ const ucat=c=>/^Museum/.test(c.kind)?"museum":/^(Mutation|Pan enchant)/.test(c.k
 function renderUpList(){
   if(S.upMode==="path")return renderPath();
   const cf=S.upCat||"all";const list=upCandidates().filter(c=>cf==="all"||ucat(c)===cf).slice(0,10);
-  $("upHint").innerHTML=tapNote()+`Equipment is shown at 6★ and 100% quality. These are alternatives, so try one at a time; to do several at once, use the <button type="button" class="rst" data-uppath="1">Upgrade path</button>, which has a Do all button.`+zeroNote();
-  if(!list.length){$("upList").innerHTML=`<p class="hint">Nothing here beats what you already have for this goal${S.upTap?" and keeps it one tap":""}.</p>`;return}
+  $("upHint").innerHTML=upOffNote()+tapNote()+`Equipment is shown at 6★ and 100% quality. These are alternatives, so try one at a time; to do several at once, use the <button type="button" class="rst" data-uppath="1">Upgrade path</button>, which has a Do all button.`+zeroNote();
+  if(!list.length){$("upList").innerHTML=`<p class="hint">${upNone()}</p>`;return}
   $("upList").innerHTML=list.map((c,i)=>upRow(c,i,[`<button type="button" class="btn sm" data-uptry="${i}">Try it</button>`])).join("");
   UPLAST=list}
 const fv2=(s,v)=>(v<0?"−":"+")+(PCT.has(s)?fmt(Math.abs(v),1)+"%":fmt(Math.abs(v),Math.abs(v)<10?1:0));
