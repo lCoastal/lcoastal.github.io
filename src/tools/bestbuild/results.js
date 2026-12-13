@@ -88,13 +88,15 @@ $("run").onclick = async () => {
   $("prog").textContent = "";
   const chosen = U ? (UB || U.st) : O.st;
   const keepSel = LAST && LAST.keepSel;
-  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" ? O : U) ? keepSel : U ? "up" : "owned", builds: { owned: O && clone(O.st), up: clone(chosen) }, some, shot: shotName(fns) };
+  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" ? O : U) ? keepSel : U ? "up" : "owned", builds: { owned: O && clone(O.st), up: clone(chosen) }, some, highest: highestArea(fns), shot: shotName(fns) };
   showRes();
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 // what everyone starts with: the steps count from here when your own gear isn't used
 const fromNothing = (st) => Object.assign(clone(st), { pan: "Rusty Pan", panEn: "", shovel: "Rusty Shovel", shEn: "", trinket: "", slots: {}, museumBoard: {}, mus: "custom", runes: [], advRunes: [], b: Object.assign({}, st.b, { sun: false, solo: false, purity: false, vet: false }) });
+// no zone or mineral picked: name your highest area instead of one zone ("" when that's the last one in the game). null: there is a zone to name
+const highestArea = (fns) => { if (fns.m || fns.useBest || farmZone()) return null; const A = ptAreas(), i = ptLastIdx(); return S.budget === "all" || i < 0 || i >= A.length - 1 ? "" : A[i]; };
 const upTo = () => (S.budget === "all" ? "Anything in the game" : "Up to " + (ptAreas()[ptLastIdx()] || "my area"));
 
 // ---- upgrade plan: from the owned build to the upgrade build, best gain first; parts that only help together go together ----
@@ -385,6 +387,7 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   const items = [];
   if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(`${d.c}× ${d.m.n}: ${cap ? "capped" : "uncapped"} loadout, farm in ${b.z || "no zone your shovel can dig"}${b.cap ? ` with a luck cap of ${fmt(b.cap, 0)}` : ""}${b.z && cap === (S.drMode === "capped") ? ` (about ${fns.timeFmt(d.c / b.r)} with this build)` : ""}`); }); }
   else if (fns.useBest && n.zone) items.push(`Farm in ${n.zone} (the best zone for this build)`);
+  else if (L.highest != null) { if (L.highest) items.push(`Farm in your highest area: ${L.highest}`); }
   else if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
   if (!shot && S.showCons !== false) {
     const PK = pickedSet(), picked = new Set([...PK.b.map((k) => (BUFF_B.find((x) => x[0] === k) || [])[1]), ...PK.pots, ...PK.cons]);
@@ -510,8 +513,8 @@ document.addEventListener("click", async (e) => {
 // (only that build: nothing about what you own or wear now). The name is taken when the search runs, not from the form as it is now.
 function shotName(fns) {
   const g = GOALS.find((x) => x[0] === S.goal), dr = S.goal === "dredge";
-  if (S.goal === "modifier") return { title: huntLab().replace(/^./, (c) => c.toUpperCase()) + " hunting build", sub: [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" "), pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
-  const sub = dr ? (fns.DR || []).map((d) => `${fmt(d.c, 0)}× ${d.m.n}`).join(", ") : [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" ");
+  if (S.goal === "modifier") return { title: huntLab().replace(/^./, (c) => c.toUpperCase()) + " hunting build", sub: [fns.m && fns.m.n, fns.Z && !fns.useBest && highestArea(fns) === null && "in " + fns.Z].filter(Boolean).join(" "), pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
+  const sub = dr ? (fns.DR || []).map((d) => `${fmt(d.c, 0)}× ${d.m.n}`).join(", ") : [fns.m && fns.m.n, fns.Z && !fns.useBest && highestArea(fns) === null && "in " + fns.Z].filter(Boolean).join(" ");
   return { title: (g ? g[1] : "Best") + (dr ? (S.drMode === "capped" ? ", capped" : ", uncapped") : "") + " build", sub, pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
 }
 function shotHTML(st, c, both) {
@@ -563,7 +566,7 @@ function sheetText(st) {
   const L = LAST;
   let txt = L.cw.ptBuildTextOf(st);
   const g = GOALS.find((x) => x[0] === S.goal);
-  return txt.replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Build advisor: ${g ? g[1] : ""}${L.fns.m ? ", " + L.fns.m.n : ""}${L.fns.Z ? " in " + L.fns.Z : ""}\n`);
+  return txt.replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Build advisor: ${g ? g[1] : ""}${L.fns.m ? ", " + L.fns.m.n : ""}${L.fns.Z && !L.fns.useBest && L.highest == null ? " in " + L.fns.Z : ""}\n`);
 }
 // the "Don't have" list: shown under the build, each one can be taken off again
 function unownBar() {
