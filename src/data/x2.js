@@ -2255,8 +2255,8 @@ export default {
     {
       n: "Senet Die",
       fx: "Each full pan rolls a die: x0.5 to x3 luck.",
-      where: "Sunscorched Desert",
-      how: "Added with the Pharaoh's Tomb update. How to get it isn't known yet.",
+      where: "Pharaoh's Tomb",
+      how: "Found in the Pharaoh's Tomb, the pyramid in the Sunscorched Desert.",
       quest: "",
       cost: "",
       req: "",
@@ -2264,8 +2264,8 @@ export default {
     {
       n: "Embalmer's Salt",
       fx: "+0.25% sell value per item panned (max +100%). Resets when you sell.",
-      where: "Sunscorched Desert",
-      how: "Added with the Pharaoh's Tomb update. How to get it isn't known yet.",
+      where: "Pharaoh's Tomb",
+      how: "Found in the Pharaoh's Tomb, the pyramid in the Sunscorched Desert.",
       quest: "",
       cost: "",
       req: "",
@@ -2282,8 +2282,8 @@ export default {
     {
       n: "Nomad's Compass",
       fx: "+15% luck for each deposit you filled 5 pans in this hour (max 6).",
-      where: "",
-      how: "Not documented yet.",
+      where: "Pharaoh's Tomb",
+      how: "Found in the Pharaoh's Tomb, the pyramid in the Sunscorched Desert.",
       quest: "",
       cost: "",
       req: "",
