@@ -231,6 +231,24 @@ window.ptNeedsBp=e=>!!e&&(!!e.bp||/requires the\b[^.]*blueprint/i.test(e.d||""))
 window.ptMoneyPot=p=>!!p&&/^\$/.test(String(p.cost||"").trim())&&!/travel/i.test(p.where||"");
 // zones in the order you unlock them (the regions in the location data)
 window.ptRegions=()=>[...new Set((P.locs||[]).map(l=>l.rg))];
+// ---- "My last zone": what you can have got by then. Areas are numbered in unlock order; the limited-time ones don't count ----
+const PT_AREA_OF={"Waterfall Temple":"Crystal Caverns","Ancient Ruins":"Caldera Park","Given to the player upon joining.":"Rubble Creek"};
+window.ptAreas=()=>ptRegions().filter(r=>!/limited/i.test(r));
+window.ptAreaOf=n=>{n=String(n||"").replace(/\s*\(.*\)$/,"");if(PT_AREA_OF[n])return PT_AREA_OF[n];const l=(P.locs||[]).find(x=>x.n===n||x.rg===n);return l?l.rg:""};
+// the last zone as a number: -1 when it isn't set. The Void counts from Meteor Valley on, or as ticked
+window.ptLastIdx=()=>{const t=ptInv.prog().top;return /limited/i.test(t)?ptAreas().length-1:ptAreas().indexOf(t)};
+window.ptVoidOk=()=>{const v=ptInv.prog().void;return typeof v==="boolean"?v:ptLastIdx()>=ptAreas().indexOf("Meteor Valley")};
+window.ptAreaList=r=>(P.locs||[]).filter(l=>l.rg===r&&l.n!==r).map(l=>l.n).join(", ");
+// the first area a mineral drops in, or comes from a chest in. null: only limited-time zones or The Void
+const PT_MIN_CHEST={"Feather of Ma'at":"Pharaoh's Tomb"};
+let ptMinB=null;
+window.ptMinFirst=n=>{if(!ptMinB)ptMinB=Object.fromEntries((P.mins||[]).map(m=>[m.n,m]));const A=ptAreas(),ix=((ptMinB[n]||{}).ch||[]).map(c=>A.indexOf(ptAreaOf(c[0])));if(PT_MIN_CHEST[n])ix.push(A.indexOf(PT_MIN_CHEST[n]));const g=ix.filter(i=>i>=0);return g.length?Math.min(...g):null};
+// limited-time minerals count when The Void can drop them all year. The Void never makes a later zone's mineral count
+window.ptMinLim=n=>ptMinFirst(n)===null&&(ptMinB[n]?.ch||[]).some(c=>/^The Void \(/.test(c[0]));
+window.ptMinReach=(n,ti=ptLastIdx())=>{const f=ptMinFirst(n);return f!==null?f<=ti:n==="Voidstone"?ptVoidOk():ptMinLim(n)};
+window.ptGearReach=(g,ti=ptLastIdx())=>{if(!g||!g.price)return false;if(g.location==="The Void")return ptVoidOk();const i=ptAreas().indexOf(ptAreaOf(g.location));return i>=0&&i<=ti};
+// equipment: every mineral in its recipe has to be reachable
+window.ptEqReach=(e,ti=ptLastIdx())=>!!e&&!e.ev&&(e.rec||[]).every(x=>ptMinReach(x[1],ti));
 // enchants aren't asked for: pan enchant table 1, 2 and 3 count as reachable once your furthest area reaches the first zone with Aurorite, Aetherite and Aetherium; shovel enchants always count
 window.ptEnReach=(n)=>{const pe=((P.ench||{}).pan||[]).find(x=>x.n===n);if(!pe)return true;const R=ptRegions().filter(r=>!/limited/i.test(r)),ti=R.indexOf(ptInv.prog().top||R[0]);const rg=Object.fromEntries((P.locs||[]).map(l=>[l.n,l.rg]));const first=(mn)=>{const m=(P.mins||[]).find(x=>x.n===mn);if(!m)return 0;const ix=(m.ch||[]).map(c=>R.indexOf(rg[c[0]])).filter(i=>i>=0);return ix.length?Math.min(...ix):99};return["Aurorite","Aetherite","Aetherium"].some((mn,i)=>parseFloat((pe.ch||[])[i])>0&&first(mn)<=ti)};
 // the skipped list: folded to one line (count, Show, Reset skips) unless opened; open or not is remembered

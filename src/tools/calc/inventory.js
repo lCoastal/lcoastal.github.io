@@ -51,18 +51,17 @@
   try { det = localStorage.getItem("pt-inv-det") === "1"; } catch (e) {}
   // quick start: mark what comes from your furthest area and before as Have (only things not marked yet)
   const REGS = ptRegions().filter((r) => !/limited/i.test(r));
-  const zoneRg = Object.fromEntries((P.locs || []).map((l) => [l.n, l.rg]));
   function areaItems(top) {
     const ti = REGS.indexOf(top);
     if (ti < 0) return [];
     const ok = (rg) => { const i = REGS.indexOf(rg); return i >= 0 && i <= ti; };
-    const gear = [...G.pans, ...G.shovels].filter((g) => ok(g.location)).map((g) => ["item", g.name]);
-    const mins = P.mins.filter((m) => m.mu && m.mu.b && m.mu.b.length && (m.ch || []).some((c) => ok(zoneRg[c[0]]))).map((m) => ["min", m.n]);
+    const gear = [...G.pans, ...G.shovels].filter((g) => g.location !== "The Void" && ptGearReach(g, ti)).map((g) => ["item", g.name]);
+    const mins = P.mins.filter((m) => m.mu && m.mu.b && m.mu.b.length && (m.ch || []).some((c) => ok(ptAreaOf(c[0])))).map((m) => ["min", m.n]);
     return gear.concat(mins);
   }
   function quickHTML() {
     const p = ptInv.prog();
-    return `<div class="iquick"><b>Quick start</b><label class="fld"><span class="lab">Furthest area unlocked</span><select data-ip="top"><option value="">Not set</option>${REGS.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></label><button type="button" class="btn" data-iarea${p.top ? "" : " disabled"}>Mark everything up to here as Have</button><small class="hint">Marks the pans, shovels and museum minerals from this area and the ones before it. Things you already marked stay as they are. Then fix what's different below.</small></div>`;
+    return `<div class="iquick"><b>Quick start</b><label class="fld"><span class="lab">My last zone</span><select data-ip="top"><option value="">Not set</option>${REGS.map((r) => `<option value="${esc(r)}"${p.top === r ? " selected" : ""}>${esc(r)}${ptAreaList(r) ? `: ${esc(ptAreaList(r))}` : ""}</option>`).join("")}</select></label><button type="button" class="btn" data-iarea${p.top ? "" : " disabled"}>Mark everything up to here as Have</button><small class="hint">Marks the pans, shovels and museum minerals from this area and the ones before it. Things you already marked stay as they are. Then fix what's different below.</small></div>`;
   }
   function rowHTML(x, o) {
     if (x.bpOnly) {

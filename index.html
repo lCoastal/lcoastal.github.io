@@ -5710,6 +5710,14 @@
   :where(:root[data-tool="bestbuild"]) #rulesBox[open] > summary h2::after {
     content:"▾";
   }
+  /* Simple: only the four questions */
+  :root[data-tool="bestbuild"] .wrap.simple .adv { display:none; }
+  :root[data-tool="bestbuild"] .wrap.simple section.step > h2 { cursor:default; }
+  :root[data-tool="bestbuild"] .wrap.simple section.step > h2::after { content:none; }
+  :root[data-tool="bestbuild"] .qgrid .fld.wide { grid-column:1/-1; }
+  :root[data-tool="bestbuild"] .qgrid .fld select { max-width:100%; text-overflow:ellipsis; }
+  :root[data-tool="bestbuild"] .fld.need select { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  :root[data-tool="bestbuild"] .easy { margin:4px 0 10px; font-size:15px; }
   /* a folded step is just its title line */
   :where(:root[data-tool="bestbuild"]) section.step.folded > :not(h2) {
     display:none;
@@ -20372,6 +20380,24 @@ window.ptNeedsBp=e=>!!e&&(!!e.bp||/requires the\\b[^.]*blueprint/i.test(e.d||"")
 window.ptMoneyPot=p=>!!p&&/^\\$/.test(String(p.cost||"").trim())&&!/travel/i.test(p.where||"");
 // zones in the order you unlock them (the regions in the location data)
 window.ptRegions=()=>[...new Set((P.locs||[]).map(l=>l.rg))];
+// ---- "My last zone": what you can have got by then. Areas are numbered in unlock order; the limited-time ones don't count ----
+const PT_AREA_OF={"Waterfall Temple":"Crystal Caverns","Ancient Ruins":"Caldera Park","Given to the player upon joining.":"Rubble Creek"};
+window.ptAreas=()=>ptRegions().filter(r=>!/limited/i.test(r));
+window.ptAreaOf=n=>{n=String(n||"").replace(/\\s*\\(.*\\)$/,"");if(PT_AREA_OF[n])return PT_AREA_OF[n];const l=(P.locs||[]).find(x=>x.n===n||x.rg===n);return l?l.rg:""};
+// the last zone as a number: -1 when it isn't set. The Void counts from Meteor Valley on, or as ticked
+window.ptLastIdx=()=>{const t=ptInv.prog().top;return /limited/i.test(t)?ptAreas().length-1:ptAreas().indexOf(t)};
+window.ptVoidOk=()=>{const v=ptInv.prog().void;return typeof v==="boolean"?v:ptLastIdx()>=ptAreas().indexOf("Meteor Valley")};
+window.ptAreaList=r=>(P.locs||[]).filter(l=>l.rg===r&&l.n!==r).map(l=>l.n).join(", ");
+// the first area a mineral drops in, or comes from a chest in. null: only limited-time zones or The Void
+const PT_MIN_CHEST={"Feather of Ma'at":"Pharaoh's Tomb"};
+let ptMinB=null;
+window.ptMinFirst=n=>{if(!ptMinB)ptMinB=Object.fromEntries((P.mins||[]).map(m=>[m.n,m]));const A=ptAreas(),ix=((ptMinB[n]||{}).ch||[]).map(c=>A.indexOf(ptAreaOf(c[0])));if(PT_MIN_CHEST[n])ix.push(A.indexOf(PT_MIN_CHEST[n]));const g=ix.filter(i=>i>=0);return g.length?Math.min(...g):null};
+// limited-time minerals count when The Void can drop them all year. The Void never makes a later zone's mineral count
+window.ptMinLim=n=>ptMinFirst(n)===null&&(ptMinB[n]?.ch||[]).some(c=>/^The Void \\(/.test(c[0]));
+window.ptMinReach=(n,ti=ptLastIdx())=>{const f=ptMinFirst(n);return f!==null?f<=ti:n==="Voidstone"?ptVoidOk():ptMinLim(n)};
+window.ptGearReach=(g,ti=ptLastIdx())=>{if(!g||!g.price)return false;if(g.location==="The Void")return ptVoidOk();const i=ptAreas().indexOf(ptAreaOf(g.location));return i>=0&&i<=ti};
+// equipment: every mineral in its recipe has to be reachable
+window.ptEqReach=(e,ti=ptLastIdx())=>!!e&&!e.ev&&(e.rec||[]).every(x=>ptMinReach(x[1],ti));
 // enchants aren't asked for: pan enchant table 1, 2 and 3 count as reachable once your furthest area reaches the first zone with Aurorite, Aetherite and Aetherium; shovel enchants always count
 window.ptEnReach=(n)=>{const pe=((P.ench||{}).pan||[]).find(x=>x.n===n);if(!pe)return true;const R=ptRegions().filter(r=>!/limited/i.test(r)),ti=R.indexOf(ptInv.prog().top||R[0]);const rg=Object.fromEntries((P.locs||[]).map(l=>[l.n,l.rg]));const first=(mn)=>{const m=(P.mins||[]).find(x=>x.n===mn);if(!m)return 0;const ix=(m.ch||[]).map(c=>R.indexOf(rg[c[0]])).filter(i=>i>=0);return ix.length?Math.min(...ix):99};return["Aurorite","Aetherite","Aetherium"].some((mn,i)=>parseFloat((pe.ch||[])[i])>0&&first(mn)<=ti)};
 // the skipped list: folded to one line (count, Show, Reset skips) unless opened; open or not is remembered
@@ -22141,18 +22167,19 @@ start();
 <div class="wrap">
   <header>
     <h1>Build advisor<\/h1>
-    <p class="lede">Tell it what you want and what you have. It finds a build, explains it and says what to get first.<\/p>
+    <p class="lede">Answer four short questions. You get a build you can make, and what to get first.<\/p>
   <\/header>
 
-  <div class="foldbar"><button type="button" class="btn sm" id="foldAll">Collapse all<\/button><\/div>
+  <div class="chips modeb" id="mode" role="group" aria-label="How much to show"><\/div>
+  <div class="foldbar adv"><button type="button" class="btn sm" id="foldAll">Collapse all<\/button><\/div>
   <section class="card step">
-    <h2><span class="stn">1<\/span> Your goal<\/h2>
+    <h2><span class="stn">1<\/span> What do you want to do?<\/h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"><\/div>
     <p class="hint" id="goalTxt"><\/p>
     <div class="row" id="tgtRow">
       <div class="fld grow" id="minFld"><span class="lab">Target mineral <small class="opt">optional<\/small><\/span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Target mineral"><small class="hint" id="minWhy"><\/small><\/div>
       <label class="fld" id="kgFld"><span class="lab">Target weight (kg) <small class="opt">optional<\/small><\/span><input type="number" id="kg" min="0" step="0.1" inputmode="decimal"><small class="hint">Scores the chance of a find at least this heavy.<\/small><\/label>
-      <label class="ck" id="capFld" title="A luck cap only helps minerals that aren't the rarest in their zone. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap<\/label>
+      <label class="ck adv" id="capFld" title="A luck cap only helps minerals that aren't the rarest in their zone. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap<\/label>
     <\/div>
     <p class="hint" id="musKg"><\/p>
     <div class="drrow" id="drRow" hidden>
@@ -22164,7 +22191,7 @@ start();
       <div class="drq"><input type="search" id="dq2" placeholder="Mineral 3" autocomplete="off" aria-label="Request 3"><input type="number" id="dc2" min="1" step="1" value="1" aria-label="How many"><\/div>
       <div id="drWhich" class="chips"><\/div>
     <\/div>
-    <details id="custom" class="wbox" open><summary>Stat weights<\/summary>
+    <details id="custom" class="wbox adv" open><summary>Stat weights<\/summary>
       <p class="hint" id="wHint"><\/p>
       <p class="hint wedit" id="wEdit" hidden><\/p>
       <div class="weights" id="weights"><\/div>
@@ -22172,44 +22199,45 @@ start();
   <\/section>
 
   <section class="card step">
-    <h2><span class="stn">2<\/span> Where you play<\/h2>
-    <p class="hint">Saved in your profile in My setup › What I have, so every tool shares it.<\/p>
+    <h2><span class="stn">2<\/span> How far are you?<\/h2>
+    <p class="hint adv">Saved in your profile in My setup › What I have, so every tool shares it.<\/p>
     <div class="qgrid">
-      <label class="fld"><span class="lab">Zone you farm<\/span><select id="farm"><\/select><small class="hint">Sets the mineral mix and the Toughness your shovel needs.<\/small><\/label>
-      <label class="fld"><span class="lab">Furthest area unlocked<\/span><select id="top"><\/select><small class="hint">Gear from later areas counts as not available yet, unless you own it.<\/small><\/label>
-      <label class="fld"><span class="lab">Ring slots<\/span><select id="rings"><\/select><small class="hint">Pick 6 if you don't have the two Robux slots. Counts for every build here, Anything in the game too.<\/small><\/label>
-      <label class="fld"><span class="lab">Rune slots<\/span><select id="runeN"><\/select><small class="hint">Runes are picked for the goal, up to this many.<\/small><\/label>
+      <label class="fld wide" id="topFld"><span class="lab">My last zone<\/span><select id="top"><\/select><small class="hint" id="topTxt"><\/small><\/label>
+      <label class="fld"><span class="lab">Zone you farm<\/span><select id="farm"><\/select><small class="hint">The build gets enough Toughness to dig there.<\/small><\/label>
+      <label class="fld"><span class="lab">Ring slots<\/span><select id="rings"><\/select><small class="hint">Pick 6 if you didn't buy the two Robux slots.<\/small><\/label>
+      <label class="fld adv"><span class="lab">Rune slots<\/span><select id="runeN"><\/select><small class="hint">Runes are picked for the goal, up to this many.<\/small><\/label>
     <\/div>
-    <label class="ck" id="bzFld"><input type="checkbox" id="bestZone"> <span><b>Pick the best zone<\/b><small>For each build, the richest zone you've unlocked and its shovel can dig. Off: the zone below<\/small><\/span><\/label>
+    <label class="ck adv"><input type="checkbox" id="voidOk"> <span><b>I can get to The Void<\/b><small>Counts Voidstone (so the Vortex Ring too) and the Galactic tools. On by itself from Meteor Valley<\/small><\/span><\/label>
+    <label class="ck adv" id="bzFld"><input type="checkbox" id="bestZone"> <span><b>Pick the best zone<\/b><small>For each build, the richest zone you've unlocked and its shovel can dig. Off: the zone below<\/small><\/span><\/label>
   <\/section>
 
   <section class="card step">
-    <h2><span class="stn">3<\/span> How you play<\/h2>
+    <h2><span class="stn">3<\/span> How do you pan?<\/h2>
     <div class="qgrid">
       <label class="fld"><span class="lab">How you pan<\/span><select id="play"><option value="manual">By hand<\/option><option value="auto">Auto-pan<\/option><\/select><small class="hint">Auto-pan gets about two thirds of your luck unless the shovel has Mastered.<\/small><\/label>
     <\/div>
     <div class="asl">
-      <label class="ck" id="perfectFld"><input type="checkbox" id="perfect"> <span><b>I get perfect digs nearly every time<\/b><small>Needed for streak enchants (Rhythmic, Non Euclidean)<\/small><\/span><\/label>
-      <label class="ck"><input type="checkbox" id="streak"> <span><b>I can hold a full perfect-dig streak<\/b><small>Rhythmic up to 1.3× luck, Non Euclidean up to 2× capacity<\/small><\/span><\/label>
+      <label class="ck" id="perfectFld"><input type="checkbox" id="perfect"> <span><b>I get perfect digs nearly every time<\/b><small>Turn it off if you're not sure<\/small><\/span><\/label>
+      <label class="ck adv"><input type="checkbox" id="streak"> <span><b>I can hold a full perfect-dig streak<\/b><small>Rhythmic up to 1.3× luck, Non Euclidean up to 2× capacity<\/small><\/span><\/label>
       <label class="ck" id="masteredFld"><input type="checkbox" id="mastered"> <span><b>I have Mastered for auto-pan<\/b><small>The shovel enchant that gives auto-pan your full luck<\/small><\/span><\/label>
-      <label class="ck"><input type="checkbox" id="sun"> <span><b>I keep Sun Blessing charged<\/b><small>Pharaoh Set passive (Pan and Shovel): up to +2× luck, +100% dig and shake speed, +0.4× capacity<\/small><\/span><\/label>
-      <label class="ck"><input type="checkbox" id="nomad"> <span><b>I keep Nomad's Compass stacked<\/b><small>×1.9 luck once stacked<\/small><\/span><\/label>
-      <label class="ck"><input type="checkbox" id="night"> <span><b>I mostly play at night<\/b><small>Counts Night Luck and the Abyssal rune<\/small><\/span><\/label>
+      <label class="ck adv"><input type="checkbox" id="sun"> <span><b>I keep Sun Blessing charged<\/b><small>Pharaoh Set passive (Pan and Shovel): up to +2× luck, +100% dig and shake speed, +0.4× capacity<\/small><\/span><\/label>
+      <label class="ck adv"><input type="checkbox" id="nomad"> <span><b>I keep Nomad's Compass stacked<\/b><small>×1.9 luck once stacked<\/small><\/span><\/label>
+      <label class="ck adv"><input type="checkbox" id="night"> <span><b>I mostly play at night<\/b><small>Counts Night Luck and the Abyssal rune<\/small><\/span><\/label>
     <\/div>
   <\/section>
 
   <section class="card step">
-    <h2><span class="stn">4<\/span> What you can use<\/h2>
+    <h2><span class="stn">4<\/span> What should it use?<\/h2>
     <div class="chips" id="budget" role="group" aria-label="Grind budget"><\/div>
     <p class="hint" id="budgetTxt"><\/p>
     <label class="ck" id="noConsFld" hidden><input type="checkbox" id="allNoCons"> <span><b>Everything but consumables<\/b><small>Gear, equipment and museum from the whole game, but only potions, cookies and other consumables you own<\/small><\/span><\/label>
     <div class="row" id="budgetN"><label class="fld"><span class="lab">Upgrades at most<\/span><select id="nUp"><\/select><\/label><\/div>
-    <p class="hint" id="haveSum"><\/p>
+    <p class="hint adv" id="haveSum"><\/p>
     <p class="pt-emptybox" id="emptySum" hidden><\/p>
-    <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have<\/button><button type="button" class="btn" id="fromSheet">Start from a build sheet…<\/button><button type="button" class="btn" id="fromSetup">Start from My setup<\/button><\/div>
-    <label class="ck"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned<\/b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them<\/small><\/span><\/label>
-    <p class="hint" id="startSum"><\/p>
-    <details class="lim"><summary>Crafting, reforging and museum limits<\/summary>
+    <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have<\/button><button type="button" class="btn adv" id="fromSheet">Start from a build sheet…<\/button><button type="button" class="btn adv" id="fromSetup">Start from My setup<\/button><\/div>
+    <label class="ck adv"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned<\/b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them<\/small><\/span><\/label>
+    <p class="hint adv" id="startSum"><\/p>
+    <details class="lim adv"><summary>Crafting, reforging and museum limits<\/summary>
       <div class="qgrid">
         <label class="fld"><span class="lab">Hardest new museum mineral<\/span><select id="musMax"><\/select><small class="hint">Minerals you own always count.<\/small><\/label>
       <\/div>
@@ -22221,7 +22249,7 @@ start();
     <\/details>
   <\/section>
 
-  <section class="card step">
+  <section class="card step adv">
     <h2><span class="stn">5<\/span> Boosts and consumables<\/h2>
     <p class="hint"><b>Can you keep the Strength and Luck Totems going in a normal session?<\/b> Always counts in the build's normal stats. Sometimes gets a second set of stats with it on. Never leaves it out.<\/p>
     <div class="pickbox">
@@ -22232,7 +22260,7 @@ start();
     <div class="buffs" id="buffs"><\/div>
   <\/section>
 
-  <section class="card step">
+  <section class="card step adv">
     <details id="rulesBox"><summary><h2><span class="stn">6<\/span> Rules and preferences <small class="opt">optional<\/small><\/h2><\/summary>
       <p class="hint">Rules must be met. If no build meets them all, you get the closest one and what it misses. Preferences only rank the builds that pass.<\/p>
       <div class="asl">
@@ -22250,6 +22278,7 @@ start();
     <\/details>
   <\/section>
 
+  <p class="hint" id="hidOn" hidden><\/p>
   <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build<\/button><span class="hint" id="prog" aria-live="polite"><\/span><\/div>
   <div id="skipBar"><\/div>
 
@@ -22269,7 +22298,8 @@ let S = {
   curOwned: true, pick: false, pickK: { tot: true, money: true, other: false, relic: false }, showCons: true, budget: "few", nUp: 3, musMax: "Exotic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
 };
-try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); } catch (e) {}
+S.simple = true; // the short version of the page
+try { const sv = localStorage.getItem("pt-advisor"); if (sv) Object.assign(S, JSON.parse(sv)); else Object.assign(S, { budget: "long", reforge: false }); } catch (e) {}
 if (S.goal === "museum") S.goal = "hybrid";
 const save = () => { try { localStorage.setItem("pt-advisor", JSON.stringify(S)); } catch (e) {} };
 // Hybrid got a new score: slider changes saved against the old one no longer mean the same, so they start over once
@@ -22309,20 +22339,26 @@ const usefulOf = () => (S.goal === "custom" ? (() => { const u = new Set(); Obje
 // ---- drop model (same as Luck odds / Best luck cap) ----
 const minObj = () => MINS.find((m) => m.n === S.min) || null;
 function zoneInfo() {
-  const farm = PROG().farm, m = minObj();
+  const farm = farmZone(), m = minObj(), auto = farm || autoZone();
   if (m) {
-    const zs = zonesOf(m);
-    if (farm && zs.includes(farm)) return { z: farm, note: "" };
+    const all = zonesOf(m), can = all.filter(reached), zs = can.length ? can : all;
+    if (farm && all.includes(farm)) return { z: farm, note: "" };
     const best = zs.slice().sort((a, b) => (effFn(b, m) || (() => 0))(1000) - (effFn(a, m) || (() => 0))(1000))[0] || "";
-    return { z: best, note: farm ? \`\${m.n} doesn't drop in \${farm}, so this uses \${best}, where it drops most.\` : \`No farming zone set, so this uses \${best}, where \${m.n} drops most.\` };
+    if (!can.length) return { z: best, note: \`\${m.n} doesn't drop in any zone up to your last one. This uses \${best || "no zone"}.\` };
+    return { z: best, note: farm ? \`\${m.n} doesn't drop in \${farm}, so this uses \${best}, where it drops most.\` : \`This uses \${best}, where \${m.n} drops most.\` };
   }
-  if (S.bestZone !== false && (S.goal === "money" || S.goal === "persell")) return { z: farm || "", note: "" };
-  return { z: farm || "", note: farm ? "" : "No farming zone set: zone-based numbers are left out." };
+  if (S.bestZone !== false && (S.goal === "money" || S.goal === "persell")) return { z: auto, note: "" };
+  return { z: auto, note: farm ? "" : auto ? \`You didn't pick a zone to farm, so this uses \${auto}.\` : "No farming zone set: zone-based numbers are left out." };
 }
 
-// every zone you could farm: unlocked (furthest area; the first area only when that's not set), with its Toughness
+// every zone you could farm: unlocked (up to your last zone; the first area only when that's not set), with its Toughness
 const zoneReg = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z)); return l ? l.rg : ""; };
-const reached = (z) => { const r = zoneReg(z); return !r || REG.indexOf(r) <= REG.indexOf(PROG().top || REG[0]); };
+const lastIdx = () => { const i = ptLastIdx(); return i >= 0 ? i : S.budget === "all" ? ptAreas().length - 1 : 0; };
+const reached = (z) => { const r = zoneReg(z); if (!r) return true; const i = ptAreas().indexOf(r); return i >= 0 && i <= lastIdx(); };
+// no zone picked: the first zone of your last area (the Tomb has limited pans, so the area before it)
+const autoZone = () => { if (ptLastIdx() < 0) return ""; const A = ptAreas(), i = A[lastIdx()] === "Pharaoh's Tomb" ? lastIdx() - 1 : lastIdx(); const l = LOCS.find((x) => x.rg === A[i]); return l ? l.n : ""; };
+// the zone you farm, if you can be there (limited-time zones always count)
+const farmZone = () => { const f = PROG().farm; return f && (reached(f) || ptAreas().indexOf(zoneReg(f)) < 0) ? f : ""; };
 function bestZones() {
   return Object.keys(LOC).filter((z) => fullList(z).length && (LOC[z].length > 1 || baseLoc(z) !== z) && !isTomb(z)).map((z) => {
     return { z, rg: zoneReg(z), t: toughOf(z) };
@@ -22497,17 +22533,21 @@ const curNames = () => {
 // equipment you can make right now: not limited-time, crafting on, and the blueprint if it needs one
 // parts you said you don't have (from the build's "Don't have" buttons): left out of "with what you own"
 const unowned = (k, n) => (S.unown || []).includes(k + "|" + n);
-function canMakeNow(n) { if (unowned("item", n)) return false; const e = EQB[n]; return !!e && !e.ev && S.craft && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
+function canMakeNow(n) { if (unowned("item", n)) return false; const e = EQB[n]; return !!e && !e.ev && S.craft && ptEqReach(e, lastIdx()) && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
 function owns(n) { if (unowned("item", n)) return false; return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
 function ownsEn(n) { if (unowned("en", n)) return false; return ptEnReach(n) || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
 // areas of What I have with nothing selected count as nothing unlocked (and the results say so)
 const TRINKETS = (X2.trinkets || []).map((t) => t.n);
+const TRINKB = Object.fromEntries((X2.trinkets || []).map((t) => [t.n, t]));
 const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || [])].map((x) => x.n);
 function emptyAreas() {
   const o = ptInv.load(), out = [];
-  if (!PROG(o).top) out.push("Furthest area unlocked (only the first area counts)");
-  if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one counts as not unlocked)");
+  if (S.budget === "all") return out;
+  if (ptLastIdx() < 0) out.push("My last zone (only the first area counts)");
   if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
+  // the rest comes from your last zone, except with only what you own
+  if (S.budget !== "owned") return out;
+  if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one counts as not unlocked)");
   if (!TRINKETS.some((r) => ptInv.status("item", r, o))) out.push("Trinkets");
   if (![...P.gear.pans, ...P.gear.shovels].some((g) => ptInv.status("item", g.name, o))) out.push("Pans and shovels");
   if (!P.mins.some((m) => ptInv.status("min", m.n, o))) out.push("Museum minerals (none counted as owned)");
@@ -22518,15 +22558,11 @@ function canGet(n) {
   const st = ptInv.status("item", n);
   if (st === "skip") return false;
   if (st === "want") return true;
-  const e = EQB[n];
-  if (e) return !e.ev && S.craft;
-  const g = GEARB[n];
-  if (g) {
-    const top = PROG().top || REG[0];
-    return !(regIdx(g.location) > regIdx(top) && regIdx(g.location) >= 0);
-  }
-  if (RUNES.includes(n)) return RUNES.some((r) => ptInv.status("item", r)) && st !== "";
-  if (TRINKETS.includes(n)) return TRINKETS.some((r) => ptInv.status("item", r)) && st !== "";
+  // everything else comes from your last zone: sold, found or craftable by then
+  const e = EQB[n], g = GEARB[n], t = TRINKB[n];
+  if (e) return S.craft && ptEqReach(e, lastIdx());
+  if (g) return ptGearReach(g, lastIdx());
+  if (t) { const i = ptAreas().indexOf(ptAreaOf(t.where)); return i >= 0 && i <= lastIdx(); }
   return st !== "";
 }
 const canGetEn = (n) => ptEnReach(n);
@@ -22534,7 +22570,9 @@ const canGetEn = (n) => ptEnReach(n);
 const MUS_R = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic"];
 const MINB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
 const ownsMin = (n) => !unowned("min", n) && ptInv.status("min", n) === "own" || (S.curOwned && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
-const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (ownsMin(n) || ptInv.status("min", n) === "want" || MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax));
+const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (S.budget === "all" || ownsMin(n) || ptInv.status("min", n) === "want" || (MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax) && ptMinReach(n, lastIdx())));
+// Sunforged only comes from the Pharaoh's Tomb, so it doesn't count before that unless you turned it on yourself
+const mutsOn = () => (S.mutsSet || S.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Pharaoh's Tomb") ? S.muts : S.muts.filter((m) => m !== "Sunforged"));
 // the museum you can fill with what you own: your minerals with their modifier (or none if not known)
 function ownedPairs() {
   const o = ptInv.load(), R = {};
@@ -22595,7 +22633,7 @@ function cfg(kind, scn) {
     canNew: owned ? canMakeNow : canGet,
     reforge: S.reforge,
     newRoll: { l: "5", q: 50 },
-    muts: S.muts.length ? S.muts : ["None"],
+    muts: mutsOn().length ? mutsOn() : ["None"],
     ringSlots: +prog.rings || 8,
     runeSlots: Math.max(0, +prog.runes ?? 5),
     runes: RUNES.filter(allowRune).filter(noSolo),
@@ -22611,13 +22649,43 @@ function cfg(kind, scn) {
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
 
 // ---- form ----
+// the Simple page: the common goals in plain words
+const EASY = [
+  ["onetap", "Find rare minerals", "A build with lots of luck that fills the pan in one dig. Good for most players."],
+  ["money", "Make money", "The most money per minute from everything you pan."],
+  ["items", "Get lots of minerals", "As many minerals per minute as possible, for crafting materials and Dredge Master requests."],
+  ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
+  ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
+];
+// settings from All options that still change the result on the Simple page
+function hiddenOn() {
+  const o = [];
+  if ((S.must || []).length) o.push("items you must use");
+  if (Object.values(S.locks || {}).some(Boolean)) o.push("pieces you keep");
+  if ((S.lims || []).some((l) => l.min !== "" || l.max !== "")) o.push("stat limits");
+  if (S.rNoStr || S.rRings || (S.rOneTap && S.goal !== "onetap")) o.push("rules");
+  if (editOf()) o.push("changed stat weights");
+  if (S.pick) o.push("consumables the advisor picks");
+  if (S.musMax !== "Exotic") o.push("a museum limit");
+  if (!S.craft) o.push("crafting is off");
+  return o;
+}
+function drawMode() {
+  document.querySelector(".wrap").classList.toggle("simple", !!S.simple);
+  $("mode").innerHTML = [[1, "Simple"], [0, "All options"]].map(([k, l]) => \`<button type="button" class="chip" data-mode="\${k}" aria-pressed="\${!!k === !!S.simple}">\${l}<\/button>\`).join("");
+  const h = S.simple ? hiddenOn() : [];
+  $("hidOn").hidden = !h.length;
+  $("hidOn").textContent = h.length ? \`Still counted from All options: \${h.join(", ")}.\` : "";
+}
 function drawForm() {
-  $("goal").innerHTML = GOALS.map(([k, l]) => \`<button type="button" class="chip" data-g="\${k}" aria-pressed="\${S.goal === k}">\${l}<\/button>\`).join("");
-  $("goalTxt").textContent = (GOALS.find((g) => g[0] === S.goal) || GOALS[0])[2];
+  drawMode();
+  const GL = S.simple ? EASY.concat(EASY.some((g) => g[0] === S.goal) ? [] : GOALS.filter((g) => g[0] === S.goal)) : GOALS;
+  $("goal").innerHTML = GL.map(([k, l]) => \`<button type="button" class="chip" data-g="\${k}" aria-pressed="\${S.goal === k}">\${l}<\/button>\`).join("");
+  $("goalTxt").textContent = (GL.find((g) => g[0] === S.goal) || GL[0])[2];
   $("custom").hidden = false;
   $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider up to lean the preset towards that stat, or down to make it count less (0 ignores it); it keeps its own score.";
   $("kgFld").hidden = S.goal !== "size";
-  $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
+  $("minFld").hidden = (S.simple && (S.goal === "money" || S.goal === "hybrid")) || S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
   $("drRow").hidden = S.goal !== "dredge";
   $("drMode").innerHTML = [["capped", "Capped luck loadout"], ["uncapped", "Uncapped loadout"]].map(([k, l]) => \`<button type="button" class="chip" data-drm="\${k}" aria-pressed="\${S.drMode === k}">\${l}<\/button>\`).join("");
   if (document.activeElement !== $("drLuck")) $("drLuck").value = S.drLuck;
@@ -22628,11 +22696,16 @@ function drawForm() {
   $("bzFld").hidden = !(S.goal === "money" || S.goal === "persell");
   $("bestZone").checked = S.bestZone !== false;
   $("capFld").hidden = !["onetap", "items", "size", "tomb"].includes(S.goal);
-  $("minWhy").textContent = S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
+  $("minWhy").textContent = S.simple && S.goal !== "money" ? "Looking for one mineral? Pick it here. Leave it empty for all of them." : S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
   $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
   const p = PROG();
-  $("farm").innerHTML = \`<option value="">Not set<\/option>\` + LOCS.map((l) => \`<option\${p.farm === l.n ? " selected" : ""}>\${esc(l.n)}<\/option>\`).join("");
-  $("top").innerHTML = \`<option value="">Not set (first area only)<\/option>\` + REG.map((r) => \`<option\${p.top === r ? " selected" : ""}>\${esc(r)}<\/option>\`).join("");
+  const fz = farmZone(), az = autoZone();
+  $("farm").innerHTML = \`<option value="">Pick for me\${az && !(S.goal === "money" || S.goal === "persell") ? \` (\${esc(az)})\` : ""}<\/option>\` + ptAreas().concat("Limited time").map((a) => { const zs = LOCS.filter((l) => l.rg === a && (a === "Limited time" || reached(l.n))); return zs.length ? \`<optgroup label="\${esc(a)}">\${zs.map((l) => \`<option\${fz === l.n ? " selected" : ""}>\${esc(l.n)}<\/option>\`).join("")}<\/optgroup>\` : ""; }).join("");
+  const li = ptLastIdx();
+  $("top").innerHTML = \`<option value="">Pick your last zone<\/option>\` + ptAreas().map((r, i) => \`<option value="\${esc(r)}"\${i === li ? " selected" : ""}>\${esc(r)}\${ptAreaList(r) ? \`: \${esc(ptAreaList(r))}\` : ""}<\/option>\`).join("");
+  $("topFld").classList.toggle("need", li < 0 && S.budget !== "all");
+  $("topTxt").textContent = S.budget === "all" ? "Not used for gear while step 4 is “Anything in the game”." : li < 0 ? "The newest area you can play in. Nothing from later areas gets recommended." : \`Counts everything you can buy, find or craft up to \${ptAreas()[li]}. Nothing from later areas, unless you own it.\`;
+  $("voidOk").checked = ptVoidOk();
   $("rings").innerHTML = ptInv.ringOpts();
   $("runeN").innerHTML = [0, 1, 2, 3, 4, 5].map((n) => \`<option\${+p.runes === n ? " selected" : ""}>\${n}<\/option>\`).join("");
   $("play").value = p.play === "auto" ? "auto" : "manual";
@@ -22642,16 +22715,16 @@ function drawForm() {
   const Z = zoneInfo().z;
   $("toughTxt").textContent = Z ? \`\${Z} needs Toughness \${toughOf(Z) || "-"}\` : "Set the zone you farm first";
   // budget
-  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Long-term target"], ["all", "Anything in the game"]];
+  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Anything up to my last zone"], ["all", "Anything in the game"]];
   $("budget").innerHTML = BUD.map(([k, l]) => \`<button type="button" class="chip" data-bud="\${k}" aria-pressed="\${S.budget === k}">\${l}<\/button>\`).join("");
   $("noConsFld").hidden = S.budget !== "all";
   $("allNoCons").checked = !!S.allNoCons;
-  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "The best build with everything in the game, whatever you've unlocked, blueprints and limited-time items included. Anything you skipped in What I have still doesn't count." : "The best build you could work towards, and the order to get there.";
+  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "The best build with everything in the game, whatever you've unlocked, blueprints and limited-time items included. Anything you skipped in What I have still doesn't count." : "The best build you can work towards without unlocking a new area, and what to get first.";
   $("budgetN").hidden = S.budget !== "few";
   $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => \`<option\${+S.nUp === n ? " selected" : ""}>\${n}<\/option>\`).join("");
   if (!S.musExV) { S.musMax = "Exotic"; S.musExV = 1; save(); } // the default became Exotic: switch everyone once
   $("musMax").innerHTML = MUS_R.slice().reverse().map((r) => \`<option\${S.musMax === r ? " selected" : ""}>\${r}<\/option>\`).join("");
-  $("muts").innerHTML = MUTN.map((m) => \`<button type="button" class="chip" data-m="\${m}" aria-pressed="\${S.muts.includes(m)}">\${m}<\/button>\`).join("");
+  $("muts").innerHTML = MUTN.map((m) => \`<button type="button" class="chip" data-m="\${m}" aria-pressed="\${mutsOn().includes(m)}">\${m}<\/button>\`).join("");
   drawBuffs();
   // rules
   $("must").innerHTML = (S.must || []).map((n) => \`<button type="button" class="chip" data-unmust="\${esc(n)}" aria-label="Remove \${esc(n)}">\${esc(n)} ×<\/button>\`).join("") || '<span class="hint">Nothing yet<\/span>';
@@ -22697,7 +22770,7 @@ document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-bgrp]"); if (g) { const gr = (drawBuffs.grps || [])[+g.dataset.bgrp]; if (gr) gr.rows.forEach((r) => (S.buffs[r.k] = g.dataset.bv)); save(); drawBuffs(); }
 });
 function drawHave() {
-  const c = ptInv.counts(), p = PROG();
+  const c = ptInv.counts();
   $("haveSum").textContent = c.own || c.want || c.skip ? \`In your profile: \${c.own} things you have, \${c.want} you want, \${c.skip} skipped.\` : "Nothing marked yet. Mark what you have in My setup › What I have, or keep “Count what's in My setup as owned” on.";
   const ea = emptyAreas();
   $("emptySum").innerHTML = ea.length ? \`<b>Nothing selected for:<\/b> \${ea.map(esc).join(", ")}. These count as nothing unlocked. <button type="button" class="lnk" data-editinv>Mark them in What I have<\/button>\` : "";
@@ -22794,7 +22867,7 @@ makeAC({ inp: $("mustQ"), cur: () => "", items: P.equip.map((x) => ({ n: x.n, ta
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]"); if (g) { S.goal = g.dataset.g; save(); drawForm(); return; }
   const bd = e.target.closest("[data-bud]"); if (bd) { S.budget = bd.dataset.bud; save(); drawForm(); return; }
-  const m = e.target.closest("[data-m]"); if (m) { const n = m.dataset.m; S.muts = S.muts.includes(n) ? S.muts.filter((x) => x !== n) : S.muts.concat([n]); save(); drawForm(); return; }
+  const m = e.target.closest("[data-m]"); if (m) { const n = m.dataset.m, on = mutsOn(); S.muts = on.includes(n) ? on.filter((x) => x !== n) : on.concat([n]); S.mutsSet = 1; save(); drawForm(); return; }
   const mp = e.target.closest("[data-mpot]"); if (mp) { MONEY_POTS.forEach((n) => (S.buffs["pot:" + n] = mp.dataset.mpot)); save(); drawBuffs(); return; }
   const b = e.target.closest("[data-bk]"); if (b) { S.buffs[b.dataset.bk] = b.dataset.bv; save(); drawBuffs(); return; }
   if (e.target.closest("#allPots")) { S.allPots = !S.allPots; save(); drawBuffs(); return; }
@@ -22813,6 +22886,8 @@ $("allNoCons").addEventListener("change", () => { S.allNoCons = $("allNoCons").c
 $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
 $("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });
 $("pSome").addEventListener("input", () => { S.pSome = +$("pSome").value; save(); $("pSomeTxt").textContent = +S.pSome > 0 ? \`Occasional buffs count \${Math.round(S.pSome * 100)}% in the ranking.\` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately."; });
+$("voidOk").addEventListener("change", () => { ptInv.setProg({ void: $("voidOk").checked }); drawForm(); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (!b) return; S.simple = b.dataset.mode === "1"; save(); drawForm(); drawFolds(); if (LAST) showRes(); });
 [["farm", "farm"], ["top", "top"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
 document.addEventListener("click", (e) => { if (e.target.closest("[data-editinv]")) $("editInv").click(); });
 $("editInv").onclick = () => { try { PW.ptCallTool("calc", "ptOpenInventory"); } catch (e) {} };
@@ -22832,7 +22907,8 @@ function drawFolds() {
     const h = sec.querySelector("h2");
     const rb = sec.querySelector("#rulesBox");
     if (rb) { if (!rb.dataset.wired) { rb.dataset.wired = "1"; rb.addEventListener("toggle", () => { S.fold = S.fold || []; S.fold[i] = !rb.open; save(); drawFoldBtn(); }); } rb.open = !f[i]; return; }
-    sec.classList.toggle("folded", !!f[i]);
+    sec.classList.toggle("folded", !!f[i] && !S.simple);
+    if (S.simple) { h.removeAttribute("role"); h.removeAttribute("tabindex"); h.removeAttribute("aria-expanded"); return; }
     h.setAttribute("role", "button");
     h.setAttribute("tabindex", "0");
     h.setAttribute("aria-expanded", String(!f[i]));
@@ -22841,7 +22917,7 @@ function drawFolds() {
 }
 const allFolded = () => STEPS().every((_, i) => (S.fold || [])[i]);
 const drawFoldBtn = () => ($("foldAll").textContent = allFolded() ? "Expand all" : "Collapse all");
-const toggleStep = (i) => { S.fold = S.fold || []; S.fold[i] = !S.fold[i]; save(); drawFolds(); };
+const toggleStep = (i) => { if (S.simple) return; S.fold = S.fold || []; S.fold[i] = !S.fold[i]; save(); drawFolds(); };
 document.addEventListener("click", (e) => { const h = e.target.closest("section.step > h2"); if (!h || e.target.closest("button,a,input,select,label")) return; toggleStep(STEPS().indexOf(h.parentElement)); });
 document.addEventListener("keydown", (e) => { const h = e.target.closest && e.target.closest("section.step > h2"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleStep(STEPS().indexOf(h.parentElement)); } });
 $("foldAll").onclick = () => { const v = !allFolded(); S.fold = STEPS().map(() => v); save(); drawFolds(); };
@@ -22861,6 +22937,11 @@ function costOf(n) {
   const g = GEARB[n];
   if (g) return (g.price ? "$" + g.price : "") + (g.location ? ", " + g.location : "");
   return "";
+}
+// where to find a mineral: the zone you can be in with the best odds
+function whereMin(n) {
+  const z = ((MINB[n] || {}).ch || []).map((c) => [baseLoc(c[0]), +String(c[2] || "").replace(/^1 in /, "").replace(/,/g, "")]).filter((x) => ptAreas().includes(ptAreaOf(x[0])) && reached(x[0]) && x[1] > 0).sort((a, b) => a[1] - b[1])[0];
+  return z ? \`find one in \${z[0]}\` : ptMinLim(n) ? "limited-time: from its event, or The Void" : "find one";
 }
 // Have and Want tags (not with "Anything in the game", where what you own doesn't matter)
 const statusTag = (k, n) => { if (S.budget === "all" || k === "en") return ""; const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have<\/span>' : s === "want" ? '<span class="tg tg-want">Want<\/span>' : ""; };
@@ -22883,6 +22964,7 @@ function numbers(A, st, c, fns, both) {
 
 $("run").onclick = async () => {
   const btn = $("run");
+  if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your last zone first (step 2)"); $("top").scrollIntoView({ block: "center" }); $("top").focus(); return; }
   btn.disabled = true;
   $("prog").textContent = "Loading My setup…";
   let cw = null;
@@ -22973,7 +23055,7 @@ function diffParts(a, b) {
       const mm = MINB[y.m];
       P0.push({ k: \`mus:\${r}:\${i}\`, apply: (s) => { s.museumBoard = clone(s.museumBoard || {}); s.museumBoard[r] = (s.museumBoard[r] || []).slice(); s.museumBoard[r][i] = { m: y.m, u: y.u }; s.mus = "custom"; },
         txt: () => (y.m === "Any" ? (y.u && y.u !== "None" ? \`Museum \${r} \${i + 1}: any \${r} mineral with \${y.u}\` : \`Empty \${r} display \${i + 1}\`) : \`Museum \${r} \${i + 1}: \${y.m}\${y.u && y.u !== "None" ? " (" + y.u + ")" : ""}\` + (mm ? \`, \${fmt(maxKg(mm), 1)} kg for the full boost\` : "")),
-        cost: () => ((y.m === "Any" ? y.u && y.u !== "None" : !ownsMin(y.m)) ? "Find one" : ""), names: [], mus: true });
+        cost: () => (y.m === "Any" ? (y.u && y.u !== "None" ? "Find one" : "") : ownsMin(y.m) ? "" : whereMin(y.m)), names: [], mus: true });
     }
   });
   return P0;
@@ -23026,7 +23108,7 @@ function showRes() {
   const cols = [];
   if (S.showNow !== false) cols.push(["Now", L.nowSt, L.cO, "now"]);
   if (!hideOwn) cols.push(["With what you own", L.builds.owned, L.cO, "owned"]);
-  if (L.U) cols.push([S.budget === "all" ? "Anything in the game" : S.budget === "few" && L.UB ? \`With \${Math.min(+S.nUp, L.plan.steps.length)} upgrade\${+S.nUp > 1 ? "s" : ""}\` : "With upgrades", L.builds.up, L.cU, "up"]);
+  if (L.U) cols.push([S.budget === "all" ? "Anything in the game" : S.budget === "few" && L.UB ? \`With \${Math.min(+S.nUp, L.plan.steps.length)} upgrade\${+S.nUp > 1 ? "s" : ""}\` : "Up to my last zone", L.builds.up, L.cU, "up"]);
   const N = cols.map(([, st, c]) => numbers(A, st, c, fns, false));
   const NB = L.some ? cols.map(([, st, c]) => numbers(A, st, c, fns, true)) : null;
   const base = N[0].v;
@@ -23075,25 +23157,30 @@ function showRes() {
     }
   }
   const sel = curBuild();
+  // one line in plain words: how much better than what you wear now
+  const easyLine = () => {
+    const a = numbers(A, L.nowSt, L.cO, fns, false), b = numbers(A, sel, curCfg(), fns, false), x = b.v / a.v, t = b.t;
+    const gain = !(x > 0) || !isFinite(x) ? "" : x >= 50 ? "<b>Far better<\/b> for this goal than what's in My setup now. " : x >= 2 ? \`<b>\${fmt(x, x < 10 ? 1 : 0)}× as good<\/b> for this goal as what's in My setup now. \` : x > 1.005 ? \`<b>\${fmt((x - 1) * 100, 0)}% better<\/b> for this goal than what's in My setup now. \` : "About as good as what's in My setup now. ";
+    return \`<p class="easy">\${gain}Luck \${fmt(t.Luck, 0)}, Capacity \${fmt(t.Capacity, 0)}, \${b.digs} dig\${b.digs === 1 ? "" : "s"} and \${b.shakes} shake\${b.shakes === 1 ? "" : "s"} per pan.<\/p>\`;
+  };
   const R = L.sel === "up" ? L.U : L.O;
-  const head = \`<div class="advhead"><h2>\${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}<\/h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image<\/button><button type="button" class="btn" data-towhy>Why this build ↓<\/button><\/div><\/div>\`;
+  const head = \`<div class="advhead"><h2>\${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "The best build up to your last zone") : "Your best build with what you own"}<\/h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image<\/button>\${S.simple ? "" : \`<button type="button" class="btn" data-towhy>Why this build ↓<\/button>\`}<\/div><\/div>\`;
   $("res").innerHTML = \`\${head}
     \${emptyBox}
     \${notes.length ? \`<p class="hint">\${notes.map(esc).join(" ")}<\/p>\` : ""}
+    \${S.simple ? easyLine() + \`<details class="advd"><summary><b>Compare the numbers<\/b> <span class="hint">every stat, now and with these builds<\/span><\/summary>\` : ""}
     <div class="chips colsh" role="group" aria-label="Columns to show"><span class="lab">Show<\/span><button type="button" class="chip" data-showcol="showNow" aria-pressed="\${S.showNow !== false}">Now<\/button>\${L.U ? \`<button type="button" class="chip" data-showcol="showOwn" aria-pressed="\${S.showOwn !== false}">With what you own and the upgrade plan<\/button>\` : ""}<\/div>
     <div class="tw">\${tbl}<\/div>
-    <p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.<\/p>
+    <p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.<\/p>\${S.simple ? "<\/details>" : ""}
     \${failsOf(R)}
-    \${L.U && !hideOwn ? \`<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="\${L.sel === "owned"}">With what you own<\/button><button type="button" class="chip" data-sel="up" aria-pressed="\${L.sel === "up"}">With upgrades<\/button><\/div>\` : ""}
+    \${L.U && !hideOwn ? \`<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="\${L.sel === "owned"}">With what you own<\/button><button type="button" class="chip" data-sel="up" aria-pressed="\${L.sel === "up"}">\${S.budget === "few" ? "With upgrades" : S.budget === "all" ? "Anything in the game" : "Up to my last zone"}<\/button><\/div>\` : ""}
     \${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots })}
-    <p class="hint">Rings are in order of how much they help this goal, the most important first.<\/p>
+    <p class="hint">Rings are in order of how much they help this goal, the most important first.\${S.simple ? " Mutations like Prismatic and museum modifiers like Treasured are the best case: the same piece or mineral without them still works, it just gives less." : ""}<\/p>
     \${unownBar()}
-    \${whyHTML()}
+    \${S.simple ? (L.plan && !hideOwn ? planHTML() : "") + checklistHTML() : whyHTML()}
     <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…<\/button><button type="button" class="btn" id="toSheet">Save as build sheet<\/button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner<\/button>\${L.U ? \`<button type="button" class="btn" id="toCheck">Add materials to What to craft<\/button>\` : ""}<\/div>
     <div id="usePrev"><\/div>
-    \${bSec}
-    \${L.plan && !hideOwn ? planHTML() : ""}
-    \${checklistHTML()}
+    \${S.simple ? \`<details class="advd"><summary><b>Why this build<\/b> <span class="hint">what each piece does for it<\/span><\/summary>\${whyHTML()}<\/details>\` + (bSec ? \`<details class="advd"><summary><b>A better build while your totems are on<\/b><\/summary>\${bSec}<\/details>\` : "") : bSec + (L.plan && !hideOwn ? planHTML() : "") + checklistHTML()}
     <details class="advd" id="altBox"><summary><b>Show alternatives<\/b> <span class="hint">the best swaps for every part, one at a time<\/span><\/summary><div id="alts"><\/div><\/details>
     <details class="advd" id="musBox"><summary><b>Museum options<\/b> <span class="hint">whole boards and single displays<\/span><\/summary><div id="mus"><\/div><\/details>
     <details class="advd"><summary><b>What this assumes<\/b><\/summary>\${assumeHTML()}<\/details>\`;
@@ -23143,11 +23230,11 @@ function planHTML() {
   if (!P0.steps.length) return \`<div class="advplan"><h3 class="sec">Upgrade plan<\/h3><p class="hint">Nothing to get: what you own is already the best build for this.<\/p><\/div>\`;
   const n = S.budget === "few" ? Math.min(+S.nUp, P0.steps.length) : P0.steps.length;
   let acc = 1;
-  return \`<div class="advplan"><h3 class="sec">Upgrade plan<\/h3><p class="hint">In order, best gain first, from your best build with what you own. \${S.budget === "few" ? \`The first \${n} make the "with upgrades" build.\` : ""}<\/p><ol>\${P0.steps.map((s, i) => {
+  return \`<div class="advplan"><h3 class="sec">\${S.simple ? "What to get first" : "Upgrade plan"}<\/h3><p class="hint">In order, best gain first, starting from your best build with what you own or can craft without a blueprint. \${S.budget === "few" ? \`The first \${n} make the "with upgrades" build.\` : ""}<\/p>\${((li) => (S.simple && li.length > 7 ? \`<ol>\${li.slice(0, 5).join("")}<\/ol><details class="advd"><summary><b>Show the other \${li.length - 5} steps<\/b><\/summary><ol start="6">\${li.slice(5).join("")}<\/ol><\/details>\` : \`<ol>\${li.join("")}<\/ol>\`))(P0.steps.map((s, i) => {
     acc *= 1 + s.gain;
     const c = s.parts.map((p) => p.cost()).filter(Boolean).join("; ");
     return \`<li class="\${i < n ? "" : "later"}"><span>\${s.parts.map((p) => esc(p.txt())).join(" <b>and<\/b> ")}\${s.together ? ' <span class="tg">do these together<\/span>' : ""}<\/span><small>\${pctTxt(s.gain * 100)} for the goal, \${pctTxt((acc - 1) * 100)} in total\${c ? " · " + esc(c) : ""}\${s.fails.length ? " · still misses: " + esc(s.fails.map(failTxt).join(", ")) : ""}<\/small><\/li>\`;
-  }).join("")}<\/ol><\/div>\`;
+  }))}<\/div>\`;
 }
 // how to run the build
 // (shot: in a saved picture the consumables have their own list)
@@ -23178,8 +23265,9 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
 }
 function assumeHTML() {
   const L = LAST, p = PROG(), out = [];
-  out.push(p.farm ? \`Zone: \${p.farm}\` : "No farming zone set");
-  out.push(p.top ? \`Areas unlocked up to \${p.top}\` : "No furthest area selected, so only the first area counts as unlocked");
+  const z = zoneInfo().z;
+  out.push(z ? \`Zone: \${z}\` : "No farming zone set");
+  out.push(S.budget === "all" ? "Gear and minerals from the whole game" : ptLastIdx() >= 0 ? \`Your last zone is \${ptAreas()[ptLastIdx()]}: pans, shovels, trinkets, craftable equipment and museum minerals from later areas are left out, unless you own or want them. Limited-time minerals count if The Void can drop them\${ptVoidOk() ? ", and so do Voidstone and the Galactic tools" : ""}\` : "No last zone picked, so only the first area counts");
   out.push(\`\${p.rings} ring slots, \${p.runes} rune slots\`);
   out.push(p.play === "auto" ? "Auto-pan" + (S.mastered ? " with Mastered available" : "") : S.perfect ? "Panning by hand with perfect digs" + (S.streak ? " and a full streak" : "") : "Panning by hand, no perfect digs");
   out.push(S.curOwned ? "Everything in My setup counts as owned" : "Only what you marked counts as owned");
@@ -23227,7 +23315,7 @@ async function musHTML() {
   };
   $("mus").innerHTML = '<p class="hint">Working out boards…<\/p>';
   await runBoard("Only minerals you own", "Cheapest: nothing to find", { musPairs: ownedPairs(), musAvail: null });
-  await runBoard("No Exotic or Mythic", "Easier to fill", { musPairs: null, musAvail: (n) => ownsMin(n) || ["Common", "Uncommon", "Rare", "Epic", "Legendary"].includes((MINB[n] || {}).r) });
+  await runBoard("No Exotic or Mythic", "Easier to fill", { musPairs: null, musAvail: (n) => canGetMin(n) && (ownsMin(n) || ["Common", "Uncommon", "Rare", "Epic", "Legendary"].includes((MINB[n] || {}).r)) });
   {
     const noMod = {}; A.morder().forEach((r) => (noMod[r] = P.mins.filter((m) => m.r === r && m.mu && m.mu.b && canGetMin(m.n)).map((m) => ({ m: m.n, u: "None" }))));
     await runBoard("No modifiers needed", "Any copy of each mineral will do", { musPairs: noMod, musAvail: null });
@@ -34174,18 +34262,17 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
   try { det = localStorage.getItem("pt-inv-det") === "1"; } catch (e) {}
   // quick start: mark what comes from your furthest area and before as Have (only things not marked yet)
   const REGS = ptRegions().filter((r) => !/limited/i.test(r));
-  const zoneRg = Object.fromEntries((P.locs || []).map((l) => [l.n, l.rg]));
   function areaItems(top) {
     const ti = REGS.indexOf(top);
     if (ti < 0) return [];
     const ok = (rg) => { const i = REGS.indexOf(rg); return i >= 0 && i <= ti; };
-    const gear = [...G.pans, ...G.shovels].filter((g) => ok(g.location)).map((g) => ["item", g.name]);
-    const mins = P.mins.filter((m) => m.mu && m.mu.b && m.mu.b.length && (m.ch || []).some((c) => ok(zoneRg[c[0]]))).map((m) => ["min", m.n]);
+    const gear = [...G.pans, ...G.shovels].filter((g) => g.location !== "The Void" && ptGearReach(g, ti)).map((g) => ["item", g.name]);
+    const mins = P.mins.filter((m) => m.mu && m.mu.b && m.mu.b.length && (m.ch || []).some((c) => ok(ptAreaOf(c[0])))).map((m) => ["min", m.n]);
     return gear.concat(mins);
   }
   function quickHTML() {
     const p = ptInv.prog();
-    return \`<div class="iquick"><b>Quick start<\/b><label class="fld"><span class="lab">Furthest area unlocked<\/span><select data-ip="top"><option value="">Not set<\/option>\${REGS.map((r) => \`<option\${p.top === r ? " selected" : ""}>\${esc(r)}<\/option>\`).join("")}<\/select><\/label><button type="button" class="btn" data-iarea\${p.top ? "" : " disabled"}>Mark everything up to here as Have<\/button><small class="hint">Marks the pans, shovels and museum minerals from this area and the ones before it. Things you already marked stay as they are. Then fix what's different below.<\/small><\/div>\`;
+    return \`<div class="iquick"><b>Quick start<\/b><label class="fld"><span class="lab">My last zone<\/span><select data-ip="top"><option value="">Not set<\/option>\${REGS.map((r) => \`<option value="\${esc(r)}"\${p.top === r ? " selected" : ""}>\${esc(r)}\${ptAreaList(r) ? \`: \${esc(ptAreaList(r))}\` : ""}<\/option>\`).join("")}<\/select><\/label><button type="button" class="btn" data-iarea\${p.top ? "" : " disabled"}>Mark everything up to here as Have<\/button><small class="hint">Marks the pans, shovels and museum minerals from this area and the ones before it. Things you already marked stay as they are. Then fix what's different below.<\/small><\/div>\`;
   }
   function rowHTML(x, o) {
     if (x.bpOnly) {
@@ -45904,7 +45991,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 890<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 894<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -46201,7 +46288,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     tierlist: { keys: ["pt-tier"], what: "your tier list arrangement" },
     testlog: { keys: ["tl-s"] },
     checklist: { keys: ["pc-list"], what: "everything on the checklist" },
-    bestbuild: { keys: ["pt-bestbuild"], what: "the goal, choices and assumptions (your owned ticks stay)" },
+    bestbuild: { keys: ["pt-advisor", "pt-bestbuild"], what: "the goal, choices and assumptions (your owned ticks stay)" },
     // these keep nothing between visits, so a reset just reloads them: searches, filters and open sections clear
     npcs: { keys: [], what: "the search and filters" },
     events: { keys: [], what: "the view" },

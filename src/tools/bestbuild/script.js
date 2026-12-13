@@ -9,7 +9,8 @@ let S = {
   curOwned: true, pick: false, pickK: { tot: true, money: true, other: false, relic: false }, showCons: true, budget: "few", nUp: 3, musMax: "Exotic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
 };
-try { Object.assign(S, JSON.parse(localStorage.getItem("pt-advisor") || "{}")); } catch (e) {}
+S.simple = true; // the short version of the page
+try { const sv = localStorage.getItem("pt-advisor"); if (sv) Object.assign(S, JSON.parse(sv)); else Object.assign(S, { budget: "long", reforge: false }); } catch (e) {}
 if (S.goal === "museum") S.goal = "hybrid";
 const save = () => { try { localStorage.setItem("pt-advisor", JSON.stringify(S)); } catch (e) {} };
 // Hybrid got a new score: slider changes saved against the old one no longer mean the same, so they start over once
@@ -49,20 +50,26 @@ const usefulOf = () => (S.goal === "custom" ? (() => { const u = new Set(); Obje
 // ---- drop model (same as Luck odds / Best luck cap) ----
 const minObj = () => MINS.find((m) => m.n === S.min) || null;
 function zoneInfo() {
-  const farm = PROG().farm, m = minObj();
+  const farm = farmZone(), m = minObj(), auto = farm || autoZone();
   if (m) {
-    const zs = zonesOf(m);
-    if (farm && zs.includes(farm)) return { z: farm, note: "" };
+    const all = zonesOf(m), can = all.filter(reached), zs = can.length ? can : all;
+    if (farm && all.includes(farm)) return { z: farm, note: "" };
     const best = zs.slice().sort((a, b) => (effFn(b, m) || (() => 0))(1000) - (effFn(a, m) || (() => 0))(1000))[0] || "";
-    return { z: best, note: farm ? `${m.n} doesn't drop in ${farm}, so this uses ${best}, where it drops most.` : `No farming zone set, so this uses ${best}, where ${m.n} drops most.` };
+    if (!can.length) return { z: best, note: `${m.n} doesn't drop in any zone up to your last one. This uses ${best || "no zone"}.` };
+    return { z: best, note: farm ? `${m.n} doesn't drop in ${farm}, so this uses ${best}, where it drops most.` : `This uses ${best}, where ${m.n} drops most.` };
   }
-  if (S.bestZone !== false && (S.goal === "money" || S.goal === "persell")) return { z: farm || "", note: "" };
-  return { z: farm || "", note: farm ? "" : "No farming zone set: zone-based numbers are left out." };
+  if (S.bestZone !== false && (S.goal === "money" || S.goal === "persell")) return { z: auto, note: "" };
+  return { z: auto, note: farm ? "" : auto ? `You didn't pick a zone to farm, so this uses ${auto}.` : "No farming zone set: zone-based numbers are left out." };
 }
 
-// every zone you could farm: unlocked (furthest area; the first area only when that's not set), with its Toughness
+// every zone you could farm: unlocked (up to your last zone; the first area only when that's not set), with its Toughness
 const zoneReg = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc(z)); return l ? l.rg : ""; };
-const reached = (z) => { const r = zoneReg(z); return !r || REG.indexOf(r) <= REG.indexOf(PROG().top || REG[0]); };
+const lastIdx = () => { const i = ptLastIdx(); return i >= 0 ? i : S.budget === "all" ? ptAreas().length - 1 : 0; };
+const reached = (z) => { const r = zoneReg(z); if (!r) return true; const i = ptAreas().indexOf(r); return i >= 0 && i <= lastIdx(); };
+// no zone picked: the first zone of your last area (the Tomb has limited pans, so the area before it)
+const autoZone = () => { if (ptLastIdx() < 0) return ""; const A = ptAreas(), i = A[lastIdx()] === "Pharaoh's Tomb" ? lastIdx() - 1 : lastIdx(); const l = LOCS.find((x) => x.rg === A[i]); return l ? l.n : ""; };
+// the zone you farm, if you can be there (limited-time zones always count)
+const farmZone = () => { const f = PROG().farm; return f && (reached(f) || ptAreas().indexOf(zoneReg(f)) < 0) ? f : ""; };
 function bestZones() {
   return Object.keys(LOC).filter((z) => fullList(z).length && (LOC[z].length > 1 || baseLoc(z) !== z) && !isTomb(z)).map((z) => {
     return { z, rg: zoneReg(z), t: toughOf(z) };
@@ -237,17 +244,21 @@ const curNames = () => {
 // equipment you can make right now: not limited-time, crafting on, and the blueprint if it needs one
 // parts you said you don't have (from the build's "Don't have" buttons): left out of "with what you own"
 const unowned = (k, n) => (S.unown || []).includes(k + "|" + n);
-function canMakeNow(n) { if (unowned("item", n)) return false; const e = EQB[n]; return !!e && !e.ev && S.craft && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
+function canMakeNow(n) { if (unowned("item", n)) return false; const e = EQB[n]; return !!e && !e.ev && S.craft && ptEqReach(e, lastIdx()) && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
 function owns(n) { if (unowned("item", n)) return false; return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
 function ownsEn(n) { if (unowned("en", n)) return false; return ptEnReach(n) || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
 // areas of What I have with nothing selected count as nothing unlocked (and the results say so)
 const TRINKETS = (X2.trinkets || []).map((t) => t.n);
+const TRINKB = Object.fromEntries((X2.trinkets || []).map((t) => [t.n, t]));
 const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || [])].map((x) => x.n);
 function emptyAreas() {
   const o = ptInv.load(), out = [];
-  if (!PROG(o).top) out.push("Furthest area unlocked (only the first area counts)");
-  if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one counts as not unlocked)");
+  if (S.budget === "all") return out;
+  if (ptLastIdx() < 0) out.push("My last zone (only the first area counts)");
   if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
+  // the rest comes from your last zone, except with only what you own
+  if (S.budget !== "owned") return out;
+  if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one counts as not unlocked)");
   if (!TRINKETS.some((r) => ptInv.status("item", r, o))) out.push("Trinkets");
   if (![...P.gear.pans, ...P.gear.shovels].some((g) => ptInv.status("item", g.name, o))) out.push("Pans and shovels");
   if (!P.mins.some((m) => ptInv.status("min", m.n, o))) out.push("Museum minerals (none counted as owned)");
@@ -258,15 +269,11 @@ function canGet(n) {
   const st = ptInv.status("item", n);
   if (st === "skip") return false;
   if (st === "want") return true;
-  const e = EQB[n];
-  if (e) return !e.ev && S.craft;
-  const g = GEARB[n];
-  if (g) {
-    const top = PROG().top || REG[0];
-    return !(regIdx(g.location) > regIdx(top) && regIdx(g.location) >= 0);
-  }
-  if (RUNES.includes(n)) return RUNES.some((r) => ptInv.status("item", r)) && st !== "";
-  if (TRINKETS.includes(n)) return TRINKETS.some((r) => ptInv.status("item", r)) && st !== "";
+  // everything else comes from your last zone: sold, found or craftable by then
+  const e = EQB[n], g = GEARB[n], t = TRINKB[n];
+  if (e) return S.craft && ptEqReach(e, lastIdx());
+  if (g) return ptGearReach(g, lastIdx());
+  if (t) { const i = ptAreas().indexOf(ptAreaOf(t.where)); return i >= 0 && i <= lastIdx(); }
   return st !== "";
 }
 const canGetEn = (n) => ptEnReach(n);
@@ -274,7 +281,9 @@ const canGetEn = (n) => ptEnReach(n);
 const MUS_R = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic"];
 const MINB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
 const ownsMin = (n) => !unowned("min", n) && ptInv.status("min", n) === "own" || (S.curOwned && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
-const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (ownsMin(n) || ptInv.status("min", n) === "want" || MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax));
+const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (S.budget === "all" || ownsMin(n) || ptInv.status("min", n) === "want" || (MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax) && ptMinReach(n, lastIdx())));
+// Sunforged only comes from the Pharaoh's Tomb, so it doesn't count before that unless you turned it on yourself
+const mutsOn = () => (S.mutsSet || S.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Pharaoh's Tomb") ? S.muts : S.muts.filter((m) => m !== "Sunforged"));
 // the museum you can fill with what you own: your minerals with their modifier (or none if not known)
 function ownedPairs() {
   const o = ptInv.load(), R = {};
@@ -335,7 +344,7 @@ function cfg(kind, scn) {
     canNew: owned ? canMakeNow : canGet,
     reforge: S.reforge,
     newRoll: { l: "5", q: 50 },
-    muts: S.muts.length ? S.muts : ["None"],
+    muts: mutsOn().length ? mutsOn() : ["None"],
     ringSlots: +prog.rings || 8,
     runeSlots: Math.max(0, +prog.runes ?? 5),
     runes: RUNES.filter(allowRune).filter(noSolo),
@@ -351,13 +360,43 @@ function cfg(kind, scn) {
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
 
 // ---- form ----
+// the Simple page: the common goals in plain words
+const EASY = [
+  ["onetap", "Find rare minerals", "A build with lots of luck that fills the pan in one dig. Good for most players."],
+  ["money", "Make money", "The most money per minute from everything you pan."],
+  ["items", "Get lots of minerals", "As many minerals per minute as possible, for crafting materials and Dredge Master requests."],
+  ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
+  ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
+];
+// settings from All options that still change the result on the Simple page
+function hiddenOn() {
+  const o = [];
+  if ((S.must || []).length) o.push("items you must use");
+  if (Object.values(S.locks || {}).some(Boolean)) o.push("pieces you keep");
+  if ((S.lims || []).some((l) => l.min !== "" || l.max !== "")) o.push("stat limits");
+  if (S.rNoStr || S.rRings || (S.rOneTap && S.goal !== "onetap")) o.push("rules");
+  if (editOf()) o.push("changed stat weights");
+  if (S.pick) o.push("consumables the advisor picks");
+  if (S.musMax !== "Exotic") o.push("a museum limit");
+  if (!S.craft) o.push("crafting is off");
+  return o;
+}
+function drawMode() {
+  document.querySelector(".wrap").classList.toggle("simple", !!S.simple);
+  $("mode").innerHTML = [[1, "Simple"], [0, "All options"]].map(([k, l]) => `<button type="button" class="chip" data-mode="${k}" aria-pressed="${!!k === !!S.simple}">${l}</button>`).join("");
+  const h = S.simple ? hiddenOn() : [];
+  $("hidOn").hidden = !h.length;
+  $("hidOn").textContent = h.length ? `Still counted from All options: ${h.join(", ")}.` : "";
+}
 function drawForm() {
-  $("goal").innerHTML = GOALS.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("");
-  $("goalTxt").textContent = (GOALS.find((g) => g[0] === S.goal) || GOALS[0])[2];
+  drawMode();
+  const GL = S.simple ? EASY.concat(EASY.some((g) => g[0] === S.goal) ? [] : GOALS.filter((g) => g[0] === S.goal)) : GOALS;
+  $("goal").innerHTML = GL.map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${S.goal === k}">${l}</button>`).join("");
+  $("goalTxt").textContent = (GL.find((g) => g[0] === S.goal) || GL[0])[2];
   $("custom").hidden = false;
   $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider up to lean the preset towards that stat, or down to make it count less (0 ignores it); it keeps its own score.";
   $("kgFld").hidden = S.goal !== "size";
-  $("minFld").hidden = S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
+  $("minFld").hidden = (S.simple && (S.goal === "money" || S.goal === "hybrid")) || S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
   $("drRow").hidden = S.goal !== "dredge";
   $("drMode").innerHTML = [["capped", "Capped luck loadout"], ["uncapped", "Uncapped loadout"]].map(([k, l]) => `<button type="button" class="chip" data-drm="${k}" aria-pressed="${S.drMode === k}">${l}</button>`).join("");
   if (document.activeElement !== $("drLuck")) $("drLuck").value = S.drLuck;
@@ -368,11 +407,16 @@ function drawForm() {
   $("bzFld").hidden = !(S.goal === "money" || S.goal === "persell");
   $("bestZone").checked = S.bestZone !== false;
   $("capFld").hidden = !["onetap", "items", "size", "tomb"].includes(S.goal);
-  $("minWhy").textContent = S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
+  $("minWhy").textContent = S.simple && S.goal !== "money" ? "Looking for one mineral? Pick it here. Leave it empty for all of them." : S.goal === "money" ? "Not needed: money uses the zone's whole mix." : "With a target, extra luck is only worth what it adds to that mineral's odds (too much can even push you past it).";
   $("mq").value = S.min; $("kg").value = S.kg; $("useCap").checked = !!S.useCap;
   const p = PROG();
-  $("farm").innerHTML = `<option value="">Not set</option>` + LOCS.map((l) => `<option${p.farm === l.n ? " selected" : ""}>${esc(l.n)}</option>`).join("");
-  $("top").innerHTML = `<option value="">Not set (first area only)</option>` + REG.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("");
+  const fz = farmZone(), az = autoZone();
+  $("farm").innerHTML = `<option value="">Pick for me${az && !(S.goal === "money" || S.goal === "persell") ? ` (${esc(az)})` : ""}</option>` + ptAreas().concat("Limited time").map((a) => { const zs = LOCS.filter((l) => l.rg === a && (a === "Limited time" || reached(l.n))); return zs.length ? `<optgroup label="${esc(a)}">${zs.map((l) => `<option${fz === l.n ? " selected" : ""}>${esc(l.n)}</option>`).join("")}</optgroup>` : ""; }).join("");
+  const li = ptLastIdx();
+  $("top").innerHTML = `<option value="">Pick your last zone</option>` + ptAreas().map((r, i) => `<option value="${esc(r)}"${i === li ? " selected" : ""}>${esc(r)}${ptAreaList(r) ? `: ${esc(ptAreaList(r))}` : ""}</option>`).join("");
+  $("topFld").classList.toggle("need", li < 0 && S.budget !== "all");
+  $("topTxt").textContent = S.budget === "all" ? "Not used for gear while step 4 is “Anything in the game”." : li < 0 ? "The newest area you can play in. Nothing from later areas gets recommended." : `Counts everything you can buy, find or craft up to ${ptAreas()[li]}. Nothing from later areas, unless you own it.`;
+  $("voidOk").checked = ptVoidOk();
   $("rings").innerHTML = ptInv.ringOpts();
   $("runeN").innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<option${+p.runes === n ? " selected" : ""}>${n}</option>`).join("");
   $("play").value = p.play === "auto" ? "auto" : "manual";
@@ -382,16 +426,16 @@ function drawForm() {
   const Z = zoneInfo().z;
   $("toughTxt").textContent = Z ? `${Z} needs Toughness ${toughOf(Z) || "-"}` : "Set the zone you farm first";
   // budget
-  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Long-term target"], ["all", "Anything in the game"]];
+  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Anything up to my last zone"], ["all", "Anything in the game"]];
   $("budget").innerHTML = BUD.map(([k, l]) => `<button type="button" class="chip" data-bud="${k}" aria-pressed="${S.budget === k}">${l}</button>`).join("");
   $("noConsFld").hidden = S.budget !== "all";
   $("allNoCons").checked = !!S.allNoCons;
-  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "The best build with everything in the game, whatever you've unlocked, blueprints and limited-time items included. Anything you skipped in What I have still doesn't count." : "The best build you could work towards, and the order to get there.";
+  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "The best build with everything in the game, whatever you've unlocked, blueprints and limited-time items included. Anything you skipped in What I have still doesn't count." : "The best build you can work towards without unlocking a new area, and what to get first.";
   $("budgetN").hidden = S.budget !== "few";
   $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option${+S.nUp === n ? " selected" : ""}>${n}</option>`).join("");
   if (!S.musExV) { S.musMax = "Exotic"; S.musExV = 1; save(); } // the default became Exotic: switch everyone once
   $("musMax").innerHTML = MUS_R.slice().reverse().map((r) => `<option${S.musMax === r ? " selected" : ""}>${r}</option>`).join("");
-  $("muts").innerHTML = MUTN.map((m) => `<button type="button" class="chip" data-m="${m}" aria-pressed="${S.muts.includes(m)}">${m}</button>`).join("");
+  $("muts").innerHTML = MUTN.map((m) => `<button type="button" class="chip" data-m="${m}" aria-pressed="${mutsOn().includes(m)}">${m}</button>`).join("");
   drawBuffs();
   // rules
   $("must").innerHTML = (S.must || []).map((n) => `<button type="button" class="chip" data-unmust="${esc(n)}" aria-label="Remove ${esc(n)}">${esc(n)} ×</button>`).join("") || '<span class="hint">Nothing yet</span>';
@@ -437,7 +481,7 @@ document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-bgrp]"); if (g) { const gr = (drawBuffs.grps || [])[+g.dataset.bgrp]; if (gr) gr.rows.forEach((r) => (S.buffs[r.k] = g.dataset.bv)); save(); drawBuffs(); }
 });
 function drawHave() {
-  const c = ptInv.counts(), p = PROG();
+  const c = ptInv.counts();
   $("haveSum").textContent = c.own || c.want || c.skip ? `In your profile: ${c.own} things you have, ${c.want} you want, ${c.skip} skipped.` : "Nothing marked yet. Mark what you have in My setup › What I have, or keep “Count what's in My setup as owned” on.";
   const ea = emptyAreas();
   $("emptySum").innerHTML = ea.length ? `<b>Nothing selected for:</b> ${ea.map(esc).join(", ")}. These count as nothing unlocked. <button type="button" class="lnk" data-editinv>Mark them in What I have</button>` : "";
@@ -534,7 +578,7 @@ makeAC({ inp: $("mustQ"), cur: () => "", items: P.equip.map((x) => ({ n: x.n, ta
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]"); if (g) { S.goal = g.dataset.g; save(); drawForm(); return; }
   const bd = e.target.closest("[data-bud]"); if (bd) { S.budget = bd.dataset.bud; save(); drawForm(); return; }
-  const m = e.target.closest("[data-m]"); if (m) { const n = m.dataset.m; S.muts = S.muts.includes(n) ? S.muts.filter((x) => x !== n) : S.muts.concat([n]); save(); drawForm(); return; }
+  const m = e.target.closest("[data-m]"); if (m) { const n = m.dataset.m, on = mutsOn(); S.muts = on.includes(n) ? on.filter((x) => x !== n) : on.concat([n]); S.mutsSet = 1; save(); drawForm(); return; }
   const mp = e.target.closest("[data-mpot]"); if (mp) { MONEY_POTS.forEach((n) => (S.buffs["pot:" + n] = mp.dataset.mpot)); save(); drawBuffs(); return; }
   const b = e.target.closest("[data-bk]"); if (b) { S.buffs[b.dataset.bk] = b.dataset.bv; save(); drawBuffs(); return; }
   if (e.target.closest("#allPots")) { S.allPots = !S.allPots; save(); drawBuffs(); return; }
@@ -553,6 +597,8 @@ $("allNoCons").addEventListener("change", () => { S.allNoCons = $("allNoCons").c
 $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; save(); });
 $("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });
 $("pSome").addEventListener("input", () => { S.pSome = +$("pSome").value; save(); $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately."; });
+$("voidOk").addEventListener("change", () => { ptInv.setProg({ void: $("voidOk").checked }); drawForm(); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (!b) return; S.simple = b.dataset.mode === "1"; save(); drawForm(); drawFolds(); if (LAST) showRes(); });
 [["farm", "farm"], ["top", "top"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
 document.addEventListener("click", (e) => { if (e.target.closest("[data-editinv]")) $("editInv").click(); });
 $("editInv").onclick = () => { try { PW.ptCallTool("calc", "ptOpenInventory"); } catch (e) {} };
@@ -572,7 +618,8 @@ function drawFolds() {
     const h = sec.querySelector("h2");
     const rb = sec.querySelector("#rulesBox");
     if (rb) { if (!rb.dataset.wired) { rb.dataset.wired = "1"; rb.addEventListener("toggle", () => { S.fold = S.fold || []; S.fold[i] = !rb.open; save(); drawFoldBtn(); }); } rb.open = !f[i]; return; }
-    sec.classList.toggle("folded", !!f[i]);
+    sec.classList.toggle("folded", !!f[i] && !S.simple);
+    if (S.simple) { h.removeAttribute("role"); h.removeAttribute("tabindex"); h.removeAttribute("aria-expanded"); return; }
     h.setAttribute("role", "button");
     h.setAttribute("tabindex", "0");
     h.setAttribute("aria-expanded", String(!f[i]));
@@ -581,7 +628,7 @@ function drawFolds() {
 }
 const allFolded = () => STEPS().every((_, i) => (S.fold || [])[i]);
 const drawFoldBtn = () => ($("foldAll").textContent = allFolded() ? "Expand all" : "Collapse all");
-const toggleStep = (i) => { S.fold = S.fold || []; S.fold[i] = !S.fold[i]; save(); drawFolds(); };
+const toggleStep = (i) => { if (S.simple) return; S.fold = S.fold || []; S.fold[i] = !S.fold[i]; save(); drawFolds(); };
 document.addEventListener("click", (e) => { const h = e.target.closest("section.step > h2"); if (!h || e.target.closest("button,a,input,select,label")) return; toggleStep(STEPS().indexOf(h.parentElement)); });
 document.addEventListener("keydown", (e) => { const h = e.target.closest && e.target.closest("section.step > h2"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleStep(STEPS().indexOf(h.parentElement)); } });
 $("foldAll").onclick = () => { const v = !allFolded(); S.fold = STEPS().map(() => v); save(); drawFolds(); };

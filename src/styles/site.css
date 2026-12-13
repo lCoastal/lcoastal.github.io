@@ -5684,6 +5684,14 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) #rulesBox[open] > summary h2::after {
   content:"▾";
 }
+/* Simple: only the four questions */
+:root[data-tool="bestbuild"] .wrap.simple .adv { display:none; }
+:root[data-tool="bestbuild"] .wrap.simple section.step > h2 { cursor:default; }
+:root[data-tool="bestbuild"] .wrap.simple section.step > h2::after { content:none; }
+:root[data-tool="bestbuild"] .qgrid .fld.wide { grid-column:1/-1; }
+:root[data-tool="bestbuild"] .qgrid .fld select { max-width:100%; text-overflow:ellipsis; }
+:root[data-tool="bestbuild"] .fld.need select { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+:root[data-tool="bestbuild"] .easy { margin:4px 0 10px; font-size:15px; }
 /* a folded step is just its title line */
 :where(:root[data-tool="bestbuild"]) section.step.folded > :not(h2) {
   display:none;

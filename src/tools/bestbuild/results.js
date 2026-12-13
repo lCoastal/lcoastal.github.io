@@ -13,6 +13,11 @@ function costOf(n) {
   if (g) return (g.price ? "$" + g.price : "") + (g.location ? ", " + g.location : "");
   return "";
 }
+// where to find a mineral: the zone you can be in with the best odds
+function whereMin(n) {
+  const z = ((MINB[n] || {}).ch || []).map((c) => [baseLoc(c[0]), +String(c[2] || "").replace(/^1 in /, "").replace(/,/g, "")]).filter((x) => ptAreas().includes(ptAreaOf(x[0])) && reached(x[0]) && x[1] > 0).sort((a, b) => a[1] - b[1])[0];
+  return z ? `find one in ${z[0]}` : ptMinLim(n) ? "limited-time: from its event, or The Void" : "find one";
+}
 // Have and Want tags (not with "Anything in the game", where what you own doesn't matter)
 const statusTag = (k, n) => { if (S.budget === "all" || k === "en") return ""; const s = k === "min" ? (ownsMin(n) ? "own" : ptInv.status("min", n)) : k === "en" ? (ownsEn(n) ? "own" : ptInv.status("en", n)) : owns(n) ? "own" : ptInv.status("item", n); return s === "own" ? '<span class="tg tg-own">Have</span>' : s === "want" ? '<span class="tg tg-want">Want</span>' : ""; };
 
@@ -34,6 +39,7 @@ function numbers(A, st, c, fns, both) {
 
 $("run").onclick = async () => {
   const btn = $("run");
+  if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your last zone first (step 2)"); $("top").scrollIntoView({ block: "center" }); $("top").focus(); return; }
   btn.disabled = true;
   $("prog").textContent = "Loading My setup…";
   let cw = null;
@@ -124,7 +130,7 @@ function diffParts(a, b) {
       const mm = MINB[y.m];
       P0.push({ k: `mus:${r}:${i}`, apply: (s) => { s.museumBoard = clone(s.museumBoard || {}); s.museumBoard[r] = (s.museumBoard[r] || []).slice(); s.museumBoard[r][i] = { m: y.m, u: y.u }; s.mus = "custom"; },
         txt: () => (y.m === "Any" ? (y.u && y.u !== "None" ? `Museum ${r} ${i + 1}: any ${r} mineral with ${y.u}` : `Empty ${r} display ${i + 1}`) : `Museum ${r} ${i + 1}: ${y.m}${y.u && y.u !== "None" ? " (" + y.u + ")" : ""}` + (mm ? `, ${fmt(maxKg(mm), 1)} kg for the full boost` : "")),
-        cost: () => ((y.m === "Any" ? y.u && y.u !== "None" : !ownsMin(y.m)) ? "Find one" : ""), names: [], mus: true });
+        cost: () => (y.m === "Any" ? (y.u && y.u !== "None" ? "Find one" : "") : ownsMin(y.m) ? "" : whereMin(y.m)), names: [], mus: true });
     }
   });
   return P0;
@@ -177,7 +183,7 @@ function showRes() {
   const cols = [];
   if (S.showNow !== false) cols.push(["Now", L.nowSt, L.cO, "now"]);
   if (!hideOwn) cols.push(["With what you own", L.builds.owned, L.cO, "owned"]);
-  if (L.U) cols.push([S.budget === "all" ? "Anything in the game" : S.budget === "few" && L.UB ? `With ${Math.min(+S.nUp, L.plan.steps.length)} upgrade${+S.nUp > 1 ? "s" : ""}` : "With upgrades", L.builds.up, L.cU, "up"]);
+  if (L.U) cols.push([S.budget === "all" ? "Anything in the game" : S.budget === "few" && L.UB ? `With ${Math.min(+S.nUp, L.plan.steps.length)} upgrade${+S.nUp > 1 ? "s" : ""}` : "Up to my last zone", L.builds.up, L.cU, "up"]);
   const N = cols.map(([, st, c]) => numbers(A, st, c, fns, false));
   const NB = L.some ? cols.map(([, st, c]) => numbers(A, st, c, fns, true)) : null;
   const base = N[0].v;
@@ -226,25 +232,30 @@ function showRes() {
     }
   }
   const sel = curBuild();
+  // one line in plain words: how much better than what you wear now
+  const easyLine = () => {
+    const a = numbers(A, L.nowSt, L.cO, fns, false), b = numbers(A, sel, curCfg(), fns, false), x = b.v / a.v, t = b.t;
+    const gain = !(x > 0) || !isFinite(x) ? "" : x >= 50 ? "<b>Far better</b> for this goal than what's in My setup now. " : x >= 2 ? `<b>${fmt(x, x < 10 ? 1 : 0)}× as good</b> for this goal as what's in My setup now. ` : x > 1.005 ? `<b>${fmt((x - 1) * 100, 0)}% better</b> for this goal than what's in My setup now. ` : "About as good as what's in My setup now. ";
+    return `<p class="easy">${gain}Luck ${fmt(t.Luck, 0)}, Capacity ${fmt(t.Capacity, 0)}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
+  };
   const R = L.sel === "up" ? L.U : L.O;
-  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" data-towhy>Why this build ↓</button></div></div>`;
+  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "The best build up to your last zone") : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
   $("res").innerHTML = `${head}
     ${emptyBox}
     ${notes.length ? `<p class="hint">${notes.map(esc).join(" ")}</p>` : ""}
+    ${S.simple ? easyLine() + `<details class="advd"><summary><b>Compare the numbers</b> <span class="hint">every stat, now and with these builds</span></summary>` : ""}
     <div class="chips colsh" role="group" aria-label="Columns to show"><span class="lab">Show</span><button type="button" class="chip" data-showcol="showNow" aria-pressed="${S.showNow !== false}">Now</button>${L.U ? `<button type="button" class="chip" data-showcol="showOwn" aria-pressed="${S.showOwn !== false}">With what you own and the upgrade plan</button>` : ""}</div>
     <div class="tw">${tbl}</div>
-    <p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>
+    <p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>${S.simple ? "</details>" : ""}
     ${failsOf(R)}
-    ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">With upgrades</button></div>` : ""}
+    ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">${S.budget === "few" ? "With upgrades" : S.budget === "all" ? "Anything in the game" : "Up to my last zone"}</button></div>` : ""}
     ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots })}
-    <p class="hint">Rings are in order of how much they help this goal, the most important first.</p>
+    <p class="hint">Rings are in order of how much they help this goal, the most important first.${S.simple ? " Mutations like Prismatic and museum modifiers like Treasured are the best case: the same piece or mineral without them still works, it just gives less." : ""}</p>
     ${unownBar()}
-    ${whyHTML()}
+    ${S.simple ? (L.plan && !hideOwn ? planHTML() : "") + checklistHTML() : whyHTML()}
     <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to What to craft</button>` : ""}</div>
     <div id="usePrev"></div>
-    ${bSec}
-    ${L.plan && !hideOwn ? planHTML() : ""}
-    ${checklistHTML()}
+    ${S.simple ? `<details class="advd"><summary><b>Why this build</b> <span class="hint">what each piece does for it</span></summary>${whyHTML()}</details>` + (bSec ? `<details class="advd"><summary><b>A better build while your totems are on</b></summary>${bSec}</details>` : "") : bSec + (L.plan && !hideOwn ? planHTML() : "") + checklistHTML()}
     <details class="advd" id="altBox"><summary><b>Show alternatives</b> <span class="hint">the best swaps for every part, one at a time</span></summary><div id="alts"></div></details>
     <details class="advd" id="musBox"><summary><b>Museum options</b> <span class="hint">whole boards and single displays</span></summary><div id="mus"></div></details>
     <details class="advd"><summary><b>What this assumes</b></summary>${assumeHTML()}</details>`;
@@ -294,11 +305,11 @@ function planHTML() {
   if (!P0.steps.length) return `<div class="advplan"><h3 class="sec">Upgrade plan</h3><p class="hint">Nothing to get: what you own is already the best build for this.</p></div>`;
   const n = S.budget === "few" ? Math.min(+S.nUp, P0.steps.length) : P0.steps.length;
   let acc = 1;
-  return `<div class="advplan"><h3 class="sec">Upgrade plan</h3><p class="hint">In order, best gain first, from your best build with what you own. ${S.budget === "few" ? `The first ${n} make the "with upgrades" build.` : ""}</p><ol>${P0.steps.map((s, i) => {
+  return `<div class="advplan"><h3 class="sec">${S.simple ? "What to get first" : "Upgrade plan"}</h3><p class="hint">In order, best gain first, starting from your best build with what you own or can craft without a blueprint. ${S.budget === "few" ? `The first ${n} make the "with upgrades" build.` : ""}</p>${((li) => (S.simple && li.length > 7 ? `<ol>${li.slice(0, 5).join("")}</ol><details class="advd"><summary><b>Show the other ${li.length - 5} steps</b></summary><ol start="6">${li.slice(5).join("")}</ol></details>` : `<ol>${li.join("")}</ol>`))(P0.steps.map((s, i) => {
     acc *= 1 + s.gain;
     const c = s.parts.map((p) => p.cost()).filter(Boolean).join("; ");
     return `<li class="${i < n ? "" : "later"}"><span>${s.parts.map((p) => esc(p.txt())).join(" <b>and</b> ")}${s.together ? ' <span class="tg">do these together</span>' : ""}</span><small>${pctTxt(s.gain * 100)} for the goal, ${pctTxt((acc - 1) * 100)} in total${c ? " · " + esc(c) : ""}${s.fails.length ? " · still misses: " + esc(s.fails.map(failTxt).join(", ")) : ""}</small></li>`;
-  }).join("")}</ol></div>`;
+  }))}</div>`;
 }
 // how to run the build
 // (shot: in a saved picture the consumables have their own list)
@@ -329,8 +340,9 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
 }
 function assumeHTML() {
   const L = LAST, p = PROG(), out = [];
-  out.push(p.farm ? `Zone: ${p.farm}` : "No farming zone set");
-  out.push(p.top ? `Areas unlocked up to ${p.top}` : "No furthest area selected, so only the first area counts as unlocked");
+  const z = zoneInfo().z;
+  out.push(z ? `Zone: ${z}` : "No farming zone set");
+  out.push(S.budget === "all" ? "Gear and minerals from the whole game" : ptLastIdx() >= 0 ? `Your last zone is ${ptAreas()[ptLastIdx()]}: pans, shovels, trinkets, craftable equipment and museum minerals from later areas are left out, unless you own or want them. Limited-time minerals count if The Void can drop them${ptVoidOk() ? ", and so do Voidstone and the Galactic tools" : ""}` : "No last zone picked, so only the first area counts");
   out.push(`${p.rings} ring slots, ${p.runes} rune slots`);
   out.push(p.play === "auto" ? "Auto-pan" + (S.mastered ? " with Mastered available" : "") : S.perfect ? "Panning by hand with perfect digs" + (S.streak ? " and a full streak" : "") : "Panning by hand, no perfect digs");
   out.push(S.curOwned ? "Everything in My setup counts as owned" : "Only what you marked counts as owned");
@@ -378,7 +390,7 @@ async function musHTML() {
   };
   $("mus").innerHTML = '<p class="hint">Working out boards…</p>';
   await runBoard("Only minerals you own", "Cheapest: nothing to find", { musPairs: ownedPairs(), musAvail: null });
-  await runBoard("No Exotic or Mythic", "Easier to fill", { musPairs: null, musAvail: (n) => ownsMin(n) || ["Common", "Uncommon", "Rare", "Epic", "Legendary"].includes((MINB[n] || {}).r) });
+  await runBoard("No Exotic or Mythic", "Easier to fill", { musPairs: null, musAvail: (n) => canGetMin(n) && (ownsMin(n) || ["Common", "Uncommon", "Rare", "Epic", "Legendary"].includes((MINB[n] || {}).r)) });
   {
     const noMod = {}; A.morder().forEach((r) => (noMod[r] = P.mins.filter((m) => m.r === r && m.mu && m.mu.b && canGetMin(m.n)).map((m) => ({ m: m.n, u: "None" }))));
     await runBoard("No modifiers needed", "Any copy of each mineral will do", { musPairs: noMod, musAvail: null });
