@@ -18308,6 +18308,10 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root[data-export] .pt-export-shell > * + * {
   margin-top: 14px;
 }
+/* the dearest item costs $250,000,000,000,000: room for all of it */
+:root[data-export][data-tool="equipment"] table.eq col.c-pr {
+  width: 190px;
+}
 :root[data-export] .pt-export-notes p {
   margin: 4px 0 0;
   color: var(--muted);

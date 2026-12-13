@@ -73,46 +73,117 @@ function ptExportKit() {
   function paint(ctx, root, ox, oy) {
     var jobs = [];
     var R = root.getBoundingClientRect();
-    function box(el, cs, r) {
-      var rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
-      var path = function () {
+    // the rounded or cut-off boxes around what's being drawn: pictures are drawn last, so they carry theirs along
+    var clips = [];
+    var shape = function (cs, r, bw) {
+      return function () {
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(r.left - R.left + ox, r.top - R.top + oy, r.width, r.height, rad);
-        else ctx.rect(r.left - R.left + ox, r.top - R.top + oy, r.width, r.height);
+        outline(cs, r, bw);
+        ctx.clip();
       };
+    };
+    // a box's corner radii (top left, top right, bottom right, bottom left), shrunk by the given border widths for its inside
+    function radii(cs, r, bw) {
+      var rs = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map(function (k) {
+        var v = cs["border" + k + "Radius"].split(" ");
+        var n = function (t, size) {
+          return (/%$/.test(t) ? (parseFloat(t) / 100) * size : parseFloat(t)) || 0;
+        };
+        return { x: n(v[0], r.width), y: n(v[1] || v[0], r.height) };
+      });
+      // corners that don't fit side by side are scaled down together, the way the browser does it
+      var fit = function (size, sum) {
+        return sum > size ? size / sum : 1;
+      };
+      var k = Math.min(fit(r.width, rs[0].x + rs[1].x), fit(r.width, rs[2].x + rs[3].x), fit(r.height, rs[0].y + rs[3].y), fit(r.height, rs[1].y + rs[2].y));
+      var b = bw || [0, 0, 0, 0];
+      return rs.map(function (c, i) {
+        return {
+          x: Math.max(0, c.x * k - (i === 0 || i === 3 ? b[3] : b[1])),
+          y: Math.max(0, c.y * k - (i < 2 ? b[0] : b[2])),
+        };
+      });
+    }
+    // adds the box's outline (or, with border widths, its inside) to the current path
+    function outline(cs, r, bw) {
+      var b = bw || [0, 0, 0, 0];
+      var x = r.left - R.left + ox + b[3],
+        y = r.top - R.top + oy + b[0],
+        w = Math.max(0, r.width - b[1] - b[3]),
+        h = Math.max(0, r.height - b[0] - b[2]);
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, radii(cs, r, bw));
+      else ctx.rect(x, y, w, h);
+    }
+    function widths(cs) {
+      return ["Top", "Right", "Bottom", "Left"].map(function (s) {
+        return parseFloat(cs["border" + s + "Width"]) || 0;
+      });
+    }
+    function box(el, cs, r) {
       var bg = cssColor(cs.backgroundColor);
       if (bg) {
         ctx.fillStyle = bg;
-        path();
+        ctx.beginPath();
+        outline(cs, r);
         ctx.fill();
       }
-      var bw = ["Top", "Right", "Bottom", "Left"].map(function (s) {
-        return parseFloat(cs["border" + s + "Width"]) || 0;
-      });
+      var bw = widths(cs);
       var bc = ["Top", "Right", "Bottom", "Left"].map(function (s) {
         return cs["border" + s + "Style"] === "none" ? null : cssColor(cs["border" + s + "Color"]);
       });
-      if (bw.every(function (w, k) {
-        return w === bw[0] && bc[k] === bc[0];
-      }) && bw[0] && bc[0]) {
-        ctx.strokeStyle = bc[0];
-        ctx.lineWidth = bw[0];
-        var h = bw[0] / 2;
+      if (bw.some(function (w, k) {
+        return w && bc[k];
+      })) {
+        // the border is the ring between the outline and the inside, so it follows rounded corners on every side
+        ctx.save();
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(r.left - R.left + ox + h, r.top - R.top + oy + h, r.width - bw[0], r.height - bw[0], Math.max(0, rad - h));
-        else ctx.rect(r.left - R.left + ox + h, r.top - R.top + oy + h, r.width - bw[0], r.height - bw[0]);
-        ctx.stroke();
-      } else {
-        var x = r.left - R.left + ox,
-          y = r.top - R.top + oy;
-        if (bw[0] && bc[0]) (ctx.fillStyle = bc[0]), ctx.fillRect(x, y, r.width, bw[0]);
-        if (bw[1] && bc[1]) (ctx.fillStyle = bc[1]), ctx.fillRect(x + r.width - bw[1], y, bw[1], r.height);
-        if (bw[2] && bc[2]) (ctx.fillStyle = bc[2]), ctx.fillRect(x, y + r.height - bw[2], r.width, bw[2]);
-        if (bw[3] && bc[3]) (ctx.fillStyle = bc[3]), ctx.fillRect(x, y, bw[3], r.height);
+        outline(cs, r);
+        outline(cs, r, bw);
+        if (bw.every(function (w, k) {
+          return !w || bc[k] === bc[0] || (!bw[0] && bc[k] === bc[1]);
+        }) && bw[0]) {
+          ctx.fillStyle = bc[0] || "transparent";
+          ctx.fill("evenodd");
+        } else {
+          ctx.clip("evenodd");
+          var x = r.left - R.left + ox,
+            y = r.top - R.top + oy,
+            X = x + r.width,
+            Y = y + r.height;
+          // sides of different colours meet on a slant at the corners
+          var rd = radii(cs, r),
+            far = function (c, a, b) {
+              var m = Math.max(a, b);
+              return m ? Math.max(1, Math.max(c.x, c.y) / m) : 0;
+            };
+          var tl = far(rd[0], bw[3], bw[0]),
+            tr = far(rd[1], bw[1], bw[0]),
+            br = far(rd[2], bw[1], bw[2]),
+            bl = far(rd[3], bw[3], bw[2]);
+          var TL = [x + bw[3] * tl, y + bw[0] * tl],
+            TR = [X - bw[1] * tr, y + bw[0] * tr],
+            BR = [X - bw[1] * br, Y - bw[2] * br],
+            BL = [x + bw[3] * bl, Y - bw[2] * bl];
+          [
+            [[x, y], [X, y], TR, TL],
+            [[X, y], [X, Y], BR, TR],
+            [[X, Y], [x, Y], BL, BR],
+            [[x, Y], [x, y], TL, BL],
+          ].forEach(function (p, k) {
+            if (!bw[k] || !bc[k]) return;
+            ctx.fillStyle = bc[k];
+            ctx.beginPath();
+            p.forEach(function (q, n) {
+              ctx[n ? "lineTo" : "moveTo"](q[0], q[1]);
+            });
+            ctx.fill();
+          });
+        }
+        ctx.restore();
       }
       var bi = cs.backgroundImage;
       var m = bi && bi.match(/^url\("?(data:[^")]+)"?\)$/);
-      if (m) jobs.push({ src: m[1], r: r, fit: cs.backgroundSize });
+      if (m) jobs.push({ src: m[1], r: r, fit: cs.backgroundSize, clips: clips.concat(shape(cs, r)) });
     }
     function text(node, cs) {
       var t = node.textContent;
@@ -218,22 +289,23 @@ function ptExportKit() {
       box(el, cs, r);
       var tag = el.tagName;
       if (tag === "IMG") {
-        if (el.complete && el.naturalWidth) jobs.push({ img: el, r: r, fit: cs.objectFit });
+        if (el.complete && el.naturalWidth) jobs.push({ img: el, r: r, fit: cs.objectFit, clips: clips.concat(shape(cs, r)) });
       } else if (tag === "svg" || tag === "SVG") {
-        jobs.push({ svg: el, r: r });
+        jobs.push({ svg: el, r: r, clips: clips.slice() });
       } else if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
         field(el, cs, r);
       } else {
         var clip = cs.overflow !== "visible" || cs.overflowX !== "visible" || cs.overflowY !== "visible";
         if (clip) {
-          ctx.beginPath();
-          ctx.rect(r.left - R.left + ox, r.top - R.top + oy, r.width, r.height);
-          ctx.clip();
+          var cut = shape(cs, r, widths(cs));
+          cut();
+          clips.push(cut);
         }
         el.childNodes.forEach(function (n) {
           if (n.nodeType === 3) text(n, cs);
           else if (n.nodeType === 1) walk(n);
         });
+        if (clip) clips.pop();
       }
       ctx.restore();
     }
@@ -271,6 +343,10 @@ function ptExportKit() {
         y = r.top - R.top + oy,
         w = r.width,
         h = r.height;
+      ctx.save();
+      (j.clips || []).forEach(function (cut) {
+        cut();
+      });
       if (j.fit === "contain" || j.fit === "cover") {
         var iw = im.naturalWidth || im.width,
           ih = im.naturalHeight || im.height,
@@ -284,6 +360,7 @@ function ptExportKit() {
         ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
         ctx.restore();
       } else ctx.drawImage(im, x, y, w, h);
+      ctx.restore();
     }
   }
   // lays the copy out in a hidden page at the export width and paints it

@@ -18334,6 +18334,10 @@
   :root[data-export] .pt-export-shell > * + * {
     margin-top: 14px;
   }
+  /* the dearest item costs $250,000,000,000,000: room for all of it */
+  :root[data-export][data-tool="equipment"] table.eq col.c-pr {
+    width: 190px;
+  }
   :root[data-export] .pt-export-notes p {
     margin: 4px 0 0;
     color: var(--muted);
@@ -45567,7 +45571,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 852<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 854<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -47610,46 +47614,117 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     function paint(ctx, root, ox, oy) {
       var jobs = [];
       var R = root.getBoundingClientRect();
-      function box(el, cs, r) {
-        var rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
-        var path = function () {
+      // the rounded or cut-off boxes around what's being drawn: pictures are drawn last, so they carry theirs along
+      var clips = [];
+      var shape = function (cs, r, bw) {
+        return function () {
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(r.left - R.left + ox, r.top - R.top + oy, r.width, r.height, rad);
-          else ctx.rect(r.left - R.left + ox, r.top - R.top + oy, r.width, r.height);
+          outline(cs, r, bw);
+          ctx.clip();
         };
+      };
+      // a box's corner radii (top left, top right, bottom right, bottom left), shrunk by the given border widths for its inside
+      function radii(cs, r, bw) {
+        var rs = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map(function (k) {
+          var v = cs["border" + k + "Radius"].split(" ");
+          var n = function (t, size) {
+            return (/%$/.test(t) ? (parseFloat(t) / 100) * size : parseFloat(t)) || 0;
+          };
+          return { x: n(v[0], r.width), y: n(v[1] || v[0], r.height) };
+        });
+        // corners that don't fit side by side are scaled down together, the way the browser does it
+        var fit = function (size, sum) {
+          return sum > size ? size / sum : 1;
+        };
+        var k = Math.min(fit(r.width, rs[0].x + rs[1].x), fit(r.width, rs[2].x + rs[3].x), fit(r.height, rs[0].y + rs[3].y), fit(r.height, rs[1].y + rs[2].y));
+        var b = bw || [0, 0, 0, 0];
+        return rs.map(function (c, i) {
+          return {
+            x: Math.max(0, c.x * k - (i === 0 || i === 3 ? b[3] : b[1])),
+            y: Math.max(0, c.y * k - (i < 2 ? b[0] : b[2])),
+          };
+        });
+      }
+      // adds the box's outline (or, with border widths, its inside) to the current path
+      function outline(cs, r, bw) {
+        var b = bw || [0, 0, 0, 0];
+        var x = r.left - R.left + ox + b[3],
+          y = r.top - R.top + oy + b[0],
+          w = Math.max(0, r.width - b[1] - b[3]),
+          h = Math.max(0, r.height - b[0] - b[2]);
+        if (ctx.roundRect) ctx.roundRect(x, y, w, h, radii(cs, r, bw));
+        else ctx.rect(x, y, w, h);
+      }
+      function widths(cs) {
+        return ["Top", "Right", "Bottom", "Left"].map(function (s) {
+          return parseFloat(cs["border" + s + "Width"]) || 0;
+        });
+      }
+      function box(el, cs, r) {
         var bg = cssColor(cs.backgroundColor);
         if (bg) {
           ctx.fillStyle = bg;
-          path();
+          ctx.beginPath();
+          outline(cs, r);
           ctx.fill();
         }
-        var bw = ["Top", "Right", "Bottom", "Left"].map(function (s) {
-          return parseFloat(cs["border" + s + "Width"]) || 0;
-        });
+        var bw = widths(cs);
         var bc = ["Top", "Right", "Bottom", "Left"].map(function (s) {
           return cs["border" + s + "Style"] === "none" ? null : cssColor(cs["border" + s + "Color"]);
         });
-        if (bw.every(function (w, k) {
-          return w === bw[0] && bc[k] === bc[0];
-        }) && bw[0] && bc[0]) {
-          ctx.strokeStyle = bc[0];
-          ctx.lineWidth = bw[0];
-          var h = bw[0] / 2;
+        if (bw.some(function (w, k) {
+          return w && bc[k];
+        })) {
+          // the border is the ring between the outline and the inside, so it follows rounded corners on every side
+          ctx.save();
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(r.left - R.left + ox + h, r.top - R.top + oy + h, r.width - bw[0], r.height - bw[0], Math.max(0, rad - h));
-          else ctx.rect(r.left - R.left + ox + h, r.top - R.top + oy + h, r.width - bw[0], r.height - bw[0]);
-          ctx.stroke();
-        } else {
-          var x = r.left - R.left + ox,
-            y = r.top - R.top + oy;
-          if (bw[0] && bc[0]) (ctx.fillStyle = bc[0]), ctx.fillRect(x, y, r.width, bw[0]);
-          if (bw[1] && bc[1]) (ctx.fillStyle = bc[1]), ctx.fillRect(x + r.width - bw[1], y, bw[1], r.height);
-          if (bw[2] && bc[2]) (ctx.fillStyle = bc[2]), ctx.fillRect(x, y + r.height - bw[2], r.width, bw[2]);
-          if (bw[3] && bc[3]) (ctx.fillStyle = bc[3]), ctx.fillRect(x, y, bw[3], r.height);
+          outline(cs, r);
+          outline(cs, r, bw);
+          if (bw.every(function (w, k) {
+            return !w || bc[k] === bc[0] || (!bw[0] && bc[k] === bc[1]);
+          }) && bw[0]) {
+            ctx.fillStyle = bc[0] || "transparent";
+            ctx.fill("evenodd");
+          } else {
+            ctx.clip("evenodd");
+            var x = r.left - R.left + ox,
+              y = r.top - R.top + oy,
+              X = x + r.width,
+              Y = y + r.height;
+            // sides of different colours meet on a slant at the corners
+            var rd = radii(cs, r),
+              far = function (c, a, b) {
+                var m = Math.max(a, b);
+                return m ? Math.max(1, Math.max(c.x, c.y) / m) : 0;
+              };
+            var tl = far(rd[0], bw[3], bw[0]),
+              tr = far(rd[1], bw[1], bw[0]),
+              br = far(rd[2], bw[1], bw[2]),
+              bl = far(rd[3], bw[3], bw[2]);
+            var TL = [x + bw[3] * tl, y + bw[0] * tl],
+              TR = [X - bw[1] * tr, y + bw[0] * tr],
+              BR = [X - bw[1] * br, Y - bw[2] * br],
+              BL = [x + bw[3] * bl, Y - bw[2] * bl];
+            [
+              [[x, y], [X, y], TR, TL],
+              [[X, y], [X, Y], BR, TR],
+              [[X, Y], [x, Y], BL, BR],
+              [[x, Y], [x, y], TL, BL],
+            ].forEach(function (p, k) {
+              if (!bw[k] || !bc[k]) return;
+              ctx.fillStyle = bc[k];
+              ctx.beginPath();
+              p.forEach(function (q, n) {
+                ctx[n ? "lineTo" : "moveTo"](q[0], q[1]);
+              });
+              ctx.fill();
+            });
+          }
+          ctx.restore();
         }
         var bi = cs.backgroundImage;
         var m = bi && bi.match(/^url\("?(data:[^")]+)"?\)$/);
-        if (m) jobs.push({ src: m[1], r: r, fit: cs.backgroundSize });
+        if (m) jobs.push({ src: m[1], r: r, fit: cs.backgroundSize, clips: clips.concat(shape(cs, r)) });
       }
       function text(node, cs) {
         var t = node.textContent;
@@ -47755,22 +47830,23 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         box(el, cs, r);
         var tag = el.tagName;
         if (tag === "IMG") {
-          if (el.complete && el.naturalWidth) jobs.push({ img: el, r: r, fit: cs.objectFit });
+          if (el.complete && el.naturalWidth) jobs.push({ img: el, r: r, fit: cs.objectFit, clips: clips.concat(shape(cs, r)) });
         } else if (tag === "svg" || tag === "SVG") {
-          jobs.push({ svg: el, r: r });
+          jobs.push({ svg: el, r: r, clips: clips.slice() });
         } else if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
           field(el, cs, r);
         } else {
           var clip = cs.overflow !== "visible" || cs.overflowX !== "visible" || cs.overflowY !== "visible";
           if (clip) {
-            ctx.beginPath();
-            ctx.rect(r.left - R.left + ox, r.top - R.top + oy, r.width, r.height);
-            ctx.clip();
+            var cut = shape(cs, r, widths(cs));
+            cut();
+            clips.push(cut);
           }
           el.childNodes.forEach(function (n) {
             if (n.nodeType === 3) text(n, cs);
             else if (n.nodeType === 1) walk(n);
           });
+          if (clip) clips.pop();
         }
         ctx.restore();
       }
@@ -47808,6 +47884,10 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           y = r.top - R.top + oy,
           w = r.width,
           h = r.height;
+        ctx.save();
+        (j.clips || []).forEach(function (cut) {
+          cut();
+        });
         if (j.fit === "contain" || j.fit === "cover") {
           var iw = im.naturalWidth || im.width,
             ih = im.naturalHeight || im.height,
@@ -47821,6 +47901,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
           ctx.restore();
         } else ctx.drawImage(im, x, y, w, h);
+        ctx.restore();
       }
     }
     // lays the copy out in a hidden page at the export width and paints it
