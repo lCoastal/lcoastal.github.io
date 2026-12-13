@@ -2618,7 +2618,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   };
   // shovel enchants the toolkit's stats don't cover, as multipliers on finds (see notes)
   H.enX = (st, r) => (st.shEn === "Excavating" && /^(Common|Uncommon|Rare)$/.test(r) ? 1 + 0.25 * 3 : 1) * (st.shEn === "Mythical" && /^(Mythic|Exotic)$/.test(r) ? 1.1 : 1);
-  // game setup: furthest area, 8 rings, 5 runes, hand panning; quests and experience
+  // game setup: furthest area, 8 rings (opt.rings in runAll2), 5 runes, hand panning; quests and experience
   H.setup = async (o) => {
     const cw = await PW.ptCalcWin();
     H.cw = cw; H.A = cw.ptAdv;
@@ -2646,7 +2646,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const ok = (n) => !H.limited(n) && !sk.has(n);
     c.avail = ok; c.canNew = ok; c.availEn = o.en ? (n) => o.en.includes(n) && !sk.has(n) : (n) => !sk.has(n);
     c.musAvail = (n) => !minLimited(n) && !sk.has(n);
-    c.ringSlots = 8; c.runeSlots = 5;
+    c.ringSlots = H.nRings || 8; c.runeSlots = 5;
     c.runes = [...new Set([...RUNES, "Seeker's Mark", "Critical I", "Critical II"])].filter((r) => r !== "Bunny" && !sk.has(r));
     c.buffs = { b: { luckTotem: !!o.totems, strTotem: !!o.totems, lumTotem: !!o.totems }, n: { friendTotem: -1 }, pots: MONEY_POTS.slice(), cons: [] };
     c.perfect = !!o.perfect; c.streak = !!o.perfect;
@@ -2656,7 +2656,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     c.ownRunes = ["Seeker's Mark", "Critical I", "Critical II"];
     c.musUseful = H.MUSE;
     c.tieW = { Luck: 1, Capacity: 1, "Dig Strength": 1, "Shake Strength": 1, "Dig Speed": 1, "Shake Speed": 1 };
-    if (o.hard) { c.runs = 16; c.n = 100000; c.again = 6; c.pairK = 20; c.pairRuns = 2; }
+    if (o.hard) { c.runs = 16; c.n = 100000; c.again = 8; c.pairK = 20; c.pairRuns = 2; }
     c.lock = { slots: {} };
     // one enchanted pan and one enchanted shovel exist: a build either uses that piece (with its enchant) or another one with no enchant
     if (o.E) {
@@ -2798,7 +2798,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const MO = A.morder(), MS = A.mslots();
     const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u !== "None" && okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
-    const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
+    const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < (H.nRings || 8));
     const copy = (x) => Object.assign({}, x, { slots: Object.assign({}, x.slots), museumBoard: Object.fromEntries(Object.entries(x.museumBoard || {}).map(([r, a]) => [r, a.slice()])) });
     let cur = clone(st), g0, s0; { const t = A.evalBuild(cur, c); g0 = H.groupMinC(G, cur, c, t); s0 = sec(t); }
     const tryS = (s) => { const t = A.evalBuild(s, c), g = H.groupMinC(G, s, c, t), b = sec(t); if (g < g0 * (1 - 1e-9) || (g <= g0 * (1 + 1e-4) && b > s0 + 1e-9)) { cur = s; g0 = Math.min(g0, g); s0 = b; return true; } return false; };
@@ -2879,7 +2879,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   H.noTot = (st) => Object.assign({}, st, { b: totOff(st.b, { luckTotem: false, strTotem: false, lumTotem: false }) });
   H.withSh = (st, sh) => Object.assign({}, st, { shovel: sh.shovel, shEn: sh.shEn });
   H.runAll2 = async (opt) => {
-    H.useLim = !!opt.limited;
+    H.useLim = !!opt.limited; H.nRings = opt.rings || 8;
     const say = opt.say || (() => {}), skip = opt.skip || [], out = { builds: {}, log: [], merged: { 1: ["A", "B"], 2: ["C", "D"] } };
     const GA = H.grp(["Exotic", "Mythic"]), GB = H.grp(["Legendary"]), GC = H.grp(["Common", "Uncommon", "Rare"]), GD = H.grp(["Epic"]);
     const combo1 = { combo: true, f: (st, c, t) => g0(GA, st, c, t) + g0(GB, H.noTot(st), c) };
@@ -2896,6 +2896,8 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
       const P2 = await H.polish(G, R.st, o);
       step(base + n++, k);
       const M = await H.sharedMuseum([[P2.st, o, G]]); P2.st.museumBoard = M.board;
+      // rings in order of how much slower the build would be without them
+      const cR = H.cfg(o); P2.st = H.A.orderRings(P2.st, cR, (t, s) => -Math.log(H.groupMinC(G, s, cR, t)));
       H._p(1);
       out.log.push({ k, min: M.min });
       return { st: P2.st, bk: M.bk, min: M.min };
@@ -2975,7 +2977,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const MUTS = A.mutNames().filter((m) => m !== "Festive" || H.useLim);
     const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
-    const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
+    const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < (H.nRings || 8));
     const out = { slots: {}, runes: {}, trinket: null };
     for (let si = 0; si < SL.length; si++) {
       const [sk, , sl] = SL[si]; await H._y(si / (SL.length + 6));

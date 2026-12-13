@@ -322,7 +322,7 @@ function cfg(kind, scn) {
     return Object.assign(cfgBase(kind, scn), {
       avail: nsk, availEn: () => true, canNew: nsk,
       detail: (n) => (owns(n) ? detailOf(n) : null), countOf: (n) => (owns(n) ? copiesOf(n) : 0),
-      ringSlots: 8, runeSlots: 5, runes: RUNES.filter(nsk).filter(noSolo),
+      runeSlots: 5, runes: RUNES.filter(nsk).filter(noSolo),
       musPairs: null, musAvail: (n) => ptInv.status("min", n) !== "skip",
     });
   }
@@ -373,7 +373,7 @@ function drawForm() {
   const p = PROG();
   $("farm").innerHTML = `<option value="">Not set</option>` + LOCS.map((l) => `<option${p.farm === l.n ? " selected" : ""}>${esc(l.n)}</option>`).join("");
   $("top").innerHTML = `<option value="">Not set (first area only)</option>` + REG.map((r) => `<option${p.top === r ? " selected" : ""}>${esc(r)}</option>`).join("");
-  $("rings").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option${+p.rings === n ? " selected" : ""}>${n}</option>`).join("");
+  $("rings").innerHTML = ptInv.ringOpts();
   $("runeN").innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<option${+p.runes === n ? " selected" : ""}>${n}</option>`).join("");
   $("play").value = p.play === "auto" ? "auto" : "manual";
   ["perfect", "streak", "mastered", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap"].forEach((k) => ($(k).checked = !!S[k]));

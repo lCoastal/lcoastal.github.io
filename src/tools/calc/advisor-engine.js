@@ -408,7 +408,7 @@
     });
 
     // ---- 1: annealing ----
-    const RUNS = V.length ? c.runs || 10 : 0, N0 = Math.round((c.n || 50000) * Math.min(1, V.length / 20)), AGAIN = V.length ? c.again ?? 4 : 0, STEPS = RUNS + AGAIN + 1;
+    const RUNS = V.length ? c.runs || 10 : 0, N0 = Math.round((c.n || 50000) * Math.min(1, V.length / 20)), AGAIN = V.length ? c.again ?? 8 : 0, STEPS = RUNS + AGAIN + 1;
     const bag = []; V.forEach((v) => { for (let i = Math.round(v.w * 5); i > 0; i--) bag.push(v); });
     const BYN = {};
     Object.keys(OPT).forEach((sl) => { const L = FR[sl] || []; const m = (BYN[sl] = new Map()); L.forEach((x) => { if (m.has(x.n)) m.get(x.n).push(x); else m.set(x.n, [x]); }); });
@@ -540,6 +540,19 @@
     return totOf(o, c);
   }
 
+  // the same build with its rings in order of how much they help: the ring the goal would miss most goes first.
+  // Missing a rule counts as much as it's missed by (10% short of one dig = 10% off the goal). Where a ring sits changes no stats.
+  function orderRings(st, c, sf) {
+    const { full } = scorer(Object.assign({}, c, { reqs: [] }), sf), slots = st.slots || {}, any = (st.anyParts && st.anyParts.slots) || {};
+    const val = (s) => full(s) - missBy(s, totOf(s, c), c), v0 = val(st);
+    const L = RINGK.filter((k) => slots[k] && slots[k].n).map((k, i) => { const s = Object.assign({}, st, { slots: Object.assign({}, slots) }); delete s.slots[k]; return { v: slots[k], i, d: v0 - val(s) }; });
+    L.sort((a, b) => (Math.abs(b.d - a.d) > 1e-9 ? b.d - a.d : a.i - b.i));
+    const o = Object.assign({}, st, { slots: Object.assign({}, slots) }), nAny = RINGK.filter((k) => any[k]).length;
+    RINGK.forEach((k, i) => { if (L[i]) o.slots[k] = L[i].v; else delete o.slots[k]; });
+    if (nAny) { const a = Object.assign({}, any); RINGK.forEach((k, i) => { if (i >= L.length && i < L.length + nAny) a[k] = true; else delete a[k]; }); o.anyParts = Object.assign({}, st.anyParts, { slots: a }); }
+    return o;
+  }
+
   // for each part, the best replacements with everything else kept as it is
   function rankParts(st, c, sf, K) {
     K = K || 5;
@@ -630,6 +643,7 @@
   window.ptAdv = {
     search,
     evalBuild,
+    orderRings,
     rankParts,
     museumSwaps,
     anyMods,

@@ -2180,20 +2180,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   margin-top:3px;
   color:var(--fg);
 }
-:where(:root[data-tool]:not([data-tool="builds"],[data-tool="planner"],[data-tool="boosts"],[data-tool="minerals"],[data-tool="locations"],[data-tool="gear"])) .trkic {
-  width:18px;
-  height:18px;
-  flex:none;
-  display:inline-flex;
-}
-:where(:root[data-tool]:not([data-tool="builds"],[data-tool="planner"],[data-tool="boosts"],[data-tool="minerals"],[data-tool="locations"],[data-tool="gear"])) .trkic img,
-:where(:root[data-tool]:not([data-tool="builds"],[data-tool="planner"],[data-tool="boosts"],[data-tool="minerals"],[data-tool="locations"],[data-tool="gear"])) .trkic .noimg {
-  width:18px;
-  height:18px;
-  object-fit:contain;
-  font-size:10px;
-  border-radius:4px;
-}
 :where(:root[data-tool]:not([data-tool="builds"],[data-tool="planner"],[data-tool="boosts"],[data-tool="minerals"],[data-tool="locations"],[data-tool="gear"])) .trk .bkskip {
   position:static;
   margin-left:4px;
@@ -19453,6 +19439,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="dredgebuilds"]) table.m :is(th,td) { height:40px; padding:0 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; vertical-align:middle; overflow:hidden; text-overflow:ellipsis; }
 :where(:root[data-tool="dredgebuilds"]) table.m th { position:sticky; top:0; background:var(--panel); cursor:pointer; user-select:none; font-weight:600; white-space:normal; line-height:1.25; height:auto; padding-top:8px; padding-bottom:8px; vertical-align:bottom; }
 :where(:root[data-tool="dredgebuilds"]) table.m :is(td,th).r { text-align:right; }
+:where(:root[data-tool="dredgebuilds"]) .it.noic { padding-left:34px; }
 :where(:root[data-tool="dredgebuilds"]) .mn { display:flex; align-items:center; gap:8px; min-width:0; }
 :where(:root[data-tool="dredgebuilds"]) .mn img { width:26px; height:26px; object-fit:contain; flex:none; }
 :where(:root[data-tool="dredgebuilds"]) .mn span { overflow:hidden; text-overflow:ellipsis; }

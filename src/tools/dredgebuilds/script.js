@@ -38,7 +38,7 @@ let NAMES=[];
 function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))].sort();
   $("skips").innerHTML=all.map(n=>`<button type="button" class="chip${S.skip.includes(n)?" sk":""}" data-n="${he(n)}" aria-pressed="${S.skip.includes(n)}">${he(n)}</button>`).join("");
   $("allNames").innerHTML=(NAMES=[...new Set((D0.names||[]).concat(S.lim?P.equip.concat(P.gear.pans.map(x=>({n:x.name})),P.gear.shovels.map(x=>({n:x.name})),P.mins.filter(x=>x.mu),(P.x2||{}).trinkets||[]).map(x=>x.n):[]))].sort()).map(n=>`<option value="${he(n)}">`).join("");
-  const dirty=DATA&&(JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort())||!!S.lim!==!!DATA.lim);
+  const dirty=DATA&&(JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort())||!!S.lim!==!!DATA.lim||(+ptInv.prog().rings||8)!==DATA.rings);
   $("status").textContent=!DATA?"":dirty?"Choices changed: calculate again to update the builds.":"";
   const sb=$("stale");if(sb)sb.hidden=!dirty}
 function drawBsel(){$("bsel").innerHTML=BKEYS().map(k=>`<button type="button" class="bopt" data-b="${k}" aria-pressed="${S.show.includes(k)}"><span class="bk">${k}</span><span><b>${BN[k][0]}</b><span class="d">${BN[k][1]}</span></span></button>`).join("")}
@@ -103,13 +103,14 @@ function drawBuilds(){if(!DATA)return all();
   rows.push(["item","Shovel",j=>{const k=bs[j],a=V(k),b=W(k),t=TL(k);const enc=bkDiv(t.shovel,{lab:"Backup shovel",shared:sh(k)})+bkDiv(t.shEn,{lab:"Backup enchant",shared:sh(k),zone:"nothing else works"});
     if(a.shovel===b.shovel&&a.shEn===b.shEn)return it("Shovel",a.shovel,a.shEn||"no enchant")+enc;
     return it("Shovel",a.shovel,(a.shEn||"no enchant")+" · Commons to Rares")+bkDiv(t.exShovel,{lab:"Backup shovel for Excavating"})+it("Shovel",b.shovel,(b.shEn||"no enchant")+" · Epics")+enc}]);
-  rows.push(["item","Trinket",j=>{const b=V(bs[j]),W=WH(bs[j]);return b.trinket?it("Trinket",b.trinket)+bkDiv(W.trinket):"-"}]);
+  rows.push(["item","Trinket",j=>{const b=V(bs[j]),W=WH(bs[j]);return b.trinket?`<div class="it noic"><span>${he(b.trinket)}</span></div>`+bkDiv(W.trinket):"-"}]);
   rows.push(["sec","Equipment"]);
   rows.push(["item","Necklace",j=>{const x=V(bs[j]).slots[0];const w=WH(bs[j]).slots.neck||{};return x?it("Equipment",x.n,x.m)+bkDiv(w.alt,{mut:w.mut}):"-"}]);
   rows.push(["item","Charm",j=>{const x=V(bs[j]).slots[1];const w=WH(bs[j]).slots.charm||{};return x?it("Equipment",x.n,x.m)+bkDiv(w.alt,{mut:w.mut}):"-"}]);
   const grp=(label,lists,key,draw,N)=>{const R=alignRows(bs,lists,key,N);R.forEach((row,i)=>rows.push(["item",i===0?label:"",j=>row[j]?draw(row[j]):"-"]))};
   const lists={};bs.forEach(k=>lists[k]=V(k).slots.slice(2).map((x,i)=>x&&Object.assign({},x,{w:WH(k).slots["r"+i]||{}})));
-  grp("Rings",lists,x=>x.n,x=>it("Equipment",x.n,x.m)+bkDiv(x.w.alt,{mut:x.w.mut}),8);
+  // each build's own order: the ring it would miss most first
+  for(let i=0;i<(D().rings||8);i++)rows.push(["item",i?"":"Rings",j=>{const x=lists[bs[j]][i];return x?it("Equipment",x.n,x.m)+bkDiv(x.w.alt,{mut:x.w.mut}):"-"}]);
   rows.push(["sec","Runes"]);
   const rl={};bs.forEach(k=>rl[k]=V(k).runes.map(r=>({r,w:WH(k).runes[r]})));
   grp("Runes",rl,x=>x.r,x=>it("Rune",x.r)+bkDiv(x.w),5);
@@ -128,7 +129,7 @@ function drawBuilds(){if(!DATA)return all();
   rows.push(["item","Potions",()=>"Every money potion"]);
   $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+bs.length*(sm()?220:260)}px"><colgroup><col style="width:${sm()?84:120}px">${bs.map(()=>"<col>").join("")}</colgroup><tbody>`+
     rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${bs.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${bs.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
-    `</tbody></table></div><p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. The same ring or rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
+    `</tbody></table></div><p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. Rings are in order of how much they help each build, the most important first. The same rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
 }
 function drawTable(){if(!DATA)return all();
   const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?(S.fb==="A"?x.k==="A":BOF(x.k)===S.fb):S.show.includes(BOF(x.k)))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
@@ -184,9 +185,9 @@ async function recalc(){
   try{E=await engine();const H=E.bb.H;RUN.H=H;if(RUN.stop)throw new Error("stopped");progSet(0.03,"Setting up");
     await H.setup({dredge:+S.q||0,xp:+S.x||0,fresh:true});progSet(0.04);
     // loading takes the first 4%, the search the rest
-    const skip=S.skip.slice(),lim=!!S.lim;
-    const r=await H.runAll2({skip,thorough:!!S.thorough,limited:lim,prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
-    r.skip=skip;r.lim=lim;r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
+    const skip=S.skip.slice(),lim=!!S.lim,rings=+ptInv.prog().rings||8;
+    const r=await H.runAll2({skip,rings,thorough:!!S.thorough,limited:lim,prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
+    r.skip=skip;r.lim=lim;r.rings=rings;r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
     S.dur=Object.assign({},S.dur,{[mode]:Math.round((performance.now()-RUN.t0)/1000)});
     DATA=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done in "+dur(S.dur[mode])+".";
   }catch(e){$("status").textContent=RUN&&RUN.stop||/stopped/.test(e.message)?"Stopped.":"Couldn't calculate: "+e.message}
@@ -205,6 +206,8 @@ $("skips").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(
 $("addSkip").addEventListener("change",()=>{const q=$("addSkip").value.trim(),n=NAMES.find(x=>x.toLowerCase()===q.toLowerCase());
   if(q&&!n)ptSay(`“${q.slice(0,40)}” isn't something the builds could use. Pick one from the list.`);if(n&&!S.skip.includes(n)){S.skip.push(n);save();drawSkips()}$("addSkip").value=""});
 $("recalc").addEventListener("click",recalc);
+const drawRings=()=>{$("rings").innerHTML=ptInv.ringOpts();drawSkips()};drawRings();window.ptInvChanged=drawRings;
+$("rings").addEventListener("change",()=>ptInv.setProg({rings:+$("rings").value}));
 $("bsel").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const k=b.dataset.b;let n=S.show.includes(k)?S.show.filter(x=>x!==k):S.show.concat([k]);if(!n.length)n=[k];S.show=BKEYS().filter(x=>n.includes(x));save();drawBsel();drawBuilds();drawTable()});
 $("rar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;S.rar=b.dataset.r;save();drawRar();drawTable()});
 $("tbl").addEventListener("click",e=>{const t=e.target.closest("[data-s]");if(!t)return;if(S.sort===t.dataset.s)S.dir*=-1;else{S.sort=t.dataset.s;S.dir=t.dataset.s==="n"||t.dataset.s==="z"?1:-1}save();drawTable()});

@@ -11,6 +11,10 @@ const drawMode = () => ($("mode").innerHTML = [["two", "Two builds: farm, then s
 drawMode();
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) { S.mode = b.dataset.mode; save(); drawMode(); } });
 ["mine", "tap", "streak"].forEach((k) => { $(k).checked = !!S[k]; $(k).addEventListener("change", () => { S[k] = $(k).checked; save(); }); });
+const drawRings = () => ($("rings").innerHTML = ptInv.ringOpts());
+drawRings();
+$("rings").addEventListener("change", () => ptInv.setProg({ rings: +$("rings").value }));
+window.ptInvChanged = drawRings;
 // ---- boosts and events: anything that adds money ----
 const X2 = P.x2 || {};
 const EXTRAS = [
@@ -81,7 +85,7 @@ function cfg(cw, extra) {
     availEn: all ? () => true : (n) => ptEnReach(n),
     canNew: all ? null : (n) => P.equip.some((e) => e.n === n && !e.ev && (!ptNeedsBp(e) || ptInv.bp(n) === true)),
     reforge: true, muts: ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Sunforged", "Prismatic"],
-    ringSlots: all ? 8 : +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
+    ringSlots: +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
     runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || own(r)),
     museum: true, musAvail: all ? null : (n) => ptInv.status("min", n) === "own",
     reqs: S.tap ? [{ k: "onetap" }] : [], skip: ptSkipSet(),
@@ -126,6 +130,10 @@ $("run").onclick = async () => {
 function show() {
   $("resCard").hidden = false;
   const L = LAST, M = L.M, tF = L.tF, tS = L.tS;
+  // rings in order of how much money they make
+  const sellV = (t) => lg(1 + t["Sell Boost"] / 100), farmV = (t, st) => lg(M.farm(t, st)) - lg(panTime(t)) + (L.one ? sellV(t) : 0);
+  L.F = L.A.orderRings(L.F, L.cF, farmV);
+  L.SL = L.one ? L.F : L.A.orderRings(L.SL, L.cS, sellV);
   const p = M.parts(tF, L.F), pm = M.perMin(tF, L.F);
   const sellF = 1 + tF["Sell Boost"] / 100, sellS = 1 + tS["Sell Boost"] / 100;
   const perPan = p.n * p.base * p.zf * p.size * p.mod * sellS;
@@ -140,18 +148,18 @@ function show() {
     ${L.one ? `<div class="tw"><table class="mmt"><thead><tr><th></th><th>Build</th></tr></thead><tbody>${K.map((k) => `<tr><th>${esc(k)}</th><td>${fv(k, tF[k])}</td></tr>`).join("")}</tbody></table></div>
     <h2>Your build</h2>
     <p class="hint">Farms and sells with the same gear, for auto-sell.</p>
-    ${ptBuildCards(L.F, L.cw, { skip: true })}
+    ${ptBuildCards(L.F, L.cw, { skip: true, rings: L.cF.ringSlots })}
     <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>` : `<p class="hint">Swapping to the selling build before you sell takes Sell Boost from ${fmt(tF["Sell Boost"], 0)}% to ${fmt(tS["Sell Boost"], 0)}%, ${sellF > 0 ? "×" + fmt(sellS / sellF, 2) : ""} on every sale.</p>
     <div class="tw"><table class="mmt"><thead><tr><th></th><th>Farming build</th><th>Selling build</th></tr></thead><tbody>${K.map((k) => `<tr><th>${esc(k)}</th><td>${fv(k, tF[k])}</td><td>${fv(k, tS[k])}</td></tr>`).join("")}</tbody></table></div>
     <h2>Farming build</h2>
-    ${ptBuildCards(L.F, L.cw, { skip: true })}
+    ${ptBuildCards(L.F, L.cw, { skip: true, rings: L.cF.ringSlots })}
     <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>
     <h2>Selling build</h2>
     <p class="hint">Only Sell Boost counts here. Swap it in just before you sell, museum included.</p>
-    ${ptBuildCards(L.SL, L.cw, { skip: true })}
+    ${ptBuildCards(L.SL, L.cw, { skip: true, rings: L.cS.ringSlots })}
     <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button></div>`}
     <details class="advd"><summary><b>What this assumes</b></summary><ul class="bfas">
-      <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}</li>
+      <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}; ${L.cF.ringSlots} ring slots, rings in order of how much they help</li>
       <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
       <li>Picked for the most money per hour${L.one ? "" : ". The farming build ignores Sell Boost and the selling build counts nothing else, so each has its own museum"}</li>
       <li>${L.tap ? "One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)" : "Any number of digs per pan, whichever makes the most per hour; each dig's time comes from the Pan speed model"}</li>
