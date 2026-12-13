@@ -11,13 +11,22 @@
 <div class="wrap">
   <header>
     <h1>Build advisor</h1>
-    <p class="lede">Answer four short questions. You get a build you can make, and what to get first.</p>
+    <p class="lede">Pick your area and what you want to do. You get a build you can make, and the steps to get it.</p>
   </header>
 
   <div class="chips modeb" id="mode" role="group" aria-label="How much to show"></div>
   <div class="foldbar adv"><button type="button" class="btn sm" id="foldAll">Collapse all</button></div>
   <section class="card step">
-    <h2><span class="stn">1</span> What do you want to do?</h2>
+    <h2><span class="stn">1</span> Which areas have you unlocked?</h2>
+    <p class="hint">Pick the newest one. The build only uses gear you can get up to there.</p>
+    <div class="areas" id="areas" role="group" aria-label="Newest area you've unlocked"></div>
+    <p class="hint" id="topTxt"></p>
+    <label class="ck" id="noConsFld" hidden><input type="checkbox" id="allNoCons"> <span><b>Everything but consumables</b><small>Gear, equipment and museum from the whole game, but only potions, cookies and other consumables you own</small></span></label>
+    <label class="ck adv"><input type="checkbox" id="voidOk"> <span><b>I can get to The Void</b><small>Counts Voidstone (so the Vortex Ring too) and the Galactic tools. On by itself from Meteor Valley</small></span></label>
+  </section>
+
+  <section class="card step">
+    <h2><span class="stn">2</span> What do you want to do?</h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"></div>
     <p class="hint" id="goalTxt"></p>
     <div class="row" id="tgtRow">
@@ -44,22 +53,12 @@
   </section>
 
   <section class="card step">
-    <h2><span class="stn">2</span> How far are you?</h2>
-    <p class="hint adv">Saved in your profile in My setup › What I have, so every tool shares it.</p>
-    <div class="qgrid">
-      <label class="fld wide" id="topFld"><span class="lab">My last zone</span><select id="top"></select><small class="hint" id="topTxt"></small></label>
-      <label class="fld"><span class="lab">Zone you farm</span><select id="farm"></select><small class="hint">The build gets enough Toughness to dig there.</small></label>
-      <label class="fld"><span class="lab">Ring slots</span><select id="rings"></select><small class="hint">Pick 6 if you didn't buy the two Robux slots.</small></label>
-      <label class="fld adv"><span class="lab">Rune slots</span><select id="runeN"></select><small class="hint">Runes are picked for the goal, up to this many.</small></label>
-    </div>
-    <label class="ck adv"><input type="checkbox" id="voidOk"> <span><b>I can get to The Void</b><small>Counts Voidstone (so the Vortex Ring too) and the Galactic tools. On by itself from Meteor Valley</small></span></label>
-    <label class="ck adv" id="bzFld"><input type="checkbox" id="bestZone"> <span><b>Pick the best zone</b><small>For each build, the richest zone you've unlocked and its shovel can dig. Off: the zone below</small></span></label>
-  </section>
-
-  <section class="card step">
     <h2><span class="stn">3</span> How do you pan?</h2>
     <div class="qgrid">
       <label class="fld"><span class="lab">How you pan</span><select id="play"><option value="manual">By hand</option><option value="auto">Auto-pan</option></select><small class="hint">Auto-pan gets about two thirds of your luck unless the shovel has Mastered.</small></label>
+      <label class="fld"><span class="lab">Ring slots</span><select id="rings"></select><small class="hint">Pick 6 if you didn't buy the two Robux slots.</small></label>
+      <label class="fld"><span class="lab">Zone you farm <small class="opt">optional</small></span><select id="farm"></select><small class="hint">The build gets enough Toughness to dig there.</small></label>
+      <label class="fld adv"><span class="lab">Rune slots</span><select id="runeN"></select><small class="hint">Runes are picked for the goal, up to this many.</small></label>
     </div>
     <div class="asl">
       <label class="ck" id="perfectFld"><input type="checkbox" id="perfect"> <span><b>I get perfect digs nearly every time</b><small>Turn it off if you're not sure</small></span></label>
@@ -68,20 +67,23 @@
       <label class="ck adv"><input type="checkbox" id="sun"> <span><b>I keep Sun Blessing charged</b><small>Pharaoh Set passive (Pan and Shovel): up to +2× luck, +100% dig and shake speed, +0.4× capacity</small></span></label>
       <label class="ck adv"><input type="checkbox" id="nomad"> <span><b>I keep Nomad's Compass stacked</b><small>×1.9 luck once stacked</small></span></label>
       <label class="ck adv"><input type="checkbox" id="night"> <span><b>I mostly play at night</b><small>Counts Night Luck and the Abyssal rune</small></span></label>
+      <label class="ck adv" id="bzFld"><input type="checkbox" id="bestZone"> <span><b>Pick the best zone</b><small>For each build, the richest zone you've unlocked and its shovel can dig. Off: the zone above</small></span></label>
     </div>
   </section>
 
   <section class="card step">
-    <h2><span class="stn">4</span> What should it use?</h2>
-    <div class="chips" id="budget" role="group" aria-label="Grind budget"></div>
-    <p class="hint" id="budgetTxt"></p>
-    <label class="ck" id="noConsFld" hidden><input type="checkbox" id="allNoCons"> <span><b>Everything but consumables</b><small>Gear, equipment and museum from the whole game, but only potions, cookies and other consumables you own</small></span></label>
-    <div class="row" id="budgetN"><label class="fld"><span class="lab">Upgrades at most</span><select id="nUp"></select></label></div>
-    <p class="hint adv" id="haveSum"></p>
-    <p class="pt-emptybox" id="emptySum" hidden></p>
-    <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have</button><button type="button" class="btn adv" id="fromSheet">Start from a build sheet…</button><button type="button" class="btn adv" id="fromSetup">Start from My setup</button></div>
-    <label class="ck adv"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned</b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them</small></span></label>
-    <p class="hint adv" id="startSum"></p>
+    <h2><span class="stn">4</span> Gear you already have <small class="opt">optional</small></h2>
+    <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have</b><small>Off: you don't select anything, and the steps start from nothing. On: counts what you own, so you only see what to change</small></span></label>
+    <div id="gearBox" hidden>
+      <div class="chips" id="budget" role="group" aria-label="How much to change"></div>
+      <p class="hint" id="budgetTxt"></p>
+      <div class="row" id="budgetN"><label class="fld"><span class="lab">Upgrades at most</span><select id="nUp"></select></label></div>
+      <p class="hint adv" id="haveSum"></p>
+      <p class="pt-emptybox" id="emptySum" hidden></p>
+      <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have</button><button type="button" class="btn adv" id="fromSheet">Start from a build sheet…</button><button type="button" class="btn adv" id="fromSetup">Start from My setup</button></div>
+      <label class="ck adv"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned</b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them</small></span></label>
+      <p class="hint adv" id="startSum"></p>
+    </div>
     <details class="lim adv"><summary>Crafting, reforging and museum limits</summary>
       <div class="qgrid">
         <label class="fld"><span class="lab">Hardest new museum mineral</span><select id="musMax"></select><small class="hint">Minerals you own always count.</small></label>
@@ -98,7 +100,7 @@
     <h2><span class="stn">5</span> Boosts and consumables</h2>
     <p class="hint"><b>Can you keep the Strength and Luck Totems going in a normal session?</b> Always counts in the build's normal stats. Sometimes gets a second set of stats with it on. Never leaves it out.</p>
     <div class="pickbox">
-      <label class="ck"><input type="checkbox" id="pick"> <span><b>Let the advisor pick consumables</b><small>It counts every one of the kinds you tick (only ones you own, unless step 4 is "Anything in the game" without "Everything but consumables") and tells you which are worth using</small></span></label>
+      <label class="ck"><input type="checkbox" id="pick"> <span><b>Let the advisor pick consumables</b><small>It counts every one of the kinds you tick (only ones you own, unless step 1 is "Everything in the game" without "Everything but consumables") and tells you which are worth using</small></span></label>
       <div class="chips" id="pickK" role="group" aria-label="Kinds to pick from"></div>
       <label class="ck"><input type="checkbox" id="showCons"> <span><b>Show consumables in the result</b><small>Off: the result only shows the gear</small></span></label>
     </div>
@@ -115,7 +117,7 @@
         <label class="ck"><input type="checkbox" id="rRings"> <span><b>Fill every ring slot</b></span></label>
       </div>
       <div class="fld"><span class="lab">Must use</span><div class="row"><input type="search" id="mustQ" placeholder="Add an item, e.g. Embalmer's Ring" autocomplete="off" aria-label="Must use"></div><div class="chips" id="must"></div></div>
-      <div class="fld"><span class="lab">Keep from My setup</span><div class="chips" id="locks"></div></div>
+      <div class="fld" id="lockFld"><span class="lab">Keep from My setup</span><div class="chips" id="locks"></div></div>
       <div class="fld"><span class="lab">Stat limits</span><div id="lims"></div><button type="button" class="lnk" id="limAdd">Add a stat limit</button></div>
       <h3 class="sec">Preferences</h3>
       <label class="fld"><span class="lab">Rely on occasional buffs</span><input type="range" id="pSome" min="0" max="1" step="0.1" aria-label="How much occasional buffs count"><small class="hint" id="pSomeTxt"></small></label>

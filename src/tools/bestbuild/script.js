@@ -12,6 +12,10 @@ let S = {
 S.simple = true; // the short version of the page
 try { const sv = localStorage.getItem("pt-advisor"); if (sv) Object.assign(S, JSON.parse(sv)); else Object.assign(S, { budget: "long", reforge: false }); } catch (e) {}
 if (S.goal === "museum") S.goal = "hybrid";
+// counting your own gear is optional: off unless you'd picked a choice that needs it
+if (S.gear == null) S.gear = S.budget === "owned" || S.budget === "few";
+if (!S.gear && S.budget !== "all") S.budget = "long";
+const curOn = () => !!S.gear && S.curOwned;
 const save = () => { try { localStorage.setItem("pt-advisor", JSON.stringify(S)); } catch (e) {} };
 // Hybrid got a new score: slider changes saved against the old one no longer mean the same, so they start over once
 if (S.hybV !== 2) { if (S.adj) delete S.adj.hybrid; S.hybV = 2; save(); }
@@ -253,8 +257,8 @@ const curNames = () => {
 // parts you said you don't have (from the build's "Don't have" buttons): left out of "with what you own"
 const unowned = (k, n) => (S.unown || []).includes(k + "|" + n);
 function canMakeNow(n) { if (unowned("item", n)) return false; const e = EQB[n]; return !!e && !e.ev && S.craft && ptEqReach(e, lastIdx()) && ptInv.status("item", n) !== "skip" && (!ptNeedsBp(e) || ptInv.bp(n) === true); }
-function owns(n) { if (unowned("item", n)) return false; return ptInv.status("item", n) === "own" || (S.curOwned && curNames().has(n)); }
-function ownsEn(n) { if (unowned("en", n)) return false; return ptEnReach(n) || (n === "Mastered" && S.mastered) || (S.curOwned && CUR && (CUR.panEn === n || CUR.shEn === n)); }
+function owns(n) { if (!S.gear || unowned("item", n)) return false; return ptInv.status("item", n) === "own" || (curOn() && curNames().has(n)); }
+function ownsEn(n) { if (unowned("en", n)) return false; return ptEnReach(n) || (n === "Mastered" && S.mastered) || (curOn() && CUR && (CUR.panEn === n || CUR.shEn === n)); }
 // areas of What I have with nothing selected count as nothing unlocked (and the results say so)
 const TRINKETS = (X2.trinkets || []).map((t) => t.n);
 const SH_ENB = new Set(((P.ench || {}).shovel || []).map((x) => x.n));
@@ -262,8 +266,7 @@ const TRINKB = Object.fromEntries((X2.trinkets || []).map((t) => [t.n, t]));
 const ENCHANTS = [...((P.ench || {}).pan || []), ...((P.ench || {}).shovel || [])].map((x) => x.n);
 function emptyAreas() {
   const o = ptInv.load(), out = [];
-  if (S.budget === "all") return out;
-  if (ptLastIdx() < 0) out.push("My last zone (only the first area counts)");
+  if (S.budget === "all" || !S.gear) return out;
   if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
   // the rest comes from your last zone, except with only what you own
   if (S.budget !== "owned") return out;
@@ -277,7 +280,7 @@ function emptyAreas() {
 function canGet(n) {
   const st = ptInv.status("item", n);
   if (st === "skip") return false;
-  if (st === "want") return true;
+  if (st === "want" && S.gear) return true;
   // everything else comes from your last zone: sold, found or craftable by then
   const e = EQB[n], g = GEARB[n], t = TRINKB[n];
   if (e) return S.craft && ptEqReach(e, lastIdx());
@@ -289,8 +292,8 @@ const canGetEn = (n) => ptEnReach(n);
 
 const MUS_R = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic"];
 const MINB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
-const ownsMin = (n) => !unowned("min", n) && ptInv.status("min", n) === "own" || (S.curOwned && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
-const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (S.budget === "all" || ownsMin(n) || ptInv.status("min", n) === "want" || (MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax) && ptMinReach(n, lastIdx())));
+const ownsMin = (n) => (!!S.gear && !unowned("min", n) && ptInv.status("min", n) === "own") || (curOn() && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
+const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (S.budget === "all" || ownsMin(n) || (S.gear && ptInv.status("min", n) === "want") || (MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax) && ptMinReach(n, lastIdx())));
 // Sunforged only comes from the Pharaoh's Tomb, so it doesn't count before that unless you turned it on yourself
 const mutsOn = () => (S.mutsSet || S.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Pharaoh's Tomb") ? S.muts : S.muts.filter((m) => m !== "Sunforged"));
 // the museum you can fill with what you own: your minerals with their modifier (or none if not known)
@@ -301,7 +304,7 @@ function ownedPairs() {
     if (!m.mu || !m.mu.b || !R[m.r]) return;
     if (ptInv.status("min", m.n, o) === "own" && !unowned("min", m.n)) R[m.r].push({ m: m.n, u: "None" });
   });
-  if (S.curOwned && CUR) Object.entries(CUR.museumBoardCur || {}).forEach(([r, arr]) => (arr || []).forEach((x) => { if (x && x.m && x.m !== "Any" && !unowned("min", x.m) && R[r] && !R[r].some((p) => p.m === x.m && p.u === (x.u || "None"))) R[r].push({ m: x.m, u: x.u || "None" }); }));
+  if (curOn() && CUR) Object.entries(CUR.museumBoardCur || {}).forEach(([r, arr]) => (arr || []).forEach((x) => { if (x && x.m && x.m !== "Any" && !unowned("min", x.m) && R[r] && !R[r].some((p) => p.m === x.m && p.u === (x.u || "None"))) R[r].push({ m: x.m, u: x.u || "None" }); }));
   return R;
 }
 const detailOf = (n) => {
@@ -313,7 +316,7 @@ const detailOf = (n) => {
 };
 const RUNES = (X2.runes || []).map((r) => r.n);
 // how many copies of a piece you have: as entered in What I have, or as many as My setup wears
-const copiesOf = (n) => { const d = null; const inSetup = S.curOwned && CUR ? Object.values(CUR.slots || {}).filter((x) => x && x.n === n).length : 0; return Math.max(d && d.c ? +d.c : 1, inSetup); };
+const copiesOf = (n) => { const d = null; const inSetup = curOn() && CUR ? Object.values(CUR.slots || {}).filter((x) => x && x.n === n).length : 0; return Math.max(d && d.c ? +d.c : 1, inSetup); };
 
 // the search setup for one scenario
 const cfgBase = (kind, scn) => cfg(kind === "up" ? "upbase" : kind, scn);
@@ -333,8 +336,8 @@ function cfg(kind, scn) {
   const owned = kind === "owned";
   const needEn = S.goal === "modifier" && MOD_ENCH[S.mod] ? MOD_ENCH[S.mod][0] : "";
   const lock = { slots: {} };
-  Object.entries(S.locks || {}).forEach(([k, v]) => { if (!v) return; if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true; else lock[k] = true; });
-  const allowRune = (r) => owns(r) || (!owned && ptInv.status("item", r) === "want");
+  if (S.gear) Object.entries(S.locks || {}).forEach(([k, v]) => { if (!v) return; if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true; else lock[k] = true; });
+  const allowRune = (r) => owns(r) || (!owned && S.gear && ptInv.status("item", r) === "want");
   // anything in the game: every piece, enchant, rune and mineral you haven't skipped
   if (kind === "up" && S.budget === "all") {
     const nsk = (n) => ptInv.status("item", n) !== "skip";
@@ -383,7 +386,7 @@ const EASY = [
 function hiddenOn() {
   const o = [];
   if ((S.must || []).length) o.push("items you must use");
-  if (Object.values(S.locks || {}).some(Boolean)) o.push("pieces you keep");
+  if (S.gear && Object.values(S.locks || {}).some(Boolean)) o.push("pieces you keep");
   if ((S.lims || []).some((l) => l.min !== "" || l.max !== "")) o.push("stat limits");
   if (S.rNoStr || S.rRings || (S.rOneTap && S.goal !== "onetap")) o.push("rules");
   if (editOf()) o.push("changed stat weights");
@@ -427,9 +430,9 @@ function drawForm() {
   const fz = farmZone(), az = (!fz && zoneInfo().z) || autoZone();
   $("farm").innerHTML = `<option value="">Pick for me${az && !(S.goal === "money" || S.goal === "persell") ? ` (${esc(az)})` : ""}</option>` + ptAreas().concat("Limited time").map((a) => { const zs = LOCS.filter((l) => l.rg === a && (a === "Limited time" || reached(l.n))); return zs.length ? `<optgroup label="${esc(a)}">${zs.map((l) => `<option${fz === l.n ? " selected" : ""}>${esc(l.n)}</option>`).join("")}</optgroup>` : ""; }).join("");
   const li = ptLastIdx();
-  $("top").innerHTML = `<option value="">Pick your last zone</option>` + ptAreas().map((r, i) => `<option value="${esc(r)}"${i === li ? " selected" : ""}>${esc(r)}${ptAreaList(r) ? `: ${esc(ptAreaList(r))}` : ""}</option>`).join("");
-  $("topFld").classList.toggle("need", li < 0 && S.budget !== "all");
-  $("topTxt").textContent = S.budget === "all" ? "Not used for gear while step 4 is “Anything in the game”." : li < 0 ? "The newest area you can play in. Nothing from later areas gets recommended." : `Counts everything you can buy, find or craft up to ${ptAreas()[li]}. Nothing from later areas, unless you own it.`;
+  const allG = S.budget === "all";
+  $("areas").innerHTML = ptAreas().map((r, i) => `<button type="button" class="area${!allG && i < li ? " in" : ""}" data-area="${esc(r)}" aria-pressed="${!allG && i === li}"><b>${esc(r)}</b>${ptAreaList(r) ? `<small>${esc(ptAreaList(r))}</small>` : ""}</button>`).join("") + `<button type="button" class="area" data-area="*" aria-pressed="${allG}"><b>Everything in the game</b><small>Limited-time gear too</small></button>`;
+  $("topTxt").textContent = allG ? "Uses every pan, shovel, piece of equipment and mineral in the game." : li < 0 ? "" : `Uses gear and minerals up to ${ptAreas()[li]}. Nothing from later areas${S.gear ? ", unless you own or want it" : ""}.`;
   $("voidOk").checked = ptVoidOk();
   $("rings").innerHTML = ptInv.ringOpts();
   $("runeN").innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<option${+p.runes === n ? " selected" : ""}>${n}</option>`).join("");
@@ -440,11 +443,12 @@ function drawForm() {
   const Z = zoneInfo().z;
   $("toughTxt").textContent = Z ? `${Z} needs Toughness ${toughOf(Z) || "-"}` : "Set the zone you farm first";
   // budget
-  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Anything up to my last zone"], ["all", "Anything in the game"]];
+  $("gear").checked = !!S.gear; $("gearBox").hidden = !S.gear; $("lockFld").hidden = !S.gear;
+  const BUD = [["owned", "Only what I own"], ["few", "A few upgrades"], ["long", "Anything up to my area"]];
   $("budget").innerHTML = BUD.map(([k, l]) => `<button type="button" class="chip" data-bud="${k}" aria-pressed="${S.budget === k}">${l}</button>`).join("");
-  $("noConsFld").hidden = S.budget !== "all";
+  $("noConsFld").hidden = S.budget !== "all"; $("budget").hidden = S.budget === "all";
   $("allNoCons").checked = !!S.allNoCons;
-  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "The best build with everything in the game, whatever you've unlocked, blueprints and limited-time items included. Anything you skipped in What I have still doesn't count." : "The best build you can work towards without unlocking a new area, and what to get first.";
+  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "Step 1 is set to everything in the game, so your gear is only used to show what to change." : "The best build you can work towards without unlocking a new area, and what to get first.";
   $("budgetN").hidden = S.budget !== "few";
   $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option${+S.nUp === n ? " selected" : ""}>${n}</option>`).join("");
   if (!S.musExV) { S.musMax = "Exotic"; S.musExV = 1; save(); } // the default became Exotic: switch everyone once
@@ -614,10 +618,17 @@ $("musMax").addEventListener("change", () => { S.musMax = $("musMax").value; sav
 $("nUp").addEventListener("change", () => { S.nUp = +$("nUp").value; save(); });
 $("pSome").addEventListener("input", () => { S.pSome = +$("pSome").value; save(); $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately."; });
 $("voidOk").addEventListener("change", () => { ptInv.setProg({ void: $("voidOk").checked }); drawForm(); });
-// opened from Best build for each area
-window.ptAdvOpen = (area, goal, rings) => { ptInv.setProg({ top: area, rings }); Object.assign(S, { goal, min: "", budget: "long" }); save(); drawForm(); window.scrollTo(0, 0); };
+// step 1: the newest area you've unlocked, or the whole game
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-area]"); if (!b) return;
+  const a = b.dataset.area;
+  if (a === "*") S.budget = "all"; else { if (S.budget === "all") S.budget = "long"; ptInv.setProg({ top: a }); }
+  save(); drawForm();
+  const n = document.querySelector(`[data-area="${CSS.escape(a)}"]`); if (n) n.focus({ preventScroll: true });
+});
+$("gear").addEventListener("change", () => { S.gear = $("gear").checked; if (!S.gear && S.budget !== "all") S.budget = "long"; save(); drawForm(); });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (!b) return; S.simple = b.dataset.mode === "1"; save(); drawForm(); drawFolds(); if (LAST) showRes(); });
-[["farm", "farm"], ["top", "top"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
+[["farm", "farm"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
 document.addEventListener("click", (e) => { if (e.target.closest("[data-editinv]")) $("editInv").click(); });
 $("editInv").onclick = () => { try { PW.ptCallTool("calc", "ptOpenInventory"); } catch (e) {} };
 $("fromSetup").onclick = () => { try { PW.show("calc"); } catch (e) {} };
@@ -630,7 +641,7 @@ drawForm();
 // every step folds down to its title line: click the title, or Collapse all
 const STEPS = () => [...document.querySelectorAll("section.step")];
 function drawFolds() {
-  if (S.foldV !== 2) { S.fold = []; S.foldV = 2; save(); } // the steps were regrouped: start unfolded
+  if (S.foldV !== 3) { S.fold = []; S.foldV = 3; save(); } // the steps were regrouped: start unfolded
   const f = S.fold || [];
   STEPS().forEach((sec, i) => {
     const h = sec.querySelector("h2");

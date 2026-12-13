@@ -3,7 +3,7 @@
 const LIST = [
   { id: "loadcompare", name: "Compare museums & loadouts", desc: "Two builds' museums and equipment side by side" },
   { id: "builds", name: "Build sheets", desc: "Write and share full builds" },
-  { id: "bestbuild", name: "Build advisor", desc: "Tell it what you want and what you have, get a build and what to get first" },
+  { id: "bestbuild", name: "Build advisor", desc: "Pick your area and what you want to do, get a build and the steps to make it" },
   { id: "moneymaker", name: "Money maker", desc: "The best build for making money: farming and selling" },
   { id: "upgrade", name: "What to upgrade", desc: "What to get next, from just your stats or from My setup" },
   { id: "rpm", name: "Pan speed", desc: "Minerals and rolls per minute from your stats" },
@@ -29,7 +29,6 @@ const LIST = [
   { id: "quests", name: "Quests", desc: "Every quest with tickable steps" },
   { id: "dredge", name: "Dredge Master", desc: "Where to pan for his three requests" },
   { id: "dredgebuilds", name: "Dredge builds", desc: "Two builds that cover every request he can make" },
-  { id: "areabuilds", name: "Best build for each area", desc: "What to wear by your last zone, from Rubble Creek to the Tomb" },
   { id: "itembuild", name: "Item farming build", desc: "The most minerals per minute, by hand or auto-pan" },
   { id: "items", name: "Potions, Totems & Trinkets", desc: "Effects, durations and where to get them" },
   { id: "runes", name: "Runes", desc: "Every rune, what it does, and a loadout builder" },

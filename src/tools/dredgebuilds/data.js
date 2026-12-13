@@ -2627,7 +2627,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     cw.S.n.dredge = o.dredge ?? 500; cw.S.n.xp = o.xp ?? 10;
     Object.assign(cw.S.b, { lighthouse: true, ancient: true, spirits: true, trader: true });
     S.goal = "custom"; S.w = { Luck: 1, Capacity: 1, "Dig Strength": 1, "Shake Strength": 1, "Dig Speed": 1, "Shake Speed": 1 };
-    S.budget = "all"; S.perfect = !!o.perfect; S.streak = !!o.perfect; S.pick = false; S.buffs = {}; S.rOneTap = false; S.must = []; S.lims = []; S.locks = {};
+    S.budget = "all"; S.gear = true; S.perfect = !!o.perfect; S.streak = !!o.perfect; S.pick = false; S.buffs = {}; S.rOneTap = false; S.must = []; S.lims = []; S.locks = {};
     CUR = H.A.snapshot(); CUR.museumBoardCur = H.A.currentBoard();
   };
   // limited-time things are only used when asked (H.useLim)
