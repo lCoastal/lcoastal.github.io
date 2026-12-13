@@ -19057,9 +19057,19 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) .bchip[data-st="always"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg, #fff); }
 :where(:root[data-tool="bestbuild"]) .bchip[data-st="some"] { border-style: dashed; border-color: var(--accent); color: var(--fg); }
 
-/* skipped list: folded unless opened */
-[data-tool] .skipbar .skipl { display: contents; }
+/* skipped list: a card with one row per type, folded only when hidden */
+[data-tool] section.skipbar { display: block; margin: 12px 0; }
+[data-tool] .skipbar .skiph { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+[data-tool] .skipbar .skiph h2 { margin: 0 auto 0 0; }
+[data-tool] .skipbar .skiph small, [data-tool] .skipbar .lab small { color: var(--muted); font-weight: 400; }
+[data-tool] .skipbar .skipl .hint { margin: 4px 0 0; }
 [data-tool] .skipbar:not(.open) .skipl { display: none; }
+[data-tool] .skipbar .skipg { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; align-items: start; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+[data-tool] .skipbar .skipg .lab { margin: 0; padding-top: 5px; }
+[data-tool] .skipbar .skipg .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+[data-tool] .skipbar .skipg .chip { display: inline-flex; align-items: center; gap: 5px; }
+[data-tool] .skipbar .skipg .chip img { width: 18px; height: 18px; object-fit: contain; }
+@media (max-width: 560px) { [data-tool] .skipbar .skipg { grid-template-columns: minmax(0, 1fr); } }
 
 /* Tier list: room for a two-line name's descenders (g, y, p) */
 :where(:root[data-tool="tierlist"]) .it span i { line-height: 1.25; padding-bottom: 1px; }
