@@ -709,7 +709,7 @@ let tt;function toast(m){let el=document.querySelector(".toast");if(!el){el=docu
 const SGINFO=(()=>{const D=(()=>{try{return window.parent.PTDATA||{}}catch(e){return {}}})();const X=D.x2||{},E=D.ench||{},G=D.gear||{};const k=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,"");const I={};
   const put=(list,name,sub,det)=>{(I[list]=I[list]||{})[k(name)]={sub,det}};
   put("dl-rune","Clear","Empty this rune slot","");["dl-charm","dl-neck","dl-ring","dl-pan","dl-shovel","dl-panen","dl-shen","dl-trinket"].forEach(l=>put(l,"Clear","Empty this slot",""));put("dl-rune","Any rune","Any rune you like works in this slot","");
-  (X.runes||[]).forEach(r=>put("dl-rune",r.n,r.d,r.w?"Where: "+r.w:""));
+  (X.runes||[]).forEach(r=>put("dl-rune",r.n,r.d,""));
   (X.trinkets||[]).forEach(t=>put("dl-trinket",t.n,t.fx,"How to get: "+t.how));
   const fx=e=>[...Object.entries(e.a||{}).map(([s,v])=>`${s} +${v}`),...Object.entries(e.m||{}).map(([s,v])=>`${s} ×${v}`)].join(", ");
   (E.pan||[]).forEach(e=>put("dl-panen",e.n,fx(e)||"No stat bonus",`Chance per roll: Aurorite ${e.ch[0]}, Aetherite ${e.ch[1]}, Aetherium ${e.ch[2]}`+(e.src?`, Also from: ${e.src}`:"")));

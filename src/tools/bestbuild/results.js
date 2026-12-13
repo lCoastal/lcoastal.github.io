@@ -80,7 +80,7 @@ $("run").onclick = async () => {
   $("prog").textContent = "";
   const chosen = U ? (UB || U.st) : O.st;
   const keepSel = LAST && LAST.keepSel;
-  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" || U) ? keepSel : U ? "up" : "owned", builds: { owned: clone(O.st), up: clone(chosen) }, some };
+  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" || U) ? keepSel : U ? "up" : "owned", builds: { owned: clone(O.st), up: clone(chosen) }, some, shot: shotName(fns) };
   showRes();
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -205,12 +205,12 @@ function showRes() {
       bSec = `<div class="advb"><h3 class="sec">A different build while your occasional buffs are on</h3>
         <p class="hint">With ${esc(someNames().join(", "))} active, this build scores ${pctTxt(pct(nb.v, nc.v))} more than the one above.${needStr ? ` It only fills the pan in one dig with the Strength Totem: <b>${fmt(nb.margin, 0)} spare</b> with it, <b>${fmt(-nbA.margin, 0)} short</b> once it runs out. ${fb}` : ""}</p>
         ${ptBuildCards(L.B.st, L.cw, { skip: false })}
-        <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My setup…</button></div></div>`;
+        <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My setup…</button><button type="button" class="btn" data-shot="B">Save as image</button></div></div>`;
     }
   }
   const sel = curBuild();
   const R = L.sel === "up" ? L.U : L.O;
-  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}</h2><button type="button" class="btn" data-towhy>Why this build ↓</button></div>`;
+  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" data-towhy>Why this build ↓</button></div></div>`;
   $("res").innerHTML = `${head}
     ${emptyBox}
     ${notes.length ? `<p class="hint">${notes.map(esc).join(" ")}</p>` : ""}
@@ -283,8 +283,8 @@ function planHTML() {
   }).join("")}</ol></div>`;
 }
 // how to run the build
-function checklistHTML() {
-  const L = LAST, st = curBuild(), fns = L.fns, n = numbers(L.A, st, curCfg(), fns, false);
+function checklistHTML(st = curBuild(), c = curCfg()) {
+  const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, false);
   const items = [];
   if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(`${d.c}× ${d.m.n}: ${cap ? "capped" : "uncapped"} loadout, farm in ${b.z || "no zone your shovel can dig"}${b.cap ? ` with a luck cap of ${fmt(b.cap, 0)}` : ""}${b.z && cap === (S.drMode === "capped") ? ` (about ${fns.timeFmt(d.c / b.r)} with this build)` : ""}`); }); }
   else if (fns.useBest && n.zone) items.push(`Farm in ${n.zone} (the best zone for this build)`);
@@ -295,7 +295,7 @@ function checklistHTML() {
     if (alw.length) items.push("Keep these up: " + alw.join(", "));
     if (L.some) items.push("When you have them, also use: " + someNames().join(", "));
     if (S.pick) {
-      const use = consGains(L.A, st, curCfg(), fns);
+      const use = consGains(L.A, st, c, fns);
       items.push(use.length ? "Use these (what each adds): " + use.map((u) => `${u.n} (+${fmt(u.g * 100, u.g < 0.1 ? 1 : 0)}%)`).join(", ") : PK.b.length + PK.pots.length + PK.cons.length ? "None of the consumables you ticked helps this goal" : S.budget === "all" ? "Tick at least one kind of consumable for the advisor to pick from" : "You don't own any of the consumables you ticked (mark them in What I have)");
     }
   }
@@ -395,6 +395,8 @@ document.addEventListener("click", async (e) => {
   if (bd) { curBuild().museumBoard = clone(L.boards[+bd.dataset.board].board); curBuild().mus = "custom"; showRes(); $("musBox").open = true; ptToast("Board swapped in"); return; }
   const sw = e.target.closest("[data-swap]");
   if (sw) { const [r, i, m, u] = JSON.parse(sw.dataset.swap); const st = curBuild(); st.museumBoard = clone(st.museumBoard || {}); st.museumBoard[r] = (st.museumBoard[r] || []).slice(); st.museumBoard[r][i] = { m, u }; st.mus = "custom"; showRes(); $("musBox").open = true; ptToast(`${m === "Any" ? `Any ${r} (${u})` : m} in ${r} ${i + 1}`); return; }
+  const sh = e.target.closest("[data-shot]");
+  if (sh) { sh.disabled = true; try { await saveShot(sh.dataset.shot); } finally { sh.disabled = false; } return; }
   const ub = e.target.closest("[data-usebuild]");
   if (ub) { const st = ub.dataset.usebuild === "B" ? L.B.st : curBuild(); previewUse(st, ub.dataset.usebuild === "B" ? "both" : "always"); return; }
   if (e.target.closest("#useApply")) { const st = L.pending; L.A.use(st.st, { museum: true, runes: true, buffs: buffSet(st.scn) }); const t = L.A.totals(), t2 = L.A.evalBuild(st.st, curCfg(), st.scn === "both" ? buffSet("both").b : null, st.scn === "both" ? { n: buffSet("both").n, pots: buffSet("both").pots, cons: buffSet("both").cons } : null); const ok = ["Luck", "Capacity", "Dig Strength"].every((k) => Math.abs((t[k] || 0) - (t2[k] || 0)) < 1e-6 * Math.max(1, Math.abs(t2[k] || 0))); ptToast(ok ? "Loaded into My setup: same stats as shown here" : "Loaded into My setup"); $("usePrev").innerHTML = ""; return; }
@@ -403,6 +405,31 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}; try { PW.ptSaveLoadout("Build advisor", bd); PW.ptSendMuseum("planner", bd, "Build advisor"); ptToast("Opened in Museum planner (also saved as “Build advisor”)"); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
   if (e.target.closest("#toCheck")) { const st = curBuild(); const need = Object.values(st.slots || {}).filter((x) => x && x.n && !owns(x.n)); if (!need.length) { ptToast("Nothing to craft: you own every piece"); return; } try { need.forEach((x) => PW.ptCallTool("checklist", "addGoal", x.n, x.l === "6" ? 2 : 1)); PW.show("bestbuild"); ptToast(`Added ${need.length} piece${need.length > 1 ? "s" : ""} to What to craft`); } catch (err) { ptToast("Couldn't reach What to craft"); } return; }
 });
+// ---- a picture of one build, to share: what it's for, its stats, every part, its runes and how to run it ----
+// (only that build: nothing about what you own or wear now). The name is taken when the search runs, not from the form as it is now.
+function shotName(fns) {
+  const g = GOALS.find((x) => x[0] === S.goal), dr = S.goal === "dredge";
+  const sub = dr ? (fns.DR || []).map((d) => `${fmt(d.c, 0)}× ${d.m.n}`).join(", ") : [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" ");
+  return { title: (g ? g[1] : "Best") + (dr ? (S.drMode === "capped" ? ", capped" : ", uncapped") : "") + " build", sub };
+}
+function shotHTML(st, c, both) {
+  const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, both);
+  const tile = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ""}><span class="lab">${esc(k)}</span><b>${v}</b></div>`;
+  const stats = ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"].concat(S.goal === "persell" ? ["Inventory Size"] : []);
+  const runes = st.advRunes || st.runes || [];
+  return `<div class="shstats">${tile(fns.g.lab, fns.g.fmt(n.v), "main")}${stats.map((k) => tile(k, fv(k, n.t[k]))).join("")}${tile("Digs and shakes per pan", `${n.digs} / ${n.shakes}`)}${tile("Pans per minute", fmt(n.perMin, 2))}</div>
+    ${both ? `<p class="hint">With ${esc(someNames().join(", "))} on.</p>` : ""}
+    ${ptBuildCards(st, L.cw, { skip: false })}
+    ${runes.length ? `<h3 class="sec">Runes</h3><div class="shrunes">${runes.map((r) => `<span>${ptBkPic(ptBkIC("Rune", r), r)}${esc(r)}</span>`).join("")}</div>` : ""}
+    ${checklistHTML(st, c)}`;
+}
+async function saveShot(which) {
+  const L = LAST, B = which === "B";
+  const box = document.createElement("section");
+  box.className = "card shot";
+  box.innerHTML = shotHTML(B ? L.B.st : curBuild(), B ? L.cB : curCfg(), B);
+  await ptExportSave(L.shot.title, { els: box, subtitle: L.shot.sub });
+}
 // what loading changes in My setup, before it does
 function previewUse(st, scn) {
   const L = LAST, now = L.nowSt;

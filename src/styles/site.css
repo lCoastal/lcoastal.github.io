@@ -10535,10 +10535,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   margin:0;
   font-size:13.5px;
 }
-:where(:root[data-tool="runes"]) .r .w {
-  font-size:12.5px;
-  color:var(--muted);
-}
 :where(:root[data-tool="runes"]) .r .add {
   font-size:12.5px;
   padding:4px 10px;
@@ -19255,6 +19251,47 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 }
 :where(:root[data-tool="bestbuild"]) .advhead h2 {
   margin:0;
+}
+:where(:root[data-tool="bestbuild"]) .advhead .acts {
+  margin:0;
+}
+/* the build in a saved picture */
+:where(:root[data-tool="bestbuild"]) .shstats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px 18px;
+  margin:0 0 14px;
+}
+:where(:root[data-tool="bestbuild"]) .shstats > div {
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+:where(:root[data-tool="bestbuild"]) .shstats b {
+  font:700 17px var(--f-mono);
+}
+:where(:root[data-tool="bestbuild"]) .shstats .main {
+  grid-column:1 / -1;
+}
+:where(:root[data-tool="bestbuild"]) .shstats .main b {
+  font-size:24px;
+  color:var(--accent);
+}
+:where(:root[data-tool="bestbuild"]) .shrunes {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 20px;
+}
+:where(:root[data-tool="bestbuild"]) .shrunes span {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-weight:600;
+}
+:where(:root[data-tool="bestbuild"]) .shrunes :is(img,.noimg) {
+  width:34px;
+  height:34px;
+  object-fit:contain;
 }
 :where(:root[data-tool="bestbuild"]) #whyBox {
   scroll-margin-top:12px;

@@ -10561,10 +10561,6 @@
     margin:0;
     font-size:13.5px;
   }
-  :where(:root[data-tool="runes"]) .r .w {
-    font-size:12.5px;
-    color:var(--muted);
-  }
   :where(:root[data-tool="runes"]) .r .add {
     font-size:12.5px;
     padding:4px 10px;
@@ -19282,6 +19278,47 @@
   :where(:root[data-tool="bestbuild"]) .advhead h2 {
     margin:0;
   }
+  :where(:root[data-tool="bestbuild"]) .advhead .acts {
+    margin:0;
+  }
+  /* the build in a saved picture */
+  :where(:root[data-tool="bestbuild"]) .shstats {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px 18px;
+    margin:0 0 14px;
+  }
+  :where(:root[data-tool="bestbuild"]) .shstats > div {
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  :where(:root[data-tool="bestbuild"]) .shstats b {
+    font:700 17px var(--f-mono);
+  }
+  :where(:root[data-tool="bestbuild"]) .shstats .main {
+    grid-column:1 / -1;
+  }
+  :where(:root[data-tool="bestbuild"]) .shstats .main b {
+    font-size:24px;
+    color:var(--accent);
+  }
+  :where(:root[data-tool="bestbuild"]) .shrunes {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 20px;
+  }
+  :where(:root[data-tool="bestbuild"]) .shrunes span {
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-weight:600;
+  }
+  :where(:root[data-tool="bestbuild"]) .shrunes :is(img,.noimg) {
+    width:34px;
+    height:34px;
+    object-fit:contain;
+  }
   :where(:root[data-tool="bestbuild"]) #whyBox {
     scroll-margin-top:12px;
   }
@@ -21510,7 +21547,7 @@ let tt;function toast(m){let el=document.querySelector(".toast");if(!el){el=docu
 const SGINFO=(()=>{const D=(()=>{try{return window.parent.PTDATA||{}}catch(e){return {}}})();const X=D.x2||{},E=D.ench||{},G=D.gear||{};const k=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,"");const I={};
   const put=(list,name,sub,det)=>{(I[list]=I[list]||{})[k(name)]={sub,det}};
   put("dl-rune","Clear","Empty this rune slot","");["dl-charm","dl-neck","dl-ring","dl-pan","dl-shovel","dl-panen","dl-shen","dl-trinket"].forEach(l=>put(l,"Clear","Empty this slot",""));put("dl-rune","Any rune","Any rune you like works in this slot","");
-  (X.runes||[]).forEach(r=>put("dl-rune",r.n,r.d,r.w?"Where: "+r.w:""));
+  (X.runes||[]).forEach(r=>put("dl-rune",r.n,r.d,""));
   (X.trinkets||[]).forEach(t=>put("dl-trinket",t.n,t.fx,"How to get: "+t.how));
   const fx=e=>[...Object.entries(e.a||{}).map(([s,v])=>\`\${s} +\${v}\`),...Object.entries(e.m||{}).map(([s,v])=>\`\${s} ×\${v}\`)].join(", ");
   (E.pan||[]).forEach(e=>put("dl-panen",e.n,fx(e)||"No stat bonus",\`Chance per roll: Aurorite \${e.ch[0]}, Aetherite \${e.ch[1]}, Aetherium \${e.ch[2]}\`+(e.src?\`, Also from: \${e.src}\`:"")));
@@ -22706,7 +22743,7 @@ $("run").onclick = async () => {
   $("prog").textContent = "";
   const chosen = U ? (UB || U.st) : O.st;
   const keepSel = LAST && LAST.keepSel;
-  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" || U) ? keepSel : U ? "up" : "owned", builds: { owned: clone(O.st), up: clone(chosen) }, some };
+  LAST = { A, cw, fns, O, U, UB, plan, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" || U) ? keepSel : U ? "up" : "owned", builds: { owned: clone(O.st), up: clone(chosen) }, some, shot: shotName(fns) };
   showRes();
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -22831,12 +22868,12 @@ function showRes() {
       bSec = \`<div class="advb"><h3 class="sec">A different build while your occasional buffs are on<\/h3>
         <p class="hint">With \${esc(someNames().join(", "))} active, this build scores \${pctTxt(pct(nb.v, nc.v))} more than the one above.\${needStr ? \` It only fills the pan in one dig with the Strength Totem: <b>\${fmt(nb.margin, 0)} spare<\/b> with it, <b>\${fmt(-nbA.margin, 0)} short<\/b> once it runs out. \${fb}\` : ""}<\/p>
         \${ptBuildCards(L.B.st, L.cw, { skip: false })}
-        <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My setup…<\/button><\/div><\/div>\`;
+        <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My setup…<\/button><button type="button" class="btn" data-shot="B">Save as image<\/button><\/div><\/div>\`;
     }
   }
   const sel = curBuild();
   const R = L.sel === "up" ? L.U : L.O;
-  const head = \`<div class="advhead"><h2>\${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}<\/h2><button type="button" class="btn" data-towhy>Why this build ↓<\/button><\/div>\`;
+  const head = \`<div class="advhead"><h2>\${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : "Your long-term build") : "Your best build with what you own"}<\/h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image<\/button><button type="button" class="btn" data-towhy>Why this build ↓<\/button><\/div><\/div>\`;
   $("res").innerHTML = \`\${head}
     \${emptyBox}
     \${notes.length ? \`<p class="hint">\${notes.map(esc).join(" ")}<\/p>\` : ""}
@@ -22909,8 +22946,8 @@ function planHTML() {
   }).join("")}<\/ol><\/div>\`;
 }
 // how to run the build
-function checklistHTML() {
-  const L = LAST, st = curBuild(), fns = L.fns, n = numbers(L.A, st, curCfg(), fns, false);
+function checklistHTML(st = curBuild(), c = curCfg()) {
+  const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, false);
   const items = [];
   if (S.goal === "dredge" && fns.DR && fns.DR.length) { const t = numbers(L.A, st, curCfg(), fns, false).t; fns.DR.forEach((d) => { const b = fns.drBest(d, t, st); const cap = fns.needsCap(d); items.push(\`\${d.c}× \${d.m.n}: \${cap ? "capped" : "uncapped"} loadout, farm in \${b.z || "no zone your shovel can dig"}\${b.cap ? \` with a luck cap of \${fmt(b.cap, 0)}\` : ""}\${b.z && cap === (S.drMode === "capped") ? \` (about \${fns.timeFmt(d.c / b.r)} with this build)\` : ""}\`); }); }
   else if (fns.useBest && n.zone) items.push(\`Farm in \${n.zone} (the best zone for this build)\`);
@@ -22921,7 +22958,7 @@ function checklistHTML() {
     if (alw.length) items.push("Keep these up: " + alw.join(", "));
     if (L.some) items.push("When you have them, also use: " + someNames().join(", "));
     if (S.pick) {
-      const use = consGains(L.A, st, curCfg(), fns);
+      const use = consGains(L.A, st, c, fns);
       items.push(use.length ? "Use these (what each adds): " + use.map((u) => \`\${u.n} (+\${fmt(u.g * 100, u.g < 0.1 ? 1 : 0)}%)\`).join(", ") : PK.b.length + PK.pots.length + PK.cons.length ? "None of the consumables you ticked helps this goal" : S.budget === "all" ? "Tick at least one kind of consumable for the advisor to pick from" : "You don't own any of the consumables you ticked (mark them in What I have)");
     }
   }
@@ -23021,6 +23058,8 @@ document.addEventListener("click", async (e) => {
   if (bd) { curBuild().museumBoard = clone(L.boards[+bd.dataset.board].board); curBuild().mus = "custom"; showRes(); $("musBox").open = true; ptToast("Board swapped in"); return; }
   const sw = e.target.closest("[data-swap]");
   if (sw) { const [r, i, m, u] = JSON.parse(sw.dataset.swap); const st = curBuild(); st.museumBoard = clone(st.museumBoard || {}); st.museumBoard[r] = (st.museumBoard[r] || []).slice(); st.museumBoard[r][i] = { m, u }; st.mus = "custom"; showRes(); $("musBox").open = true; ptToast(\`\${m === "Any" ? \`Any \${r} (\${u})\` : m} in \${r} \${i + 1}\`); return; }
+  const sh = e.target.closest("[data-shot]");
+  if (sh) { sh.disabled = true; try { await saveShot(sh.dataset.shot); } finally { sh.disabled = false; } return; }
   const ub = e.target.closest("[data-usebuild]");
   if (ub) { const st = ub.dataset.usebuild === "B" ? L.B.st : curBuild(); previewUse(st, ub.dataset.usebuild === "B" ? "both" : "always"); return; }
   if (e.target.closest("#useApply")) { const st = L.pending; L.A.use(st.st, { museum: true, runes: true, buffs: buffSet(st.scn) }); const t = L.A.totals(), t2 = L.A.evalBuild(st.st, curCfg(), st.scn === "both" ? buffSet("both").b : null, st.scn === "both" ? { n: buffSet("both").n, pots: buffSet("both").pots, cons: buffSet("both").cons } : null); const ok = ["Luck", "Capacity", "Dig Strength"].every((k) => Math.abs((t[k] || 0) - (t2[k] || 0)) < 1e-6 * Math.max(1, Math.abs(t2[k] || 0))); ptToast(ok ? "Loaded into My setup: same stats as shown here" : "Loaded into My setup"); $("usePrev").innerHTML = ""; return; }
@@ -23029,6 +23068,31 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}; try { PW.ptSaveLoadout("Build advisor", bd); PW.ptSendMuseum("planner", bd, "Build advisor"); ptToast("Opened in Museum planner (also saved as “Build advisor”)"); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
   if (e.target.closest("#toCheck")) { const st = curBuild(); const need = Object.values(st.slots || {}).filter((x) => x && x.n && !owns(x.n)); if (!need.length) { ptToast("Nothing to craft: you own every piece"); return; } try { need.forEach((x) => PW.ptCallTool("checklist", "addGoal", x.n, x.l === "6" ? 2 : 1)); PW.show("bestbuild"); ptToast(\`Added \${need.length} piece\${need.length > 1 ? "s" : ""} to What to craft\`); } catch (err) { ptToast("Couldn't reach What to craft"); } return; }
 });
+// ---- a picture of one build, to share: what it's for, its stats, every part, its runes and how to run it ----
+// (only that build: nothing about what you own or wear now). The name is taken when the search runs, not from the form as it is now.
+function shotName(fns) {
+  const g = GOALS.find((x) => x[0] === S.goal), dr = S.goal === "dredge";
+  const sub = dr ? (fns.DR || []).map((d) => \`\${fmt(d.c, 0)}× \${d.m.n}\`).join(", ") : [fns.m && fns.m.n, fns.Z && "in " + fns.Z].filter(Boolean).join(" ");
+  return { title: (g ? g[1] : "Best") + (dr ? (S.drMode === "capped" ? ", capped" : ", uncapped") : "") + " build", sub };
+}
+function shotHTML(st, c, both) {
+  const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, both);
+  const tile = (k, v, cls) => \`<div\${cls ? \` class="\${cls}"\` : ""}><span class="lab">\${esc(k)}<\/span><b>\${v}<\/b><\/div>\`;
+  const stats = ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"].concat(S.goal === "persell" ? ["Inventory Size"] : []);
+  const runes = st.advRunes || st.runes || [];
+  return \`<div class="shstats">\${tile(fns.g.lab, fns.g.fmt(n.v), "main")}\${stats.map((k) => tile(k, fv(k, n.t[k]))).join("")}\${tile("Digs and shakes per pan", \`\${n.digs} / \${n.shakes}\`)}\${tile("Pans per minute", fmt(n.perMin, 2))}<\/div>
+    \${both ? \`<p class="hint">With \${esc(someNames().join(", "))} on.<\/p>\` : ""}
+    \${ptBuildCards(st, L.cw, { skip: false })}
+    \${runes.length ? \`<h3 class="sec">Runes<\/h3><div class="shrunes">\${runes.map((r) => \`<span>\${ptBkPic(ptBkIC("Rune", r), r)}\${esc(r)}<\/span>\`).join("")}<\/div>\` : ""}
+    \${checklistHTML(st, c)}\`;
+}
+async function saveShot(which) {
+  const L = LAST, B = which === "B";
+  const box = document.createElement("section");
+  box.className = "card shot";
+  box.innerHTML = shotHTML(B ? L.B.st : curBuild(), B ? L.cB : curCfg(), B);
+  await ptExportSave(L.shot.title, { els: box, subtitle: L.shot.sub });
+}
 // what loading changes in My setup, before it does
 function previewUse(st, scn) {
   const L = LAST, now = L.nowSt;
@@ -25590,7 +25654,7 @@ render();
 <div class="wrap">
   <header>
     <h1>Runes<\/h1>
-    <p class="lede">Every rune, where to find it, and a loadout builder.<\/p>
+    <p class="lede">Every rune, what it does, and a loadout builder.<\/p>
   <\/header>
   <section class="card load" data-export aria-labelledby="lh">
     <div class="lrow" data-lx="l-between"><h2 id="lh">Your rune loadout<\/h2>
@@ -25598,9 +25662,9 @@ render();
     <div class="slots" id="slots"><\/div>
     <p class="hint">Rune slots unlock at levels 1, 10, 20, 30 and 40. Only luck, walk speed and speed runes change numbers in the calculator; the rest are listed as notes.<\/p>
   <\/section>
-  <div class="filters"><input type="search" id="q" placeholder="Search runes or locations…" aria-label="Search runes" autocomplete="off"><button type="button" class="chip" id="fFav" aria-pressed="false">★ Favourites<\/button><button type="button" class="chip" id="fOwn" aria-pressed="false">✓ Owned<\/button><\/div>
+  <div class="filters"><input type="search" id="q" placeholder="Search runes or effects…" aria-label="Search runes" autocomplete="off"><button type="button" class="chip" id="fFav" aria-pressed="false">★ Favourites<\/button><button type="button" class="chip" id="fOwn" aria-pressed="false">✓ Owned<\/button><\/div>
   <div id="list" data-lx="l-flex-col-g10"><\/div>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);const X=P.x2||{runes:[],runeSlots:[]};
@@ -25626,10 +25690,10 @@ function render(){const max=slotsFor(+S.lvl||1);$("lvl").value=S.lvl;const extra
   $("slots").innerHTML=Array.from({length:5},(_,i)=>{const n=S.sel[i];const r=R.find(x=>x.n===n);const locked=i>=max;
     return locked?\`<div class="slot lock"><span class="lab">Slot \${i+1}<\/span><span>Unlocks at level \${SLOTS[i]?SLOTS[i][0]:"?"}<\/span><\/div>\`:r?\`<div class="slot full" style="--rc:\${r.k[1]}"><div class="sh">\${r.ic?\`<img src="\${r.ic}" alt="">\`:""}<b>\${esc(r.n)}<\/b><\/div><p class="bf">\${esc(r.d)}<\/p>\${extra[r.n]?\`<p class="bf x">\${esc(extra[r.n])}<\/p>\`:""}<button type="button" data-rm="\${esc(r.n)}">Remove<\/button><\/div>\`:\`<div class="slot"><span class="lab">Slot \${i+1}<\/span><span class="muted">Empty: add a rune below<\/span><\/div>\`}).join("");
   const q=$("q").value.trim().toLowerCase();const all=Store.all();$("fFav").setAttribute("aria-pressed",String(S.fav));$("fOwn").setAttribute("aria-pressed",String(S.own));
-  const rows=R.filter(r=>(!q||(r.n+" "+r.d+" "+r.w).toLowerCase().includes(q))&&(!S.fav||(all[r.n+" rune"]||{}).fav)&&(!S.own||(all[r.n+" rune"]||{}).own));
+  const rows=R.filter(r=>(!q||(r.n+" "+r.d).toLowerCase().includes(q))&&(!S.fav||(all[r.n+" rune"]||{}).fav)&&(!S.own||(all[r.n+" rune"]||{}).own));
   const groups=["Luck","Movement & speed","Digging","Utility","Auto-destroy"];
-  $("list").innerHTML=groups.map(g=>{const rs=rows.filter(r=>r.k[0]===g);if(!rs.length)return "";return \`<p class="grp">\${g}<\/p><div class="grid">\${rs.map(r=>{const on=S.sel.includes(r.n);const loc=P.locs.find(l=>r.w.includes(l.n));
-    return \`<article class="r\${on?" on":""}" style="--rc:\${r.k[1]}"><div class="rh"><span class="nm">\${r.ic?\`<img class="ric" src="\${r.ic}" alt="">\`:""}<b>\${esc(r.n)}<\/b><\/span><button type="button" class="add" data-add="\${esc(r.n)}" aria-pressed="\${on}">\${on?"✓ In loadout":"Add"}<\/button><\/div><p>\${esc(r.d)}<\/p><p class="w">\${loc?\`<span data-location="\${esc(loc.n)}">\${esc(r.w)}<\/span>\`:esc(r.w)}<\/p>\${tgHtml(r.n+" rune")}<\/article>\`}).join("")}<\/div>\`}).join("")||'<div class="empty">No runes match.<\/div>'}
+  $("list").innerHTML=groups.map(g=>{const rs=rows.filter(r=>r.k[0]===g);if(!rs.length)return "";return \`<p class="grp">\${g}<\/p><div class="grid">\${rs.map(r=>{const on=S.sel.includes(r.n);
+    return \`<article class="r\${on?" on":""}" style="--rc:\${r.k[1]}"><div class="rh"><span class="nm">\${r.ic?\`<img class="ric" src="\${r.ic}" alt="">\`:""}<b>\${esc(r.n)}<\/b><\/span><button type="button" class="add" data-add="\${esc(r.n)}" aria-pressed="\${on}">\${on?"✓ In loadout":"Add"}<\/button><\/div><p>\${esc(r.d)}<\/p>\${tgHtml(r.n+" rune")}<\/article>\`}).join("")}<\/div>\`}).join("")||'<div class="empty">No runes match.<\/div>'}
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 document.addEventListener("click",e=>{if(e.ctrlKey||e.metaKey)return;const a=e.target.closest("[data-add]"),rm=e.target.closest("[data-rm]");
   if(a){const n=a.dataset.add;if(S.sel.includes(n))S.sel=S.sel.filter(x=>x!==n);else{const max=slotsFor(+S.lvl||1);if(S.sel.length>=max){toast(\`All \${max} rune slot\${max>1?"s are":" is"} full at level \${S.lvl}\`);return}S.sel.push(n)}save();render();const nb=document.querySelector(\`[data-add="\${CSS.escape(n)}"]\`);nb&&nb.focus()}
@@ -26863,6 +26927,7 @@ window.ptYouChanged=()=>window.ptRefresh();
     <div class="dbin">
       <label class="fld"><span class="lab">Skip something else<\/span><input type="search" id="addSkip" list="allNames" placeholder="Item, rune or mineral"><\/label>
       <datalist id="allNames"><\/datalist>
+      <label class="ck"><input type="checkbox" id="lim"> <span>Use limited-time items <small class="muted">(event gear and minerals, like Krampus Coal)<\/small><\/span><\/label>
       <label class="ck"><input type="checkbox" id="thorough"> <span>Thorough <small class="muted">(slower; sometimes a slightly faster build)<\/small><\/span><\/label>
       <button type="button" class="btn" id="recalc">Calculate builds<\/button>
       <span class="hint" id="status"><\/span>
@@ -26878,7 +26943,7 @@ window.ptYouChanged=()=>window.ptRefresh();
     <h2>The builds<\/h2>
     <label class="ck"><input type="checkbox" id="whyOn"> <span>Show why each piece beats its backup<\/span><\/label>
     <p class="hint">Under each piece: its backup (the best thing to use if you don't have it) and how much slower that is, plus the next best mutation. Museum slots show a backup modifier and a backup mineral. "Why not the backup" says what the piece does differently: digs and shakes a pan, luck, minerals a pan, pan time. Some of these are downsides it makes up for elsewhere.<\/p>
-    <p class="stale" id="stale" hidden>Your skips changed since these builds were made, so they may still use something you skipped. Press <b>Calculate builds<\/b> again.<\/p>
+    <p class="stale" id="stale" hidden>Your skips or the limited-time switch changed since these builds were made. Press <b>Calculate builds<\/b> again.<\/p>
     <div id="builds"><\/div>
   <\/section>
 
@@ -26897,7 +26962,7 @@ window.ptYouChanged=()=>window.ptRefresh();
     <h2>How it works<\/h2>
     <ul class="hint">
       <li>Only these deposits: Rubble Creek Sands and Deposits, Fortune River and its Delta, Sunset Beach, Crystal Cavern River, Azuralite Oasis, Volcanic Sands and Springs, Windswept Beach, Magma Furnace, Infernal Heart, Frostbite River and Waterfall, Frozen Peak, Overgrown Grotto, Deeproot Spring, Enchanted Ruins, Abyssal Depth, Rotwood Swamp, Fungal Marsh, Timelocked Sanctuary, Meteor Falls, Starfall River, Astral Caverns, Sandstone Stream, Mystic Floodplains and Lifespring Oasis. He never asks for minerals from Pharaoh's Tomb, The Void or limited zones.<\/li>
-      <li>Gear: anything except limited-time and anything you skip, crafted 6★ at 100%. Every money potion all the time. Luck, Strength and Luminant Totems only with build 1, and only for requests that would take longer than "Totems over" minutes without them (15 by default).<\/li>
+      <li>Gear and museum: anything except what you skip. Limited-time things only with "Use limited-time items" on. Gear is crafted 6★ at 100%. Every money potion all the time. Luck, Strength and Luminant Totems only with build 1, and only for requests that would take longer than "Totems over" minutes without them (15 by default).<\/li>
       <li>One enchanted pan and one enchanted shovel, picked for build 1. Build 2 uses the same pan, the enchanted shovel for Epics, and a second shovel enchanted with Excavating for Commons to Rares, which never goes to Lifespring Oasis.<\/li>
       <li>Chances use the drop model from Luck odds. A luck cap of C counts as C × 0.56 luck. One dig fills Dig Strength × 1.5. Time is panning only (digs and shakes), not walking or selling.<\/li>
       <li>Seeker's Mark counts as 10% more of the requested mineral. Critical I/II give each dig a 20% chance of 2× strength, so digs per pan is an average. Mythical counts as 10% more Mythic and Exotic finds; Excavating as 0.75 extra Common to Rare ores per find.<\/li>
@@ -29541,13 +29606,14 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     S.budget = "all"; S.perfect = !!o.perfect; S.streak = !!o.perfect; S.pick = false; S.buffs = {}; S.rOneTap = false; S.must = []; S.lims = []; S.locks = {};
     CUR = H.A.snapshot(); CUR.museumBoardCur = H.A.currentBoard();
   };
-  // limited-time things are never used
+  // limited-time things are only used when asked (H.useLim)
+  H.useLim = false;
   const LIMG = new Set(["Galactic Pan", "Pumpkin Pan", "Gingerbread Pan", "Rose Pan", "Galactic Shovel", "Pumpkin Shovel", "Candy Cane Shovel", "Cupid's Arrow", "Candy Cane Trinket"]);
   const limRegs = new Set(["Limited time"]);
-  const minLimited = (n) => { const m = P.mins.find((x) => x.n === n); if (!m) return false; const rg = (m.ch || []).map((c) => (P.locs.find((l) => l.n === c[0] || l.n === baseLoc(c[0])) || {}).rg); return rg.length > 0 && rg.every((r) => limRegs.has(r)); };
-  H.limited = (n) => LIMG.has(n) || !!(EQB[n] && EQB[n].ev) || (GEARB[n] && limRegs.has((P.locs.find((l) => l.n === GEARB[n].location) || {}).rg));
+  const minLimited = (n) => { if (H.useLim) return false; const m = P.mins.find((x) => x.n === n); if (!m) return false; const rg = (m.ch || []).map((c) => (P.locs.find((l) => l.n === c[0] || l.n === baseLoc(c[0])) || {}).rg); return rg.length > 0 && rg.every((r) => limRegs.has(r)); };
+  H.limited = (n) => !H.useLim && (LIMG.has(n) || !!(EQB[n] && EQB[n].ev) || (GEARB[n] && limRegs.has((P.locs.find((l) => l.n === GEARB[n].location) || {}).rg)));
   H.minLimited = minLimited;
-  // engine config: anything in the game but limited-time; money potions always; totems when asked
+  // engine config: anything in the game (limited-time only when asked); money potions always; totems when asked
   // stats a museum boost can help these builds with
   H.MUSE = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed", "Toughness"];
   H.cfg = (o) => {
@@ -29701,7 +29767,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     const c = H.cfg(o), A = H.A, clone = (x) => JSON.parse(JSON.stringify(x));
     const sec = (t) => { return ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].reduce((a, k) => a + Math.log(1 + Math.max(0, t[k] || 0)), 0); };
     const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
-    const MUTS = A.mutNames().filter((m) => m !== "Festive");
+    const MUTS = A.mutNames().filter((m) => m !== "Festive" || H.useLim);
     const useful = H.MUSE;
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
@@ -29789,6 +29855,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   H.noTot = (st) => Object.assign({}, st, { b: totOff(st.b, { luckTotem: false, strTotem: false, lumTotem: false }) });
   H.withSh = (st, sh) => Object.assign({}, st, { shovel: sh.shovel, shEn: sh.shEn });
   H.runAll2 = async (opt) => {
+    H.useLim = !!opt.limited;
     const say = opt.say || (() => {}), skip = opt.skip || [], out = { builds: {}, log: [], merged: { 1: ["A", "B"], 2: ["C", "D"] } };
     const GA = H.grp(["Exotic", "Mythic"]), GB = H.grp(["Legendary"]), GC = H.grp(["Common", "Uncommon", "Rare"]), GD = H.grp(["Epic"]);
     const combo1 = { combo: true, f: (st, c, t) => g0(GA, st, c, t) + g0(GB, H.noTot(st), c) };
@@ -29881,7 +29948,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     const stats = (s) => vars.map(([lab, f, cc]) => { const s2 = f(s); const t = H.totals(s2, cc); return { lab, L: t.Luck, C: t.Capacity, d: H.expDigs(t, s2), sh: shakesOf(t), sec: H.panTime2(t, s2), it: panKept(panItems(t.Capacity) * H.seekX(s2), s2.trinket), T: t.Toughness || 0 }; });
     const S0 = stats(st);
     const diff = (s2, v) => { const S1 = stats(s2); return { alt: null, loss: +(100 * (v / base - 1)).toFixed(2), v: S0.map((a, i) => { const b = S1[i]; return { lab: a.lab, L: +(100 * (a.L / Math.max(1, b.L) - 1)).toFixed(1), C: +(100 * (a.C / Math.max(1, b.C) - 1)).toFixed(1), dd: +(b.d - a.d).toFixed(2), ds: b.sh - a.sh, sec: +(b.sec - a.sec).toFixed(3), sp: +(100 * (b.sec / a.sec - 1)).toFixed(1), it: +(100 * (a.it / Math.max(1e-9, b.it) - 1)).toFixed(1), T: Math.round(a.T - b.T) }; }) }; };
-    const MUTS = A.mutNames().filter((m) => m !== "Festive");
+    const MUTS = A.mutNames().filter((m) => m !== "Festive" || H.useLim);
     const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
@@ -29947,7 +30014,7 @@ const he=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'
 const sm=()=>innerWidth<640;
 const cn=v=>sm()&&v>=1000?nf(v/1000,v<1e4?1:0)+"k":nf(v);
 const tm=m=>sm()?(m<1?nf(m*60)+"s":m<90?nf(m,m<10?1:0)+"m":nf(m/60,1)+"h"):m<1?nf(m*60)+" s":m<90?nf(m,m<10?1:0)+" min":nf(m/60,1)+" h";
-let S={v:3,fb:"",th:15,show:["1","2"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
+let S={v:3,fb:"",th:15,show:["1","2"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false,lim:false};
 // nothing is filled in for you: older saves that had example quests, experience or skips start clean
 try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(o.v!==2&&o.v!==3){delete o.q;delete o.x;delete o.skip}if(o.v!==3){delete o.data;delete o.show;delete o.fb}Object.assign(S,o,{v:3})}catch(e){}
 const save=()=>{try{const o=Object.assign({},S);delete o.data;localStorage.setItem("pt-dbuilds",JSON.stringify(o))}catch(e){}};
@@ -29964,9 +30031,9 @@ function pick(m){const o=KEYS().filter(k=>k!=="A").map(k=>on(m,k)).sort((a,b)=>a
 function usedNames(){const set=new Set();Object.values(Object.assign({},D0.builds,DATA?Object.fromEntries(Object.entries(DATA.builds).map(([k,v])=>["x"+k,v])):{})).forEach(b=>{[b.pan,b.panEn,b.shovel,b.shEn,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
 function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))].sort();
   $("skips").innerHTML=all.map(n=>\`<button type="button" class="chip\${S.skip.includes(n)?" sk":""}" data-n="\${he(n)}" aria-pressed="\${S.skip.includes(n)}">\${he(n)}<\/button>\`).join("");
-  $("allNames").innerHTML=(D0.names||[]).map(n=>\`<option value="\${he(n)}">\`).join("");
-  const dirty=DATA&&JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort());
-  $("status").textContent=!DATA?"":dirty?"Skips changed: calculate again to update the builds.":"";
+  $("allNames").innerHTML=[...new Set((D0.names||[]).concat(S.lim?P.equip.concat(P.gear.pans.map(x=>({n:x.name})),P.gear.shovels.map(x=>({n:x.name})),P.mins.filter(x=>x.mu),(P.x2||{}).trinkets||[]).map(x=>x.n):[]))].sort().map(n=>\`<option value="\${he(n)}">\`).join("");
+  const dirty=DATA&&(JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort())||!!S.lim!==!!DATA.lim);
+  $("status").textContent=!DATA?"":dirty?"Choices changed: calculate again to update the builds.":"";
   const sb=$("stale");if(sb)sb.hidden=!dirty}
 function drawBsel(){$("bsel").innerHTML=BKEYS().map(k=>\`<button type="button" class="bopt" data-b="\${k}" aria-pressed="\${S.show.includes(k)}"><span class="bk">\${k}<\/span><span><b>\${BN[k][0]}<\/b><span class="d">\${BN[k][1]}<\/span><\/span><\/button>\`).join("")}
 // lay out a group of slots (rings, runes, one museum rarity) in its usual number of rows, putting the same thing in the same row wherever it fits
@@ -30111,8 +30178,9 @@ async function recalc(){
   try{E=await engine();const H=E.bb.H;RUN.H=H;if(RUN.stop)throw new Error("stopped");progSet(0.03,"Setting up");
     await H.setup({dredge:+S.q||0,xp:+S.x||0,fresh:true});progSet(0.04);
     // loading takes the first 4%, the search the rest
-    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
-    r.skip=S.skip.slice();r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
+    const skip=S.skip.slice(),lim=!!S.lim;
+    const r=await H.runAll2({skip,thorough:!!S.thorough,limited:lim,prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
+    r.skip=skip;r.lim=lim;r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
     S.dur=Object.assign({},S.dur,{[mode]:Math.round((performance.now()-RUN.t0)/1000)});
     DATA=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done in "+dur(S.dur[mode])+".";
   }catch(e){$("status").textContent=RUN&&RUN.stop||/stopped/.test(e.message)?"Stopped.":"Couldn't calculate: "+e.message}
@@ -30120,11 +30188,12 @@ async function recalc(){
 }
 $("pstop").addEventListener("click",()=>{if(!RUN)return;RUN.stop=true;if(RUN.H)RUN.H._stop=true;$("pstop").disabled=true;RUN.lab="Stopping";progShow()});
 $("th").value=S.th;$("th").addEventListener("input",()=>{S.th=$("th").value;save();drawTable()});
-$("q").value=S.q;$("x").value=S.x;$("find").value=S.find;$("thorough").checked=!!S.thorough;
+$("q").value=S.q;$("x").value=S.x;$("find").value=S.find;$("thorough").checked=!!S.thorough;$("lim").checked=!!S.lim;
 $("q").addEventListener("input",()=>{S.q=$("q").value;save();drawBuilds();drawTable()});
 $("x").addEventListener("input",()=>{S.x=$("x").value;save();drawBuilds();drawTable()});
 $("find").addEventListener("input",()=>{S.find=$("find").value;save();drawTable()});
 $("thorough").addEventListener("change",()=>{S.thorough=$("thorough").checked;save()});
+$("lim").addEventListener("change",()=>{S.lim=$("lim").checked;save();drawSkips()});
 $("whyOn").checked=S.why!==false;$("whyOn").addEventListener("change",()=>{S.why=$("whyOn").checked;save();drawBuilds()});
 $("skips").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;const n=b.dataset.n;S.skip=S.skip.includes(n)?S.skip.filter(x=>x!==n):S.skip.concat([n]);save();drawSkips()});
 $("addSkip").addEventListener("change",()=>{const n=$("addSkip").value.trim();if(n&&!S.skip.includes(n)){S.skip.push(n);save();drawSkips()}$("addSkip").value=""});
@@ -31444,7 +31513,7 @@ render();
   <section id="p-run" hidden aria-hidden="true" data-lx="l-flex-col-g10">
     <div class="card"><h2>Rune slots<\/h2><p class="hint">Runes go in the Equipment section of the Prospector Kit. Levelling up unlocks more slots.<\/p><table class="sl" id="slots"><\/table><\/div>
     <div class="grid" id="runes"><\/div><\/section>
-  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);const X=P.x2||{potions:[],runes:[],runeSlots:[],totems:[]};
@@ -31468,7 +31537,7 @@ let hideTM=false;try{hideTM=localStorage.getItem("pi-hidetm")==="1"}catch(e){}
 const costHTML=c=>String(c).split(/\\s*\\/\\s*/).map(x=>\`<span class="\${/shard/i.test(x)?"cs":/\\$/.test(x)?"cm":""}">\${esc(x)}<\/span>\`).join(" or ");
 const shownPots=()=>{const q=$("pq").value.trim().toLowerCase();return X.potions.filter(p=>{const k=payKinds(p.cost);return (!q||(p.n+" "+p.fx+" "+p.where).toLowerCase().includes(q))&&(cur==="both"||k[cur])&&!(hideTM&&/travel/i.test(p.where||""))})};
 function pots(){document.querySelectorAll("[data-cur]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cur===cur)));const groups={};shownPots().forEach(p=>(groups[p.where]=groups[p.where]||[]).push(p));
-  $("pots").innerHTML=Object.entries(groups).map(([w,ps])=>\`<div><p class="grp">\${esc(w)}<\/p><div class="grid">\${ps.map(p=>\`<div class="it"><b>\${window.ptIc?ptIc(p.n,"Consumable"):""}\${esc(p.n)}<\/b>\${fxChips(p.fx)}<p class="cost">\${costHTML(p.cost)}<\/p>\${p.d&&p.d!=="???"?\`<p class="d">\${esc(p.d)}<\/p>\`:""}<\/div>\`).join("")}<\/div><\/div>\`).join("")||'<div class="empty">No potions match.<\/div>'}
+  $("pots").innerHTML=Object.entries(groups).map(([w,ps])=>\`<div><p class="grp">\${esc(w)}<\/p><div class="grid">\${ps.map(p=>\`<div class="it"><b>\${window.ptIc?ptIc(p.n,"Consumable"):""}\${esc(p.n)}<\/b>\${fxChips(p.fx)}<p class="cost">\${costHTML(p.cost)}<\/p><\/div>\`).join("")}<\/div><\/div>\`).join("")||'<div class="empty">No potions match.<\/div>'}
 $("pq").oninput=pots;
 $("hideTM").checked=hideTM;$("hideTM").onchange=()=>{hideTM=$("hideTM").checked;try{localStorage.setItem("pi-hidetm",hideTM?"1":"0")}catch(e){}pots()};
 document.querySelector("[aria-label='Paid with']").addEventListener("click",e=>{const b=e.target.closest("[data-cur]");if(!b)return;cur=b.dataset.cur;try{localStorage.setItem("pi-cur",cur)}catch(e){}pots()});
@@ -31496,7 +31565,7 @@ document.addEventListener("click",e=>{const q=e.target.closest("[data-quest]");i
 $("tots").innerHTML=TOT.map(t=>\`<div class="it"><b>\${window.ptIc?ptIc(t.n,"Consumable"):""}\${esc(t.n)}<\/b><p>\${statText(t.d)}<\/p>\${t.cost?\`<p class="cost">\${costHTML(t.cost)}<\/p>\`:""}\${t.where&&t.where!==t.cost?\`<p class="src">\${esc(t.where)}<\/p>\`:""}<\/div>\`).join("");
 $("slots").innerHTML=\`<tr><th>Level<\/th><th>Rune slots<\/th><\/tr>\`+X.runeSlots.map(([l,s])=>\`<tr><td>\${l}<\/td><td>\${s}<\/td><\/tr>\`).join("");
 const RC=n=>/Annihilation/.test(n)?"var(--neg)":/Sun|Critical|Discovery/.test(n)?"var(--c-legendary)":/Abyssal|Singularity/.test(n)?"var(--c-epic)":/Purity|Mountain|Summit|Speed/.test(n)?"var(--c-rare)":"var(--accent)";
-$("runes").innerHTML=X.runes.map(r=>\`<div class="it" style="--ac:\${RC(r.n)}"><b>\${esc(r.n)}<\/b><p>\${esc(r.d)}<\/p><p class="src">\${(()=>{const l=P.locs.find(l=>r.w.includes(l.n));return l?\`<span data-location="\${esc(l.n)}">\${esc(r.w)}<\/span>\`:esc(r.w)})()}<\/p><\/div>\`).join("");
+$("runes").innerHTML=X.runes.map(r=>\`<div class="it" style="--ac:\${RC(r.n)}"><b>\${esc(r.n)}<\/b><p>\${esc(r.d)}<\/p><\/div>\`).join("");
 setTab(tab);
 <\/script>
 
@@ -40938,140 +41007,120 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Basic Luck Potion",
           cost: "$50,000",
           fx: "+5 Luck (10 min)",
-          d: "A simple potion that slightly increases your luck.",
           where: "Fortune River Town Alchemist",
         },
         {
           n: "Basic Capacity Potion",
           cost: "$40,000",
           fx: "+25 Capacity (10 min)",
-          d: "Increases how much you can carry.",
           where: "Fortune River Town Alchemist",
         },
         {
           n: "Greater Luck Potion",
           cost: "30 Meteor Shards",
           fx: "+10 Luck (20 min)",
-          d: "An enhanced potion of luck infused with shards.",
           where: "Fortune River Town Alchemist",
         },
         {
           n: "Greater Capacity Potion",
           cost: "20 Meteor Shards",
           fx: "+50 Capacity (20 min)",
-          d: "An enhanced potion of capacity infused with shards.",
           where: "Fortune River Town Alchemist",
         },
         {
           n: "Volcanic Luck Potion",
           cost: "$1,000,000",
           fx: "+20 Luck (10 min)",
-          d: "A strong potion brimming with volcanic energy.",
           where: "Volcanic Sands Alchemist",
         },
         {
           n: "Volcanic Strength Potion",
           cost: "$1,000,000",
           fx: "+5 Dig Strength (10 min)",
-          d: "Increases your digging power with volcanic heat.",
           where: "Volcanic Sands Alchemist",
         },
         {
           n: "Supreme Luck Potion",
           cost: "150 Meteor Shards",
           fx: "+50 Luck (20 min)",
-          d: "A top-tier luck potion that drastically boosts fortune.",
           where: "Volcanic Sands Alchemist",
         },
         {
           n: "Frozen Luck Potion",
           cost: "$25,000,000",
           fx: "+100 Luck (10 min)",
-          d: "A strong potion of luck.",
           where: "Frostbitten Path Alchemist",
         },
         {
           n: "Frozen Speed Potion",
           cost: "$50,000,000",
           fx: "+20% Dig Speed, +20% Shake Speed (10 min)",
-          d: "A strong potion of speed.",
           where: "Frostbitten Path Alchemist",
         },
         {
           n: "Cryonic Brew",
           cost: "200 Meteor Shards",
           fx: "+300 Luck, +200 Capacity, +3 Walkspeed (20 min)",
-          d: "A mysterious potion made from frozen ores.",
           where: "Frostbitten Path Alchemist",
         },
         {
           n: "Witches Brew",
           cost: "$1,000,000,000",
           fx: "+500 Luck, +50 Dig Strength (10 min)",
-          d: "A secret potion passed down by generations of witches in the Rotwood Swamp.",
           where: "Rotwood Swamp Alchemist",
         },
         {
           n: "Ambrosia",
           cost: "500 Meteor Shards",
           fx: "+1111 Luck (10 min)",
-          d: "???",
           where: "Rotwood Swamp Alchemist",
         },
         {
           n: "Cosmic Potion",
           cost: "$25,000,000,000",
           fx: "+250 Luck, +75 Dig Strength, +20% Dig Speed, +20% Modifier Boost (10 min)",
-          d: "A strength-boosting potion made by an alien civilization.",
           where: "Astral Caverns Alchemist",
         },
         {
           n: "Stardust Shake",
           cost: "1,000 Meteor Shards",
           fx: "+1500 Luck, +30% Size Boost (10 min)",
-          d: "A drink made from ground up meteors. Its safety is... questionable.",
           where: "Astral Caverns Alchemist",
         },
         {
           n: "Traveler's Mix",
           cost: "$200,000,000,000",
           fx: "+300 Luck, +25 Shake Strength, +250 Inventory Size, +30% Modifier Boost (10 min)",
-          d: "A suspicious looking liquid used by travelers crossing the unforgiving dunes of the Sunscorched Desert.",
           where: "Desert Alchemist",
         },
         {
           n: "Water of Life",
           cost: "1,500 Meteor Shards",
           fx: "+1500 Luck, +2 WalkSpeed, +5 Jump Power (10 min)",
-          d: "A vial of water from the Eternal Spring hidden deep under the desert, said to restore the vitality and youth of those who drink it. Well, that's what the alchemist says. It just looks like water to you.",
           where: "Desert Alchemist",
         },
         {
           n: "Merchant’s Potion",
           cost: "200 Meteor Shards",
           fx: "+100% Sell Boost (20 min)",
-          d: "Greatly increases the value of all ores sold.",
           where: "Shard Merchant",
         },
         {
           n: "Instability Potion",
           cost: "$200,000,000 / 150 Meteor Shards",
           fx: "+100% Modifier Boost (20 min)",
-          d: "A chaotic potion that distorts reality itself.",
           where: "Traveling Merchant",
         },
         {
           n: "Quake Potion",
           cost: "$200,000,000 / 200 Meteor Shards",
           fx: "+30 Dig Strength, +5 Shake Strength (20 min)",
-          d: "Trembles with immense power.",
           where: "Traveling Merchant",
         },
         {
           n: "Blitz Potion",
           cost: "$200,000,000 / 250 Meteor Shards",
           fx: "+60% Dig Speed, +60% Shake Speed (20 min)",
-          d: "Supercharges your digging and shaking speed.",
           where: "Traveling Merchant",
         },
       ],
@@ -41079,133 +41128,111 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         {
           n: "Abyssal",
           d: "Gain 20% more luck during the night. Darkness increases 50% slower.",
-          w: "In the Abyssal Depth Maze, just after crossing the obby, head left, then right.",
           ic: "%%IMG:Rune: Abyssal%%",
         },
         {
           n: "Annihilation I",
           d: "Automatically destroy common and uncommon ores when panning.",
-          w: "In the tunnel from Deeproot Spring to Enchanted Ruins.",
           ic: "%%IMG:Rune: Annihilation I%%",
         },
         {
           n: "Annihilation II",
           d: "Automatically destroy rare and epic ores when panning.",
-          w: "Located at the far back right of Fungal Marsh, surrounded by red crystals.",
           ic: "%%IMG:Rune: Annihilation II%%",
         },
         {
           n: "Annihilation III",
           d: "Automatically destroy legendary ores when panning.",
-          w: "Located behind a tree at Starfall River, surrounded by red crystals.",
           ic: "%%IMG:Rune: Annihilation III%%",
         },
         {
           n: "Bunny",
           d: "Gain +5% modifier boost for every +1 bonus jump power.",
-          w: "Found on a cliff in Starfall River near the Meteor Golem NPC.",
           ic: "%%IMG:Rune: Bunny%%",
         },
         {
           n: "Critical I",
           d: "Digging has a 20% chance to have 2x strength.",
-          w: "Inside the Merchant hut in Sunset Beach.",
           ic: "%%IMG:Rune: Critical I%%",
         },
         {
           n: "Critical II",
           d: "Digging has a 20% chance to have 2x strength.",
-          w: "Inside one of the huts near the Ranger on Caldera Island.",
           ic: "%%IMG:Rune: Critical II%%",
         },
         {
           n: "Discovery",
           d: "Chance of obtaining undiscovered ores is increased by 50%.",
-          w: "Inside the Maze under the Windswept Beach Lighthouse, just at the entrance past the podium/pedestal.",
           ic: "%%IMG:Rune: Discovery%%",
         },
         {
           n: "Equalizer",
           d: "Your dig speed and shake speed are equalized to their average.",
-          w: "Inside the hut behind Old Prospector in Fortune River Delta.",
           ic: "%%IMG:Rune: Equalizer%%",
         },
         {
           n: "Eternity",
           d: "Your totem timers decrease 20% slower.",
-          w: "Found in the Timelocked Sanctuary.",
           ic: "%%IMG:Rune: Eternity%%",
         },
         {
           n: "Explorer",
           d: "When collecting geodes, gain a 20% chance to collect another geode.",
-          w: "On top of the Stone Mountain in Fortune River Delta.",
           ic: "%%IMG:Rune: Explorer%%",
         },
         {
           n: "Mountain Climber",
           d: "Gain 3 walkspeed.",
-          w: "Find the Freezing Prospector at Frostbitten Path and go towards where he's looking. You'll find the rune down below.",
           ic: "%%IMG:Rune: Mountain Climber%%",
         },
         {
           n: "Purity",
           d: "+1x Luck multiplier, BUT MODIFIERS CAN NO LONGER BE OBTAINED.",
-          w: "Received upon completing the Botanist quest. (Rejoining might be required.)",
           ic: "%%IMG:Rune: Purity%%",
         },
         {
           n: "Seeker's Mark",
           d: "Items needed for your active quests are 10% easier to obtain.",
-          w: "On top of the Pyramid in the Sunscorched Desert (Sandstone Stream).",
           ic: "%%IMG:Rune: Seeker's Mark%%",
         },
         {
           n: "Singularity I",
           d: "Status effect timers tick 10% slower. Does not apply if your status timer speed is already 0.5x lower before runes.",
-          w: "Found on top of the big meteor at Excavation Site E in Fungal Marsh.",
           ic: "%%IMG:Rune: Singularity I%%",
         },
         {
           n: "Singularity II",
           d: "Status effect timers tick 10% slower. Does not apply if your status timer speed is already 0.5x lower before runes.",
-          w: "Found at the back of The Void (opposite side from the entrance).",
           ic: "%%IMG:Rune: Singularity II%%",
         },
         {
           n: "Solitude",
           d: "+20% Luck, but lose 10% Luck for every other player within 50 studs.",
-          w: "Below the rocks near the Lighthouse in Windswept Beach.",
           ic: "%%IMG:Rune: Solitude%%",
         },
         {
           n: "Speed I",
           d: "Gain 2 walkspeed.",
-          w: "In Rubble Creek, behind the rock (behind the statue).",
           ic: "%%IMG:Rune: Speed I%%",
         },
         {
           n: "Summit Seeker",
           d: "Gain 5% dig and shake speed for every +1 bonus walkspeed.",
-          w: "In front of the entrance in Frozen Peak.",
           ic: "%%IMG:Rune: Summit Seeker%%",
         },
         {
           n: "Sunblessed",
           d: "Gain 20% more luck in the sunlight.",
-          w: "Inside the area behind the waterfall/locked door in Crystal Caverns.",
           ic: "%%IMG:Rune: Sunblessed%%",
         },
         {
           n: "Veteran",
           d: "Gain 25% more luck in regions you've fully mastered.",
-          w: "Behind a rock in Lifespring Oasis.",
           ic: "%%IMG:Rune: Veteran%%",
         },
         {
           n: "Volcanic",
           d: "Ores with the scorched modifier gain 25% size.",
-          w: "On top of the Volcano. (You need to spam jump, or complete the Flame Priest quest, as lava deals damage)",
           ic: "%%IMG:Rune: Volcanic%%",
         },
       ],
@@ -44743,7 +44770,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     { id: "dredge", name: "Dredge Master", desc: "Where to pan for his three requests" },
     { id: "dredgebuilds", name: "Dredge builds", desc: "Two builds that cover every request he can make" },
     { id: "items", name: "Potions, Totems & Trinkets", desc: "Effects, durations and where to get them" },
-    { id: "runes", name: "Runes", desc: "Every rune, where it is, and a loadout builder" },
+    { id: "runes", name: "Runes", desc: "Every rune, what it does, and a loadout builder" },
     { id: "events", name: "Events", desc: "Next event roll and timed areas, live" },
     { id: "npcs", name: "NPCs", desc: "Who's where and which quests they give" },
     { id: "minmuts", name: "Modifier list", desc: "Sell value, chance and museum boost of each" },
@@ -45316,7 +45343,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 839<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 843<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -46890,7 +46917,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     "gear:sluices": "sluice sluices stats upgrades",
     sluiceplan: "sluice upgrade points cost mad scientist",
     mutations: "mutation enchant gear pan shovel",
-    runes: "rune runes loadout where",
+    runes: "rune runes loadout",
     items: "potion totem trinket effect duration buff",
     minerals: "mineral value price drop rate recipe",
     locations: "location zone area toughness where",

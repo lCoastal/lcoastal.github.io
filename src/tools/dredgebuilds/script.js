@@ -17,7 +17,7 @@ const he=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'
 const sm=()=>innerWidth<640;
 const cn=v=>sm()&&v>=1000?nf(v/1000,v<1e4?1:0)+"k":nf(v);
 const tm=m=>sm()?(m<1?nf(m*60)+"s":m<90?nf(m,m<10?1:0)+"m":nf(m/60,1)+"h"):m<1?nf(m*60)+" s":m<90?nf(m,m<10?1:0)+" min":nf(m/60,1)+" h";
-let S={v:3,fb:"",th:15,show:["1","2"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false};
+let S={v:3,fb:"",th:15,show:["1","2"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false,lim:false};
 // nothing is filled in for you: older saves that had example quests, experience or skips start clean
 try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(o.v!==2&&o.v!==3){delete o.q;delete o.x;delete o.skip}if(o.v!==3){delete o.data;delete o.show;delete o.fb}Object.assign(S,o,{v:3})}catch(e){}
 const save=()=>{try{const o=Object.assign({},S);delete o.data;localStorage.setItem("pt-dbuilds",JSON.stringify(o))}catch(e){}};
@@ -34,9 +34,9 @@ function pick(m){const o=KEYS().filter(k=>k!=="A").map(k=>on(m,k)).sort((a,b)=>a
 function usedNames(){const set=new Set();Object.values(Object.assign({},D0.builds,DATA?Object.fromEntries(Object.entries(DATA.builds).map(([k,v])=>["x"+k,v])):{})).forEach(b=>{[b.pan,b.panEn,b.shovel,b.shEn,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
 function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))].sort();
   $("skips").innerHTML=all.map(n=>`<button type="button" class="chip${S.skip.includes(n)?" sk":""}" data-n="${he(n)}" aria-pressed="${S.skip.includes(n)}">${he(n)}</button>`).join("");
-  $("allNames").innerHTML=(D0.names||[]).map(n=>`<option value="${he(n)}">`).join("");
-  const dirty=DATA&&JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort());
-  $("status").textContent=!DATA?"":dirty?"Skips changed: calculate again to update the builds.":"";
+  $("allNames").innerHTML=[...new Set((D0.names||[]).concat(S.lim?P.equip.concat(P.gear.pans.map(x=>({n:x.name})),P.gear.shovels.map(x=>({n:x.name})),P.mins.filter(x=>x.mu),(P.x2||{}).trinkets||[]).map(x=>x.n):[]))].sort().map(n=>`<option value="${he(n)}">`).join("");
+  const dirty=DATA&&(JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort())||!!S.lim!==!!DATA.lim);
+  $("status").textContent=!DATA?"":dirty?"Choices changed: calculate again to update the builds.":"";
   const sb=$("stale");if(sb)sb.hidden=!dirty}
 function drawBsel(){$("bsel").innerHTML=BKEYS().map(k=>`<button type="button" class="bopt" data-b="${k}" aria-pressed="${S.show.includes(k)}"><span class="bk">${k}</span><span><b>${BN[k][0]}</b><span class="d">${BN[k][1]}</span></span></button>`).join("")}
 // lay out a group of slots (rings, runes, one museum rarity) in its usual number of rows, putting the same thing in the same row wherever it fits
@@ -181,8 +181,9 @@ async function recalc(){
   try{E=await engine();const H=E.bb.H;RUN.H=H;if(RUN.stop)throw new Error("stopped");progSet(0.03,"Setting up");
     await H.setup({dredge:+S.q||0,xp:+S.x||0,fresh:true});progSet(0.04);
     // loading takes the first 4%, the search the rest
-    const r=await H.runAll2({skip:S.skip.slice(),thorough:!!S.thorough,prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
-    r.skip=S.skip.slice();r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
+    const skip=S.skip.slice(),lim=!!S.lim;
+    const r=await H.runAll2({skip,thorough:!!S.thorough,limited:lim,prog:(f,lab)=>progSet(0.04+0.96*f,lab)});
+    r.skip=skip;r.lim=lim;r.flat=3*(+S.q||0)+5*(+S.x||0);r.names=D0.names;
     S.dur=Object.assign({},S.dur,{[mode]:Math.round((performance.now()-RUN.t0)/1000)});
     DATA=JSON.parse(JSON.stringify(r));save();all();$("status").textContent="Done in "+dur(S.dur[mode])+".";
   }catch(e){$("status").textContent=RUN&&RUN.stop||/stopped/.test(e.message)?"Stopped.":"Couldn't calculate: "+e.message}
@@ -190,11 +191,12 @@ async function recalc(){
 }
 $("pstop").addEventListener("click",()=>{if(!RUN)return;RUN.stop=true;if(RUN.H)RUN.H._stop=true;$("pstop").disabled=true;RUN.lab="Stopping";progShow()});
 $("th").value=S.th;$("th").addEventListener("input",()=>{S.th=$("th").value;save();drawTable()});
-$("q").value=S.q;$("x").value=S.x;$("find").value=S.find;$("thorough").checked=!!S.thorough;
+$("q").value=S.q;$("x").value=S.x;$("find").value=S.find;$("thorough").checked=!!S.thorough;$("lim").checked=!!S.lim;
 $("q").addEventListener("input",()=>{S.q=$("q").value;save();drawBuilds();drawTable()});
 $("x").addEventListener("input",()=>{S.x=$("x").value;save();drawBuilds();drawTable()});
 $("find").addEventListener("input",()=>{S.find=$("find").value;save();drawTable()});
 $("thorough").addEventListener("change",()=>{S.thorough=$("thorough").checked;save()});
+$("lim").addEventListener("change",()=>{S.lim=$("lim").checked;save();drawSkips()});
 $("whyOn").checked=S.why!==false;$("whyOn").addEventListener("change",()=>{S.why=$("whyOn").checked;save();drawBuilds()});
 $("skips").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;const n=b.dataset.n;S.skip=S.skip.includes(n)?S.skip.filter(x=>x!==n):S.skip.concat([n]);save();drawSkips()});
 $("addSkip").addEventListener("change",()=>{const n=$("addSkip").value.trim();if(n&&!S.skip.includes(n)){S.skip.push(n);save();drawSkips()}$("addSkip").value=""});

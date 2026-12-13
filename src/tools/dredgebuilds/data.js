@@ -2630,13 +2630,14 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     S.budget = "all"; S.perfect = !!o.perfect; S.streak = !!o.perfect; S.pick = false; S.buffs = {}; S.rOneTap = false; S.must = []; S.lims = []; S.locks = {};
     CUR = H.A.snapshot(); CUR.museumBoardCur = H.A.currentBoard();
   };
-  // limited-time things are never used
+  // limited-time things are only used when asked (H.useLim)
+  H.useLim = false;
   const LIMG = new Set(["Galactic Pan", "Pumpkin Pan", "Gingerbread Pan", "Rose Pan", "Galactic Shovel", "Pumpkin Shovel", "Candy Cane Shovel", "Cupid's Arrow", "Candy Cane Trinket"]);
   const limRegs = new Set(["Limited time"]);
-  const minLimited = (n) => { const m = P.mins.find((x) => x.n === n); if (!m) return false; const rg = (m.ch || []).map((c) => (P.locs.find((l) => l.n === c[0] || l.n === baseLoc(c[0])) || {}).rg); return rg.length > 0 && rg.every((r) => limRegs.has(r)); };
-  H.limited = (n) => LIMG.has(n) || !!(EQB[n] && EQB[n].ev) || (GEARB[n] && limRegs.has((P.locs.find((l) => l.n === GEARB[n].location) || {}).rg));
+  const minLimited = (n) => { if (H.useLim) return false; const m = P.mins.find((x) => x.n === n); if (!m) return false; const rg = (m.ch || []).map((c) => (P.locs.find((l) => l.n === c[0] || l.n === baseLoc(c[0])) || {}).rg); return rg.length > 0 && rg.every((r) => limRegs.has(r)); };
+  H.limited = (n) => !H.useLim && (LIMG.has(n) || !!(EQB[n] && EQB[n].ev) || (GEARB[n] && limRegs.has((P.locs.find((l) => l.n === GEARB[n].location) || {}).rg)));
   H.minLimited = minLimited;
-  // engine config: anything in the game but limited-time; money potions always; totems when asked
+  // engine config: anything in the game (limited-time only when asked); money potions always; totems when asked
   // stats a museum boost can help these builds with
   H.MUSE = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed", "Toughness"];
   H.cfg = (o) => {
@@ -2790,7 +2791,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const c = H.cfg(o), A = H.A, clone = (x) => JSON.parse(JSON.stringify(x));
     const sec = (t) => { return ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].reduce((a, k) => a + Math.log(1 + Math.max(0, t[k] || 0)), 0); };
     const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
-    const MUTS = A.mutNames().filter((m) => m !== "Festive");
+    const MUTS = A.mutNames().filter((m) => m !== "Festive" || H.useLim);
     const useful = H.MUSE;
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
     const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
@@ -2878,6 +2879,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   H.noTot = (st) => Object.assign({}, st, { b: totOff(st.b, { luckTotem: false, strTotem: false, lumTotem: false }) });
   H.withSh = (st, sh) => Object.assign({}, st, { shovel: sh.shovel, shEn: sh.shEn });
   H.runAll2 = async (opt) => {
+    H.useLim = !!opt.limited;
     const say = opt.say || (() => {}), skip = opt.skip || [], out = { builds: {}, log: [], merged: { 1: ["A", "B"], 2: ["C", "D"] } };
     const GA = H.grp(["Exotic", "Mythic"]), GB = H.grp(["Legendary"]), GC = H.grp(["Common", "Uncommon", "Rare"]), GD = H.grp(["Epic"]);
     const combo1 = { combo: true, f: (st, c, t) => g0(GA, st, c, t) + g0(GB, H.noTot(st), c) };
@@ -2970,7 +2972,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const stats = (s) => vars.map(([lab, f, cc]) => { const s2 = f(s); const t = H.totals(s2, cc); return { lab, L: t.Luck, C: t.Capacity, d: H.expDigs(t, s2), sh: shakesOf(t), sec: H.panTime2(t, s2), it: panKept(panItems(t.Capacity) * H.seekX(s2), s2.trinket), T: t.Toughness || 0 }; });
     const S0 = stats(st);
     const diff = (s2, v) => { const S1 = stats(s2); return { alt: null, loss: +(100 * (v / base - 1)).toFixed(2), v: S0.map((a, i) => { const b = S1[i]; return { lab: a.lab, L: +(100 * (a.L / Math.max(1, b.L) - 1)).toFixed(1), C: +(100 * (a.C / Math.max(1, b.C) - 1)).toFixed(1), dd: +(b.d - a.d).toFixed(2), ds: b.sh - a.sh, sec: +(b.sec - a.sec).toFixed(3), sp: +(100 * (b.sec / a.sec - 1)).toFixed(1), it: +(100 * (a.it / Math.max(1e-9, b.it) - 1)).toFixed(1), T: Math.round(a.T - b.T) }; }) }; };
-    const MUTS = A.mutNames().filter((m) => m !== "Festive");
+    const MUTS = A.mutNames().filter((m) => m !== "Festive" || H.useLim);
     const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);

@@ -30,7 +30,7 @@ const LIST = [
   { id: "dredge", name: "Dredge Master", desc: "Where to pan for his three requests" },
   { id: "dredgebuilds", name: "Dredge builds", desc: "Two builds that cover every request he can make" },
   { id: "items", name: "Potions, Totems & Trinkets", desc: "Effects, durations and where to get them" },
-  { id: "runes", name: "Runes", desc: "Every rune, where it is, and a loadout builder" },
+  { id: "runes", name: "Runes", desc: "Every rune, what it does, and a loadout builder" },
   { id: "events", name: "Events", desc: "Next event roll and timed areas, live" },
   { id: "npcs", name: "NPCs", desc: "Who's where and which quests they give" },
   { id: "minmuts", name: "Modifier list", desc: "Sell value, chance and museum boost of each" },

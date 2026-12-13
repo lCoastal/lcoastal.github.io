@@ -43,7 +43,7 @@ const KW = {
   "gear:sluices": "sluice sluices stats upgrades",
   sluiceplan: "sluice upgrade points cost mad scientist",
   mutations: "mutation enchant gear pan shovel",
-  runes: "rune runes loadout where",
+  runes: "rune runes loadout",
   items: "potion totem trinket effect duration buff",
   minerals: "mineral value price drop rate recipe",
   locations: "location zone area toughness where",
