@@ -821,167 +821,11 @@ const musSig=()=>{try{return ["mp-board","mp-loadouts"].map(k=>localStorage.getI
 let lastMus=musSig();
 window.addEventListener("focus",()=>{const sg=musSig();if(sg===lastMus)return;lastMus=sg;fillMus();render()});
 window.ptRefresh=()=>{fillMus();render()};window.ptYouChanged=renderSpread;
-// ---- Build finder: searches gear, mutations, tools, trinket and museum for the best build for a goal ----
-// "Rare finds per pan" scores luck × minerals per pan: for a mineral that's the rarest in its zone, odds per mineral go up in step
-// with luck, and a pan holds panItems(capacity) minerals (the capacity graph in How It Works). Everything you've set under
-// Boosts stays as it is, so every build is compared with the same boosts.
+// rings you can only wear one of, for the build search (advisor-engine.js)
 const BF_UNIQ=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"]);
-const BF_GOALS=[["rare","Rare finds per pan"],["luck","Luck only"]];
-const BF_SKIPMUS=new Set();
-function bfCfg(){S.bf=Object.assign({goal:"rare",muts:MUTS.map(m=>m[0]).filter(m=>m!=="Festive"),tools:true,trinket:true,museum:true,owned:false,perfect:true},S.bf||{});return S.bf}
-function bfScore(st,goal){const t=compute(st).tot;const L=Math.max(1e-9,t.Luck),C=Math.max(1e-9,t.Capacity);return goal==="luck"?Math.log(L):Math.log(L)+Math.log(panKept(panItems(C),st.trinket))}
-function renderBf(){const c=bfCfg();const on=S.showBf===true;$("showBf").checked=on;$("bfBody").hidden=!on;if(!on)return;
-  $("bfGoal").innerHTML=BF_GOALS.map(([k,l])=>`<button type="button" class="chip" data-bfg="${k}" aria-pressed="${c.goal===k}">${l}</button>`).join("");
-  $("bfMuts").innerHTML=MUTS.map(m=>`<button type="button" class="chip" data-bfm="${esc(m[0])}" aria-pressed="${c.muts.includes(m[0])}">${esc(m[0])}</button>`).join("");
-  ["tools","trinket","museum","owned","perfect"].forEach(k=>$("bf_"+k).checked=!!c[k]);
-  $("bfGoalTxt").innerHTML=c.goal==="luck"?"Highest total luck. Capacity doesn't count.":"Best odds per pan at the rarest minerals: <b>luck × minerals per pan</b>. Capacity gives more minerals per pan but fades (see the capacity graph in How It Works), while luck keeps paying off for the rarest ones."}
-// the search itself, shared by the finder card here and the Best Build tool (which passes its own scoring)
-// c: {muts, tools, trinket, museum, owned, perfect, night, useful}; scoreTot(totals, state) -> bigger is better
-async function bfEngine(c,scoreTot,onProg){
-  // skipped parts (can't get them): never picked
-  const SKI=c.skip||{item:[],en:[],min:[]},skI=new Set(SKI.item||[]),skE=new Set(SKI.en||[]),skM=new Set(SKI.min||[]);
-  const ok=n=>(!c.owned||own(n))&&!skI.has(n);
-  const EN=(P.ench||{pan:[],shovel:[]});const noPerf=c.perfect===false;
-  const base=clone(S);base.only=null;if(c.night!=null)base.b=Object.assign({},base.b,{night:!!c.night});if(noPerf||c.streak===false)base.rhy=false;
-  // conditions you can (or can't) keep up, from the Best Build tool's Assumptions tab
-  if(c.sun===false)base.noSun=true;if(c.sun===true)delete base.noSun;if(c.nomad===false)base.nomadOff=true;if(c.nomad===true)delete base.nomadOff;
-  if(c.trkMax!=null)base.trkMax=!!c.trkMax;if(c.mastery!=null)base.n=Object.assign({},base.n,{mastery:+c.mastery||0});
-  if(c.events)base.b=Object.assign({},base.b,{meteor:!!c.events.meteor,weather:!!c.events.weather});
-  // a brand-new build (Build Maker): no equipment, trinket or museum to start from
-  if(c.fresh){base.slots={};if(c.trinket)base.trinket="";if(c.museum){base.museumBoard={};base.mus="custom"}}
-  // potions and consumables (Build Maker): none, every one at once, or as set here
-  if(c.cons==="none"){base.pots=[];base.cons=[]}else if(c.cons==="all"){base.pots=((P.x2||{}).potions||[]).map(p=>p.n);base.cons=CONS.map(x=>x.n)}
-  else if(c.cons==="pick"){const PN=((P.x2||{}).potions||[]).map(p=>p.n);base.pots=(c.pots||[]).filter(n=>PN.includes(n));base.cons=(c.consList||[]).filter(n=>CONS.some(x=>x.n===n))}
-  // can't do perfect digs: streak enchants never build up, and digging without Mastered means autopan at about two thirds of your luck
-  const tot=st=>{const t=compute(st).tot;if(noPerf&&st.shEn!=="Mastered")t.Luck*=2/3;return t};
-  // ties: when a choice does nothing for the goal, the one with the most in every other stat wins (a tiny second score)
-  const SEC=["Luck","Capacity","Size Boost","Modifier Boost","Sell Boost","Dig Strength","Shake Strength","Dig Speed","Shake Speed"];
-  const score0=st=>scoreTot(tot(st),st);
-  const score=st=>{const t=tot(st);return scoreTot(t,st)+1e-6*SEC.reduce((a,k)=>a+Math.log(1+Math.max(0,+t[k]||0)),0)};
-  const pans=G.pans.filter(x=>ok(x.name)||(x.name===base.pan&&!skI.has(x.name))),shovels=G.shovels.filter(x=>ok(x.name)||(x.name===base.shovel&&!skI.has(x.name)));
-  const shEns=["",...EN.shovel.map(x=>x.n).filter(n=>(!noPerf||!STREAK[n])&&!skE.has(n))];
-  const panEns=["",...EN.pan.map(x=>x.n).filter(n=>!skE.has(n))];
-  const TRN=((P.x2||{}).trinkets||[]).map(t=>t.n).filter(n=>ok(n)||(n===base.trinket&&!skI.has(n)));
-  const POOL={};["Necklace","Charm","Ring"].forEach(sl=>POOL[sl]=EQ.filter(x=>x.slot===sl&&EQB[x.n]&&ok(x.n)).map(x=>x.n));
-  const muts=MUTS.filter(m=>c.muts.includes(m[0])).map(m=>m[0]);
-  const useful=c.useful||["Luck","Capacity"];
-  // museum: strength before speed, so slots and modifiers are only picked for speed when they also give something else useful
-  const musUseful=c.musUseful||useful;
-  const MC={};MORDER.forEach(r=>MC[r]=P.mins.filter(m=>m.r===r&&!BF_SKIPMUS.has(m.n)&&!skM.has(m.n)&&m.mu&&m.mu.b&&m.mu.b.some(([k])=>musUseful.includes(k))).map(m=>m.n).concat(["Any"]));
-  const MODN=Object.keys(MODS).filter(u=>u==="None"||MODS[u][1].some(k=>musUseful.includes(k)));
-  const start=clone(base);if(c.museum){start.museumBoard=clone(musBoard(base)||{});start.mus="custom"}
-  if(noPerf&&STREAK[start.shEn])start.shEn="";
-  // a skipped part you already have is taken off before the search
-  if(skI.has(start.pan)&&pans.length)start.pan=pans[0].name;if(skI.has(start.shovel)&&shovels.length)start.shovel=shovels[0].name;
-  if(skE.has(start.panEn))start.panEn="";if(skE.has(start.shEn))start.shEn="";if(skI.has(start.trinket))start.trinket="";
-  SLOTDEF.forEach(([k])=>{const v=start.slots[k];if(v&&skI.has(v.n))delete start.slots[k]});
-  if(start.museumBoard)Object.values(start.museumBoard).forEach(a=>(a||[]).forEach((x,i)=>{if(x&&skM.has(x.m))a[i]={m:"Any",u:x.u}}));
-  // pieces you already wear keep their stars and roll; anything new is counted at 6★ and a 100% roll
-  SLOTDEF.forEach(([k])=>{const v=start.slots[k];if(v&&v.n&&!muts.includes(v.m||"None"))v.m=muts[muts.length-1]});
-  const before=tot(base),beforeSc=score(base);
-  let rs=12345;const rnd=()=>{rs=(rs*1103515245+12345)%2147483648;return rs/2147483648};
-  let best=null;const RESTARTS=c.restarts||6;
-  for(let rep=0;rep<RESTARTS;rep++){if(onProg)onProg(rep,RESTARTS);await new Promise(r=>setTimeout(r,20));
-    const st=clone(start);
-    if(rep>0){SLOTDEF.forEach(([k,,slot])=>{const pool=POOL[slot];if(!pool.length)return;let n,tries=0;do{n=pool[Math.floor(rnd()*pool.length)]}while(BF_UNIQ.has(n)&&tries++<50&&Object.entries(st.slots).some(([kk,v])=>kk!==k&&v&&v.n===n));st.slots[k]={n,l:"6",m:muts[Math.floor(rnd()*muts.length)],q:100}})}
-    let cur=score(st),changed=true,it=0;
-    while(changed&&it++<25){changed=false;
-      if(c.tools){
-        {let bb=null;for(const p of pans)for(const e of panEns){const v=score(Object.assign({},st,{pan:p.name,panEn:e}));if(!bb||v>bb.v)bb={v,p:p.name,e}}if(bb&&bb.v>cur+1e-12){st.pan=bb.p;st.panEn=bb.e;cur=bb.v;changed=true}}
-        {let bb=null;for(const p of shovels)for(const e of shEns){const v=score(Object.assign({},st,{shovel:p.name,shEn:e}));if(!bb||v>bb.v)bb={v,p:p.name,e}}if(bb&&bb.v>cur+1e-12){st.shovel=bb.p;st.shEn=bb.e;cur=bb.v;changed=true}}
-        {let bb=null;for(const p of pans)for(const q of shovels){const v=score(Object.assign({},st,{pan:p.name,shovel:q.name}));if(!bb||v>bb.v)bb={v,p:p.name,s:q.name}}if(bb&&bb.v>cur+1e-12){st.pan=bb.p;st.shovel=bb.s;cur=bb.v;changed=true}}}
-      if(c.trinket){let bb=null;for(const n of ["",...TRN]){const v=score(Object.assign({},st,{trinket:n}));if(!bb||v>bb.v)bb={v,n}}if(bb&&bb.v>cur+1e-12){st.trinket=bb.n;cur=bb.v;changed=true}}
-      for(const [k,,slot] of SLOTDEF){let bb=null;const others=Object.entries(st.slots).filter(([kk])=>kk!==k).map(([,v])=>v&&v.n);const keep=st.slots[k];
-        for(const n of POOL[slot]){if(BF_UNIQ.has(n)&&others.includes(n))continue;for(const m of muts){const same=keep&&keep.n===n;st.slots[k]=same?Object.assign({},keep,{m}):{n,l:"6",m,q:100};const v=score(st);if(!bb||v>bb.v)bb={v,slot:st.slots[k]}}}
-        st.slots[k]=keep;if(bb&&bb.v>cur+1e-12){st.slots[k]=bb.slot;cur=bb.v;changed=true}}
-      if(c.museum){const brd=st.museumBoard;for(const r of MORDER){brd[r]=(brd[r]||[]).slice(0,MSLOTS[r]);for(let i=0;i<MSLOTS[r];i++){const keep=brd[r][i];const used=new Set(Object.values(brd).flat().filter(x=>x&&x.m&&x.m!=="Any").map(x=>x.m));let bb=null;
-        for(const m of MC[r]){if(m!=="Any"&&used.has(m)&&!(keep&&keep.m===m))continue;for(const u of MODN){brd[r][i]={m,u};const v=score(st);if(!bb||v>bb.v)bb={v,m,u}}}
-        brd[r][i]=keep;if(bb&&bb.v>cur+1e-12){brd[r][i]={m:bb.m,u:bb.u};cur=bb.v;changed=true}}}}
-    }
-    if(!best||cur>best.sc+1e-12)best={sc:cur,st};
-  }
-  // anything that adds nothing to the goal becomes "Any" (or nothing): museum slots, enchants, trinket, gear slots
-  {const f=best.st,s0=()=>score0(f);let ref=s0();const same=()=>Math.abs(s0()-ref)<1e-12;
-    if(c.museum)MORDER.forEach(r=>((f.museumBoard||{})[r]||[]).forEach((x,i,a)=>{if(!x||x.m==="Any")return;const keep=x;a[i]={m:"Any",u:x.u};if(!same()){a[i]={m:x.m,u:"None"};if(!same())a[i]=keep}}));
-    const any=f.anyParts={slots:{}};
-    if(c.tools){for(const k of ["panEn","shEn"]){if(!f[k])continue;const keep=f[k];f[k]="";if(same())any[k]=true;else f[k]=keep}
-      // a pan or shovel where every other one scores the same: any will do
-      if(f.pan&&pans.every(p=>{const keep=f.pan;f.pan=p.name;const r=same();f.pan=keep;return r}))any.pan=true;
-      if(f.shovel&&shovels.every(p=>{const keep=f.shovel;f.shovel=p.name;const r=same();f.shovel=keep;return r}))any.shovel=true}
-    if(c.trinket&&f.trinket){const keep=f.trinket;f.trinket="";if(same())any.trinket=true;else f.trinket=keep}
-    SLOTDEF.forEach(([k])=>{const v=f.slots[k];if(!v||!v.n)return;delete f.slots[k];if(same())any.slots[k]=true;else f.slots[k]=v});}
-  // why this build: for each part, the best thing you could put there instead and how much worse it is
-  const fin=best.st,sc=score0(best.st),why=[];const pct=v=>{const d=v-sc;return Math.abs(d)<1e-12?0:(Math.exp(d)-1)*100};
-  const lab=(p,e)=>p+(e?", "+e:"");
-  if(c.tools){
-    {let bb=null;for(const p of pans){if(p.name===fin.pan)continue;for(const e of panEns){const v=score0(Object.assign({},fin,{pan:p.name,panEn:e}));if(!bb||v>bb.v)bb={v,t:lab(p.name,e)}}}if(bb)why.push({part:"Pan",pick:lab(fin.pan,fin.panEn),alt:bb.t,pct:pct(bb.v)})}
-    {let bb=null;for(const e of panEns){if(e===fin.panEn)continue;const v=score0(Object.assign({},fin,{panEn:e}));if(!bb||v>bb.v)bb={v,t:e||"no enchant"}}if(bb)why.push({part:"Pan enchant",pick:fin.panEn||"no enchant",alt:bb.t,pct:pct(bb.v)})}
-    {let bb=null;for(const p of shovels){if(p.name===fin.shovel)continue;for(const e of shEns){const v=score0(Object.assign({},fin,{shovel:p.name,shEn:e}));if(!bb||v>bb.v)bb={v,t:lab(p.name,e)}}}if(bb)why.push({part:"Shovel",pick:lab(fin.shovel,fin.shEn),alt:bb.t,pct:pct(bb.v)})}
-    {let bb=null;for(const e of shEns){if(e===fin.shEn)continue;const v=score0(Object.assign({},fin,{shEn:e}));if(!bb||v>bb.v)bb={v,t:e||"no enchant"}}if(bb)why.push({part:"Shovel enchant",pick:fin.shEn||"no enchant",alt:bb.t,pct:pct(bb.v)})}}
-  if(c.trinket){let bb=null;for(const n of ["",...TRN]){if(n===fin.trinket)continue;const v=score0(Object.assign({},fin,{trinket:n}));if(!bb||v>bb.v)bb={v,t:n||"no trinket"}}if(bb)why.push({part:"Trinket",pick:fin.trinket||"no trinket",alt:bb.t,pct:pct(bb.v)})}
-  const seen=new Set();
-  for(const [k,l,slot] of SLOTDEF){const v0=fin.slots[k];if(!v0||!v0.n)continue;const key=slot+"|"+v0.n+"|"+v0.m;if(seen.has(key))continue;seen.add(key);
-    const cnt=SLOTDEF.filter(([kk,,sl])=>sl===slot&&fin.slots[kk]&&fin.slots[kk].n===v0.n&&fin.slots[kk].m===v0.m).length;
-    const others=Object.entries(fin.slots).filter(([kk])=>kk!==k).map(([,v])=>v&&v.n);let bi=null,bm=null;
-    for(const n of POOL[slot]){if(n===v0.n||(BF_UNIQ.has(n)&&others.includes(n)))continue;for(const m of muts){fin.slots[k]={n,l:"6",m,q:100};const v=score0(fin);if(!bi||v>bi.v)bi={v,t:n+(m!=="None"?` (${m})`:"")}}}
-    for(const m of muts){if(m===v0.m)continue;fin.slots[k]=Object.assign({},v0,{m});const v=score0(fin);if(!bm||v>bm.v)bm={v,t:m}}
-    fin.slots[k]=v0;const nm=(slot==="Ring"&&cnt>1?cnt+"× ":"")+v0.n+(v0.m&&v0.m!=="None"?` (${v0.m})`:"");
-    if(bi)why.push({part:slot==="Ring"?"Ring":l,pick:nm,alt:bi.t,pct:pct(bi.v),note:cnt>1?"for one of them":""});
-    if(bm)why.push({part:"Mutation",pick:`${v0.m||"None"} on ${v0.n}`,alt:bm.t,pct:pct(bm.v),note:cnt>1?"on one of them":""})}
-  // a part that adds nothing to the goal: going without it scores the same, so the alternative is "anything"
-  const zero=(o)=>Math.abs(score0(Object.assign({},fin,o))-sc)<1e-12;
-  const AP=fin.anyParts||{slots:{}};
-  why.forEach(w=>{if((w.part==="Pan"&&AP.pan)||(w.part==="Shovel"&&AP.shovel)){w.pick="Any";w.alt="Any";w.none=true;w.pct=0}
-    if((w.part==="Pan enchant"&&AP.panEn)||(w.part==="Shovel enchant"&&AP.shEn)||(w.part==="Trinket"&&AP.trinket)){w.pick="Any";w.alt="Any";w.none=true;w.pct=0}});
-  why.forEach(w=>{if(w.pct!==0)return;
-    if((w.part==="Pan enchant"&&zero({panEn:""}))||(w.part==="Shovel enchant"&&zero({shEn:""}))||(w.part==="Trinket"&&zero({trinket:""}))){w.alt="Any";w.none=true}});
-  // what every build here was compared under
-  const as=[];const b=fin.b||{},n=fin.n||{};
-  as.push("Every new piece at 6★ with a 100% roll; pieces you already had keep theirs");
-  if(b.night)as.push("It's night, so Night Luck counts (Dullahan's Curse)");else as.push("It's day: Night Luck doesn't count");
-  if(sunOn(fin))as.push(sunC(fin)>=1?"Sun Blessing fully charged: it fills in sunlight or from Luminant Totems":`Sun Blessing at ${Math.round(sunC(fin)*100)}% charge`);
-  if(rhyOn(fin)&&STREAK[fin.shEn])as.push(`${fin.shEn} at a full perfect-dig streak`);
-  if(noPerf)as.push("No perfect digs: autopan, which only gets your full luck with Mastered");
-  if(fin.trinket==="Nomad's Compass")as.push(fin.nomadOff?"Nomad's Compass not stacked (no luck from it)":"Nomad's Compass fully stacked (×1.9 luck)");
-  if(fin.trinket==="Candy Cane Trinket")as.push("Candy Cane Trinket counted as ×1.1 luck and ×1.1 items");
-  if(fin.noSun&&sunGear(fin).length)as.push("Sun Blessing not counted (you said you can't keep it charged)");
-  if(!noPerf&&fin.rhy===false)as.push("Streak enchants not counted (you said you can't hold a perfect-dig streak)");
-  if(fin.trinket==="Senet Die")as.push("Senet Die at its average roll (×1.33 luck)");
-  if(TRROLL[fin.trinket])as.push(`${fin.trinket} at its ${fin.trkMax?"max":"average"} roll`);
-  if(+n.mastery>0)as.push(`Location mastery +${n.mastery}× luck`);
-  const rn=(fin.runes||[]).length?fin.runes:[b.purity&&"Purity",b.vet&&"Veteran",b.sun&&"Abyssal or Sunblessed",b.solo&&"Solitude"].filter(Boolean);if(rn.length)as.push("Runes: "+rn.join(", "));
-  if(c.cons==="all")as.push("Every potion and consumable active at once");else if(c.cons==="none"||(c.cons==="pick"&&!(fin.pots||[]).length&&!(fin.cons||[]).length))as.push("No potions or consumables");
-  else{if((fin.pots||[]).length)as.push("Potions: "+fin.pots.join(", "));if((fin.cons||[]).length)as.push("Consumables: "+fin.cons.join(", "))}
-  if(b.luckTotem||b.strTotem||b.lumTotem||+n.friendTotem>=0)as.push("Totems as set under Boosts");
-  if(b.meteor||b.weather)as.push("Event: "+[b.meteor&&"Meteor Shower",b.weather&&"weather"].filter(Boolean).join(" + "));
-  as.push("Luck and capacity worked out with the formulas in How It Works, which are estimates fitted on testing");
-  return {st:best.st,sc:best.sc,before,beforeSc,base,tot:tot(best.st),museum:!!c.museum,why,assume:as}}
-// finder results as spreadsheet rows (shared with the Best Build tool)
-window.ptFinderRows=(R,extra)=>{const it=v=>v&&v.n?v.n+(v.m&&v.m!=="None"?` (${v.m})`:""):"";const st=R.st,b=R.base||S;const out=[...(extra||[])];
-  out.push(["Luck",Math.round(R.tot.Luck),"now",Math.round(R.before.Luck)],["Capacity",Math.round(R.tot.Capacity),"now",Math.round(R.before.Capacity)],[],["Part","Best build","Now"]);
-  out.push(["Pan",[st.pan,st.panEn].filter(Boolean).join(", "),[b.pan,b.panEn].filter(Boolean).join(", ")],["Shovel",[st.shovel,st.shEn].filter(Boolean).join(", "),[b.shovel,b.shEn].filter(Boolean).join(", ")],["Trinket",st.trinket||"",b.trinket||""]);
-  SLOTDEF.forEach(([k,l])=>out.push([l,it(st.slots[k]),it(b.slots&&b.slots[k])]));
-  if(R.museum){out.push([],["Museum","Mineral","Modifier"]);MORDER.forEach(r=>((st.museumBoard||{})[r]||[]).forEach((x,i)=>{if(x&&x.m)out.push([`${r} ${i+1}`,x.m,x.u||""])}))}
-  if(R.why&&R.why.length){out.push([],["Alternatives","Picked","Best alternative","% worse if swapped"]);R.why.forEach(w=>out.push([w.part,w.pick,w.alt+(w.note?` (${w.note})`:""),Math.round(-w.pct*10)/10]))}
-  if(R.assume){out.push([],["Assumes"]);R.assume.forEach(a=>out.push([a]))}
-  return out};
-// "why" and "assumptions" as HTML, shared by the finder here and the Best Build tool
-window.ptWhyHTML=R=>{if(!R||!R.why)return "";const f=w=>w.pct===0?(w.none?`<span class="bfnone">No bonus</span>`:"Same"):w.pct>-0.05?"about the same":fmt(-w.pct,-w.pct<10?1:0)+"% worse";
-  // "no enchant", "no trinket" and "Any" as a quiet pill instead of plain words
-  const nm=t=>/^(no enchant|no trinket|Any)$/.test(t)?`<span class="bfnone">${t==="Any"?"Any":"None"}</span>`:esc(t);
-  return `<details class="bfwhy" open><summary><b>Alternatives and what they cost</b></summary><table class="bfwt"><tr><th></th><th>Picked</th><th>Best alternative</th><th>If you swapped it</th></tr>${R.why.map(w=>`<tr><td>${esc(w.part)}</td><td>${nm(w.pick)}</td><td>${nm(w.alt)}${w.note&&!w.none?` <span class="hint">(${esc(w.note)})</span>`:""}</td><td class="${w.pct>-1?"near":""}">${f(w)}</td></tr>`).join("")}</table>
-  <p class="hint">"Same" means swapping changes nothing. "No bonus" means that part adds nothing to this goal, so use anything there. "About the same" or under 1% is a near tie: use whichever you have.</p></details>
-  <details class="bfwhy"><summary><b>What this assumes</b></summary><ul class="bfas">${R.assume.map(a=>`<li>${esc(a)}</li>`).join("")}</ul><p class="hint">How it's worked out: <button type="button" class="lnk" data-opentool="mechanics">How It Works</button>, <button type="button" class="lnk" data-opentool="formulas">Formulas</button></p></details>`};
-async function runBf(){const c=bfCfg();if(!c.muts.length){ptToast("Pick at least one mutation");return}
-  const btn=$("bfRun");btn.disabled=true;const prog=$("bfProg");const goal=c.goal;
-  const sf=goal==="luck"?t=>Math.log(Math.max(1e-9,t.Luck)):(t,st)=>Math.log(Math.max(1e-9,t.Luck))+Math.log(panKept(panItems(t.Capacity),st&&st.trinket));
-  const R=await bfEngine(Object.assign({},c,{useful:goal==="luck"?["Luck"]:["Luck","Capacity"]}),sf,(i,n)=>prog.textContent=`Searching… ${i+1} of ${n}`);
-  btn.disabled=false;prog.textContent="";BF_LAST={st:R.st,goal,before:R.before,beforeSc:R.beforeSc,sc:R.sc,tot:R.tot,museum:c.museum,why:R.why,assume:R.assume};showBf()}
-// for the Best Build tool and other tools
 // quality boxes stay tucked away at a 100% roll; click to change, or pick 5★ to see them
 document.addEventListener("click",e=>{const q=e.target.closest("[data-qopen]");if(!q)return;const inp=document.querySelector(`[data-q="${q.dataset.qopen}"]`);q.hidden=true;if(inp){inp.hidden=false;inp.focus();inp.select()}});
 document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.lvl)return;const k=t.dataset.lvl,inp=document.querySelector(`[data-q="${k}"]`),qb=document.querySelector(`[data-qopen="${k}"]`);if(!inp||!qb)return;const show=t.value!=="6"||+inp.value!==100;inp.hidden=!show;qb.hidden=show});
-window.ptFindBuild=(c,sf,onProg)=>bfEngine(c,sf,onProg);
 window.ptConsumables=()=>CONS.map(c=>({n:c.n,fx:c.fx}));
 // the saved build card for any build (Build Maker shows it on the page)
 window.ptImgStats=()=>SHOW.slice();
@@ -992,33 +836,9 @@ window.ptTotalsWithGear=g=>{const st=Object.assign(clone(S),{pan:g.pan||"",panEn
 window.ptSlotDefs=()=>SLOTDEF.map(([k,l,slot])=>[k,l,slot]);
 window.ptCalcSnapshot=()=>clone(S);
 window.ptMusRows=()=>MORDER.map(r=>[r,MSLOTS[r]]);
-let BF_LAST=null;
-function showBf(){const R=BF_LAST;if(!R){$("bfOut").innerHTML="";return}const st=R.st,t=R.tot||compute(st).tot;
-  const g=Math.exp((R.sc!=null?R.sc:bfScore(st,R.goal))-R.beforeSc)-1;const mut=v=>v&&v.m&&v.m!=="None"?` (${esc(v.m)})`:"";
-  const row=(lab,now,was)=>`<tr class="${now===was?"":"chg"}"><td>${lab}</td><td>${now||"-"}</td><td class="was">${now===was?"":(was||"-")}</td></tr>`;
-  const it=v=>v&&v.n?esc(v.n)+mut(v)+(v.l==="6"&&(v.q??100)===100?"":`, ${v.l==="5"?"5":"6"}★ ${v.q??100}%`):"";
-  const rows=[row("Pan",esc(st.pan)+(st.panEn?`, ${esc(st.panEn)}`:""),esc(S.pan)+(S.panEn?`, ${esc(S.panEn)}`:"")),row("Shovel",esc(st.shovel)+(st.shEn?`, ${esc(st.shEn)}`:""),esc(S.shovel)+(S.shEn?`, ${esc(S.shEn)}`:"")),row("Trinket",esc(st.trinket||""),esc(S.trinket||""))]
-    .concat(SLOTDEF.map(([k,l])=>row(l,it(st.slots[k]),it(S.slots[k]))));
-  let mus="";if(R.museum){const b=st.museumBoard||{};mus=`<h3 class="bfh">Museum</h3><div class="bfmus">${MORDER.map(r=>`<div><span class="lab" style="color:${rc(r)}">${r}</span> ${(b[r]||[]).filter(Boolean).map(x=>`${esc(x.m)}${x.u&&x.u!=="None"?` <span class="hint">(${esc(x.u)})</span>`:""}`).join(", ")||"-"}</div>`).join("")}</div>`}
-  const capL=t.Luck*panGrowth(t.Capacity);
-  $("bfOut").innerHTML=`<div class="bfsum"><div><span class="lab">Luck</span><b>${fmt(t.Luck,0)}</b> <span class="hint">was ${fmt(R.before.Luck,0)}</span></div><div><span class="lab">Capacity</span><b>${fmt(t.Capacity,0)}</b> <span class="hint">was ${fmt(R.before.Capacity,0)}</span></div><div><span class="lab">${R.goal==="luck"?"Luck":"Rare finds per pan"}</span><b class="${g>0.0005?"pos":""}">${g>0.0005?(g<1?"+"+fmt(g*100,g<.1?1:0)+"%":"×"+fmt(g+1,g+1<10?2:0)):"no better build found"}</b></div></div>
-    ${R.goal==="luck"?"":`<p class="hint">At this build 1 capacity is worth about ${fmt(capL,capL<10?2:0)} luck (luck × how much 1 capacity adds to minerals per pan).</p>`}
-    <table class="bft"><tr><th></th><th>Best build</th><th>Now</th></tr>${rows.join("")}</table>${mus}
-    ${window.ptWhyHTML(R)}<div class="bfa"><button type="button" class="btn" id="bfUse">Use this build</button><button type="button" class="btn" id="bfCopy">Copy for Build sheets</button><button type="button" class="btn" id="bfCsv">Download as spreadsheet</button></div>`}
-$("showBf").addEventListener("change",()=>{S.showBf=$("showBf").checked;save();renderBf()});
-$("bfRun").addEventListener("click",runBf);
-document.addEventListener("click",async e=>{if(e.target.closest("#bfCsv")&&BF_LAST){if(await ptDownloadCSV("Best build",window.ptFinderRows(Object.assign({base:S},BF_LAST),[["Goal",BF_LAST.goal==="luck"?"Luck only":"Rare finds per pan"],[]])))ptToast("Download started");return}const o=e.target.closest("[data-opentool]");if(o){try{window.parent.ptOpenTool(o.dataset.opentool)}catch(err){}}});
-$("bfMore").addEventListener("click",()=>{try{window.parent.ptOpenTool("bestbuild")}catch(e){}});
-["tools","trinket","museum","owned","perfect"].forEach(k=>$("bf_"+k).addEventListener("change",()=>{bfCfg()[k]=$("bf_"+k).checked;save()}));
-document.addEventListener("click",e=>{const g=e.target.closest("[data-bfg]");if(g){bfCfg().goal=g.dataset.bfg;save();renderBf();return}
-  const m=e.target.closest("[data-bfm]");if(m){const c=bfCfg(),n=m.dataset.bfm;c.muts=c.muts.includes(n)?c.muts.filter(x=>x!==n):c.muts.concat([n]);c.muts=MUTS.map(x=>x[0]).filter(x=>c.muts.includes(x));save();renderBf();return}
-  if(e.target.closest("#bfUse")&&BF_LAST){window.ptUseBuild(BF_LAST.st,BF_LAST.museum);ptToast("Build loaded into the calculator");BF_LAST=null;showBf();return}
-  if(e.target.closest("#bfCopy")&&BF_LAST){const keep=S;S=Object.assign(clone(keep),BF_LAST.st);window.S=S;let txt="";try{txt=buildSheetText()}finally{S=keep;window.S=keep}
-    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>ptToast("Copied, paste it into Build sheets → Edit as text"),()=>ptToast("Couldn't copy, your browser blocked it"))}});
 ["shMenu","bsMenu"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target.closest(".smi"))setTimeout(()=>$(id).open=false,0)}));
 document.addEventListener("click",e=>{["shMenu","bsMenu"].forEach(id=>{const m=$(id);if(m.open&&!e.target.closest("#"+id))m.open=false})});
 $("shareB").addEventListener("click",async()=>{const url=await ptCopyShare(buildSheetText());ptToast(url?"Share link copied: it opens this build as a build sheet":"Couldn't copy, your browser blocked it")});
-renderBf();
 all();
 
 const editEquipmentSlot=ptEquipmentEditor({

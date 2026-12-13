@@ -15998,75 +15998,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="calc"]) .spread .sp1.ok small.now {
   color:var(--accent);
 }
-:where(:root[data-tool="calc"]) .bfa {
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  align-items:center;
-  margin-top:8px;
-}
-:where(:root[data-tool="calc"]) .bfsum {
-  display:flex;
-  gap:18px;
-  flex-wrap:wrap;
-  margin:10px 0 4px;
-}
-:where(:root[data-tool="calc"]) .bfsum>div {
-  display:flex;
-  flex-direction:column;
-  gap:2px;
-}
-:where(:root[data-tool="calc"]) .bfsum b {
-  font:700 18px var(--f-mono);
-}
-:where(:root[data-tool="calc"]) .bfsum b.pos {
-  color:var(--accent);
-}
-:where(:root[data-tool="calc"]) .bft {
-  width:100%;
-  border-collapse:collapse;
-  font-size:13.5px;
-  margin-top:6px;
-}
-:where(:root[data-tool="calc"]) .bft th {
-  font:600 11px var(--f-body);
-  color:var(--muted);
-  text-align:left;
-  padding:5px 8px;
-  border-bottom:1px solid var(--line);
-}
-:where(:root[data-tool="calc"]) .bft td {
-  padding:5px 8px;
-  border-bottom:1px dashed var(--line);
-}
-:where(:root[data-tool="calc"]) .bft td:first-child {
-  color:var(--muted);
-  white-space:nowrap;
-  width:1%;
-}
-:where(:root[data-tool="calc"]) .bft tr.chg td:nth-child(2) {
-  color:var(--accent);
-  font-weight:600;
-}
-:where(:root[data-tool="calc"]) .bft td.was {
-  color:var(--muted);
-  text-decoration:line-through;
-}
-:where(:root[data-tool="calc"]) .bfh {
-  margin:14px 0 6px;
-  font:700 12px/1 var(--f-body);
-  color:var(--muted);
-}
-:where(:root[data-tool="calc"]) .bfmus {
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-  font-size:13.5px;
-}
-:where(:root[data-tool="calc"]) .bfmus .lab {
-  display:inline-block;
-  min-width:84px;
-}
 
 :where(:root[data-tool="calc"]) .prog {
   border:1px solid var(--line);
@@ -17952,54 +17883,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 
 /* ==== Build tools: alternatives table =============================
    Stat Calculator, Build Maker and Build for a Goal. */
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfnone {
-  display:inline-block;
-  padding:1px 8px;
-  border-radius:999px;
-  background:var(--sunk);
-  border:1px solid var(--line);
-  color:var(--muted);
-  font:600 11.5px var(--f-body,inherit);
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfwhy {
-  margin-top:10px;
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:8px 12px;
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfwhy summary {
-  cursor:pointer;
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfwt {
-  width:100%;
-  border-collapse:collapse;
-  font-size:13px;
-  margin-top:6px;
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfwt th {
-  text-align:left;
-  font:600 11px var(--f-body);
-  color:var(--muted);
-  padding:4px 6px;
-  border-bottom:1px solid var(--line);
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfwt td {
-  padding:5px 6px;
-  border-bottom:1px dashed var(--line);
-  vertical-align:top;
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfwt td:first-child {
-  color:var(--muted);
-  white-space:nowrap;
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfwt td:last-child {
-  white-space:nowrap;
-  font-family:var(--f-mono);
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfwt td.near {
-  color:var(--warn,#9a5b00);
-}
-:where(:root:is([data-tool="calc"],[data-tool="bestbuild"])) .bfas {
+:where(:root[data-tool="bestbuild"]) .bfas {
   margin:6px 0;
   padding-left:18px;
   font-size:13.5px;

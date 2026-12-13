@@ -86,8 +86,7 @@ export default {
       ["community", "The odds are the ones the game shows. Other players' tests say the real odds lean better with many ores."]
     ],
     calc: [
-      ["unverified", "Sun Blessing below full charge: the game only gives the full-charge numbers. Luck and speed are counted in step with the charge; capacity starts at 50% charge, as the update says."],
-      ["fitted", "The Build finder uses the same fitted models as the Build advisor."]
+      ["unverified", "Sun Blessing below full charge: the game only gives the full-charge numbers. Luck and speed are counted in step with the charge; capacity starts at 50% charge, as the update says."]
     ]
   }
 };

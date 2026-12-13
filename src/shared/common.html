@@ -234,7 +234,7 @@ const ptSkipBtn=(kind,n)=>`<button type="button" class="bkskip" data-bskip="${es
 // "Don't have": marks a part as not owned, and the Build advisor finds the next best build you own
 const ptUnownBtn=(kind,n)=>`<button type="button" class="bkskip bkunown" data-bunown="${esc(kind+"|"+n)}" title="You don't have ${esc(n)}? Find the next best build without it">Don't have</button>`;
 function ptBuildCards(st,cw,o){o=o||{};const SK0=o.skip?ptSkipBtn:()=>"";const SK=(k,n)=>SK0(k,n)+(o.unown?ptUnownBtn(k,n):"");
-  // parts that add nothing to the goal show as "Any" (anyParts, set by the build finder)
+  // parts that add nothing to the goal show as "Any" (anyParts, set by the Build advisor)
   const A=st.anyParts||{slots:{}},q=`<span class="noimg" aria-hidden="true">?</span>`;
   const tool=(lab,kind,n,en,an,ae,extra)=>`<div class="bk tool"><div class="ic">${an?q:ptBkPic(ptBkIC(kind,n),n)}</div><div><span class="lab">${lab}</span><b>${an?"Any "+lab.toLowerCase():esc(n||"-")}</b>${ae?`<small class="en">Any enchant</small>`:en?`<small class="en">${esc(en)}${SK("en",en)}</small>`:""}${extra||""}${n&&!an?SK("item",n):""}</div></div>`;
   // the trinket sits in the pan, so it's shown on the pan card

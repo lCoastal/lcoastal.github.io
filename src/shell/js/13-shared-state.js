@@ -171,7 +171,7 @@ window.ptCalcWin = () =>
       }
     };
     try {
-      if (f.contentWindow && f.contentWindow.ptFindBuild) {
+      if (f.contentWindow && f.contentWindow.ptAdv) {
         go();
         return;
       }
