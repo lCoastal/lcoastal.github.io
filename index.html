@@ -20796,7 +20796,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
     <div class="previewcol"><div class="vtoggle" role="group" aria-label="Show the build as"><span>Show as<\/span><button type="button" data-view="table">Sheet<\/button><button type="button" data-view="text">Text<\/button><button type="button" data-view="edit">Edit as text<\/button><button type="button" data-view="tut">Tutorial<\/button><\/div><div id="sheet"><\/div><\/div>
   <\/div>
 
-  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>// the shared game data (src/data/)
@@ -21313,7 +21313,7 @@ ed.addEventListener("input",e=>{const t=e.target,b=getB();if(t.dataset.act==="ad
   if(/^ring6?-count-/.test(t.id)){const c=l=>(l||[]).reduce((a,x)=>a+(parseInt(x.count)||0),0);const e8=document.getElementById("cnt8"),e6=document.getElementById("cnt6");if(e8)e8.textContent=c(b.rings);if(e6)e6.textContent=c(b.rings6)}
   touch()});
 // rings the game only lets you wear one of at a time
-const ONE_ONLY=new Set(["dredge master's ring","ring of champions","ring of the stars","scarab signet","embalmer's ring","ring of ra"]);
+const ONE_ONLY=new Set(((PDATA||{}).equip||[]).filter(x=>/only one can be worn/i.test(x.d||"")).map(x=>x.n.toLowerCase()));
 function enforceOneOnly(t,b){const r=t.id.match(/^(ring6?)-(count|name)-(\\d+)$/);if(!r)return;const list=r[1]==="ring6"?b.rings6:b.rings;const i=+r[3];const x=list[i];if(!x)return;
   const nm=String(x.name||"").trim();if(!ONE_ONLY.has(nm.toLowerCase()))return;
   if(list.some((y,j)=>j!==i&&String(y.name||"").trim().toLowerCase()===nm.toLowerCase())){x.name="";const el=document.getElementById(r[1]+"-name-"+i);if(el)el.value="";toast(\`\${nm} is already in this setup, and only one can be worn at a time\`);touch();return}
@@ -29700,7 +29700,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
   H.polish = async (G, st, o) => {
     const c = H.cfg(o), A = H.A, clone = (x) => JSON.parse(JSON.stringify(x));
     const sec = (t) => { return ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].reduce((a, k) => a + Math.log(1 + Math.max(0, t[k] || 0)), 0); };
-    const UNIQ = new Set(["Dredge Master's Ring", "Ring of Champions", "Ring of the Stars", "Scarab Signet", "Embalmer's Ring", "Ring of Ra"]);
+    const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
     const MUTS = A.mutNames().filter((m) => m !== "Festive");
     const useful = H.MUSE;
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
@@ -29882,7 +29882,7 @@ const HARNESS=\`// Dredge analysis harness, run inside the Build advisor frame (
     const S0 = stats(st);
     const diff = (s2, v) => { const S1 = stats(s2); return { alt: null, loss: +(100 * (v / base - 1)).toFixed(2), v: S0.map((a, i) => { const b = S1[i]; return { lab: a.lab, L: +(100 * (a.L / Math.max(1, b.L) - 1)).toFixed(1), C: +(100 * (a.C / Math.max(1, b.C) - 1)).toFixed(1), dd: +(b.d - a.d).toFixed(2), ds: b.sh - a.sh, sec: +(b.sec - a.sec).toFixed(3), sp: +(100 * (b.sec / a.sec - 1)).toFixed(1), it: +(100 * (a.it / Math.max(1e-9, b.it) - 1)).toFixed(1), T: Math.round(a.T - b.T) }; }) }; };
     const MUTS = A.mutNames().filter((m) => m !== "Festive");
-    const UNIQ = new Set(["Dredge Master's Ring", "Ring of Champions", "Ring of the Stars", "Scarab Signet", "Embalmer's Ring", "Ring of Ra"]);
+    const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
     const out = { slots: {}, runes: {}, trinket: null };
@@ -30192,7 +30192,7 @@ let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640))
     <div class="bar"><h2 data-lx="l-m0">Compare<\/h2><span class="sp"><\/span><label class="lab" for="cmpSel">With<\/label><select id="cmpSel" aria-label="Compare with"><\/select><\/div>
     <div id="cmp"><\/div>
   <\/section>
-  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <div class="tip" id="tip" role="tooltip"><\/div>
 <div class="ov" id="ov" hidden><div class="pick" role="dialog" aria-modal="true" aria-labelledby="pkT">
@@ -30214,7 +30214,7 @@ const MUTS=[["None",1,{}],...P.ench.muts.map(x=>[x.n,x.x,x.a])];
 const MUT=Object.fromEntries(MUTS.map(m=>[m[0],m]));
 const MCOL={Silver:"#d6d6d6",Gold:"#ffcc33",Diamond:"#7fd8ff",Granite:"#c8a27a",Overclocked:"#6b8cff",Festive:"#ff6b6b",Sunforged:"#ffc457",Prismatic:"#c05bd8"};
 const RHEX={Common:"#a3adb8",Uncommon:"#6cc46e",Rare:"#68a6f0",Epic:"#b880ee",Legendary:"#f2b53a",Mythic:"#f0687f",Exotic:"#f17ad6",Ascended:"#ffd36b"};
-const ONE_ONLY=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"]);
+const ONE_ONLY=new Set(EQ.filter(x=>/only one can be worn/i.test(x.d||"")).map(x=>x.n));
 const PCT=new Set(["Shake Speed","Size Boost","Modifier Boost","Sell Boost","Dig Speed"]);
 // slots: necklace, charm, 6 normal rings, then rings 7 and 8 (unlocked together with Robux)
 const SLOTS=[["neck","Necklace","Necklace"],["charm","Charm","Charm"],...Array.from({length:6},(_,i)=>["r"+i,"Ring "+(i+1),"Ring"]),["r6","Ring 7","Ring"],["r7","Ring 8","Ring"]];
@@ -31891,7 +31891,7 @@ $("unhide").onclick=()=>{const n=st.hidden.length;st.hidden=[];save();render();t
 $("fBp").value=st.bp;$("fBp").onchange=()=>{st.bp=$("fBp").value;save();render()};
 const BPI='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M2.5 2.5h8l3 3v8h-11z M5 6.5h6 M5 9h6 M5 11.5h4"/><\/svg>';
 // rings you can only wear one of at a time (always shown, not hidden with the Blueprint tag toggle)
-const ONE_ONLY=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"]);
+const ONE_ONLY=new Set(P.equip.filter(x=>/only one can be worn/i.test(x.d||"")).map(x=>x.n));
 const oneTag=x=>ONE_ONLY.has(x.n)?\`<span class="one1" title="You can only wear one \${esc(x.n)} at a time, even with free ring slots">Only 1 can be worn<\/span>\`:"";
 // the quest(s) that give an item's blueprint, from the blueprint source text ("Quest “Name” from …")
 const QUESTS=(P.x2&&P.x2.quests)||[];
@@ -31970,7 +31970,7 @@ function showEquip(i){
       <div class="pv">\${x.price==null?"-":x.cur==="$"?"$"+fmt(x.price):fmt(x.price)+" "+esc(x.cur)}<small>craft cost<\/small><\/div>
       <button type="button" class="btn" id="pclose">Close<\/button><\/div>
     \${x.d?\`<p class="desc">\${esc(x.d)}<\/p>\`:""}
-    \${["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"].includes(x.n)?\`<p data-lx="l-9bea0d">Only one can be worn at a time.<\/p>\`:""}
+    \${ONE_ONLY.has(x.n)?\`<p data-lx="l-9bea0d">Only one can be worn at a time.<\/p>\`:""}
     \${x.bp?\`<div class="bpbox"><b>Needs a blueprint<\/b>\${x.bp==="Needs a blueprint"?"Where this blueprint comes from isn't known yet":esc(x.bp)}.<\/div>\`:""}
     <div class="acts">\${tgHtml(x.n)}<button type="button" class="btn pri" id="addCk">Add to crafting checklist<\/button><button type="button" class="btn" id="addCk6">Add as 6★ (2 crafts)<\/button><\/div>
     <div class="psec"><h3>Stats by star level<\/h3><div class="tw"><table class="st"><tr><th>Stat<\/th><th>5★ max<\/th><th>6★ max<\/th><th>6★ Prismatic<\/th><th>6★ Sunforged<\/th><\/tr>
@@ -32116,7 +32116,9 @@ window.S=null;let S={pan:"Rusty Pan",shovel:"Rusty Shovel",slots:{},mus:"board",
 window.S=S;try{const s=JSON.parse(localStorage.getItem("pcalc")||"null");if(s)S=Object.assign(S,s,{b:Object.assign({},s.b),n:Object.assign(S.n,s.n)})}catch(e){}
 // a potion or consumable is on or off: drop copies an older version could add twice
 ["pots","cons"].forEach(k=>{if(Array.isArray(S[k]))S[k]=[...new Set(S[k])]});
-{const seen=new Set();Object.keys(S.slots).sort().forEach(k=>{const v=S.slots[k];if(v&&["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"].includes(v.n)){if(seen.has(v.n))v.n="";else seen.add(v.n)}})}
+// rings you can wear only one of: their description says so (src/data/equip.js), and every tool reads it from there
+const ONE_ONLY=new Set(P.equip.filter(x=>/only one can be worn/i.test(x.d||"")).map(x=>x.n));
+{const seen=new Set();Object.keys(S.slots).sort().forEach(k=>{const v=S.slots[k];if(v&&ONE_ONLY.has(v.n)){if(seen.has(v.n))v.n="";else seen.add(v.n)}})}
 window.S=S;Object.values(S.slots).forEach(v=>{if(v&&v.l==="p"){v.l="6";v.m="Prismatic"}});
 const save=()=>{try{localStorage.setItem("pcalc",JSON.stringify(S,ptSkipDraftRoll))}catch(e){}};
 const own=n=>!!(Store.get(n)||{}).own;
@@ -32707,7 +32709,6 @@ $("toImg").onclick=()=>{const st=effState();
 const clone=o=>JSON.parse(JSON.stringify(o));
 // rings the game only lets you wear one of at a time
 // rings the game only lets you wear once: the known list plus anything whose description says so
-const ONE_ONLY=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra",...EQ.filter(x=>/only one can be worn/i.test(x.d||"")).map(x=>x.n)]);
 const takenElsewhere=(k,n)=>ONE_ONLY.has(n)&&SLOTDEF.some(([kk])=>kk!==k&&(S.slots[kk]||{}).n===n);
 const slotOf=k=>k==="pan"||k==="shovel"?null:SLOTDEF.find(d=>d[0]===k);
 const curName=k=>k==="pan"?S.pan:k==="shovel"?S.shovel:((S.slots[k]||{}).n||"");
@@ -32938,7 +32939,6 @@ let lastMus=musSig();
 window.addEventListener("focus",()=>{const sg=musSig();if(sg===lastMus)return;lastMus=sg;fillMus();render()});
 window.ptRefresh=()=>{fillMus();render()};window.ptYouChanged=renderSpread;
 // rings you can only wear one of, for the build search (advisor-engine.js)
-const BF_UNIQ=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"]);
 // quality boxes stay tucked away at a 100% roll; click to change, or pick 5★ to see them
 document.addEventListener("click",e=>{const q=e.target.closest("[data-qopen]");if(!q)return;const inp=document.querySelector(\`[data-q="\${q.dataset.qopen}"]\`);q.hidden=true;if(inp){inp.hidden=false;inp.focus();inp.select()}});
 document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.lvl)return;const k=t.dataset.lvl,inp=document.querySelector(\`[data-q="\${k}"]\`),qb=document.querySelector(\`[data-qopen="\${k}"]\`);if(!inp||!qb)return;const show=t.value!=="6"||+inp.value!==100;inp.hidden=!show;qb.hidden=show});
@@ -42728,7 +42728,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         n: "Mistletoe Ring",
         r: "Mythic",
         slot: "Ring",
-        d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
+        d: "A Christmas event item. ONLY ONE CAN BE WORN AT THE SAME TIME. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
         ev: true,
         price: 800.0,
         cur: "Ornaments",
@@ -42920,7 +42920,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         n: "Frostbound Band",
         r: "Exotic",
         slot: "Ring",
-        d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
+        d: "A Christmas event item. ONLY ONE CAN BE WORN AT THE SAME TIME. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
         ev: true,
         price: 2500.0,
         cur: "Ornaments",
@@ -45316,7 +45316,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 838<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 839<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

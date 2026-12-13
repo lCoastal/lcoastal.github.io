@@ -2789,7 +2789,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   H.polish = async (G, st, o) => {
     const c = H.cfg(o), A = H.A, clone = (x) => JSON.parse(JSON.stringify(x));
     const sec = (t) => { return ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].reduce((a, k) => a + Math.log(1 + Math.max(0, t[k] || 0)), 0); };
-    const UNIQ = new Set(["Dredge Master's Ring", "Ring of Champions", "Ring of the Stars", "Scarab Signet", "Embalmer's Ring", "Ring of Ra"]);
+    const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
     const MUTS = A.mutNames().filter((m) => m !== "Festive");
     const useful = H.MUSE;
     const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
@@ -2971,7 +2971,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const S0 = stats(st);
     const diff = (s2, v) => { const S1 = stats(s2); return { alt: null, loss: +(100 * (v / base - 1)).toFixed(2), v: S0.map((a, i) => { const b = S1[i]; return { lab: a.lab, L: +(100 * (a.L / Math.max(1, b.L) - 1)).toFixed(1), C: +(100 * (a.C / Math.max(1, b.C) - 1)).toFixed(1), dd: +(b.d - a.d).toFixed(2), ds: b.sh - a.sh, sec: +(b.sec - a.sec).toFixed(3), sp: +(100 * (b.sec / a.sec - 1)).toFixed(1), it: +(100 * (a.it / Math.max(1e-9, b.it) - 1)).toFixed(1), T: Math.round(a.T - b.T) }; }) }; };
     const MUTS = A.mutNames().filter((m) => m !== "Festive");
-    const UNIQ = new Set(["Dredge Master's Ring", "Ring of Champions", "Ring of the Stars", "Scarab Signet", "Embalmer's Ring", "Ring of Ra"]);
+    const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
     const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < 8);
     const out = { slots: {}, runes: {}, trinket: null };

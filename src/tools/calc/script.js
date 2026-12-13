@@ -14,7 +14,9 @@ window.S=null;let S={pan:"Rusty Pan",shovel:"Rusty Shovel",slots:{},mus:"board",
 window.S=S;try{const s=JSON.parse(localStorage.getItem("pcalc")||"null");if(s)S=Object.assign(S,s,{b:Object.assign({},s.b),n:Object.assign(S.n,s.n)})}catch(e){}
 // a potion or consumable is on or off: drop copies an older version could add twice
 ["pots","cons"].forEach(k=>{if(Array.isArray(S[k]))S[k]=[...new Set(S[k])]});
-{const seen=new Set();Object.keys(S.slots).sort().forEach(k=>{const v=S.slots[k];if(v&&["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"].includes(v.n)){if(seen.has(v.n))v.n="";else seen.add(v.n)}})}
+// rings you can wear only one of: their description says so (src/data/equip.js), and every tool reads it from there
+const ONE_ONLY=new Set(P.equip.filter(x=>/only one can be worn/i.test(x.d||"")).map(x=>x.n));
+{const seen=new Set();Object.keys(S.slots).sort().forEach(k=>{const v=S.slots[k];if(v&&ONE_ONLY.has(v.n)){if(seen.has(v.n))v.n="";else seen.add(v.n)}})}
 window.S=S;Object.values(S.slots).forEach(v=>{if(v&&v.l==="p"){v.l="6";v.m="Prismatic"}});
 const save=()=>{try{localStorage.setItem("pcalc",JSON.stringify(S,ptSkipDraftRoll))}catch(e){}};
 const own=n=>!!(Store.get(n)||{}).own;
@@ -605,7 +607,6 @@ $("toImg").onclick=()=>{const st=effState();
 const clone=o=>JSON.parse(JSON.stringify(o));
 // rings the game only lets you wear one of at a time
 // rings the game only lets you wear once: the known list plus anything whose description says so
-const ONE_ONLY=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra",...EQ.filter(x=>/only one can be worn/i.test(x.d||"")).map(x=>x.n)]);
 const takenElsewhere=(k,n)=>ONE_ONLY.has(n)&&SLOTDEF.some(([kk])=>kk!==k&&(S.slots[kk]||{}).n===n);
 const slotOf=k=>k==="pan"||k==="shovel"?null:SLOTDEF.find(d=>d[0]===k);
 const curName=k=>k==="pan"?S.pan:k==="shovel"?S.shovel:((S.slots[k]||{}).n||"");
@@ -836,7 +837,6 @@ let lastMus=musSig();
 window.addEventListener("focus",()=>{const sg=musSig();if(sg===lastMus)return;lastMus=sg;fillMus();render()});
 window.ptRefresh=()=>{fillMus();render()};window.ptYouChanged=renderSpread;
 // rings you can only wear one of, for the build search (advisor-engine.js)
-const BF_UNIQ=new Set(["Dredge Master's Ring","Ring of Champions","Ring of the Stars","Scarab Signet","Embalmer's Ring","Ring of Ra"]);
 // quality boxes stay tucked away at a 100% roll; click to change, or pick 5★ to see them
 document.addEventListener("click",e=>{const q=e.target.closest("[data-qopen]");if(!q)return;const inp=document.querySelector(`[data-q="${q.dataset.qopen}"]`);q.hidden=true;if(inp){inp.hidden=false;inp.focus();inp.select()}});
 document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.lvl)return;const k=t.dataset.lvl,inp=document.querySelector(`[data-q="${k}"]`),qb=document.querySelector(`[data-qopen="${k}"]`);if(!inp||!qb)return;const show=t.value!=="6"||+inp.value!==100;inp.hidden=!show;qb.hidden=show});
