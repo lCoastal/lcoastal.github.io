@@ -77,7 +77,7 @@ export default {
     ],
     itembuild: [
       ["fitted", "Minerals per minute come from the minerals per pan and pan speed models. All gear is counted at 6★ and 100% quality; at 95% both builds are about 3% slower."],
-      ["unverified", "Excavating is counted as 0.75 extra Common to Rare ores per find, from its description. Auto-pan without Mastered is counted as digs filling a third less, which is a guess on the safe side."]
+      ["unverified", "Excavating is counted as 0.75 extra Common to Rare ores per find, from its description. Auto-pan without Mastered is counted as digs filling a third less, which is a guess on the safe side. Crit chances are added together (Overdrive 60%, Critical I and II 20% each), so all three make 100%; if the game rolls them separately it's 74%, and Overdrive is about 3% slower."]
     ],
     craftquality: [
       ["fitted", "Whether a weight is in reach at your Size Boost comes from the fitted weight model."],

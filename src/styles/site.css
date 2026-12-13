@@ -19462,7 +19462,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="itembuild"]) table.bt tr.item td { padding-top:5px; padding-bottom:5px; }
 :where(:root[data-tool="itembuild"]) table.bt .it small { display:block; color:var(--muted); font-size:12px; }
 :where(:root[data-tool="itembuild"]) #use th:first-child { width:34%; } :where(:root[data-tool="itembuild"]) #use :is(td,th):first-child { padding-left:0; }
-@media (max-width:640px) { :where(:root[data-tool="itembuild"]) table.bt .c1 { width:78px; } :where(:root[data-tool="itembuild"]) .it small { font-size:11px; } }
+@media (max-width:640px) { :where(:root[data-tool="itembuild"]) table.bt .c1 { width:78px; } :where(:root[data-tool="itembuild"]) .it small { font-size:11px; }
+  :root[data-tool="itembuild"] #use th:nth-child(1) { width:25%; } :root[data-tool="itembuild"] #use th:nth-child(2) { width:20%; } :root[data-tool="itembuild"] #use th:nth-child(3) { width:13.5%; } :root[data-tool="itembuild"] #use th:nth-child(4) { width:10.5%; }
+  :root[data-tool="itembuild"] #use td { padding-top:5px; padding-bottom:5px; } }
 
 /* Dredge builds */
 :where(:root[data-tool="dredgebuilds"]) .dbin { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 16px; margin:8px 0; }
