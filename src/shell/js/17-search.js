@@ -140,7 +140,10 @@ const X2 = D.x2 || {};
 (X2.runes || []).forEach((r) =>
   add(r.n + " rune", "Rune", r.d, r.ic || "", () => callTool("runes", "ptOpenItem", r.n)),
 );
-(X2.events || []).forEach((e) => add(e.n, "Event", e.cat || "Event", "", () => show("events")));
+(X2.events || []).forEach((e) => {
+  add(e.n, "Event", e.cat || "Event", "", () => show("events"));
+  (e.relic || []).forEach((r) => add(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")));
+});
 LIST.forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
 GROUPS.forEach((g) =>
   g[4]

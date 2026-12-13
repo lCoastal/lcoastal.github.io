@@ -14222,6 +14222,21 @@
     padding-left:18px;
     font-size:13.5px;
   }
+  /* the relic that starts the event */
+  :where(:root[data-tool="events"]) .e .rl {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:600;
+  }
+  :where(:root[data-tool="events"]) .e .rl .lab {
+    display:block;
+  }
+  :where(:root[data-tool="events"]) .e .rl > .pti {
+    width:52px;
+    height:52px;
+    margin:0;
+  }
   :where(:root[data-tool="events"]) .e .lk2 {
     font-size:12px;
     font-weight:600;
@@ -20035,6 +20050,17 @@
     "Consumable: Strength Totem": "src/images/consumable/strength-totem.webp?v=3554d375",
     "Consumable: Luminant Totem": "src/images/consumable/luminant-totem.webp?v=5c114da2",
     "Consumable: Friendship Totem": "src/images/consumable/friendship-totem.webp?v=71bab5da",
+    "Relic: Cosmic Resonator": "src/images/relic/cosmic-resonator.webp?v=adf3aaeb",
+    "Relic: Meteor Fragment": "src/images/relic/meteor-fragment.webp?v=4de9ff57",
+    "Relic: Spirit Orb": "src/images/relic/spirit-orb.webp?v=1ef9cd6f",
+    "Relic: Rain Stone": "src/images/relic/rain-stone.webp?v=2e28993f",
+    "Relic: Solar Token": "src/images/relic/solar-token.webp?v=63d20e61",
+    "Relic: Infernal Idol": "src/images/relic/infernal-idol.webp?v=62dcdc65",
+    "Relic: Sealed Fog": "src/images/relic/sealed-fog.webp?v=cb9556f2",
+    "Relic: Concentrated Chaos": "src/images/relic/concentrated-chaos.webp?v=1eb3b3ce",
+    "Relic: Starcaller": "src/images/relic/starcaller.webp?v=2c44e802",
+    "Relic: Sand Spirit": "src/images/relic/sand-spirit.webp?v=1fac865d",
+    "Relic: Void Shard": "src/images/relic/void-shard.webp?v=a89d547e",
   };
   // full addresses, so they work inside the tool frames and match an <img>'s .src
   for (const k in PT_IMG) PT_IMG[k] = new URL(PT_IMG[k], document.baseURI).href;
@@ -31748,7 +31774,7 @@ setTab(tab);
   <p class="hint" id="tz"><\/p>
   <div class="filters"><input type="search" id="q" placeholder="Search events or effects, e.g. luck…" aria-label="Search events" autocomplete="off"><button type="button" class="chip" id="onlyReg" aria-pressed="false">Regular events only<\/button><\/div>
   <div id="evs" data-lx="l-flex-col-g10"><\/div>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);const EV=(P.x2&&P.x2.events)||[];
@@ -31793,9 +31819,9 @@ document.addEventListener("click",e=>{if(!e.target.closest("#cpAA"))return;const
 $("tz").textContent=\`Times are shown in your local time (\${Intl.DateTimeFormat().resolvedOptions().timeZone||"your time zone"}). The game counts minutes past the hour, so these line up wherever you are.\`;
 let onlyReg=false;
 function render(){const q=$("q").value.trim().toLowerCase();$("onlyReg").setAttribute("aria-pressed",String(onlyReg));
-  const groups={};EV.filter(e=>(!onlyReg||/Regular/.test(e.cat))&&(!q||(e.n+" "+e.d+" "+e.fx.join(" ")).toLowerCase().includes(q))).forEach(e=>(groups[e.cat||"Other"]=groups[e.cat||"Other"]||[]).push(e));
+  const groups={};EV.filter(e=>(!onlyReg||/Regular/.test(e.cat))&&(!q||(e.n+" "+e.d+" "+(e.relic||[]).join(" ")+" "+e.fx.join(" ")).toLowerCase().includes(q))).forEach(e=>(groups[e.cat||"Other"]=groups[e.cat||"Other"]||[]).push(e));
   const COL={"Regular Events":"var(--pt-no-event,var(--accent))","Limited-Time Events":"var(--ev)","Admin-Exclusive Events":"var(--pt-no-event,var(--c-exotic))"};
-  $("evs").innerHTML=Object.entries(groups).map(([c,es])=>\`<p class="grp">\${esc(c)}<\/p><div class="ev">\${es.map(e=>\`<div class="e" style="border-top:3px solid \${COL[c]||"var(--line)"}"><b>\${esc(e.n)}<\/b>\${e.d?\`<p>\${esc(e.d)}<\/p>\`:""}\${e.fx.length?\`<ul>\${e.fx.map(f=>\`<li\${f.startsWith("  ")?' data-lx="l-ff3657"':""}>\${esc(f.trim())}<\/li>\`).join("")}<\/ul>\`:""}<\/div>\`).join("")}<\/div>\`).join("")||'<div class="empty">No events match.<\/div>'}
+  $("evs").innerHTML=Object.entries(groups).map(([c,es])=>\`<p class="grp">\${esc(c)}<\/p><div class="ev">\${es.map(e=>\`<div class="e" style="border-top:3px solid \${COL[c]||"var(--line)"}"><b>\${esc(e.n)}<\/b>\${(e.relic||[]).map(r=>\`<div class="rl">\${window.ptIc?ptIc(r,"Relic"):""}<span><span class="lab">Relic<\/span>\${esc(r)}<\/span><\/div>\`).join("")}\${e.d?\`<p>\${esc(e.d)}<\/p>\`:""}\${e.fx.length?\`<ul>\${e.fx.map(f=>\`<li\${f.startsWith("  ")?' data-lx="l-ff3657"':""}>\${esc(f.trim())}<\/li>\`).join("")}<\/ul>\`:""}<\/div>\`).join("")}<\/div>\`).join("")||'<div class="empty">No events match.<\/div>'}
 $("q").oninput=render;$("onlyReg").onclick=()=>{onlyReg=!onlyReg;render()};
 render();tick();setInterval(tick,1000);
 <\/script>
@@ -40946,6 +40972,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       events: [
         {
           n: "Blizzard",
+          relic: ["Snow Globe"],
           d: "The Blizzard is an every-30-minute event lasting 15 minutes on Snowy Mountain only. It can also be spawned using the Snow Globe relic.",
           fx: [
             "Multiplicative 1.5× Luck and 1.5× items from panning at following locations:",
@@ -40957,6 +40984,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Geode Shower",
+          relic: ["Cosmic Resonator"],
           d: "The Geode Shower is an every-30-minute event lasting 15 minutes. The Geode shower drops down meteors that contains a lot of geodes. It can also be spawned using the Cosmic Resonator relic.",
           fx: [
             "Meteors containing Geodes drop over the course of 15 minutes. Each has at most 20 geodes each.",
@@ -40971,6 +40999,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Meteor Shower",
+          relic: ["Meteor Fragment"],
           d: 'The Meteor Shower is an every-30-minute event lasting 20 minutes. It can also be purchased with Robux or spawned with a Meteor Fragment, sending a server-wide message naming the buyer/spawner. Unlike other events, Meteor Showers can be "stacked", i.e. starting an additional one adds to the existing time.',
           fx: [
             "Multiplicative 2× Luck for everyone in the server.",
@@ -40989,6 +41018,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Nimue's Blessing",
+          relic: ["Spirit Orb"],
           d: "Nimue's Blessing is an every-30-minute event lasting 15 minutes in the Overgrown Caves (not including Abyssal Depths). It can also be spawned using the Spirit Orb relic.",
           fx: [
             "Multiplicative 1.5× Luck and increased modifier chance from panning at following locations:",
@@ -41000,6 +41030,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "River Rapids",
+          relic: ["Rain Stone"],
           d: "River Rapids is an every-30-minute event lasting 15 minutes in Fortune River and Fortune River Delta. It can also be spawned using the Rain Stone Relic.",
           fx: [
             "Provides 2× items from panning at the following locations:",
@@ -41010,6 +41041,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Solar Flare",
+          relic: ["Solar Token", "Solar Magnifier"],
           d: "The Solar Flare is an every-30-minute event lasting 15 minutes. It can also be spawned with a Solar Token relic. A focused 10-minute Solar Flare can also be summoned with a Solar Magnifier relic.",
           fx: [
             "Small glowing patches spawn randomly on deposit areas.",
@@ -41019,6 +41051,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Volcanic Eruption",
+          relic: ["Infernal Idol"],
           d: "The Volcanic Eruption is an every-30-minute event lasting 15 minutes on Caldera Island. It can also be spawned using the Infernal Idol relic.",
           fx: [
             "Increases mineral size by 1.5× and grants 1.5× items from panning at the following locations:",
@@ -41032,6 +41065,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Swamp Fog",
+          relic: ["Sealed Fog"],
           d: "The Swamp Fog is an every-30-minute event lasting 15 minutes in Rotwood Swamp and Fungal Marsh. It can also be spawned using the Sealed Fog relic.",
           fx: [
             "Multiplicative 1.5× Luck and hides you from beasts while panning at the following locations:",
@@ -41042,6 +41076,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Modifier Surge",
+          relic: ["Concentrated Chaos"],
           d: "The Modifier Surge is an every-30-minute event lasting 15 minutes that applies to every location. It can also be spawned using the Concentrated Chaos relic.",
           fx: [
             "Provides a 2× modifier chance for all items obtained.",
@@ -41051,6 +41086,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Starfall",
+          relic: ["Starcaller"],
           d: "The Starfall event is a 15 minute event in Meteor Valley. It can also be spawned using the Starcaller relic.",
           fx: [
             "Multiplicative 1.5× to both Luck and Modifier Boost from panning at the following locations.",
@@ -41062,6 +41098,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         },
         {
           n: "Sandstorm",
+          relic: ["Sand Spirit"],
           d: "The Sandstorm event lasts 15 minutes and affects the Sunscorched Desert. It can also be spawned using the Sand Spirit relic.",
           fx: [
             "Multiplicative 1.5× to both Luck and Modifier Boost from panning at the following locations.",
@@ -41071,7 +41108,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           ],
           cat: "Regular Events",
         },
-        { n: "The Void", d: "", fx: [], cat: "Regular Events" },
+        { n: "The Void", relic: ["Void Shard"], d: "", fx: [], cat: "Regular Events" },
         {
           n: "Hallows' Eve",
           d: "The Hallows' Eve event happens every hour at XX:00 during the Halloween Event and lasts 15 minutes.",
@@ -44807,6 +44844,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     else if (GEARTOOL[w.kind]) callTool("gear", "ptOpenGear", GEARTOOL[w.kind], w.name);
     else if (w.kind === "Rune") callTool("runes", "ptOpenItem", w.name);
     else if (w.kind === "Consumable") callTool("items", "ptOpenTab", /Totem$/.test(w.name) ? "tot" : "pot");
+    else if (w.kind === "Relic") show("events");
     else if (w.kind === "Location") ptOpen("location", w.name);
   };
   // recently viewed (kept per browser)
@@ -45606,7 +45644,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 859<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 861<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -47332,7 +47370,10 @@ document.getElementById("jobs").addEventListener("click", (e) => {
   (X2.runes || []).forEach((r) =>
     add(r.n + " rune", "Rune", r.d, r.ic || "", () => callTool("runes", "ptOpenItem", r.n)),
   );
-  (X2.events || []).forEach((e) => add(e.n, "Event", e.cat || "Event", "", () => show("events")));
+  (X2.events || []).forEach((e) => {
+    add(e.n, "Event", e.cat || "Event", "", () => show("events"));
+    (e.relic || []).forEach((r) => add(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")));
+  });
   LIST.forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
   GROUPS.forEach((g) =>
     g[4]

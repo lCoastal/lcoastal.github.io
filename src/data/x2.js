@@ -1670,6 +1670,7 @@ export default {
   events: [
     {
       n: "Blizzard",
+      relic: ["Snow Globe"],
       d: "The Blizzard is an every-30-minute event lasting 15 minutes on Snowy Mountain only. It can also be spawned using the Snow Globe relic.",
       fx: [
         "Multiplicative 1.5× Luck and 1.5× items from panning at following locations:",
@@ -1681,6 +1682,7 @@ export default {
     },
     {
       n: "Geode Shower",
+      relic: ["Cosmic Resonator"],
       d: "The Geode Shower is an every-30-minute event lasting 15 minutes. The Geode shower drops down meteors that contains a lot of geodes. It can also be spawned using the Cosmic Resonator relic.",
       fx: [
         "Meteors containing Geodes drop over the course of 15 minutes. Each has at most 20 geodes each.",
@@ -1695,6 +1697,7 @@ export default {
     },
     {
       n: "Meteor Shower",
+      relic: ["Meteor Fragment"],
       d: 'The Meteor Shower is an every-30-minute event lasting 20 minutes. It can also be purchased with Robux or spawned with a Meteor Fragment, sending a server-wide message naming the buyer/spawner. Unlike other events, Meteor Showers can be "stacked", i.e. starting an additional one adds to the existing time.',
       fx: [
         "Multiplicative 2× Luck for everyone in the server.",
@@ -1713,6 +1716,7 @@ export default {
     },
     {
       n: "Nimue's Blessing",
+      relic: ["Spirit Orb"],
       d: "Nimue's Blessing is an every-30-minute event lasting 15 minutes in the Overgrown Caves (not including Abyssal Depths). It can also be spawned using the Spirit Orb relic.",
       fx: [
         "Multiplicative 1.5× Luck and increased modifier chance from panning at following locations:",
@@ -1724,6 +1728,7 @@ export default {
     },
     {
       n: "River Rapids",
+      relic: ["Rain Stone"],
       d: "River Rapids is an every-30-minute event lasting 15 minutes in Fortune River and Fortune River Delta. It can also be spawned using the Rain Stone Relic.",
       fx: [
         "Provides 2× items from panning at the following locations:",
@@ -1734,6 +1739,7 @@ export default {
     },
     {
       n: "Solar Flare",
+      relic: ["Solar Token", "Solar Magnifier"],
       d: "The Solar Flare is an every-30-minute event lasting 15 minutes. It can also be spawned with a Solar Token relic. A focused 10-minute Solar Flare can also be summoned with a Solar Magnifier relic.",
       fx: [
         "Small glowing patches spawn randomly on deposit areas.",
@@ -1743,6 +1749,7 @@ export default {
     },
     {
       n: "Volcanic Eruption",
+      relic: ["Infernal Idol"],
       d: "The Volcanic Eruption is an every-30-minute event lasting 15 minutes on Caldera Island. It can also be spawned using the Infernal Idol relic.",
       fx: [
         "Increases mineral size by 1.5× and grants 1.5× items from panning at the following locations:",
@@ -1756,6 +1763,7 @@ export default {
     },
     {
       n: "Swamp Fog",
+      relic: ["Sealed Fog"],
       d: "The Swamp Fog is an every-30-minute event lasting 15 minutes in Rotwood Swamp and Fungal Marsh. It can also be spawned using the Sealed Fog relic.",
       fx: [
         "Multiplicative 1.5× Luck and hides you from beasts while panning at the following locations:",
@@ -1766,6 +1774,7 @@ export default {
     },
     {
       n: "Modifier Surge",
+      relic: ["Concentrated Chaos"],
       d: "The Modifier Surge is an every-30-minute event lasting 15 minutes that applies to every location. It can also be spawned using the Concentrated Chaos relic.",
       fx: [
         "Provides a 2× modifier chance for all items obtained.",
@@ -1775,6 +1784,7 @@ export default {
     },
     {
       n: "Starfall",
+      relic: ["Starcaller"],
       d: "The Starfall event is a 15 minute event in Meteor Valley. It can also be spawned using the Starcaller relic.",
       fx: [
         "Multiplicative 1.5× to both Luck and Modifier Boost from panning at the following locations.",
@@ -1786,6 +1796,7 @@ export default {
     },
     {
       n: "Sandstorm",
+      relic: ["Sand Spirit"],
       d: "The Sandstorm event lasts 15 minutes and affects the Sunscorched Desert. It can also be spawned using the Sand Spirit relic.",
       fx: [
         "Multiplicative 1.5× to both Luck and Modifier Boost from panning at the following locations.",
@@ -1795,7 +1806,7 @@ export default {
       ],
       cat: "Regular Events",
     },
-    { n: "The Void", d: "", fx: [], cat: "Regular Events" },
+    { n: "The Void", relic: ["Void Shard"], d: "", fx: [], cat: "Regular Events" },
     {
       n: "Hallows' Eve",
       d: "The Hallows' Eve event happens every hour at XX:00 during the Halloween Event and lasts 15 minutes.",

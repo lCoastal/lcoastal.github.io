@@ -14196,6 +14196,21 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   padding-left:18px;
   font-size:13.5px;
 }
+/* the relic that starts the event */
+:where(:root[data-tool="events"]) .e .rl {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:600;
+}
+:where(:root[data-tool="events"]) .e .rl .lab {
+  display:block;
+}
+:where(:root[data-tool="events"]) .e .rl > .pti {
+  width:52px;
+  height:52px;
+  margin:0;
+}
 :where(:root[data-tool="events"]) .e .lk2 {
   font-size:12px;
   font-weight:600;

@@ -313,5 +313,16 @@
   ["Consumable: Luck Totem","consumable/luck-totem.webp"],
   ["Consumable: Strength Totem","consumable/strength-totem.webp"],
   ["Consumable: Luminant Totem","consumable/luminant-totem.webp"],
-  ["Consumable: Friendship Totem","consumable/friendship-totem.webp"]
+  ["Consumable: Friendship Totem","consumable/friendship-totem.webp"],
+  ["Relic: Cosmic Resonator","relic/cosmic-resonator.webp"],
+  ["Relic: Meteor Fragment","relic/meteor-fragment.webp"],
+  ["Relic: Spirit Orb","relic/spirit-orb.webp"],
+  ["Relic: Rain Stone","relic/rain-stone.webp"],
+  ["Relic: Solar Token","relic/solar-token.webp"],
+  ["Relic: Infernal Idol","relic/infernal-idol.webp"],
+  ["Relic: Sealed Fog","relic/sealed-fog.webp"],
+  ["Relic: Concentrated Chaos","relic/concentrated-chaos.webp"],
+  ["Relic: Starcaller","relic/starcaller.webp"],
+  ["Relic: Sand Spirit","relic/sand-spirit.webp"],
+  ["Relic: Void Shard","relic/void-shard.webp"]
 ]
