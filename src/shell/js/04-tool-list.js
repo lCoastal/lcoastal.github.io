@@ -29,6 +29,7 @@ const LIST = [
   { id: "quests", name: "Quests", desc: "Every quest with tickable steps" },
   { id: "dredge", name: "Dredge Master", desc: "Where to pan for his three requests" },
   { id: "dredgebuilds", name: "Dredge builds", desc: "Two builds that cover every request he can make" },
+  { id: "itembuild", name: "Item farming build", desc: "The most minerals per minute, by hand or auto-pan" },
   { id: "items", name: "Potions, Totems & Trinkets", desc: "Effects, durations and where to get them" },
   { id: "runes", name: "Runes", desc: "Every rune, what it does, and a loadout builder" },
   { id: "events", name: "Events", desc: "Next event roll and timed areas, live" },

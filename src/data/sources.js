@@ -75,6 +75,10 @@ export default {
       ["fitted", "Drop chances come from the game's zone weights with the fitted luck model, and pan time from the fitted pan-speed model. Walking and selling aren't counted."],
       ["unverified", "Seeker's Mark is counted as 10% more of the requested mineral and Excavating as 0.75 extra Common to Rare ores per find, from their descriptions. Critical runes are counted as 20% of digs at 2× strength each."]
     ],
+    itembuild: [
+      ["fitted", "Minerals per minute come from the minerals per pan and pan speed models. All gear is counted at 6★ and 100% quality; at 95% both builds are about 3% slower."],
+      ["unverified", "Excavating is counted as 0.75 extra Common to Rare ores per find, from its description. Auto-pan without Mastered is counted as digs filling a third less, which is a guess on the safe side."]
+    ],
     craftquality: [
       ["fitted", "Whether a weight is in reach at your Size Boost comes from the fitted weight model."],
       ["game", "6★ quality: the update says it's the average of the two items, and that 50% and 70% give about 60 to 65%, so it can come out a few % higher than the average shown."]

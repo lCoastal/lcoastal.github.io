@@ -21,6 +21,7 @@ const KW = {
   builds: "build guide sheet write share image",
   buildcmp: "compare builds which build better versus vs",
   odds: "chance chances odds drop rate how many pans find get mineral luck",
+  itembuild: "item farming items farm build most minerals per minute dredge autopan excavating",
   bestcap: "luck cap best luck too much luck zone where to pan",
   mododds: "modifier chance odds lunar night mutation shiny glowing how many",
   minmuts: "modifier value worth sell price museum boost mineral mutation",
