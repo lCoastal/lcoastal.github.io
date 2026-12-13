@@ -396,7 +396,7 @@ function drawForm() {
   // rules
   $("must").innerHTML = (S.must || []).map((n) => `<button type="button" class="chip" data-unmust="${esc(n)}" aria-label="Remove ${esc(n)}">${esc(n)} ×</button>`).join("") || '<span class="hint">Nothing yet</span>';
   drawLocks();
-  $("lims").innerHTML = (S.lims || []).map((l, i) => `<div class="limr"><select data-ls="${i}" aria-label="Stat">${WSTATS.map((s) => `<option${l.s === s ? " selected" : ""}>${s}</option>`).join("")}</select><input type="number" data-lmin="${i}" value="${l.min ?? ""}" placeholder="min" aria-label="Minimum"><input type="number" data-lmax="${i}" value="${l.max ?? ""}" placeholder="max" aria-label="Maximum"><button type="button" class="lnk" data-ldel="${i}">Remove</button></div>`).join("");
+  $("lims").innerHTML = (S.lims || []).map((l, i) => `<div class="limr"><select data-ls="${i}" aria-label="Stat">${WSTATS.map((s) => `<option${l.s === s ? " selected" : ""}>${s}</option>`).join("")}</select><input type="number" min="0" data-lmin="${i}" value="${l.min ?? ""}" placeholder="min" aria-label="Minimum"><input type="number" min="0" data-lmax="${i}" value="${l.max ?? ""}" placeholder="max" aria-label="Maximum"><button type="button" class="lnk" data-ldel="${i}">Remove</button></div>`).join("");
   $("pSome").value = S.pSome;
   $("pSomeTxt").textContent = +S.pSome > 0 ? `Occasional buffs count ${Math.round(S.pSome * 100)}% in the ranking.` : "Only buffs you keep up always count. Builds that need occasional buffs are shown separately.";
   drawHave();
@@ -518,19 +518,19 @@ $("weights").addEventListener("input", (e) => {
   S.w[t.dataset.w] = r1(t.value); save(); drawW(t);
 });
 
-makeAC({ inp: $("mq"), free: true, items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = minObj(); return m && m.ic; }, pick: (x) => { S.min = x.n; save(); drawForm(); } });
+makeAC({ inp: $("mq"), free: true, strict: "pick", items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = minObj(); return m && m.ic; }, pick: (x) => { S.min = x.n; save(); drawForm(); } });
 // Dredge Master: which loadout, and the luck to reach
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-drm]"); if (b) { S.drMode = b.dataset.drm; save(); drawForm(); } });
 $("drLuck").addEventListener("change", () => { S.drLuck = Math.max(1, +$("drLuck").value || 75000); save(); drawForm(); });
 // Dredge Master: three requests
 [0, 1, 2].forEach((i) => {
-  makeAC({ inp: $("dq" + i), free: true, items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = MINS.find((x) => x.n === (S.dr[i] || {}).n); return m && m.ic; }, pick: (x) => { S.dr[i] = Object.assign({ c: 1 }, S.dr[i], { n: x.n }); save(); drawForm(); } });
+  makeAC({ inp: $("dq" + i), free: true, strict: "pick", items: MINS.map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rc(m.r) })), icon: () => { const m = MINS.find((x) => x.n === (S.dr[i] || {}).n); return m && m.ic; }, pick: (x) => { S.dr[i] = Object.assign({ c: 1 }, S.dr[i], { n: x.n }); save(); drawForm(); } });
   $("dq" + i).addEventListener("change", () => setTimeout(drawForm, 0));
   $("dq" + i).addEventListener("change", () => { if (!$("dq" + i).value.trim()) { S.dr[i] = { n: "", c: 1 }; save(); } });
   $("dc" + i).addEventListener("change", () => { S.dr[i] = Object.assign({ n: "" }, S.dr[i], { c: Math.max(1, +$("dc" + i).value || 1) }); save(); });
 });
 $("mq").addEventListener("change", () => { if (!$("mq").value.trim()) { S.min = ""; save(); drawForm(); } });
-makeAC({ inp: $("mustQ"), items: P.equip.map((x) => ({ n: x.n, tag: x.r + " " + x.slot, ic: P.eimg && P.eimg[x.img], col: rc(x.r) })).concat(P.gear.pans.map((x) => ({ n: x.name, tag: "Pan" })), P.gear.shovels.map((x) => ({ n: x.name, tag: "Shovel" })), (X2.trinkets || []).map((t) => ({ n: t.n, tag: "Trinket" })), RUNES.map((n) => ({ n, tag: "Rune" }))), pick: (x) => { if (!S.must.includes(x.n)) S.must.push(x.n); $("mustQ").value = ""; save(); drawForm(); } });
+makeAC({ inp: $("mustQ"), cur: () => "", items: P.equip.map((x) => ({ n: x.n, tag: x.r + " " + x.slot, ic: P.eimg && P.eimg[x.img], col: rc(x.r) })).concat(P.gear.pans.map((x) => ({ n: x.name, tag: "Pan" })), P.gear.shovels.map((x) => ({ n: x.name, tag: "Shovel" })), (X2.trinkets || []).map((t) => ({ n: t.n, tag: "Trinket" })), RUNES.map((n) => ({ n, tag: "Rune" }))), pick: (x) => { if (!S.must.includes(x.n)) S.must.push(x.n); $("mustQ").value = ""; save(); drawForm(); } });
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]"); if (g) { S.goal = g.dataset.g; save(); drawForm(); return; }
   const bd = e.target.closest("[data-bud]"); if (bd) { S.budget = bd.dataset.bud; save(); drawForm(); return; }
@@ -543,7 +543,9 @@ document.addEventListener("click", (e) => {
   const ld = e.target.closest("[data-ldel]"); if (ld) { S.lims.splice(+ld.dataset.ldel, 1); save(); drawForm(); return; }
 });
 $("limAdd").onclick = () => { S.lims.push({ s: "Luck", min: "", max: "" }); save(); drawForm(); };
-$("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.dataset.ls ?? t.dataset.lmin ?? t.dataset.lmax); if (!S.lims[i]) return; if (t.dataset.ls != null) S.lims[i].s = t.value; if (t.dataset.lmin != null) S.lims[i].min = t.value; if (t.dataset.lmax != null) S.lims[i].max = t.value; save(); });
+$("lims").addEventListener("change", (e) => { const t = e.target; const i = +(t.dataset.ls ?? t.dataset.lmin ?? t.dataset.lmax); if (!S.lims[i]) return; if (t.dataset.ls != null) S.lims[i].s = t.value; if (t.dataset.lmin != null) S.lims[i].min = t.value; if (t.dataset.lmax != null) S.lims[i].max = t.value;
+  // a lowest above the highest can't be met by any build: the box you didn't just fill in is emptied
+  const l = S.lims[i]; if (l.min !== "" && l.max !== "" && +l.min > +l.max) { if (t.dataset.lmin != null) l.max = ""; else l.min = ""; ptSay("The minimum can't be above the maximum"); save(); drawForm(); return; } save(); });
 ["perfect", "streak", "mastered", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap", "useCap"].forEach((k) => $(k).addEventListener("change", () => { S[k] = $(k).checked; if (k === "mastered") ptInv.set("en", "Mastered", S.mastered ? "own" : ""); save(); drawForm(); }));
 $("bestZone").addEventListener("change", () => { S.bestZone = $("bestZone").checked; save(); });
 $("kg").addEventListener("change", () => { S.kg = $("kg").value; save(); });

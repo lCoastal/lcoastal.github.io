@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const ORDER=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"],SLOTS={Exotic:1,Mythic:2,Legendary:3,Epic:3,Rare:3,Uncommon:3,Common:3};
 const MULT={Common:.005,Uncommon:.0075,Rare:.0125,Epic:.02,Legendary:.03,Mythic:.05,Exotic:.08};
 const STATS=["Luck","Size Boost","Sell Boost","Capacity","Modifier Boost","Dig Strength","Shake Strength","Dig Speed","Shake Speed","Walk Speed"];
-const MINS=P.mins.filter(m=>m.mu&&m.mu.b);const MIN=Object.fromEntries(MINS.map(m=>[m.n.toLowerCase(),m]));
+const MINS=P.mins.filter(m=>m.mu&&m.mu.b);const MIN=Object.assign(Object.create(null),Object.fromEntries(MINS.map(m=>[m.n.toLowerCase(),m])));
 const MODS=P.mods;const MOD=Object.fromEntries(MODS.map(m=>[m[0],m]));
 const MA=(n,u)=>{try{return window.parent.ptModAllowed(n,u)}catch(e){return true}};
 const MO=n=>{try{return window.parent.ptModOnly(n)}catch(e){return null}};
@@ -104,13 +104,14 @@ let S={src:"A",paste:"",mods:["None","Perfect","Treasured","Entombed"],own:false
 try{Object.assign(S,JSON.parse(localStorage.getItem("mo-s")||"{}"))}catch(e){}
 if(!Array.isArray(S.priority))S.priority=[];if(!S.lose||typeof S.lose!=="object")S.lose={};
 if(S.goal&&STATS.includes(S.goal)&&!S.priority.length)S.priority=[S.goal];delete S.goal;
-S.priority=S.priority.filter(s=>STATS.includes(s));
+S.priority=S.priority.filter(s=>STATS.includes(s));S.paste=String(S.paste||"");S.src=String(S.src||"A");
+S.skip=[...new Set(Array.isArray(S.skip)?S.skip:[])].filter(n=>MINS.some(m=>m.n===n));S.mods=(Array.isArray(S.mods)?S.mods:["None"]).filter(u=>MODS.some(m=>m[0]===u));
 const save=()=>{try{localStorage.setItem("mo-s",JSON.stringify(S))}catch(e){}};
 const getLS=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
 const validBoard=b=>b&&ORDER.every(r=>Array.isArray(b[r]));
 function parseSetup(txt){const b=blank();let n=0;const fill={};ORDER.forEach(r=>fill[r]=0);
   String(txt).split(/\r?\n/).forEach(line=>{const m=line.match(/^\s*([A-Za-z]+)\s*:\s*(.+)$/);if(!m||/^total/i.test(m[1]))return;
-    m[2].split(/,(?![^()]*\))/).forEach(part=>{const p=part.trim().match(/^(.+?)\s*(?:\(([^)]+)\))?$/);if(!p)return;const mm=MIN[p[1].trim().toLowerCase()];if(!mm)return;const r=mm.r;
+    m[2].split(/,(?![^()]*\))/).forEach(part=>{const p=part.trim().match(/^(.+?)\s*(?:\(([^)]+)\))?$/);if(!p)return;const mm=MIN[p[1].trim().toLowerCase()];if(!mm)return;const r=mm.r;if(b[r].some(s=>s.m===mm.n))return;
       if(!SLOTS[r]||fill[r]>=SLOTS[r])return;b[r][fill[r]++]={m:mm.n,u:MOD[(p[2]||"None").trim()]?(p[2]||"None").trim():"None"};n++})});
   return n?b:null}
 function sources(){const L=(getLS("mp-loadouts")||[]).filter(o=>o&&o.name&&validBoard(o.board));
@@ -144,7 +145,7 @@ $("lose").addEventListener("input",e=>{const row=e.target.closest(".lrow");if(!r
   const cur=mx;row.querySelector(".lmax").textContent=fxT(cur)+(v?" → "+fxT(cur-v):"");
   if(v>0)S.lose[s]=v;else delete S.lose[s];save()});
 $("skips").addEventListener("click",e=>{const b=e.target.closest("[data-unskip]");if(!b)return;S.skip=S.skip.filter(x=>x!==b.dataset.unskip);save();drawInputs()});
-makeAC({inp:$("skipIn"),free:true,items:MINS.filter(m=>m.mu).map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m.r)})),pick:x=>{if(!S.skip.includes(x.n))S.skip.push(x.n);$("skipIn").value="";save();drawInputs()}});
+makeAC({inp:$("skipIn"),free:true,strict:"pick",items:MINS.filter(m=>m.mu).map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m.r)})),pick:x=>{if(!S.skip.includes(x.n))S.skip.push(x.n);$("skipIn").value="";save();drawInputs()}});
 
 // run the search in a Web Worker so the page stays responsive; fall back to running it here
 let worker=null;

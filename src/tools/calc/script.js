@@ -683,14 +683,15 @@ const MORDER=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"],M
 const blankBoard=()=>Object.fromEntries(MORDER.map(r=>[r,Array.from({length:MSLOTS[r]},()=>({m:null,u:"None"}))]));
 const boostTxt=m=>m&&m.mu?m.mu.b.map(([s,v])=>`${s} ${v<0?"−":"+"}${Math.abs(v)}×`).join(", "):"";
 function musEditor(){const ed=$("musEd");$("musCopy").hidden=S.mus==="custom";if(S.mus!=="custom"){ed.innerHTML="";return}
-  if(!S.museumBoard)S.museumBoard=blankBoard();const bd=S.museumBoard;
+  S.museumBoard=S.museumBoard?window.parent.ptCleanBoard(S.museumBoard).b:blankBoard();const bd=S.museumBoard;
   ed.innerHTML=MORDER.map(r=>{const opts=P.mins.filter(m=>m.r===r&&m.mu);return `<div class="mrow" style="--rc:${rc(r)}"><span class="rl">${r}</span><div class="mslots">${(bd[r]||[]).map((sl,i)=>`<div class="msl">
     <input type="text" data-mmi="${r}|${i}" placeholder="Empty" aria-label="${r} display ${i+1}">
     <select data-mu="${r}|${i}" aria-label="${r} display ${i+1} modifier">${P.mods.map(md=>`<option value="${esc(md[0])}"${md[0]===(sl.u||"None")?" selected":""}>${md[0]==="None"?"No modifier":esc(md[0])}</option>`).join("")}</select></div>`).join("")}</div></div>`}).join("");
   // each display is a search box with the mineral's picture, in the list and once picked; "Any" shows the same ? tile as museum views elsewhere
   ed.querySelectorAll("[data-mmi]").forEach(inp=>{const [r,i]=inp.dataset.mmi.split("|"),sl=()=>S.museumBoard[r][+i];
     const items=[{n:"Empty",v:null,tag:"No mineral"},{n:"Any",v:"Any",ic:ANY_IMG,tag:"Only the modifier counts"}].concat(P.mins.filter(m=>m.r===r&&m.mu).map(m=>({n:m.n,v:m.n,ic:m.ic,col:rc(r),tag:boostTxt(m)})));
-    makeAC({inp,items,keep:true,cur:()=>sl().m||"",icon:()=>{const v=sl().m;if(!v)return "";if(v==="Any")return ANY_IMG;const m=P.mins.find(x=>x.n===v);return m&&m.ic},
+    const used=x=>{const j=x.v&&x.v!=="Any"?S.museumBoard[r].findIndex((y,k)=>k!==+i&&y&&y.m===x.v):-1;return j<0?"":`${x.v} is already in ${r} display ${j+1}. Each mineral can only go in once.`};
+    makeAC({inp,items,keep:true,off:used,cur:()=>sl().m||"",icon:()=>{const v=sl().m;if(!v)return "";if(v==="Any")return ANY_IMG;const m=P.mins.find(x=>x.n===v);return m&&m.ic},
       pick:x=>{sl().m=x.v;save();render()}})})}
 // the "Any" display tile as a picture: a rounded square with a ?, like .pt-many
 const ANY_IMG="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#2a3038"/><text x="17" y="23.5" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="18" font-weight="700" fill="#9aa4ae">?</text></svg>');
@@ -752,7 +753,7 @@ $("fromBuild").onclick=()=>{try{window.parent.ptPickBuild()}catch(e){}};
 const normN=t=>String(t||"").replace(/[’‘`]/g,"'").replace(/[†‡♠♣♥♦*§¹²³]/g,"").replace(/\s+/g," ").trim().toLowerCase();
 function resolveName(t,names,suffix){const n=normN(t);if(!n)return "";const L=names.map(x=>[x,normN(x)]);
   return (L.find(([,y])=>y===n)||L.find(([,y])=>suffix&&y===n+" "+suffix)||L.find(([,y])=>y.startsWith(n+" "))||L.find(([,y])=>y.includes(n))||[""])[0]}
-window.ptLoadMuseum=bd=>{S.museumBoard=JSON.parse(JSON.stringify(bd));S.mus="custom";save();all()};
+window.ptLoadMuseum=bd=>{S.museumBoard=window.parent.ptCleanBoard(bd).b;S.mus="custom";save();all()};
 window.ptTotals=()=>compute(S).tot;
 // stats for a build from Build sheets, split by where they come from; never changes the calculator's own setup
 window.ptBreakdown=st=>{const EN=P.ench||{pan:[],shovel:[]};const R=(t,names,suf)=>resolveName(t,names,suf)||"";
@@ -768,7 +769,8 @@ window.ptLoadState=st=>{const missed=[];
   // one-only rings: drop repeats
   const seen=new Set();Object.keys(slots).filter(k=>/^r\d/.test(k)).sort().forEach(k=>{const n=slots[k].n;if(n&&ONE_ONLY.has(n)){if(seen.has(n))slots[k]={};else seen.add(n)}});
   const bd=st.museumBoard||blankBoard();MORDER.forEach(r=>(bd[r]||[]).forEach(sl=>{if(sl&&sl.m){const m=R(sl.m,P.mins.filter(x=>x.r===r).map(x=>x.n),"","mineral");sl.m=m||null}}));
-  Object.assign(S,{pan:R(st.pan,G.pans.map(x=>x.name),"pan","pan"),shovel:R(st.shovel,G.shovels.map(x=>x.name),"shovel","shovel"),panEn:R(st.panEn,EN.pan.map(e=>e.n),"","pan enchant"),shEn:R(st.shEn,EN.shovel.map(e=>e.n),"","shovel enchant"),trinket:R(st.trinket,((P.x2||{}).trinkets||[]).map(t=>t.n),"","trinket"),slots,mus:"custom",museumBoard:bd});save();all();
+  const cb=window.parent.ptCleanBoard(bd);cb.out.forEach(x=>missed.push(x));
+  Object.assign(S,{pan:R(st.pan,G.pans.map(x=>x.name),"pan","pan"),shovel:R(st.shovel,G.shovels.map(x=>x.name),"shovel","shovel"),panEn:R(st.panEn,EN.pan.map(e=>e.n),"","pan enchant"),shEn:R(st.shEn,EN.shovel.map(e=>e.n),"","shovel enchant"),trinket:R(st.trinket,((P.x2||{}).trinkets||[]).map(t=>t.n),"","trinket"),slots,mus:"custom",museumBoard:cb.b});save();all();
 
   const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=(st.from?`Loaded “${st.from}” from Build sheets`:"Loaded from Build sheets")+(missed.length?`. Couldn't match ${missed.join(", ")}, so ${missed.length===1?"it was":"they were"} left empty.`:"")+(st.extraRings?`. The build lists ${st.extraRings} more ring${st.extraRings===1?"":"s"} than the 8 slots, so only the first 8 were used.`:"");Object.assign(t.style,{position:"fixed",left:"50%",bottom:"20px",transform:"translateX(-50%)",background:"var(--fg)",color:"var(--bg)",padding:"8px 14px",borderRadius:"8px",zIndex:60,fontSize:"13.5px"});document.body.appendChild(t);setTimeout(()=>t.remove(),missed.length||st.extraRings?6000:2400)};
 function fillPots(){const PO=((P.x2||{}).potions||[]);S.pots=(S.pots||[]).filter(n=>PO.some(p=>p.n===n));
@@ -792,7 +794,7 @@ const bOn=([k,key])=>k==="b"?!!S.b[key]:k==="c"?(S.cons||[]).includes(key):key==
 function fillBoosts(){S.cons=(S.cons||[]).filter(n=>CONS.some(c=>c.n===n));
   $("bAdd").innerHTML=`<option value="">Add a boost…</option>`+BOOSTS.map(([g,l])=>{const off=l.filter(x=>!bOn(x));return off.length?`<optgroup label="${esc(g)}">${off.map(x=>`<option value="${x[0]}:${esc(x[1])}">${esc(x[2])}</option>`).join("")}</optgroup>`:""}).join("");
   const on=BOOSTS.flatMap(([,l])=>l.filter(bOn));
-  $("bList").innerHTML=on.map(x=>{const lab=x[0]==="c"?x[1]:x[2].replace(/\s*\(.*$/,"");return `<span class="bchip">${window.ptIc?ptIc(lab,"Consumable"):""}${esc(lab)}${x[0]==="n"?`<input type="number" min="${x[1]==="friendTotem"?0:0}" data-n="${x[1]}" value="${esc(S.n[x[1]])}" aria-label="${esc(x[2])}" title="${esc(x[4])}">`:""}<button type="button" data-rmb="${x[0]}:${esc(x[1])}" aria-label="Remove ${esc(lab)}">×</button></span>`}).join("")||'<span class="hint">None on. Add totems, daily boosts, runes, events and more from the list.</span>';
+  $("bList").innerHTML=on.map(x=>{const lab=x[0]==="c"?x[1]:x[2].replace(/\s*\(.*$/,"");return `<span class="bchip">${window.ptIc?ptIc(lab,"Consumable"):""}${esc(lab)}${x[0]==="n"?`<input type="number" min="0" step="1"${x[1]==="friendTotem"?' max="19"':""} data-n="${x[1]}" value="${esc(S.n[x[1]])}" aria-label="${esc(x[2])}" title="${esc(x[4])}">`:""}<button type="button" data-rmb="${x[0]}:${esc(x[1])}" aria-label="Remove ${esc(lab)}">×</button></span>`}).join("")||'<span class="hint">None on. Add totems, daily boosts, runes, events and more from the list.</span>';
   fillProg()}
 function fillProg(){const b=S.b,n=S.n;const P_=[b.trader!==false&&"Trader",b.lighthouse&&"Lighthouse",b.ancient&&"Ancient",b.spirits&&"Spirits",+n.dredge>0&&`${n.dredge} Dredge quests`,+n.xp>0&&`${n.xp} Experience`,+n.tomb>0&&`Tomb Mastery ${n.tomb}`,+n.mastery>0&&`Mastery +${n.mastery}×`].filter(Boolean);
   $("progSum").textContent=P_.length?P_.join(", "):"Nothing set yet: quest luck, Dredge quests, Experience, masteries"}

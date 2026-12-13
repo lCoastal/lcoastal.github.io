@@ -97,7 +97,7 @@ function setSlot(patch){const l=L();l.slots[PK.k]=Object.assign({},l.slots[PK.k]
 $("pkQ").oninput=drawPick;$("pkX").onclick=closePick;$("ov").addEventListener("click",e=>{if(e.target===$("ov"))closePick()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ov").hidden)closePick()});
 $("pkList").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b||b.disabled)return;PK.sel=b.dataset.pick;setSlot({n:PK.sel,l:$("pkL").value,q:Math.max(0,Math.min(100,+$("pkP").value||0)),m:$("pkM").value});closePick()});
-["pkL","pkP","pkM"].forEach(id=>$(id).addEventListener("change",()=>{const l=L();if(l.slots[PK.k]&&l.slots[PK.k].n)setSlot({l:$("pkL").value,q:Math.max(0,Math.min(100,+$("pkP").value||0)),m:$("pkM").value})}));
+["pkL","pkP","pkM"].forEach(id=>$(id).addEventListener("change",()=>{const l=L();if(PK&&l.slots[PK.k]&&l.slots[PK.k].n)setSlot({l:$("pkL").value,q:Math.max(0,Math.min(100,+$("pkP").value||0)),m:$("pkM").value})}));
 $("pkClear").onclick=()=>{const l=L();delete l.slots[PK.k];save();render();closePick()};
 $("panel").addEventListener("click",e=>{const t=e.target.closest("[data-slot]");if(t){tip.style.display="none";openPick(t.dataset.slot)}});
 // ---- loadout list, name, slots, notes ----

@@ -67,12 +67,13 @@ const needK=(q,c)=>q>=1?1:Math.ceil(Math.log(1-c)/Math.log(1-q));
 // over this, it isn't something money can realistically reach
 const LIMIT={"$":1e12,Candy:1e5,Ornaments:1e5};
 // money as typed: 5b, 2.5t, 300m or a plain number
-const parseMoney=v=>{const m=String(v||"").trim().toLowerCase().replace(/[$,\s]/g,"").match(/^([\d.]+)(k|m|b|t|qa)?$/);if(!m)return NaN;return +m[1]*({k:1e3,m:1e6,b:1e9,t:1e12,qa:1e15}[m[2]]||1)};
+const parseMoney=v=>{const m=String(v||"").trim().toLowerCase().replace(/[$,\s]/g,"").match(/^(\d*\.?\d+)(k|m|b|t|qa)?$/);if(!m)return NaN;return +m[1]*({k:1e3,m:1e6,b:1e9,t:1e12,qa:1e15}[m[2]]||1)};
 // how many reforges a budget buys, starting after r0 done
 function affordable(p,r0,b){let lo=0,hi=1;while(costK(p,r0,hi)<=b&&hi<1e12)hi*=2;while(hi-lo>1){const m=Math.floor((lo+hi)/2);costK(p,r0,m)<=b?lo=m:hi=m}return lo}
-makeAC({inp:$("item"),items:ITEMS.map(x=>({n:x.n,tag:x.r,ic:eqImg(x.n),col:rc(x.r)})),icon:()=>eqImg(S.item),pick:x=>{S.item=x.n;save();render()}});
+makeAC({inp:$("item"),items:ITEMS.map(x=>({n:x.n,tag:x.r,ic:eqImg(x.n),col:rc(x.r)})),cur:()=>S.item,icon:()=>eqImg(S.item),pick:x=>{S.item=x.n;save();render()}});
 $("cl").addEventListener("change",()=>{S.cl=$("cl").checked;save();render()});
 $("bud").addEventListener("input",()=>{S.bud=$("bud").value;save();render()});
+$("bud").addEventListener("change",()=>{if(!$("bud").value.trim()||parseMoney($("bud").value)>0)return;$("bud").value="";S.bud="";save();render();ptSay("Write the budget as a number, like 50b or 2.5t")});
 $("done").addEventListener("input",()=>{S.done=$("done").value;save();render()});
 $("pct").addEventListener("input",()=>{S.pct=$("pct").value;save();render()});
 $("floor").addEventListener("input",()=>{S.floor=$("floor").value;save();render()});

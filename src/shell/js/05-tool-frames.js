@@ -779,7 +779,7 @@ function cssUnits() {
 }
 const CSS_FOR = {};
 const cssFor = (id) => CSS_FOR[id] || (CSS_FOR[id] = cssUnits().filter(([, t]) => !t || t.includes(id)).map(([x]) => x).join("\n"));
-const PRE_JS = "<script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptSteadyInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+const PRE_JS = "<script>(" + ptInputGuard.toString() + ")()<\/script><script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptSteadyInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
 const preFor = (id) => PRE0 + "<style data-site>" + cssFor(id) + "</style>" + PRE_JS;
 
 function syncTheme(f) {

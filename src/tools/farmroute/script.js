@@ -1,6 +1,6 @@
 
 const $=id=>document.getElementById(id);
-let S={txt:"",got:{}};try{Object.assign(S,JSON.parse(localStorage.getItem("pfr-s")||"{}"))}catch(e){}
+let S={txt:"",got:{}};try{Object.assign(S,JSON.parse(localStorage.getItem("pfr-s")||"{}"))}catch(e){}S.txt=String(S.txt||"");if(!S.got||typeof S.got!=="object")S.got={};
 const save=()=>{try{localStorage.setItem("pfr-s",JSON.stringify(S))}catch(e){}};
 const looseMin=n=>{const k=n.trim().toLowerCase();if(MIN[k])return MIN[k];const s=k.replace(/[^a-z0-9]/g,"");return s?P.mins.find(m=>m.n.toLowerCase().replace(/[^a-z0-9]/g,"")===s)||null:null};
 function parse(txt){const out=[],bad=[];

@@ -45,6 +45,8 @@ const MINS=P.mins.filter(m=>ZONES.some(z=>fullList(z).some(x=>x.m===m))).sort((a
 // type-to-search suggestions for each wanted mineral (same search box as Luck odds and Best luck cap)
 const ACITEMS=MINS.map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m.r)}));
 const findMin=t=>{t=String(t||"").trim().toLowerCase();return t?MINS.find(m=>m.n.toLowerCase()===t):null};
+// saved items that aren't minerals start empty
+S.w=[0,1,2].map(i=>{const w=(Array.isArray(S.w)&&S.w[i])||{};return Object.assign({n:""},w,{m:findMin(w.m)?w.m:""})});
 const isVoid=z=>/Void/.test(z);
 const oneInD=p=>{if(!(p>0))return "-";const n=1/p;return "~1 in "+(n<10?fmt(n,1):fmt(Math.round(n),0))};
 const hrs=pans=>{const pph=+S.pph;if(!(pph>0)||!isFinite(pans))return "";const h=pans/pph;return h*60<1?"under 1 min":h<1?fmt(h*60,0)+" min":h<48?fmt(h,1)+" h":fmt(h/24,1)+" days"};
@@ -74,8 +76,8 @@ function plan(){const L=Math.max(1,effLuck()),per=panItems(S.cap);
   const one=options.find(o=>o.stops.length===1);
   return {want,pick,fastest,one}}
 function renderWant(){$("want").innerHTML=S.w.map((w,i)=>{const m=findMin(w.m);const bad=w.m&&!m;
-  return `<div class="wrow"><span class="n">${i+1}</span><input type="search" data-wm="${i}" value="${esc(w.m)}" placeholder="Mineral, e.g. ${["Gold","Onyx","Diamond"][i]}" autocomplete="off" aria-label="Item ${i+1}"><input type="number" min="1" data-wn="${i}" value="${esc(w.n)}" placeholder="How many" aria-label="How many of item ${i+1}"><span class="ok" id="ok${i}"></span></div>`}).join("");S.w.forEach((_,i)=>okText(i));
-  $("want").querySelectorAll("[data-wm]").forEach(inp=>{const i=+inp.dataset.wm;makeAC({inp,free:true,items:ACITEMS,icon:()=>{const m=findMin(S.w[i].m);return m&&m.ic},
+  return `<div class="wrow"><span class="n">${i+1}</span><input type="search" data-wm="${i}" value="${esc(w.m)}" placeholder="Mineral, e.g. ${["Gold","Onyx","Diamond"][i]}" autocomplete="off" aria-label="Item ${i+1}"><input type="number" min="1" step="1" data-wn="${i}" value="${esc(w.n)}" placeholder="How many" aria-label="How many of item ${i+1}"><span class="ok" id="ok${i}"></span></div>`}).join("");S.w.forEach((_,i)=>okText(i));
+  $("want").querySelectorAll("[data-wm]").forEach(inp=>{const i=+inp.dataset.wm;makeAC({inp,free:true,strict:true,items:ACITEMS,icon:()=>{const m=findMin(S.w[i].m);return m&&m.ic},
     pick:x=>{S.w[i].m=x.n;save();okText(i);render()}})})}
 function okText(i){const w=S.w[i];const m=findMin(w.m);const el=$("ok"+i);el.className="ok"+(w.m&&!m?" bad":"");el.innerHTML=w.m&&!m?"Not a mineral with known drop rates":m?`<span class="rr" style="--rc:${rc(m.r)}">${m.r}</span>`:""}
 function stopHTML(s,k,many){const capH=s.cap==null?`<span class="cap none">No cap</span>`:`<span class="cap">Luck cap ${fmt(s.cap,0)}</span>`;

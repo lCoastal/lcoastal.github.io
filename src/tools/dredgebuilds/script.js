@@ -32,9 +32,12 @@ function on(m,k){const [z,zt,cap,items,sec,lo,hi,sn,rb]=m[k];if(!z)return {k,z:"
 // build A (totems) only when the best build without totems would take longer than your limit
 function pick(m){const o=KEYS().filter(k=>k!=="A").map(k=>on(m,k)).sort((a,b)=>a.min-b.min)[0];const th=S.th===""||S.th==null?15:+S.th;return !o||!isFinite(o.min)||o.min>th?on(m,"A"):o}
 function usedNames(){const set=new Set();Object.values(Object.assign({},D0.builds,DATA?Object.fromEntries(Object.entries(DATA.builds).map(([k,v])=>["x"+k,v])):{})).forEach(b=>{[b.pan,b.panEn,b.shovel,b.shEn,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
+// everything that can be skipped (the "Skip something else" list); saved skips that don't exist are dropped
+let NAMES=[];
+{const real=new Set((D0.names||[]).concat(P.equip.map(x=>x.n),P.gear.pans.map(x=>x.name),P.gear.shovels.map(x=>x.name),P.mins.map(x=>x.n),((P.x2||{}).trinkets||[]).map(x=>x.n),((P.x2||{}).runes||[]).map(x=>x.n)));S.skip=[...new Set(Array.isArray(S.skip)?S.skip:[])].filter(n=>real.has(n))}
 function drawSkips(){const used=usedNames(),all=[...new Set(used.concat(S.skip))].sort();
   $("skips").innerHTML=all.map(n=>`<button type="button" class="chip${S.skip.includes(n)?" sk":""}" data-n="${he(n)}" aria-pressed="${S.skip.includes(n)}">${he(n)}</button>`).join("");
-  $("allNames").innerHTML=[...new Set((D0.names||[]).concat(S.lim?P.equip.concat(P.gear.pans.map(x=>({n:x.name})),P.gear.shovels.map(x=>({n:x.name})),P.mins.filter(x=>x.mu),(P.x2||{}).trinkets||[]).map(x=>x.n):[]))].sort().map(n=>`<option value="${he(n)}">`).join("");
+  $("allNames").innerHTML=(NAMES=[...new Set((D0.names||[]).concat(S.lim?P.equip.concat(P.gear.pans.map(x=>({n:x.name})),P.gear.shovels.map(x=>({n:x.name})),P.mins.filter(x=>x.mu),(P.x2||{}).trinkets||[]).map(x=>x.n):[]))].sort()).map(n=>`<option value="${he(n)}">`).join("");
   const dirty=DATA&&(JSON.stringify([...S.skip].sort())!==JSON.stringify([...(DATA.skip||[])].sort())||!!S.lim!==!!DATA.lim);
   $("status").textContent=!DATA?"":dirty?"Choices changed: calculate again to update the builds.":"";
   const sb=$("stale");if(sb)sb.hidden=!dirty}
@@ -199,7 +202,8 @@ $("thorough").addEventListener("change",()=>{S.thorough=$("thorough").checked;sa
 $("lim").addEventListener("change",()=>{S.lim=$("lim").checked;save();drawSkips()});
 $("whyOn").checked=S.why!==false;$("whyOn").addEventListener("change",()=>{S.why=$("whyOn").checked;save();drawBuilds()});
 $("skips").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;const n=b.dataset.n;S.skip=S.skip.includes(n)?S.skip.filter(x=>x!==n):S.skip.concat([n]);save();drawSkips()});
-$("addSkip").addEventListener("change",()=>{const n=$("addSkip").value.trim();if(n&&!S.skip.includes(n)){S.skip.push(n);save();drawSkips()}$("addSkip").value=""});
+$("addSkip").addEventListener("change",()=>{const q=$("addSkip").value.trim(),n=NAMES.find(x=>x.toLowerCase()===q.toLowerCase());
+  if(q&&!n)ptSay(`“${q.slice(0,40)}” isn't something the builds could use. Pick one from the list.`);if(n&&!S.skip.includes(n)){S.skip.push(n);save();drawSkips()}$("addSkip").value=""});
 $("recalc").addEventListener("click",recalc);
 $("bsel").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const k=b.dataset.b;let n=S.show.includes(k)?S.show.filter(x=>x!==k):S.show.concat([k]);if(!n.length)n=[k];S.show=BKEYS().filter(x=>n.includes(x));save();drawBsel();drawBuilds();drawTable()});
 $("rar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;S.rar=b.dataset.r;save();drawRar();drawTable()});

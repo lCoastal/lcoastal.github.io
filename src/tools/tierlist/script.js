@@ -84,6 +84,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(SELS.length){SEL
 document.addEventListener("touchstart",e=>{const it=e.target.closest&&e.target.closest(".it");lpFired=false;clearTimeout(lpT);if(!it)return;const n=it.dataset.n;lpT=setTimeout(()=>{lpFired=true;MULTI=true;toggleSel(n);render();try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}},420)},{passive:true});
 document.addEventListener("touchmove",()=>clearTimeout(lpT),{passive:true});
 document.addEventListener("touchend",()=>clearTimeout(lpT),{passive:true});
+// a colour code that isn't one goes back to the row's colour when you leave the box
+document.addEventListener("change",e=>{if(e.target.id!=="reHex"||hexOk(e.target.value))return;const t=T().find(x=>x.id===EDIT);e.target.value=(t&&hexOk(t.c))||"#ff7f7f";e.target.classList.remove("bad");ptSay("Write the colour as a hex code, like #ff8800")});
 document.addEventListener("input",e=>{const id=e.target.id;if(id==="reCol"||id==="reHex"){const t=T().find(x=>x.id===EDIT);const h=hexOk(e.target.value);e.target.classList.toggle("bad",!h&&id==="reHex");if(!t||!h)return;t.c=h;save();paintRow(t);
     if(id==="reCol")$("reHex").value=h;else $("reCol").value=h;document.querySelectorAll("#rowEd [data-col]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.col===h)));return}
   if(e.target.id!=="reName")return;const t=T().find(x=>x.id===EDIT);if(!t)return;t.label=e.target.value;save();
@@ -120,7 +122,7 @@ $("impGo").onclick=()=>{const raw=$("impTx").value;const lines=raw.split(/\r?\n/
   const all=rows.flatMap(r=>r.items).map(x=>x.toLowerCase());
   const score=k=>{const s=new Set(POOLS[k].map(x=>x.n.toLowerCase()));return all.filter(x=>s.has(x)).length};
   const kinds=["m","e","r"].sort((a,b)=>score(b)-score(a)||(b===S.k)-(a===S.k));const k=kinds[0];if(!score(k)){ptToast("None of those names match a mineral, equipment or rune");return}
-  const map=Object.fromEntries(POOLS[k].map(x=>[x.n.toLowerCase(),x.n]));const old=(S[k]&&S[k].tiers)||[];const miss=[];const used=new Set();
+  const map=Object.assign(Object.create(null),Object.fromEntries(POOLS[k].map(x=>[x.n.toLowerCase(),x.n])));const old=(S[k]&&S[k].tiers)||[];const miss=[];const used=new Set();
   const tiers=rows.map((r,i)=>{const o=old.find(t=>String(t.label).toLowerCase()===r.label.toLowerCase())||DEF.map(([t,c])=>({label:t,c})).find(t=>t.label.toLowerCase()===r.label.toLowerCase());return {id:nid()+i,label:r.label,c:o?o.c:PAL[i%PAL.length]}});
   const rowsOut={};rows.forEach((r,i)=>{rowsOut[tiers[i].id]=r.items.map(x=>{const n=map[x.toLowerCase()];if(!n){miss.push(x);return null}if(used.has(n))return null;used.add(n);return n}).filter(Boolean)});
   S[k]={t:title||(S[k]&&S[k].t)||"",tiers,rows:rowsOut};S.k=k;SEL=null;EDIT=null;save();$("impBox").hidden=true;$("impTx").value="";render();

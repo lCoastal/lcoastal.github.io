@@ -1,6 +1,6 @@
 (()=>{
 const $=id=>document.getElementById(id);
-const MIN=Object.fromEntries(P.mins.map(m=>[m.n.toLowerCase(),m]));
+const MIN=Object.assign(Object.create(null),Object.fromEntries(P.mins.map(m=>[m.n.toLowerCase(),m])));
 // drop tables per zone, same as the luck tools use
 const LOC={};P.mins.forEach(m=>(m.ch||[]).forEach(c=>{const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(p>0)(LOC[c[0]]=LOC[c[0]]||[]).push({m,p})}));
 const baseLoc=n=>n.replace(/\s*\((inside|outside) Firefly Zones\)/,"").replace(/\s*\(when in the loot pool\)/,"");
@@ -44,7 +44,7 @@ function detectSep(t){const lines=t.split(/\r?\n/).filter(l=>l.trim()).slice(0,2
   ["|","\t",",",";"].forEach(s=>{const c=lines.map(l=>splitLine(l,s).length);const m=mn(c);if(m>1&&m>sc&&c.every(x=>x===c[0]||x>=m)){sc=m;best=s}});return best}
 function parse(){const sv=$("sep").value,sep=sv==="auto"?detectSep(RAW):sv;
   const lines=RAW.split(/\r?\n/).filter(l=>l.trim());const cells=lines.map(l=>splitLine(l,sep));
-  const w=Math.max(0,mx(cells.map(r=>r.length)));
+  const w=Math.max(0,mx(cells.map(r=>r.length)));if(w>60)return noFile("That doesn't look like a mineral log: it has "+w.toLocaleString()+" columns.");
   // a header line has no numbers where the next lines do
   if(!parse.touched){const f=cells[0]||[],s=cells[1]||[];$("hasHead").checked=f.some((c,i)=>isNaN(num(c))&&!isNaN(num(s[i])))||f.some(c=>GUESS.some(g=>g[1].test(c)))}
   const hh=$("hasHead").checked;HEAD=hh?cells[0]:[];ROWS=hh?cells.slice(1):cells;
@@ -80,10 +80,13 @@ function drawMap(w){let h='<div class="cols">';
 $("map").addEventListener("change",e=>{const s=e.target.closest("select");if(!s)return;const i=+s.dataset.i,v=s.value;
   if(v)MAP=MAP.map((x,j)=>x===v&&j!==i?"":x);MAP[i]=v;drawMap(MAP.length)});
 $("sep").onchange=()=>{MAP=[];parse()};$("hasHead").onchange=()=>{parse.touched=true;MAP=[];parse()};$("reguess").onclick=()=>{MAP=[];parse()};
-function load(t){RAW=t||"";parse.touched=false;MAP=[];$("outCard").hidden=true;if(!RAW.trim()){$("mapCard").hidden=true;$("fileInfo").textContent="";return}parse()}
+function load(t){RAW=t||"";parse.touched=false;MAP=[];$("outCard").hidden=true;if(!RAW.trim()){$("mapCard").hidden=true;$("fileInfo").textContent="";return}try{parse()}catch(e){noFile("Couldn't read that as rows and columns.")}}
 $("pick").onclick=()=>$("file").click();
 const PREV=200000;let FROMFILE=false;
-const readFile=f=>{if(!f)return;const r=new FileReader();r.onload=()=>{const t=String(r.result);FROMFILE=t.length>PREV;$("paste").value=FROMFILE?t.slice(0,t.lastIndexOf("\n",PREV)):t;load(t);
+const noFile=t=>{RAW="";$("mapCard").hidden=true;$("outCard").hidden=true;$("fileInfo").textContent=t};
+const readFile=f=>{$("file").value="";if(!f)return;if(f.size>4e8)return noFile("That file is too big (400 MB at most). Split it into parts.");
+  if(/^(image|video|audio|font)\//.test(f.type)||/\.(zip|rar|7z|exe|dll|pdf|xlsx?|docx?|rbxlx?)$/i.test(f.name))return noFile("That isn't a text log. Use a .txt, .csv or .tsv file.");
+  const r=new FileReader();r.onerror=()=>noFile("Couldn't read that file.");r.onload=()=>{const t=String(r.result);if(!t.trim())return noFile("That file is empty.");if(t.slice(0,20000).includes("\0"))return noFile("That isn't a text log. Use a .txt, .csv or .tsv file.");FROMFILE=t.length>PREV;$("paste").value=FROMFILE?t.slice(0,t.lastIndexOf("\n",PREV)):t;load(t);
   if(FROMFILE)$("fileInfo").textContent+=", whole file used, the box above only shows the start"};r.readAsText(f)};
 $("file").onchange=e=>readFile(e.target.files[0]);
 const dz=$("drop");["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("on")}));
@@ -96,7 +99,7 @@ $("paste").addEventListener("paste",e=>{const t=e.clipboardData&&e.clipboardData
 function run(){const col=k=>MAP.indexOf(k),g=(r,k)=>{const i=col(k);return i<0?"":r[i]||""};
   const ZAL={"abyssal depths":"Abyssal Depth","the magma furnace":"Magma Furnace","rubble creek":"Rubble Creek Sands"};const zn=z=>ZAL[String(z).trim().toLowerCase()]||z;
   const rows=ROWS.map(r=>({name:g(r,"name"),zone:zn(g(r,"zone")),mod:g(r,"mod"),w:num(g(r,"weight")),sb:num(g(r,"size")),luck:num(g(r,"luck")),mb:num(g(r,"mb")),cap:num(g(r,"cap")),pan:g(r,"pan")})).filter(r=>r.name);
-  const named=rows.filter(r=>MIN[r.name.toLowerCase()]),unknown={};rows.forEach(r=>{if(!MIN[r.name.toLowerCase()])unknown[r.name]=(unknown[r.name]||0)+1});
+  const named=rows.filter(r=>MIN[r.name.toLowerCase()]),unknown=Object.create(null);rows.forEach(r=>{if(!MIN[r.name.toLowerCase()])unknown[r.name]=(unknown[r.name]||0)+1});
   // minerals that can't drop in the zone they were logged in didn't come from panning there
   // (usually taken out of storage or the museum, traded, or a chest), so they stay out of drop rates and weights
   const ZSEL=$("zoneAll").value,canDrop={},stray={};
@@ -187,7 +190,7 @@ function stickyHead(){if(stOff){stOff();stOff=null}
     [...head.cells].forEach((c,i)=>{ft.rows[0].cells[i].style.width=c.getBoundingClientRect().width+"px"});ft.style.transform=`translateX(${-wrap.scrollLeft}px)`};
   addEventListener("scroll",place,{passive:true});addEventListener("resize",place);wrap.addEventListener("scroll",place,{passive:true});place();
   stOff=()=>{removeEventListener("scroll",place);removeEventListener("resize",place);wrap.removeEventListener("scroll",place);fl.remove()}}
-$("run").onclick=run;
+$("run").onclick=()=>{try{run()}catch(e){$("outCard").hidden=true;$("runInfo").textContent="Couldn't work that out. Check that each column is set to the right thing."}};
 $("copyOut").onclick=async()=>{const b=$("copyOut");try{await navigator.clipboard.writeText(LAST)}catch(e){const t=document.createElement("textarea");t.value=LAST;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}
   b.textContent="Copied";setTimeout(()=>b.textContent="Copy as text",1200)};
 })();

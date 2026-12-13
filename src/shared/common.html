@@ -4,7 +4,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const rc=r=>"var(--c-"+String(r).toLowerCase()+")";
 const num=v=>{const s=String(v??"").replace(/,/g,"").trim();const n=parseFloat(s);return isNaN(n)?null:n};
 const fmt=(n,d=2)=>n==null||!isFinite(n)?"-":Number(n).toLocaleString("en-US",{maximumFractionDigits:d});
-const MIN=Object.fromEntries(P.mins.map(m=>[m.n.toLowerCase(),m]));
+const MIN=Object.assign(Object.create(null),Object.fromEntries(P.mins.map(m=>[m.n.toLowerCase(),m])));
 const oneIn=s=>parseFloat(String(s).split("=")[0].replace(/1 in\s*/,"").replace(/,/g,""))||Infinity;
 const baseLoc=n=>n.replace(/\s*\((inside|outside) Firefly Zones\)/,"").replace(/\s*\(when in the loot pool\)/,"");
 // equipment stats a mutation never multiplies: they stay at their unmutated amount
@@ -22,8 +22,11 @@ const statKey=n=>STATK[String(n||"").trim().toLowerCase()]||null;
 const statVar=n=>{const k=statKey(n);return k?`var(--k-${k})`:"var(--fg)"};
 const STATHEX={luck:"#c3ffb6",cap:"#ffe6b6",size:"#ff4444",digstr:"#ffc3b0",digspd:"#aadbff",sell:"#ffdb1a",walk:"#ffffff",mod:"#2cff4a",shkstr:"#ffc3b0",shkspd:"#ffffff",inv:"#da8662",jump:"#ffbc8c"};
 const statHex=n=>STATHEX[statKey(n)]||"#e6e9ec";
-// type-to-search box: o={inp, items:[{n,tag,ic,col,...}], pick(x), cur()->text shown when idle, icon()->picture for the box, free:true keeps what you typed, keep:true keeps the items in the order given}
+// type-to-search box: o={inp, items:[{n,tag,ic,col,...}], pick(x), cur()->text shown when idle, icon()->picture for the box, free:true keeps what you typed, keep:true keeps the items in the order given,
+// strict:true only takes names in the list: anything else typed is cleared with a note ("pick" also picks a name typed out in full),
+// off:x=>"why" for an item that can't be picked right now}
 function makeAC(o){const inp=o.inp,wrap=document.createElement("span");wrap.className="ac";inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+  let typed=false;const no=x=>(o.off&&o.off(x))||"";
   const im=document.createElement("img");im.className="aci";im.alt="";wrap.appendChild(im);
   const L=document.createElement("div");L.className="acl";L.setAttribute("role","listbox");L.id=(inp.id||"ac")+"L";L.hidden=true;wrap.appendChild(L);
   inp.setAttribute("role","combobox");inp.setAttribute("aria-autocomplete","list");inp.setAttribute("aria-controls",L.id);inp.setAttribute("aria-expanded","false");inp.autocomplete="off";
@@ -33,14 +36,22 @@ function makeAC(o){const inp=o.inp,wrap=document.createElement("span");wrap.clas
   const showL=()=>{const q=inp.value.trim().toLowerCase();const qq=!o.free&&o.cur&&q===o.cur().toLowerCase()?"":q;const st=x=>x.n.toLowerCase().startsWith(qq)?1:0;
     hits=o.items.filter(x=>x.n.toLowerCase().includes(qq)).sort((a,b)=>st(b)-st(a)||(o.keep?0:(a.tag||"").localeCompare(b.tag||"")||a.n.localeCompare(b.n))).slice(0,60);
     if(o.free&&!q){hide();return}
-    I=o.free?-1:0;L.innerHTML=hits.length?hits.map((x,i)=>`<div class="aco" role="option" id="${L.id}${i}" data-aci="${i}" aria-selected="${i===I}">${x.ic?`<img src="${x.ic}" alt="">`:""}<span class="an"${x.col?` style="color:${x.col}"`:""}>${esc(x.n)}</span>${x.tag?`<span class="at">${esc(x.tag)}</span>`:""}</div>`).join(""):`<div class="acn">Nothing matches "${esc(inp.value.trim())}"</div>`;
+    I=o.free?-1:0;L.innerHTML=hits.length?hits.map((x,i)=>`<div class="aco" role="option" id="${L.id}${i}" data-aci="${i}" aria-selected="${i===I}"${no(x)?` aria-disabled="true" style="opacity:.45" title="${esc(no(x))}"`:""}>${x.ic?`<img src="${x.ic}" alt="">`:""}<span class="an"${x.col?` style="color:${x.col}"`:""}>${esc(x.n)}</span>${x.tag?`<span class="at">${esc(x.tag)}</span>`:""}</div>`).join(""):`<div class="acn">Nothing matches "${esc(inp.value.trim())}"</div>`;
     L.hidden=false;inp.setAttribute("aria-expanded","true")};
   const hide=()=>{L.hidden=true;inp.setAttribute("aria-expanded","false")};
-  const pick=x=>{if(!x)return;hide();inp.value=x.n;inp.blur();o.pick(x);sync()};
+  const pick=x=>{if(!x)return;if(no(x)){window.ptSay&&ptSay(no(x));return}typed=false;hide();inp.value=x.n;inp.blur();o.pick(x);sync()};
   inp.addEventListener("focus",()=>{wrap.classList.remove("hasi");if(!o.free)inp.select();showL()});
-  inp.addEventListener("input",showL);
+  inp.addEventListener("input",()=>{typed=true;showL()});
+  // strict: runs before the tool's own "change" code, so the tool only ever sees a real name or an empty box
+  // without free, a name typed out in full is picked and anything else goes back to what was there
+  if(o.strict||!o.free)inp.addEventListener("change",()=>{if(!typed)return;typed=false;const q=inp.value.trim();if(!q&&o.free)return;
+    const x=o.items.find(y=>y.n.toLowerCase()===q.toLowerCase()),why=x?no(x):`“${q.slice(0,40)}” isn't in the list. Pick one from the suggestions.`;
+    if(!o.free){if(x&&!why){pick(x);return}const c=o.cur?o.cur():"";if(q&&q!==c)window.ptSay&&ptSay(why);inp.value=c;if(!c)inp.dispatchEvent(new Event("input",{bubbles:true}));typed=false;hide();return}
+    if(why){inp.value="";inp.dispatchEvent(new Event("input",{bubbles:true}));window.ptSay&&ptSay(why)}
+    else if(o.strict==="pick")o.pick(x);else if(inp.value!==x.n){inp.value=x.n;inp.dispatchEvent(new Event("input",{bubbles:true}))}
+    typed=false;hide()});
   inp.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(L.hidden)showL();else if(hits.length){I=I<0?(e.key==="ArrowDown"?0:hits.length-1):(I+(e.key==="ArrowDown"?1:-1)+hits.length)%hits.length;mark()}}
-    else if(e.key==="Enter"){e.preventDefault();if(I>=0)pick(hits[I]);else{hide();inp.blur()}}else if(e.key==="Escape"){hide();inp.blur()}});
+    else if(e.key==="Enter"){e.preventDefault();if(I>=0)pick(hits[I]);else{hide();inp.blur()}}else if(e.key==="Escape"){if(!o.free&&o.cur){typed=false;inp.value=o.cur()}hide();inp.blur()}});
   inp.addEventListener("blur",()=>setTimeout(()=>{hide();sync()},150));
   L.addEventListener("mousedown",e=>{const d=e.target.closest("[data-aci]");if(d){e.preventDefault();pick(hits[+d.dataset.aci])}});
   sync();return {sync}}

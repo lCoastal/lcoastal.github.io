@@ -7,10 +7,10 @@ ptPageButtons($("acts"),()=>"Weight range "+curName(),()=>ptPageRead($("head"),[
 ptPageButtons($("zacts"),()=>curName()?"Weights in "+curName():"Mineral weights",()=>ptPageRead($("zhead"),[{h:"",el:$("ztbl")}]),"Estimates from a fitted model, so actual results can differ.");
 const baseLoc=n=>n.replace(/\s*\((inside|outside) Firefly Zones\)/,"").replace(/\s*\(when in the loot pool\)/,"");
 const MINS=P.mins.filter(m=>m.bw>0).sort((a,b)=>a.n.localeCompare(b.n));
-const BY=Object.fromEntries(MINS.map(m=>[m.n.toLowerCase(),m]));
+const BY=Object.assign(Object.create(null),Object.fromEntries(MINS.map(m=>[m.n.toLowerCase(),m])));
 // zone -> [{m, p}] from each mineral's drop table
 const ZONES={};MINS.forEach(m=>(m.ch||[]).forEach(c=>{const z=baseLoc(c[0]),p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;const l=ZONES[z]=ZONES[z]||[];const o=l.find(x=>x.m===m);if(o)o.p=Math.max(o.p,p||0);else l.push({m,p:p||0})}));
-const ZBY=Object.fromEntries(Object.keys(ZONES).map(z=>[z.toLowerCase(),z]));
+const ZBY=Object.assign(Object.create(null),Object.fromEntries(Object.keys(ZONES).map(z=>[z.toLowerCase(),z])));
 // zones a Volcanic Eruption covers. It makes every mineral 1.5× heavier, lightest and heaviest alike
 const ERX=1.5;
 const EV=((P.x2&&P.x2.events)||[]).find(e=>e.n==="Volcanic Eruption");

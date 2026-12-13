@@ -18,7 +18,7 @@ const cs0=h=>h.replace(/>([^<]+)</g,(m,t)=>">"+t.replace(STAT_RE,w=>{const k=sta
 const CCOL={L:"#c3ffb6",C:"#ffe6b6",W:"#ff4444",D:"#ffc3b0",S:"#aadbff",$:"#ffdb1a",K:"#ffffff",M:"#2cff4a",A:"#ffc3b0",P:"#ffffff","2":"#86f34a","+":"#86f34a","-":"#ff5a5a"};
 // every museum mineral: [name, rarity, max-boost kg, boosts], from the shared data (src/data/mins.js, museumOrder.js)
 const D=(()=>{const M=Object.fromEntries(PD.mins.map(m=>[m.n,m]));return PD.museumOrder.filter(n=>M[n]&&M[n].mu).map(n=>[n,M[n].r,M[n].mu.kg,M[n].mu.b])})();
-const BY=Object.fromEntries(D.map(d=>[d[0].toLowerCase(),d]));
+const BY=Object.assign(Object.create(null),Object.fromEntries(D.map(d=>[d[0].toLowerCase(),d])));
 const MODS={"Any":"","None":"","Perfect":"LCW","Treasured":"2L","Entombed":"2L","Lunar":"SPK","Voidtorn":"LC","Mutated":"LDM","Cosmic":"CA","Electrified":"SP","Iridescent":"L","Irradiated":"M","Crystalline":"W","Scorching":"D","Glowing":"P","Pure":"S","Shiny":"A"};
 const MODCOL={Perfect:"#5ef1e1",Treasured:"#ffd849",Entombed:"#40c8be",Lunar:"#ffe99b",Voidtorn:"#a35bff",Mutated:"#a07bff",Cosmic:"#ff5f9e",Electrified:"#ffeb0b",Iridescent:"#f36bff",Irradiated:"#67ff20",Crystalline:"#b7e6ff",Scorching:"#ff861c",Glowing:"#fff292",Pure:"#ffffff",Shiny:"#d4e7ff"};
 const EQMUT={"":"",Silver:"#d6d6d6",Gold:"#ffcc33",Diamond:"#7fd8ff",Granite:"#c8a27a",Overclocked:"#6b8cff",Festive:"#ff6b6b",Sunforged:"#ffc457",Prismatic:"#c05bd8"};
@@ -300,6 +300,55 @@ function toText(b){const L=[];const AN=k=>anL(b,k).forEach(x=>L.push("-- "+x));c
   if(b.shovel.name||b.shovel.enchant||has("shovel"))L.push("Shovel: "+[b.shovel.name||"",b.shovel.enchant?"enchant "+b.shovel.enchant:""].filter(Boolean).join("; ")+(b.shovel.note?" // "+b.shovel.note:""));AN("shovel");
   if(Array.isArray(b.order))L.push("","Section order: "+secOrder(b).join(", "));
   return L.join("\n")}
+// ---------- only real things in a build ----------
+// the real name for what was typed in a gear, enchant, trinket or rune box ("" when there's no such thing). "A / B", "A | B" and
+// "A or B" are fine when every part is real, and so is "Any …". list is the box's suggestion list (SGLISTS)
+function realName(list,v){v=String(v||"").trim();if(!v)return "";if(/^any\b/i.test(v)||/^none$/i.test(v))return v;
+  const E=PD.ench||{},all=SGLISTS[list]().filter(n=>n!=="Clear").concat(list==="dl-panen"?(E.pan||[]).map(e=>e.n):list==="dl-shen"?(E.shovel||[]).map(e=>e.n):list==="dl-shovel"?["Rusty Shovel"]:[]);
+  const one=p=>{const t=normN(p);if(!t)return null;const L=all.map(n=>[n,normN(n)]);
+    // a pan or shovel can go by its short name ("Pharaoh's"), which is kept as typed
+    if(L.some(([,y])=>y===t+"pan"||y===t+"shovel"))return p.trim();
+    return (L.find(([,y])=>y===t)||(t.length>3&&L.find(([,y])=>y.startsWith(t)))||[null])[0]};
+  const whole=one(v);if(whole)return whole;
+  const bits=v.split(/(\s*[|/]\s*|\s+or\s+)/i);if(bits.length<3)return "";
+  const out=bits.map((p,i)=>i%2?p:/^any\b/i.test(p.trim())?p.trim():one(p));return out.some(x=>!x)?"":out.join("")}
+// ring counts: "3", "3×" or "3/2" (8 and 6 slots), 8 at most
+function realCount(v){const s=String(v||"").replace(/[\s×x]/gi,""),m=s.match(/^(\d{1,3})(?:\/(\d{1,3}))?$/);if(!m)return "";const c=x=>Math.min(8,+x),a=c(m[1]),b=m[2]==null?null:c(m[2]);
+  if(!a&&!b)return "";return a+(b==null?"":"/"+b)+(/[×x]/i.test(v)?"×":"")}
+// the museum: each mineral in one slot only (a slot may still list one mineral with two modifiers). all=true also takes out
+// names that aren't museum minerals or belong to another rarity. Returns what was taken out
+function cleanMuseum(b,all){const out=[];ORDER.forEach(r=>{const used=new Set();b.museum[r].forEach(s=>{const here=new Set();
+    const keep=s.m.map(n=>{if(n==="Any")return true;const d=BY[n.toLowerCase()];
+      if(all&&!d){out.push(`${n.slice(0,40)} isn't a museum mineral`);return false}if(all&&d[1]!==r){out.push(`${d[0]} is ${d[1]}, not ${r}`);return false}
+      const k=n.toLowerCase();if(used.has(k)){out.push(`${n} is in two ${r} slots`);return false}here.add(k);return true});
+    here.forEach(k=>used.add(k));if(keep.every(Boolean))return;
+    s.m=s.m.filter((_,i)=>keep[i]);if(s.uo)s.uo=s.uo.filter((_,i)=>keep[i]);const was=s.pick||1;s.pick=Math.max(1,Math.min(was,s.m.length||1));if((s.span||1)>1&&was>1)s.span=s.pick})});return out}
+const GEAR=[["charm","name","dl-charm"],["neck","name","dl-neck"],["pan","name","dl-pan"],["pan","enchant","dl-panen"],["pan","trinket","dl-trinket"],["shovel","name","dl-shovel"],["shovel","enchant","dl-shen"]];
+// everything a build names that doesn't exist is taken out (text, shared links and imported files). Returns what was taken out
+function cleanNames(b){const out=cleanMuseum(b,true);const fix=(o,k,l)=>{const v=String(o[k]||"").trim();if(!v)return;const n=realName(l,v);if(!n)out.push(`${v.slice(0,40)} isn't in the game`);o[k]=n};
+  GEAR.forEach(([p,k,l])=>fix(b[p],k,l));b.rings.concat(b.rings6||[]).forEach(x=>{fix(x,"name","dl-ring");if(x.count)x.count=realCount(x.count)});
+  {const R=String(b.runes||"").split(/\s*,\s*/).filter(Boolean),seen=new Set(),ok=[];R.forEach(x=>{const n=realName("dl-rune",x);if(!n){out.push(`${x.slice(0,40)} isn't a rune`);return}if(!/^(any|none)/i.test(n)&&seen.has(n)){out.push(`${n} is in two rune slots`);return}seen.add(n);ok.push(n)});
+    if(ok.length!==R.length||ok.some((x,i)=>x!==R[i])){b.runes=ok.slice(0,5).join(", ");b.runeSlots=undefined;rslots(b)}}
+  {const seen=new Set();b.extra=(b.extra||[]).filter(x=>{const d=BY[String(x.n).toLowerCase()];if(!d){out.push(`${String(x.n).slice(0,40)} isn't a museum mineral`);return false}if(seen.has(d[0]))return false;seen.add(d[0]);x.n=d[0];return true})}
+  return out}
+const outTxt=l=>l.length?`Left out: ${[...new Set(l)].slice(0,3).join(", ")}${new Set(l).size>3?` and ${new Set(l).size-3} more`:""}`:"";
+// a build from a file or from this browser's storage, with every part the right kind of thing, so a broken one can't break the page
+function tidyBuild(o){const b=blankBuild();if(!o||typeof o!=="object")return b;const str=(v,n)=>typeof v==="string"?v.slice(0,n||300):typeof v==="number"?String(v):"";
+  const arr=(v,n)=>(Array.isArray(v)?v:[]).slice(0,n),obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
+  const mod=v=>ciKey(MODS,str(v))||"",eq=(v,keys)=>{v=obj(v);const r={};keys.forEach(k=>r[k]=k==="mut"?ciKey(EQMUT,str(v.mut))||"":str(v[k],k==="note"?2000:120));return r};
+  if(/^[\w-]{1,40}$/.test(o.id||""))b.id=o.id;b.name=str(o.name);["subtitle","warning","author"].forEach(k=>b[k]=str(o[k]));b.notes=str(o.notes,20000);
+  b.mod=mod(o.mod)||"Any";if(typeof o.modFallback==="string")b.modFallback=mod(o.modFallback);if(Array.isArray(o.modFallbacks))b.modFallbacks=arr(o.modFallbacks,15).map(mod);if(Array.isArray(o.modEq))b.modEq=arr(o.modEq,15).map(mod);
+  b.emptyAny=!!o.emptyAny;b.split6=!!o.split6;b.updated=+o.updated||Date.now();
+  if(typeof o.pic==="string"&&o.pic.length<2e6&&/^data:image\/(png|jpeg|webp|gif);base64,[\w+/=]+$/.test(o.pic))b.pic=o.pic;
+  const mu=obj(o.museum);ORDER.forEach(r=>b.museum[r]=b.museum[r].map((s0,i)=>{const s=obj(arr(mu[r],3)[i]),t=Object.assign({},s0,{m:arr(s.m,40).map(x=>str(x,60).trim()).filter(Boolean),join:s.join===">"?">":"|",mark:str(s.mark,60)});
+    const int=(v,h)=>Math.max(1,Math.min(h,Math.round(+v)||1));t.pick=int(s.pick,Math.max(1,Math.min(t.m.length,SLOTS[r]-i)));t.span=int(s.span,SLOTS[r]-i);if(s.multi)t.multi=true;
+    const u={};Object.entries(obj(s.u)).slice(0,40).forEach(([k,v])=>{if(mod(v))u[k]=mod(v)});if(Object.keys(u).length)t.u=u;if(Array.isArray(s.uo)&&s.uo.length===t.m.length)t.uo=s.uo.map(mod);return t}));
+  b.charm=eq(o.charm,["mut","name","note"]);b.neck=eq(o.neck,["mut","name","note"]);b.pan=eq(o.pan,["name","enchant","trinket","note"]);b.shovel=eq(o.shovel,["name","enchant","note"]);
+  const rk=["count","mut","name","note"];b.rings=arr(o.rings,30).map(x=>eq(x,rk));if(!b.rings.length)b.rings=[eq({},rk)];b.rings6=arr(o.rings6,30).map(x=>eq(x,rk));
+  b.extras=arr(o.extras,30).map(x=>eq(x,["label","mut","name","note"]));b.extra=arr(o.extra,60).map(x=>({n:str(obj(x).n,60),note:str(obj(x).note,200)})).filter(x=>x.n);
+  b.runes=str(o.runes);if(Array.isArray(o.runeSlots))b.runeSlots=Array.from({length:5},(_,i)=>str(o.runeSlots[i]));
+  b.anotes={};Object.entries(obj(o.anotes)).slice(0,40).forEach(([k,v])=>b.anotes[k]=str(v,4000));if(Array.isArray(o.order))b.order=o.order.filter(k=>SECS.includes(k));
+  cleanMuseum(b);return b}
 const ciKey=(obj,v)=>Object.keys(obj).find(k=>k.toLowerCase()===String(v).trim().toLowerCase());
 const minN=v=>{v=String(v).trim();if(/^any$/i.test(v))return "Any";const d=BY[v.toLowerCase()];return d?d[0]:v};
 function parseEq(t){const e={name:"",mut:"",note:""};let s=String(t);const ni=s.indexOf("//");if(ni>=0){e.note=s.slice(ni+2).trim();s=s.slice(0,ni)}
@@ -345,7 +394,7 @@ function fromText(txt,old){const b=blankBuild(old.name);b.id=old.id;b.pic=old.pi
     else if(k==="section order"){b.order=v.split(",").map(x=>x.trim().toLowerCase()).filter(x=>SECS.includes(x))}
     else bad.push(ln+1)});
   ORDER.forEach(r=>{if(R[r])b.museum[r]=R[r]});b.notes=notes.join("\n");if(!b.rings.length)b.rings=[{count:"",mut:"",name:"",note:""}];if(!b.split6)b.rings6=[];
-  return {b,bad}}
+  return {b,bad,out:cleanNames(b)}}
 let viewRings="8";try{const v=localStorage.getItem("pbs-rings");if(v==="6"||v==="8")viewRings=v}catch(e){}
 function renderSheet(){document.querySelectorAll(".vtoggle [data-view]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.view===viewMode)));const el=document.getElementById("sheet");
   if(SHARED){const vm=viewMode;viewMode="table";const sh=sheetHTML(SHARED.b,false);viewMode=vm;
@@ -392,15 +441,15 @@ document.addEventListener("focusout",e=>{if(e.target.id==="txIn")setTimeout(txCh
 function fitTA(ta){if(!ta)return;ta.style.height="auto";ta.style.height=(ta.scrollHeight+4)+"px"}
 document.addEventListener("input",e=>{if(e.target.id==="txIn")fitTA(e.target)});
 let txT=null;
-document.addEventListener("input",e=>{if(e.target.id!=="txIn")return;clearTimeout(txT);txT=setTimeout(()=>{const cur0=getB();const {b,bad}=fromText(e.target.value,cur0);b.updated=Date.now();const i=B.findIndex(x=>x.id===cur0.id);B[i]=b;persist();renderSelect();renderSheet();renderEditor();
-  document.getElementById("txMsg").textContent=bad.length?`Couldn't read line${bad.length>1?"s":""} ${bad.slice(0,6).join(", ")}${bad.length>6?"…":""}`:"Saved"},200)});
+document.addEventListener("input",e=>{if(e.target.id!=="txIn")return;clearTimeout(txT);txT=setTimeout(()=>{const cur0=getB();const {b,bad,out}=fromText(e.target.value,cur0);b.updated=Date.now();const i=B.findIndex(x=>x.id===cur0.id);B[i]=b;persist();renderSelect();renderSheet();renderEditor();
+  document.getElementById("txMsg").textContent=bad.length?`Couldn't read line${bad.length>1?"s":""} ${bad.slice(0,6).join(", ")}${bad.length>6?"…":""}`:outTxt(out)||"Saved"},200)});
 document.addEventListener("click",async e=>{
   if(e.target.closest("#tutCopy")){const {b}=fromText(TUT_TEXT,blankBuild());b.name="Tutorial (copy)";B.push(b);cur=b.id;persist();viewMode="edit";try{localStorage.setItem("pbs-view",viewMode)}catch(err){}renderAll();toast("Tutorial copied into your builds. Edit away");return}
   if(e.target.closest("#tutTxt")){try{await navigator.clipboard.writeText(TUT_TEXT);toast("Tutorial text copied")}catch(err){const t=document.getElementById("tutIn");t.focus();t.select();toast("Press Ctrl+C to copy")}return}
   if(e.target.closest("#txCopy")){const v=document.getElementById("txIn").value;try{await navigator.clipboard.writeText(v);toast("Build copied as text")}catch(err){const ta=document.getElementById("txIn");ta.focus();ta.select();toast("Press Ctrl+C to copy")}}
   if(e.target.closest("#txPaste")){let t="";try{t=await navigator.clipboard.readText()}catch(err){}
     if(!t||!/title\s*:/i.test(t)){toast("Copy a build's text first (it starts with Title:)");return}
-    const nb=blankBuild();const {b}=fromText(t,nb);B.push(b);cur=b.id;persist();const ta=document.getElementById("txIn");if(ta)ta.value=toText(b);renderAll();toast("Pasted as a new build")}});
+    const nb=blankBuild();const {b,out}=fromText(t.slice(0,60000),nb);B.push(b);cur=b.id;persist();const ta=document.getElementById("txIn");if(ta)ta.value=toText(b);renderAll();toast(["Pasted as a new build",outTxt(out)].filter(Boolean).join(". "))}});
 document.querySelector(".vtoggle").addEventListener("click",e=>{const t=e.target.closest("[data-view]");if(!t)return;viewMode=t.dataset.view;try{localStorage.setItem("pbs-view",viewMode)}catch(err){}renderSheet()});
 // moving sections: drag the grip, or the arrows (keyboard and touch)
 function moveSec(k,to){const b=getB();const o=secOrder(b).filter(x=>x!==k);o.splice(Math.max(0,Math.min(to,o.length)),0,k);b.order=o;touch()}
@@ -431,7 +480,7 @@ function renderEditor(){
   const b=getB();const ed=document.getElementById("editor");
   const modList=Object.keys(MODS);
   let h=`<section class="card" data-part="info"><h2>Build info</h2>
-  <label class="field"><span>Title</span><input class="inp" autocomplete="off" id="f-name" value="${esc(b.name)}"></label>
+  <label class="field"><span>Title</span><input class="inp" autocomplete="off" id="f-name" maxlength="120" value="${esc(b.name)}"></label>
   <div class="row"><label class="field"><span>Subtitle</span><input class="inp" autocomplete="off" id="f-subtitle" maxlength="120" value="${esc(b.subtitle)}" placeholder="e.g. ${esc(SUB_EX[Math.floor(Math.random()*SUB_EX.length)])}"></label>
   <label class="field"><span>Warning (shown in red)</span><input class="inp" autocomplete="off" id="f-warning" maxlength="200" value="${esc(b.warning)}" placeholder="e.g. Needs modification for Fungal Marsh"></label></div>
   <label class="field"><span>Notes, one bullet per line <small data-lx="l-52e7b8">start a line with words in capitals to style it, and mix them: RED, GREEN, BLUE… (or #ff8800), BIG, HUGE, SMALL, BOLD, ITALIC, UNDERLINE, STRIKE, OUTLINE, HIGHLIGHT, GLOW, CAPS, FADED. E.g. RED BIG BOLD Don't sell this</small></span><textarea class="inp" id="f-notes" maxlength="1500" placeholder="This is a one-tap build.&#10;Use with Luck, Strength and Luminant totems.">${esc(b.notes)}</textarea></label>
@@ -518,11 +567,16 @@ function enforceOneOnly(t,b){const r=t.id.match(/^(ring6?)-(count|name)-(\d+)$/)
   if(list.some((y,j)=>j!==i&&String(y.name||"").trim().toLowerCase()===nm.toLowerCase())){x.name="";const el=document.getElementById(r[1]+"-name-"+i);if(el)el.value="";toast(`${nm} is already in this setup, and only one can be worn at a time`);touch();return}
   const c=parseInt(x.count);if(c>1||/[\/]/.test(String(x.count||""))){x.count="1×";const el=document.getElementById(r[1]+"-count-"+i);if(el)el.value="1×";toast(`Only one ${nm} can be worn at a time, so the count is set to 1`);
     const cc=l=>(l||[]).reduce((a,y)=>a+(parseInt(y.count)||0),0);const e8=document.getElementById("cnt8"),e6=document.getElementById("cnt6");if(e8)e8.textContent=cc(b.rings);if(e6)e6.textContent=cc(b.rings6);touch()}}
+// gear, enchant, trinket and rune boxes keep only real names; ring counts only real counts (before the one-only check below)
+ed.addEventListener("change",e=>{const t=e.target,v=String(t.value||"").trim();if(!v)return;let n=v,why="";
+  if(/^ring6?-count-\d+$/.test(t.id)){n=realCount(v);why="Write the count as a number from 1 to 8, or 3/2 for 8 and 6 slots"}
+  else if(t.dataset.sg&&t.dataset.sg!=="dl-mut"){n=realName(t.dataset.sg,v);why=`“${v.slice(0,40)}” isn't in the game's list. Pick one from the suggestions.`}else return;
+  if(n===t.value)return;t.value=n;setPath(getB(),t.id,n);syncPic(t);touch();if(!n)toast(why)},true);
 ed.addEventListener("change",e=>{enforceOneOnly(e.target,getB())});
 // build picture: crop the middle square and shrink it so it stays small in storage and downloads
 ed.addEventListener("change",e=>{const t=e.target;if(t.id!=="f-pic"||!t.files||!t.files[0])return;const f=t.files[0];t.value="";
-  if(!/^image\//.test(f.type)){toast("That isn't an image");return}
-  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const S=200,side=Math.min(im.naturalWidth,im.naturalHeight);if(!side){toast("Couldn't read that image");return}
+  if(!/^image\//.test(f.type)){toast("That isn't an image");return}if(f.size>4e7){toast("That picture is too big (40 MB at most)");return}
+  const rd=new FileReader();rd.onerror=()=>toast("Couldn't read that image");rd.onload=()=>{const im=new Image();im.onload=()=>{const S=200,side=Math.min(im.naturalWidth,im.naturalHeight);if(!side){toast("Couldn't read that image");return}
     const c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(im,(im.naturalWidth-side)/2,(im.naturalHeight-side)/2,side,side,0,0,S,S);
     let u=c.toDataURL("image/webp",0.82);if(!u.startsWith("data:image/webp"))u=c.toDataURL("image/jpeg",0.85);
     getB().pic=u;touch();renderEditor();toast("Picture added")};im.onerror=()=>toast("Couldn't read that image");im.src=rd.result};rd.readAsDataURL(f)});
@@ -586,6 +640,7 @@ ed.addEventListener("keydown",e=>{const t=e.target;if(t.dataset.act!=="add")retu
 function renderMTot(){const el=document.getElementById("mtot");if(!el)return;const t=museumTotals(getB());const on=STATS.filter(s=>Math.abs(t[s])>1e-9);el.innerHTML=on.length?on.map(s=>`<span>${s} <em${t[s]<0?' data-lx="l-2067ae"':""}>${fx(t[s])}</em></span>`).join(""):'<span class="hint">Add minerals to see the total.</span>'}
 function addMineral(t,pickName){const v=(pickName||t.value).trim();if(!v)return;const b=getB(),s=b.museum[t.dataset.r][+t.dataset.i];const d=BY[v.toLowerCase()];const name=d?d[0]:v;
   if(d&&d[1]!==t.dataset.r){toast(`${name} is ${d[1]}, not ${t.dataset.r}`);return}
+  if(!d&&name!=="Any"){if(/^any$/i.test(name))return addMineral(t,"Any");toast(`“${name.slice(0,40)}” isn't a museum mineral. Pick one from the list.`);return}
   const other=name==="Any"?-1:b.museum[t.dataset.r].findIndex((x,k)=>k!==+t.dataset.i&&x.m.some(y=>y.toLowerCase()===name.toLowerCase()));
   if(other>=0){toast(`${name} is already in ${t.dataset.r} slot ${other+1}. Each mineral can only go in one slot.`);return}
   const at=s.m.findIndex(x=>x.toLowerCase()===name.toLowerCase());
@@ -669,7 +724,7 @@ async function inlinePics(html){const urls=[...new Set([...html.matchAll(/src="(
   await Promise.all(urls.map(async u=>{try{const bl=await (await fetch(u)).blob();map[u]=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(bl)})}catch(e){}}));
   return html.replace(/src="(https?:[^"]+)"/g,(m,u)=>map[u]?`src="${map[u]}"`:m)}
 document.getElementById("bDl").onclick=async()=>{const b=getB();const html=await inlinePics(fileHTML(b));const filename=((plainC(b.name)||"Build").replace(/[\\/:*?"<>|]+/g," ").trim()||"Build")+" - Prospecting Build.html";if(await saveFile(filename,html))toast("Download started")};
-document.getElementById("imp").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const m=String(rd.result).match(/<script type="application\/json" id="build-data">([\s\S]*?)<\/script>/);const o=m&&JSON.parse(m[1]);if(!o||o.app!=="prospecting-build-sheets"||!o.build||!o.build.museum)throw 0;const nb=Object.assign(blankBuild(),o.build,{id:uid()});ORDER.forEach(r=>{if(!Array.isArray(nb.museum[r])||nb.museum[r].length!==SLOTS[r])nb.museum[r]=blankBuild().museum[r]});if(!Array.isArray(nb.rings6))nb.rings6=[];ORDER.forEach(r=>nb.museum[r].forEach(x=>{if(!x.span)x.span=1}));B.push(nb);cur=nb.id;persist();renderAll();toast(`Imported “${nb.name}”`)}catch(err){toast("That file isn't a build sheet from this page")}};rd.readAsText(f)});
+document.getElementById("imp").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;if(f.size>4e7){toast("That file is too big to be a build sheet");return}const rd=new FileReader();rd.onerror=()=>toast("Couldn't read that file");rd.onload=()=>{try{const m=String(rd.result).match(/<script type="application\/json" id="build-data">([\s\S]*?)<\/script>/);const o=m&&JSON.parse(m[1]);if(!o||o.app!=="prospecting-build-sheets"||!o.build||!o.build.museum||typeof o.build.museum!=="object")throw 0;const nb=Object.assign(tidyBuild(o.build),{id:uid()}),out=cleanNames(nb);B.push(nb);cur=nb.id;persist();renderAll();toast([`Imported “${nb.name||"Untitled build"}”`,outTxt(out)].filter(Boolean).join(". "))}catch(err){toast("That file isn't a build sheet from this page")}};rd.readAsText(f)});
 
 // ---------- view tabs, toast ----------
 // ---------- editing straight from the sheet: a click opens just that part's fields in a small panel ----------
@@ -702,7 +757,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!POP.hidden&&!SG){c
   const t=e.target.closest&&e.target.closest("#sheet [data-ed]");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openEd(t.dataset.ed,t)}});
 document.addEventListener("click",e=>{const m=document.getElementById("sMenu");if(!m||!m.open)return;if(!m.contains(e.target)||e.target.closest(".smi"))m.open=false});
 document.addEventListener("keydown",e=>{const m=document.getElementById("sMenu");if(e.key==="Escape"&&m&&m.open){m.open=false;m.querySelector("summary").focus()}});
-let tt;function toast(m){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,1700)}
+let tt;function toast(m){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,m.length>50?4500:1700)}
 // ---- My setup <-> build sheet ----
 
 // ---- suggestion lists that show what each option does ----
@@ -751,7 +806,7 @@ function sgOpen(inp){if(SGPICK)return;const list=inp.dataset.sg;let all=SGLISTS[
   const opts=(all.some(o=>o.toLowerCase()===q)||!q?all:all.filter(o=>o==="Clear"||o.toLowerCase().includes(q)));
   if(!SGX){SGX=document.createElement("div");SGX.className="sgx";SGX.setAttribute("role","listbox");document.body.appendChild(SGX)}SGI=inp;
   const rc=inp.getBoundingClientRect();const w=Math.min(Math.max(rc.width,340),window.innerWidth-16);SGX.style.width=w+"px";SGX.style.left=Math.max(8,Math.min(rc.left+scrollX,window.innerWidth-w-8+scrollX))+"px";SGX.style.top=(rc.bottom+scrollY+4)+"px";
-  SGX.innerHTML=opts.length?`<ul>${opts.map((o,i)=>{const f=sgInfo(list,o);return f&&f.plain?`<li role="option" data-i="${i}" data-v="${esc(o)}"><b${f.col?` style="color:${f.col}"`:""}>${esc(o)}</b></li>`:f&&f.html!=null?`<li role="option" class="eqo" data-i="${i}" data-v="${esc(o)}" style="--rc:${f.rc||"var(--line)"}">${f.img?`<img src="${f.img}" alt="">`:`<i></i>`}<span class="eqt"><b>${esc(o)}</b></span></li>`:`<li role="option" data-i="${i}" data-v="${esc(o)}"><b>${esc(o)}</b>${f&&f.sub?`<span>${esc(f.sub)}</span>`:""}</li>`}).join("")}</ul><div class="det" hidden></div>`:'<div class="none">No matches. You can still type your own.</div>';
+  SGX.innerHTML=opts.length?`<ul>${opts.map((o,i)=>{const f=sgInfo(list,o);return f&&f.plain?`<li role="option" data-i="${i}" data-v="${esc(o)}"><b${f.col?` style="color:${f.col}"`:""}>${esc(o)}</b></li>`:f&&f.html!=null?`<li role="option" class="eqo" data-i="${i}" data-v="${esc(o)}" style="--rc:${f.rc||"var(--line)"}">${f.img?`<img src="${f.img}" alt="">`:`<i></i>`}<span class="eqt"><b>${esc(o)}</b></span></li>`:`<li role="option" data-i="${i}" data-v="${esc(o)}"><b>${esc(o)}</b>${f&&f.sub?`<span>${esc(f.sub)}</span>`:""}</li>`}).join("")}</ul><div class="det" hidden></div>`:'<div class="none">No matches</div>';
   SGA=-1}
 function sgFocus(i){if(!SGX)return;const li=[...SGX.querySelectorAll("li")];if(!li.length)return;SGA=(i+li.length)%li.length;li.forEach((x,j)=>x.classList.toggle("on",j===SGA));const el=li[SGA];el.scrollIntoView({block:"nearest"});
   const f=sgInfo(SGI.dataset.sg,el.dataset.v);const d=SGX.querySelector(".det");if(d){const rune=SGI.dataset.sg==="dl-rune";d.hidden=!f||(rune&&!f.det);if(f&&f.html!=null){d.hidden=false;d.innerHTML=f.html}else if(f)d.innerHTML=rune?`<b>${esc(el.dataset.v)}</b><span data-lx="l-87ddc0">${esc(f.det)}</span>`:`<b>${esc(el.dataset.v)}</b>${esc(f.sub||"")}${f.det?`<br><span data-lx="l-87ddc0">${esc(f.det)}</span>`:""}`}}
@@ -773,7 +828,7 @@ document.addEventListener("mousedown",e=>{const li=e.target.closest&&e.target.cl
 document.addEventListener("focusout",e=>{if(e.target===SGI)setTimeout(()=>{if(document.activeElement!==SGI)sgClose()},120)});
 window.addEventListener("scroll",e=>{if(!SGI||!SGX||SGX.contains(e.target))return;const rc=SGI.getBoundingClientRect();SGX.style.top=(rc.bottom+scrollY+4)+"px";SGX.style.left=Math.max(8,Math.min(rc.left+scrollX,window.innerWidth-SGX.offsetWidth-8+scrollX))+"px"},true);
 window.ptSetRunes=names=>{const b=getB();b.runeSlots=Array.from({length:5},(_,i)=>(names||[])[i]||"");syncRunes(b);touch();renderEditor();toast(`Added ${names.length} rune${names.length===1?"":"s"} to “${b.name||"this build"}”`)};
-window.ptAddBuild=src=>{const nb=Object.assign(blankBuild(randomName()),JSON.parse(JSON.stringify(src)),{id:uid(),updated:Date.now()});B.push(nb);cur=nb.id;armDel=false;persist();renderAll();toast(`Added “${nb.name}” from My setup`)};
+window.ptAddBuild=src=>{const nb=Object.assign(tidyBuild(src),{id:uid(),updated:Date.now()});B.push(nb);cur=nb.id;armDel=false;persist();renderAll();toast(`Added “${nb.name}” from My setup`)};
 window.ptAddBuildText=txt=>{const {b}=fromText(String(txt||""),blankBuild());window.ptAddBuild(b)};
 window.ptListBuilds=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build"}));
 // "Non Euclidean or Rhythmic" / "Abyssal/Sunblessed": the first one is what gets counted
@@ -813,6 +868,8 @@ async function sheetRows(b0){const b=withAny(b0);const P_=v=>plainC(String(v||""
 document.getElementById("bCsv").onclick=async()=>{const b=SHARED?SHARED.b:getB();if(!b)return;document.getElementById("sMenu").open=false;if(await ptDownloadCSV((plainC(b.name)||"Build")+" - Prospecting Build",await sheetRows(b)))toast("Download started")};
 document.getElementById("bCalc").onclick=()=>{try{window.parent.ptSendCalc(calcState(getB()))}catch(e){toast("Couldn't reach My setup")}};
 function renderAll(){renderSelect();renderEditor();renderSheet();renderMTot();histBtns()}
+// builds saved earlier: the right shape, and each museum mineral in one slot only
+{const was=B.findIndex(b=>b.id===cur);B=B.map(tidyBuild);if(!B.some(b=>b.id===cur))cur=B[Math.max(0,was)].id}
 renderAll();persist();
 // a share link (?b=…): show that build read-only on top, until it's copied or closed
 function dropShareParam(){

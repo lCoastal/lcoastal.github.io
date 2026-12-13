@@ -11,22 +11,24 @@ const MULT={Common:.005,Uncommon:.0075,Rare:.0125,Epic:.02,Legendary:.03,Mythic:
 const MODS=PD.mods;
 // every museum mineral: [name, rarity, max-boost kg, boosts], from the shared data (src/data/mins.js, museumOrder.js)
 const D=(()=>{const M=Object.fromEntries(PD.mins.map(m=>[m.n,m]));return PD.museumOrder.filter(n=>M[n]&&M[n].mu).map(n=>[n,M[n].r,M[n].mu.kg,M[n].mu.b])})();
-const BY=Object.fromEntries(D.map(d=>[d[0],d]));
-const MOD=Object.fromEntries(MODS.map(m=>[m[0],m]));
+const BY=Object.assign(Object.create(null),Object.fromEntries(D.map(d=>[d[0],d])));
+const MOD=Object.assign(Object.create(null),Object.fromEntries(MODS.map(m=>[m[0],m])));
 const blank=()=>Object.fromEntries(ORDER.map(r=>[r,Array.from({length:SLOTS[r]},()=>({m:null,u:"None"}))]));
-let S=blank();
-try{const s=JSON.parse(localStorage.getItem("mp-board")||"null");if(s&&ORDER.every(r=>Array.isArray(s[r])&&s[r].length===SLOTS[r]))S=s;}catch(e){}
-let SB=blank();try{const s=JSON.parse(localStorage.getItem("mp-board-b")||"null");if(s&&ORDER.every(r=>Array.isArray(s[r])&&s[r].length===SLOTS[r]))SB=s;}catch(e){}
+// every board goes through the shared check (src/shell/js/14-museum-boards.js): real minerals only, each one once
+const cleanB=(b,strict)=>window.parent.ptCleanBoard(b,strict);
+const leftOut=l=>l.length?`. Left out: ${l.slice(0,3).join(", ")}${l.length>3?` and ${l.length-3} more`:""}`:"";
+const getB=k=>{try{return cleanB(JSON.parse(localStorage.getItem(k)||"null")).b}catch(e){return blank()}};
+let S=getB("mp-board"),SB=getB("mp-board-b");
 let HIDE=false;try{HIDE=localStorage.getItem("mp-cmp-hide")==="1"}catch(e){}
 let CMP=false,TAB="A",NAMES={A:"",B:""};try{CMP=localStorage.getItem("mp-cmp")==="1";Object.assign(NAMES,JSON.parse(localStorage.getItem("mp-cmp-names")||"{}"))}catch(e){}
 const brd=side=>side==="B"?SB:S;
 const setBrd=(side,b)=>{if(side==="B")SB=b;else S=b};
 const save=()=>{try{localStorage.setItem("mp-board",JSON.stringify(S));localStorage.setItem("mp-board-b",JSON.stringify(SB));localStorage.setItem("mp-cmp",CMP?"1":"0");localStorage.setItem("mp-cmp-names",JSON.stringify(NAMES));localStorage.setItem("mp-cmp-hide",HIDE?"1":"0")}catch(e){}};
 // a board sent from the Best museum
-window.ptReloadLoadouts=()=>{try{const x=JSON.parse(localStorage.getItem("mp-loadouts")||"[]");if(Array.isArray(x))L=x.filter(o=>o&&o.name&&o.board)}catch(e){}renderSaved()};
+window.ptReloadLoadouts=()=>{try{const x=JSON.parse(localStorage.getItem("mp-loadouts")||"[]");L=goodL(x)}catch(e){}renderSaved()};
 // a board sent to compare: goes into Museum B, compare mode on
-window.ptLoadCompare=(bd,name)=>{const nb=blank();ORDER.forEach(r=>(bd[r]||[]).forEach((sl,i)=>{if(nb[r][i]&&sl&&(BY[sl.m]||sl.m==="Any"))nb[r][i]={m:sl.m,u:modOk(sl.u)?sl.u:"None"}}));SB=nb;NAMES.B=name||"Improved";CMP=true;TAB="B";save();renderBoard();try{toast("Loaded into Museum B")}catch(e){}};
-window.ptLoadBoard=(bd,name)=>{const nb=blank();ORDER.forEach(r=>(bd[r]||[]).forEach((sl,i)=>{if(nb[r][i]&&sl&&(BY[sl.m]||sl.m==="Any"))nb[r][i]={m:sl.m,u:modOk(sl.u)?sl.u:"None"}}));S=nb;activeName=null;try{document.getElementById("lname").value=name||""}catch(e){}save();renderBoard();try{renderSaved()}catch(e){}try{toast("Loaded the suggested museum")}catch(e){}};
+window.ptLoadCompare=(bd,name)=>{SB=cleanB(bd).b;NAMES.B=name||"Improved";CMP=true;TAB="B";save();renderBoard();try{toast("Loaded into Museum B")}catch(e){}};
+window.ptLoadBoard=(bd,name)=>{S=cleanB(bd).b;activeName=null;try{document.getElementById("lname").value=name||""}catch(e){}save();renderBoard();try{renderSaved()}catch(e){}try{toast("Loaded the suggested museum")}catch(e){}};
 const rc=r=>"var(--c-"+r.toLowerCase()+")";
 const r4=v=>Math.round(v*10000)/10000;
 const fx=v=>(v<0?"−":"+")+r4(Math.abs(v))+"×";
@@ -132,17 +134,19 @@ function drawHead(sd){
   h.querySelector("#cl"+sd).onclick=()=>{setBrd(sd,blank());NAMES[sd]="";save();renderBoard()};
 }
 // paste a setup copied as text ("Mythic: Pink Diamond (Perfect), Chrysoberyl (Perfect)" per line)
-function parseSetup(txt){const b=blank();let n=0;const fill={};ORDER.forEach(r=>fill[r]=0);
+// returns {b, n: minerals read, out: what couldn't be used and why}
+function parseSetup(txt){const b=Object.fromEntries(ORDER.map(r=>[r,[]])),miss=[];
   String(txt).split(/\r?\n/).forEach(line=>{const m=line.match(/^\s*([A-Za-z]+)\s*:\s*(.+)$/);if(!m||/^total/i.test(m[1]))return;
     m[2].split(/,(?![^()]*\))/).forEach(part=>{const p=part.trim().match(/^(.+?)\s*(?:\(([^)]+)\))?$/);if(!p)return;const name=p[1].trim(),mod=(p[2]||"None").trim();
-      const d=D.find(x=>x[0].toLowerCase()===name.toLowerCase());const r=d?d[1]:ORDER.find(x=>x.toLowerCase()===m[1].toLowerCase());
-      if(!d&&!/^any\b/i.test(name))return;if(!r||fill[r]>=SLOTS[r])return;
-      b[r][fill[r]++]={m:d?d[0]:"Any",u:modOk(mod)?mod:"None"};n++})});
-  return n?b:null}
+      if(/^(empty|-|—)$/i.test(name))return;const d=D.find(x=>x[0].toLowerCase()===name.toLowerCase());const r=d?d[1]:ORDER.find(x=>x.toLowerCase()===m[1].toLowerCase());
+      if((!d&&!/^any\b/i.test(name))||!r){miss.push(`${name.slice(0,40)} (not a museum mineral)`);return}
+      if(d&&b[r].some(x=>x.m===d[0])){miss.push(`${d[0]} (listed twice)`);return}
+      const mk=/^any\b/i.test(mod)?mod:Object.keys(MOD).find(x=>x.toLowerCase()===mod.toLowerCase())||"None";b[r].push({m:d?d[0]:"Any",u:mk})})});
+  const c=cleanB(b,true);return {b:c.b,n:c.n,out:miss.concat(c.out)}}
 let PS=null;
 function openPaste(sd){PS=sd;document.getElementById("pasteT").value="";document.getElementById("pasteH").textContent="Paste into "+(sd==="B"?sideName("B"):CMP?sideName("A"):"the board");document.getElementById("pscrim").hidden=false;setTimeout(()=>document.getElementById("pasteT").focus(),0)}
-document.getElementById("pasteGo").onclick=()=>{const b=parseSetup(document.getElementById("pasteT").value);if(!b){toast("Couldn't read any minerals from that");return}
-  setBrd(PS,b);NAMES[PS]="";if(PS==="A"&&!CMP){activeName=null}save();renderBoard();document.getElementById("pscrim").hidden=true;toast("Setup pasted")};
+document.getElementById("pasteGo").onclick=()=>{const p=parseSetup(document.getElementById("pasteT").value.slice(0,20000));if(!p.n){toast("Couldn't read any minerals from that. Write one rarity per line, like Mythic: Pink Diamond (Perfect)");return}
+  setBrd(PS,p.b);NAMES[PS]="";if(PS==="A"&&!CMP){activeName=null}save();renderBoard();document.getElementById("pscrim").hidden=true;toast("Setup pasted"+leftOut(p.out),p.out.length?6000:0)};
 document.getElementById("pasteX").onclick=()=>document.getElementById("pscrim").hidden=true;
 document.getElementById("pscrim").addEventListener("click",e=>{if(e.target.id==="pscrim")e.currentTarget.hidden=true});
 document.getElementById("pasteMain").onclick=()=>openPaste("A");
@@ -213,10 +217,10 @@ function hook(el,val){
 document.getElementById("opts").addEventListener("mouseleave",()=>showPreview(null));
 
 // ---------- saved loadouts ----------
-let L=[];try{const x=JSON.parse(localStorage.getItem("mp-loadouts")||"[]");if(Array.isArray(x))L=x.filter(o=>o&&o.name&&o.board);}catch(e){}
+const goodL=x=>(Array.isArray(x)?x:[]).filter(o=>o&&typeof o.name==="string"&&o.name&&o.board).map(o=>Object.assign(o,{board:cleanB(o.board).b}));
+let L=[];try{L=goodL(JSON.parse(localStorage.getItem("mp-loadouts")||"[]"))}catch(e){}
 let activeName=null,armDelete=null;
 const saveL=()=>{try{localStorage.setItem("mp-loadouts",JSON.stringify(L))}catch(e){}};
-const validBoard=b=>b&&ORDER.every(r=>Array.isArray(b[r])&&b[r].length===SLOTS[r]&&b[r].every(s=>s&&(s.m===null||BY[s.m]&&BY[s.m][1]===r)&&MOD[s.u||"None"]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const filledCount=b=>ORDER.reduce((a,r)=>a+b[r].filter(x=>x.m).length,0);
 function headline(b){const t=totals(b);const top=STATS.filter(s=>t[s]>1e-9).sort((a,c)=>t[c]-t[a]).slice(0,3);return top.length?top.map(s=>s+" "+fxT(t[s])).join(", "):"Empty board"}
@@ -309,16 +313,18 @@ document.getElementById("dlCur").onclick=()=>{const n=document.getElementById("l
 // ---------- import a downloaded loadout ----------
 document.getElementById("imp").addEventListener("change",e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
-  const rd=new FileReader();rd.onload=()=>{
+  if(f.size>5e6){toast("That file is too big to be a museum loadout");return}
+  const rd=new FileReader();rd.onerror=()=>toast("Couldn't read that file");rd.onload=()=>{
     try{
       const m=String(rd.result).match(/<script type="application\/json" id="loadout-data">([\s\S]*?)<\/script>/);
       const o=m&&JSON.parse(m[1]);
-      if(!o||o.app!=="prospecting-museum-planner"||!validBoard(o.board))throw 0;
-      const name=String(o.name||"Imported").slice(0,40);
+      if(!o||o.app!=="prospecting-museum-planner"||!o.board||typeof o.board!=="object")throw 0;
+      const c=cleanB(o.board,true);if(!c.n)throw 0;
+      const name=(typeof o.name==="string"?o.name.trim().slice(0,40):"")||"Imported";
       const i=L.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
-      const entry={name,board:o.board,saved:new Date().toISOString()};
+      const entry={name,board:c.b,saved:new Date().toISOString()};
       if(i>=0)L[i]=entry;else L.push(entry);
-      S=clone(o.board);activeName=name;document.getElementById("lname").value=name;saveL();save();renderBoard();renderSaved();toast(`Imported “${name}”`);
+      S=clone(c.b);activeName=name;document.getElementById("lname").value=name;saveL();save();renderBoard();renderSaved();toast(`Imported “${name}”`+leftOut(c.out),c.out.length?6000:0);
     }catch(err){toast("That file isn't a loadout from this planner")}
   };rd.readAsText(f);
 });
@@ -331,6 +337,6 @@ document.getElementById("copy").onclick=()=>{
   try{navigator.clipboard.writeText(txt).then(done,()=>fallback(txt))}catch(e){fallback(txt)}
 };
 function fallback(txt){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Setup copied")}catch(e){toast("Copy not available here")}ta.remove()}
-let tt;function toast(m){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,1600)}
+let tt;function toast(m,ms){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,ms||(m.length>50?4000:1600))}
 
 renderBoard();renderSaved();document.getElementById("lname").placeholder="Name this board";
