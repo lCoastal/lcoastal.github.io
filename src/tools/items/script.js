@@ -45,7 +45,8 @@ $("trns").innerHTML=TRN.map(t=>`<div class="it"><b>${esc(t.n)}</b><p>${statText(
   ${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}
   <p class="src"><span class="lk" data-location="${esc(t.where)}">${esc(t.where)}</span>${t.quest?`, <button type="button" class="qlink" data-quest="${esc(t.quest)}">${esc(t.quest)} quest</button>`:""}</p></div>`).join("")||'<p class="hint">No trinkets found.</p>';
 document.addEventListener("click",e=>{const q=e.target.closest("[data-quest]");if(q){try{window.parent.ptCallTool("quests","ptOpenItem",q.dataset.quest)}catch(err){}}});
-$("tots").innerHTML=TOT.map(t=>`<div class="it"><b>${window.ptIc?ptIc(t.n,"Consumable"):""}${esc(t.n)}</b><p>${statText(t.d)}</p>${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}${t.where&&t.where!==t.cost?`<p class="src">${esc(t.where)}</p>`:""}</div>`).join("");
+const ttlStat=t=>String(t).replace(/\b(luck|capacity|(?:dig|shake)(?= and (?:dig|shake) (?:strength|speed))|(?:dig|shake) (?:strength|speed))\b/gi,w=>w.replace(/\b[a-z]/g,c=>c.toUpperCase()));
+$("tots").innerHTML=TOT.map(t=>`<div class="it"><b>${window.ptIc?ptIc(t.n,"Consumable"):""}${esc(t.n)}</b><p>${statText(ttlStat(t.d))}</p>${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}${t.where&&t.where!==t.cost?`<p class="src">${esc(t.where)}</p>`:""}</div>`).join("");
 $("slots").innerHTML=`<tr><th>Level</th><th>Rune slots</th></tr>`+X.runeSlots.map(([l,s])=>`<tr><td>${l}</td><td>${s}</td></tr>`).join("");
 const RC=n=>/Annihilation/.test(n)?"var(--neg)":/Sun|Critical|Discovery/.test(n)?"var(--c-legendary)":/Abyssal|Singularity/.test(n)?"var(--c-epic)":/Purity|Mountain|Summit|Speed/.test(n)?"var(--c-rare)":"var(--accent)";
 $("runes").innerHTML=X.runes.map(r=>`<div class="it" style="--ac:${RC(r.n)}"><b>${esc(r.n)}</b><p>${esc(r.d)}</p></div>`).join("");

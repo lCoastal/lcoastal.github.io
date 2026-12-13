@@ -555,7 +555,9 @@ function ptColorize() {
   var MUT = ["Perfect","Treasured","Entombed","Lunar","Voidtorn","Mutated","Cosmic","Electrified","Iridescent","Irradiated","Crystalline","Scorching","Glowing","Pure","Shiny","Sunforged","Prismatic","Overclocked","Festive"];
   var ST = {"Luck":"luck","Capacity":"cap","Size Boost":"size","Modifier Boost":"mod","Sell Boost":"sell","Dig Strength":"digstr","Dig Speed":"digspd","Shake Strength":"shkstr","Shake Speed":"shkspd","Walk Speed":"walk","Walkspeed":"walk","Inventory Size":"inv","Jump Power":"jump"};
   var names = MUT.concat(Object.keys(ST)).sort(function (a, b) { return b.length - a.length; });
-  var re = new RegExp("(^|[^A-Za-z'])(" + names.join("|") + ")(?![A-Za-z])", "g");
+  // "Dig and Shake Strength": the first word belongs to the stat too
+  var PAIR = /^(?:Dig (?:and|&) Shake|Shake (?:and|&) Dig) (Strength|Speed)(?![A-Za-z])/;
+  var re = new RegExp("(^|[^A-Za-z'])(" + names.join("|") + "|Dig(?= (?:and|&) Shake (?:Strength|Speed))|Shake(?= (?:and|&) Dig (?:Strength|Speed)))(?![A-Za-z])", "g");
   var SKIP = "script,style,textarea,input,select,option,button,code,pre,svg,canvas,title,a,[contenteditable],.chip,.pt-noc,.ptc,.pt-mmod,.mu,[style*='color']";
   var cap = /^[A-Z][a-z]/;
   function colorOf(n) { return ST[n] ? "var(--k-" + ST[n] + ")" : "var(--m-" + n.toLowerCase() + ")"; }
@@ -576,7 +578,7 @@ function ptColorize() {
       frag.appendChild(document.createTextNode(v.slice(last, start)));
       var sp = document.createElement("span");
       sp.className = "ptc";
-      sp.style.color = colorOf(name);
+      sp.style.color = colorOf(name === "Dig" || name === "Shake" ? name + " " + PAIR.exec(v.slice(start))[1] : name);
       sp.textContent = name;
       frag.appendChild(sp);
       last = end;

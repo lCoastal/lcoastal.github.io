@@ -18,10 +18,10 @@ window.ptInvChanged = drawRings;
 // ---- boosts and events: anything that adds money ----
 const X2 = P.x2 || {};
 const EXTRAS = [
-  ["Totems", [["b:luckTotem", "Luck Totem", "+1× luck"], ["b:strTotem", "Strength Totem", "+1× dig and shake strength"], ["b:lumTotem", "Luminant Totem", "+0.5× capacity, +50% speed"], ["n:friendTotem", "Friendship Totem", "luck from players nearby"]]],
-  ["Events and time", [["b:meteor", "Meteor Shower", "×2 luck"], ["b:weather", "Weather event", "×1.5 luck"], ["x:eruption", "Volcanic Eruption", "×1.5 size and minerals in its zones"], ["x:night", "Night", "Night Luck and the Lunar modifier"]]],
+  ["Totems", [["b:luckTotem", "Luck Totem", "+1× Luck"], ["b:strTotem", "Strength Totem", "+1× Dig and Shake Strength"], ["b:lumTotem", "Luminant Totem", "+0.5× Capacity, +50% Dig and Shake Speed"], ["n:friendTotem", "Friendship Totem", "Luck from players nearby"]]],
+  ["Events and time", [["b:meteor", "Meteor Shower", "×2 Luck"], ["b:weather", "Weather event", "×1.5 Luck"], ["x:eruption", "Volcanic Eruption", "×1.5 size and minerals in its zones"], ["x:night", "Night", "Night Luck and the Lunar modifier"]]],
   ["Held items", [["x:mag", "Solar Magnifier", "×1.5 weight"]]],
-  ["Daily", [["b:daily", "Daily login luck", "2× luck"], ["b:dailyStr", "Daily login strength", "2× dig strength"]]],
+  ["Daily", [["b:daily", "Daily login luck", "2× Luck"], ["b:dailyStr", "Daily login strength", "2× Dig Strength"]]],
   ["Potions", (X2.potions || []).map((p) => ["pot:" + p.n, p.n, p.fx])],
   ["Relics", []],
 ];

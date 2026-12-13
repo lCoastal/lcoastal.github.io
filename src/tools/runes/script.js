@@ -9,13 +9,13 @@ const save=()=>{try{localStorage.setItem("pr-s",JSON.stringify(S))}catch(e){}};
 const slotsFor=l=>SLOTS.filter(([lv])=>l>=lv).reduce((m,[,s])=>Math.max(m,s),1);
 // rough summary of what the picked runes add
 function summary(names){const out=[];let walk=0;names.forEach(n=>{if(/^Speed I$/.test(n))walk+=2;if(/Mountain Climber/.test(n))walk+=3});
-  if(names.includes("Sunblessed"))out.push("+0.2× luck in sunlight");if(names.includes("Abyssal"))out.push("+0.2× luck at night");if(names.includes("Solitude"))out.push("+0.2× luck when alone");if(names.includes("Purity"))out.push("+1× luck, no modifiers");if(names.includes("Veteran"))out.push("+0.25× luck in fully mastered regions");if(names.includes("Seeker's Mark"))out.push("quest items 10% easier to get");
-  if(walk)out.push(`+${walk} walk speed`);if(names.includes("Summit Seeker")&&walk)out.push(`+${walk*5}% dig & shake speed`);if(names.includes("Critical I")||names.includes("Critical II"))out.push((names.includes("Critical I")&&names.includes("Critical II")?"40%":"20%")+" chance of 2× dig strength");
+  if(names.includes("Sunblessed"))out.push("+0.2× Luck in sunlight");if(names.includes("Abyssal"))out.push("+0.2× Luck at night");if(names.includes("Solitude"))out.push("+0.2× Luck when alone");if(names.includes("Purity"))out.push("+1× Luck, no modifiers");if(names.includes("Veteran"))out.push("+0.25× Luck in fully mastered regions");if(names.includes("Seeker's Mark"))out.push("quest items 10% easier to get");
+  if(walk)out.push(`+${walk} Walk Speed`);if(names.includes("Summit Seeker")&&walk)out.push(`+${walk*5}% Dig & Shake Speed`);if(names.includes("Critical I")||names.includes("Critical II"))out.push((names.includes("Critical I")&&names.includes("Critical II")?"40%":"20%")+" chance of 2× Dig Strength");
   if(names.some(n=>/Annihilation/.test(n)))out.push("auto-destroys "+names.filter(n=>/Annihilation/.test(n)).map(n=>({"Annihilation I":"common & uncommon","Annihilation II":"rare & epic","Annihilation III":"legendary"})[n]).join(", "));
   return out}
 // combined effects that depend on more than one rune, shown on the rune they belong to
 function combos(names){const o={};let walk=0;names.forEach(n=>{if(/^Speed I$/.test(n))walk+=2;if(/Mountain Climber/.test(n))walk+=3});
-  if(names.includes("Summit Seeker"))o["Summit Seeker"]=walk?`With your runes: +${walk} walk speed → +${walk*5}% dig & shake speed`:"No walk speed runes picked, so this adds nothing yet";
+  if(names.includes("Summit Seeker"))o["Summit Seeker"]=walk?`With your runes: +${walk} Walk Speed → +${walk*5}% Dig & Shake Speed`:"No walk speed runes picked, so this adds nothing yet";
   if(names.includes("Critical I")&&names.includes("Critical II"))o["Critical II"]="With Critical I: 40% chance in total";
   return o}
 function render(){const max=slotsFor(+S.lvl||1);$("lvl").value=S.lvl;const extra=combos(S.sel);

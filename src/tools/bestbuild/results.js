@@ -539,7 +539,9 @@ function shotCons(st, c, both) {
     .concat(bs.pots.map((n) => ({ k: "pot:" + n, n, fx: fxOf[n] })), bs.cons.map((n) => ({ k: "cons:" + n, n, fx: fxOf[n] })));
   const use = (x) => !picked.has(x.n) || SH.state[x.k] === "always" || (both && SH.state[x.k] === "some") || helps.has(x.n);
   const on = all.filter(use), idle = all.filter((x) => !use(x)).map((x) => x.n);
-  const fxT = (t) => esc(String(t).replace(/ *\([^()]*\)$/, "")).replace(/\b(luck|capacity|(?:size|sell|modifier) boost|(?:dig|shake) (?:strength|speed)|walk ?speed|jump power|inventory size)\b/gi, (w) => `<span style="color:${statVar(w)}">${w}</span>`);
+  // stat names start with a capital and take their colour; in "Dig and Shake Strength" Dig does too
+  const ttl = (w) => w.replace(/\b[a-z]/g, (c) => c.toUpperCase()), col = (k, w) => `<span style="color:${statVar(k)}">${w}</span>`;
+  const fxT = (t) => esc(String(t).replace(/ *\([^()]*\)$/, "")).replace(/\b(dig|shake) (and|&amp;) (dig|shake) (strength|speed)\b|\b(luck|capacity|(?:size|sell|modifier) boost|(?:dig|shake) (?:strength|speed)|walk ?speed|jump power|inventory size)\b/gi, (w, a, and, b, k) => (a ? `${col(a + " " + k, ttl(a))} ${and} ${col(b + " " + k, ttl(b + " " + k))}` : col(w, ttl(w))));
   const item = (x) => { const ic = ptBkIC("Consumable", x.n); return `<div>${ic ? `<img src="${ic}" alt="">` : '<span class="noimg" aria-hidden="true"></span>'}<span><b>${esc(x.n)}</b>${x.fx ? `<small>${fxT(x.fx)}</small>` : ""}</span></div>`; };
   const some = !both && L.some ? SH.some : [];
   return `<h3 class="sec">Consumables and boosts</h3>${on.length ? `<div class="shcons">${on.map(item).join("")}</div>` : '<p class="hint">None: these numbers are without potions, totems or events.</p>'}${idle.length ? `<p class="hint">Also counted in the stats, but no help for this goal: ${esc(idle.join(", "))}</p>` : ""}${some.length ? `<p class="hint">Not in these numbers, but use when you have them: ${esc(some.join(", "))}</p>` : ""}`;

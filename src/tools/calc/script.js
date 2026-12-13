@@ -54,7 +54,7 @@ const PERM=["trader","lighthouse","ancient","spirits"];
 // Tomb Mastery levels 1–5: flat luck (in-game panel; each level also adds 3s of tomb time)
 const TOMB=[0,50,100,200,350,500];
 // limited-time consumables: kept apart from potions. Values from the Relics list.
-const CONS=[{n:"Luck Booster",fx:"2× luck, 15 min",p:{Luck:1}},{n:"Candy Corn",fx:"+0.5× luck, 10 min",p:{Luck:.5}},{n:"Gingerbread Cookie",fx:"+0.5× luck, 10 min",p:{Luck:.5}},{n:"Ghost Gummy",fx:"+0.5× strength, 10 min",p:{"Dig Strength":.5,"Shake Strength":.5}}];
+const CONS=[{n:"Luck Booster",fx:"2× Luck, 15 min",p:{Luck:1}},{n:"Candy Corn",fx:"+0.5× Luck, 10 min",p:{Luck:.5}},{n:"Gingerbread Cookie",fx:"+0.5× Luck, 10 min",p:{Luck:.5}},{n:"Ghost Gummy",fx:"+0.5× Dig and Shake Strength, 10 min",p:{"Dig Strength":.5,"Shake Strength":.5}}];
 // Sun Blessing, the Pharaoh Set passive (Pharaoh's Pan and Shovel): one charge bar, filled in the sun or by Luminant Totems, counted once and only with both pieces on
 const sunGear=S=>{const pan=G.pans.find(x=>x.name===S.pan),sh=G.shovels.find(x=>x.name===S.shovel);const has=x=>x&&/Sun Blessing/i.test((x.passive||"")+" "+(x.description||""));return [has(pan)?S.pan:"",has(sh)?S.shovel:""].filter(Boolean)};
 // the bar only fills with both Pharaoh pieces on (pan and shovel)
@@ -424,7 +424,7 @@ function upCandidates(){
     add({kind:"Trinket",name:TRLAB(n,mx),replaces:base.trinket?TRLAB(base.trinket,!!base.trkMax):"",where:n==="Nomad's Compass"?"6 deposits stacked: ×1.9 total luck":n==="Senet Die"?"counted as ×1.33 luck":n==="Candy Cane Trinket"?"counted as ×1.1 luck, and it empowers the Christmas pan and shovel":"",money:0,pans:0,limited:n==="Candy Cane Trinket",state:st,apply:()=>{S.trinket=n;S.trkMax=mx}})});
   if(base.trinket!=="Embalmer's Salt"){const st=clone(base);st.trinket="Embalmer's Salt";add({kind:"Trinket",name:"Embalmer's Salt",replaces:base.trinket||"",where:"maxed out: +100% Sell Boost",money:0,pans:0,limited:false,state:st,apply:()=>{S.trinket="Embalmer's Salt"}})}
   // totems and the XP Cookie (the cookie only comes from Cookie Time and the Christmas shop, so it counts as event)
-  [["luckTotem","Luck Totem","2× luck, 300 Meteor Shards"],["strTotem","Strength Totem","2× dig and shake strength, 180 Meteor Shards"],["lumTotem","Luminant Totem","1.5× capacity, +50% speeds, 600 Meteor Shards"],["cookie","XP Cookie","+1× most stats, 1 min",true]].forEach(([k,n,fx,ev])=>{
+  [["luckTotem","Luck Totem","2× Luck, 300 Meteor Shards"],["strTotem","Strength Totem","2× Dig and Shake Strength, 180 Meteor Shards"],["lumTotem","Luminant Totem","1.5× Capacity, +50% Dig and Shake Speed, 600 Meteor Shards"],["cookie","XP Cookie","+1× most stats, 1 min",true]].forEach(([k,n,fx,ev])=>{
     if((base.b||{})[k])return;const st=clone(base);st.b=Object.assign({},st.b,{[k]:true});add({kind:ev?"Consumable":"Totem",name:n,where:fx,money:0,pans:0,limited:!!ev,state:st,apply:()=>{S.b[k]=true}})});
   // runes that change your stats and that you don't have on. With every rune slot used, each one is a swap for the counted rune you'd
   // miss least; runes the totals can't count (Critical, Annihilation, Explorer...) are never taken off. Sunblessed and Abyssal share one switch.
