@@ -2696,10 +2696,10 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const off = H.A.evalBuild(Object.assign({}, st, { b: sunOff(st.b, { sun: false }) }), c);
     return [[0.5, on], [0.5, off]];
   };
-  // Critical I / II: 20% of digs at 2× strength each; Overdrive: 60% at 2×
-  H.dsX = (st) => { const R = runesOf(st); return (st.shEn === "Overdrive" ? 1.6 : 1) * (R.includes("Critical I") ? 1.2 : 1) * (R.includes("Critical II") ? 1.2 : 1); };
-  // chance a dig hits for 2× strength: Overdrive 60%, Critical I 20%, Critical II 20% (any of them = 2×)
-  H.critQ = (st) => { const R = runesOf(st); return 1 - (st.shEn === "Overdrive" ? 0.4 : 1) * (R.includes("Critical I") ? 0.8 : 1) * (R.includes("Critical II") ? 0.8 : 1); };
+  // chance a dig hits for 2× strength: Overdrive 60%, Critical I 20%, Critical II 20%. The chances add up, so all three always crit
+  H.critQ = (st) => { const R = runesOf(st); return ((st.shEn === "Overdrive" ? 6 : 0) + (R.includes("Critical I") ? 2 : 0) + (R.includes("Critical II") ? 2 : 0)) / 10; };
+  // average dig strength with those crits
+  H.dsX = (st) => 1 + H.critQ(st);
   // average digs to fill the pan when each dig is 1 or 2 units of strength
   // (DQ: digs for a pan that takes n ordinary ones, at each chance)
   const DQ = {}, dq = (q, n) => { const f = DQ[q] || (DQ[q] = [0, 1]); for (let i = f.length; i <= n; i++) f[i] = 1 + (1 - q) * f[i - 1] + (i > 2 ? q * f[i - 2] : 0); return f[n]; };
