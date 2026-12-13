@@ -483,7 +483,7 @@ function upCandidates(){
 function renderUp(){
   const on=S.showUp===true;$("showUp").checked=on;$("upBody").hidden=!on;$("upTap").checked=!!S.upTap;$("upTapL").hidden=!on;
   $("upGoal").innerHTML=[...UGOALS.map(([n])=>n),"Custom"].map(n=>`<button type="button" class="chip" data-ug="${esc(n)}" aria-pressed="${(S.upGoal||"Luck")===n}">${esc(n)}</button>`).join("");renderUcw();
-  $("upCat").innerHTML=(S.upMode==="path"?[]:UCAT).map(([v,n])=>`<button type="button" class="chip" data-ucat="${v}" aria-pressed="${(S.upCat||"all")===v}">${n}</button>`).join("");$("upCat").parentElement.hidden=S.upMode==="path";
+  $("upCat").innerHTML=UCAT.map(([v,n])=>`<button type="button" class="chip" data-ucat="${v}" aria-pressed="${(S.upCat||"all")===v}"${S.upMode==="path"?` disabled title="The upgrade path uses every type"`:""}>${n}</button>`).join("");
   $("upSort").innerHTML=[["list","Top 10"],["path","Upgrade path"]].map(([v,n])=>`<button type="button" class="chip" data-um="${v}" aria-pressed="${(S.upMode||"list")===v}">${n}</button>`).join("")+(`<button type="button" class="chip" data-uev="1" aria-pressed="${!!S.upEvent}" title="Event and limited-time gear you can't just go and get">Include event gear</button>`);
   if(!on){$("upList").innerHTML="";$("upHint").textContent="";return}
   renderUpList()}
@@ -565,6 +565,8 @@ document.addEventListener("input",()=>{setupTouched=true},true);document.addEven
 function setupSync(){if(!setupTouched)return;clearTimeout(setupT);setupT=setTimeout(()=>{try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread0()},300)}
 document.getElementById("skipSetup").onclick=()=>{try{window.parent.show("start")}catch(e){}};
 document.addEventListener("click",e=>{if(!e.target.closest("#spSet"))return;try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread();toast("Your stats updated")});
+// always in the Your stats table, also at 0, so the table keeps its height
+const MAINST=new Set(["Luck","Capacity","Size Boost","Modifier Boost","Sell Boost","Dig Strength","Shake Strength","Dig Speed","Shake Speed"]);
 function render(){try{$("sunWrap").hidden=sunGear(S).length<2}catch(e){}
   document.querySelectorAll("[data-source]").forEach(label=>{
     const item=S.slots[label.dataset.source],used=!!item?.n;
@@ -576,7 +578,7 @@ function render(){try{$("sunWrap").hidden=sunGear(S).length<2}catch(e){}
   renderIso();renderParts();renderUp();
   const r=compute(effState());
   const f=(s,v)=>PCT.has(s)?fmt(v,1)+"%":fmt(v,s==="Luck"||s==="Capacity"?0:1);
-  $("out").innerHTML=`<table class="out"><tr><th>Stat</th><th>Gear</th><th>Boost pile</th><th>Total</th><th class="bkc" title="Show this stat in the detailed breakdown">Breakdown</th></tr>${STATS.map(s=>{const show=r.base[s]||r.tot[s]||s==="Luck";if(!show)return "";const on=!(S.brkHide||[]).includes(s);
+  $("out").innerHTML=`<table class="out"><tr><th>Stat</th><th>Gear</th><th>Boost pile</th><th>Total</th><th class="bkc" title="Show this stat in the detailed breakdown">Breakdown</th></tr>${STATS.map(s=>{const show=r.base[s]||r.tot[s]||MAINST.has(s);if(!show)return "";const on=!(S.brkHide||[]).includes(s);
     return `<tr class="${s==="Luck"?"big":""}"><td>${s}</td><td>${f(s,r.base[s]+r.flat[s])}</td><td>${["Toughness","Inventory Size"].includes(s)?"-":"×"+fmt(1+r.pile[s],2)}</td><td class="tot">${f(s,r.tot[s])}</td><td class="bkc"><button type="button" class="sw2" role="switch" data-bstat="${esc(s)}" aria-checked="${on}" aria-label="Show ${esc(s)} in the detailed breakdown" title="${on?"Shown":"Hidden"} in the detailed breakdown"></button></td></tr>`}).join("")}</table>
     <p class="hint" data-lx="l-d43169">${[r.ev>1?`Events multiply final luck by ×${r.ev}.`:"",r.luckMult>1?`Your trinket multiplies final luck by ×${fmt(r.luckMult,2)}.`:"",r.mt.n?`Museum: ${r.mt.n} display${r.mt.n===1?"":"s"} counted.`:"No museum counted.",...r.notes].filter(Boolean).join(" ")}</p>`;
   const mtS=musTotals(S);$("musTxt").textContent=S.mus==="none"?"":mtS.n?Object.entries(mtS.t).filter(([,v])=>v).map(([k,v])=>`${k} ${v<0?"−":"+"}${fmt(Math.abs(v),3)}×`).join(", "):"That museum board is empty. Fill it in on the Museum planner page.";

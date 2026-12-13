@@ -19518,6 +19518,94 @@
   :where(:root[data-tool="calc"]) #isoNote>button {
     flex:none;
   }
+
+  /* ==== Boxes that don't jump =======================================
+     An option that doesn't apply right now is greyed out where it is, and lines that can be empty keep their place. */
+  :where(:root[data-tool]) .ptoff {
+    opacity:.45;
+  }
+  :where(:root[data-tool]) .ptoff,
+  :where(:root[data-tool]) .ptoff input {
+    cursor:not-allowed;
+  }
+  :where(:root[data-tool]) .chip:disabled,
+  :where(:root[data-tool="mutations"]) #catClr:disabled {
+    opacity:.45;
+    cursor:not-allowed;
+  }
+  :where(:root[data-tool="dredge"]) .wrow .ok {
+    min-height:18px;
+  }
+  :where(:root:is([data-tool="mododds"],[data-tool="farmroute"],[data-tool="checklist"])) :is(#oneOut,#cInfo,#pNote) {
+    min-height:18px;
+  }
+  :where(:root[data-tool="farmroute"]) #cList {
+    width:170px;
+  }
+  :where(:root:is([data-tool="museumfind"],[data-tool="sluiceplan"])) .zero {
+    opacity:.5;
+  }
+  :where(:root[data-tool="sluiceplan"]) .rng output {
+    flex:none;
+    min-width:72px;
+    white-space:nowrap;
+  }
+  :where(:root[data-tool="buildcmp"]) .bsrc {
+    min-height:36px;
+  }
+  :where(:root[data-tool="upgrade"]) #hint,
+  :where(:root[data-tool="calc"]) #upHint {
+    min-height:36px;
+  }
+  :where(:root[data-tool="runes"]) #slots .slot {
+    min-height:150px;
+  }
+  @media (max-width:1100px) {
+    :where(:root[data-tool="runes"]) #slots {
+      grid-template-columns:repeat(3,minmax(0,1fr));
+    }
+  }
+  @media (max-width:600px) {
+    :where(:root[data-tool="runes"]) #slots {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    :where(:root[data-tool="runes"]) #slots .slot {
+      min-height:184px;
+    }
+    :where(:root:is([data-tool="minmuts"],[data-tool="moneymaker"])) :is(#pinfo,#bsum) {
+      min-height:36px;
+    }
+    :where(:root[data-tool="dredge"]) #dqOut {
+      min-height:66px;
+    }
+  }
+  :where(:root[data-tool="calc"]) #enNote {
+    min-height:36px;
+  }
+  /* the scrollbar's place is kept, so a list that gets short doesn't make the page wider and re-wrap everything */
+  :where(:root[data-tool]) {
+    scrollbar-gutter:stable;
+  }
+  @media (max-width:600px) {
+    :where(:root:is([data-tool="checklist"],[data-tool="bestcap"])) :is(#pNote,#count) {
+      min-height:36px;
+    }
+  }
+  :where(:root[data-tool="craftquality"]) #verdict .vlow>span {
+    min-height:41px;
+  }
+  :where(:root[data-tool="calc"]) #out>p.hint {
+    min-height:36px;
+  }
+  /* these two set their columns further down the file than the rule that stacks them, so it's repeated here */
+  @media (max-width:860px) {
+    :where(:root:is([data-tool="checklist"],[data-tool="sluiceplan"])) .split {
+      grid-template-columns:minmax(0,1fr);
+    }
+    :where(:root[data-tool="calc"]) .split>* {
+      min-width:0;
+    }
+  }
 </style>
 
 <header class="bar">
@@ -20442,7 +20530,7 @@ function settingsHTML(withMod){return \`<div class="rt-row"><label class="rt-ck"
 function bind(root,onChange){
   const sync=()=>{root.querySelectorAll("[data-rt]").forEach(el=>{const k=el.dataset.rt;if(el.type==="checkbox")el.checked=!!st[k];else if(document.activeElement!==el)el.value=st[k]??""});
     root.querySelectorAll("[data-rto]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.rto===st.ord)));
-    root.querySelectorAll(".rt-s").forEach(el=>el.hidden=!st.stats);const q=root.querySelector('[data-rto="quick"]');if(q)q.textContent=st.stats?"Quickest stops first":"Most items first"};
+    root.querySelectorAll(".rt-s").forEach(el=>{el.classList.toggle("ptoff",!st.stats);const c=el.matches("button")?el:el.querySelector("input,select");if(c)c.disabled=!st.stats});const q=root.querySelector('[data-rto="quick"]');if(q)q.textContent=st.stats?"Quickest stops first":"Most items first"};
   let tm=null;
   root.addEventListener("input",e=>{const el=e.target.closest("[data-rt]");if(!el||el.type==="checkbox"||el.tagName==="SELECT")return;st[el.dataset.rt]=el.value;clearTimeout(tm);tm=setTimeout(()=>{saveSt();onChange()},250)});
   root.addEventListener("change",e=>{const el=e.target.closest("[data-rt]");if(!el)return;st[el.dataset.rt]=el.type==="checkbox"?el.checked:el.value;saveSt();sync();onChange()});
@@ -23294,8 +23382,9 @@ function drawGoal() {
   $("custom").innerHTML = S.goal !== "Custom" ? "" : STATS.map((s) => { const v = +S.w[s] || 0; return \`<label><span style="color:var(--pt-no-stat,\${statHex(s)})">\${s}<\/span><input type="range" min="0" max="5" step="0.5" value="\${v}" data-w="\${s}" aria-label="\${s} weight"><span class="v\${v ? " on" : ""}">\${v || "off"}<\/span><\/label>\`; }).join("") + \`<p class="hint">A higher number makes that stat count for more.<\/p>\`;
   const path = S.mode === "setup" && S.sort === "path";
   $("sort").innerHTML = (S.mode === "setup" ? chip("sort", "list", "Top 10", !path) + chip("sort", "path", "Upgrade path", path) : "") + chip("event", "1", "Include event gear", S.event, "Event and limited-time gear you can't just go and get") + chip("tap", "1", "Keep it one tap", S.tap, "Leaves out upgrades that would stop a full pan filling in one dig");
-  $("catRow").hidden = path;
   $("cat").innerHTML = U.cats.map(([v, n]) => chip("cat", v, n, S.cat === v)).join("");
+  // the path uses every type: the row stays, greyed out, so the list doesn't jump
+  $("cat").querySelectorAll("button").forEach((b) => { b.disabled = path; if (path) b.title = "The upgrade path uses every type"; });
 }
 
 // ---- the list ----
@@ -25603,7 +25692,7 @@ render();
       <h3>The formula<\/h3>
       <div class="row"><span>Chance per pan<\/span><code>about chance per mineral × minerals per pan<\/code><\/div>
     <\/div><\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 // luck events and autopan, shared by the luck tools: the luck you type is multiplied by these
@@ -25612,7 +25701,7 @@ const luckMult=()=>(+LUCKX.ev||1)*(LUCKX.auto?2/3:1);
 const effLuck=()=>(+S.luck||1)*luckMult();
 function luckxWire(after){const ev=document.getElementById("luckEv"),au=document.getElementById("luckAuto");if(!ev)return;
   ev.value=String(LUCKX.ev||1);au.checked=!!LUCKX.auto;
-  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent=m===1?"":"Using "+Math.round(effLuck()).toLocaleString()+" luck ("+(Math.round(m*100)/100)+"× what you typed)"}};
+  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent="Using "+Math.round(effLuck()).toLocaleString()+" luck (×"+(Math.round(m*100)/100)+")"}};
   const ch=()=>{LUCKX={ev:+ev.value||1,auto:au.checked};try{localStorage.setItem("pt-luckx",JSON.stringify(LUCKX))}catch(e){}note();after()};
   ev.addEventListener("change",ch);au.addEventListener("change",ch);document.getElementById("luck").addEventListener("input",()=>setTimeout(note));note()}
 
@@ -25767,7 +25856,7 @@ window.ptYouChanged=()=>window.ptRefresh();
       <p>L = the luck you pan at, P = chance per mineral, n = minerals per pan. More luck pulls rarer minerals into each roll and pushes less rare ones out, so every mineral except the rarest in a zone has a luck where P peaks.<\/p>
     <\/div>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// A luck cap gives less luck than its number. Measured on 326k capped minerals in 17 zones (GalaxisHub log, 20/11/26):
 // every cap from 100 to 10,000 behaved like 56% of its number (0.54 - 0.60 by zone). So a cap of C counts as C x 0.56 here.
@@ -25779,7 +25868,7 @@ const luckMult=()=>(+LUCKX.ev||1)*(LUCKX.auto?2/3:1);
 const effLuck=()=>(+S.luck||1)*luckMult();
 function luckxWire(after){const ev=document.getElementById("luckEv"),au=document.getElementById("luckAuto");if(!ev)return;
   ev.value=String(LUCKX.ev||1);au.checked=!!LUCKX.auto;
-  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent=m===1?"":"Using "+Math.round(effLuck()).toLocaleString()+" luck ("+(Math.round(m*100)/100)+"× what you typed)"}};
+  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent="Using "+Math.round(effLuck()).toLocaleString()+" luck (×"+(Math.round(m*100)/100)+")"}};
   const ch=()=>{LUCKX={ev:+ev.value||1,auto:au.checked};try{localStorage.setItem("pt-luckx",JSON.stringify(LUCKX))}catch(e){}note();after()};
   ev.addEventListener("change",ch);au.addEventListener("change",ch);document.getElementById("luck").addEventListener("input",()=>setTimeout(note));note()}
 let VIEW_BEST=false;
@@ -26120,7 +26209,7 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;S.min=name;$("min").va
       <label class="fld"><span class="lab" title="Recommended means at least this share of them reach your weight">Aim for<\/span><select id="good"><option value="0">Possible at all<\/option><option value="0.01">1 in 100 of them<\/option><option value="0.05">1 in 20 of them<\/option><option value="0.1">1 in 10 of them<\/option><option value="0.25">1 in 4 of them<\/option><option value="0.5">Half of them<\/option><\/select><\/label>
       <button type="button" class="btn" id="fromCalc">Use my setup<\/button>
     <\/div>
-    <div class="tg2"><label class="fld wz"><span class="lab">Zone<\/span><select id="wz" aria-label="Zone, for its weight factor"><\/select><\/label><label class="fld top"><span class="lab" title="The heaviest a roll can be, × base weight. 15.5 is the top seen in our logs; type another to see what changes. Every roll above 0.75 stretches to match.">Top roll (×)<\/span><input type="number" id="top" min="1" step="0.1" inputmode="decimal" placeholder="15.5"><\/label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier (×1.5 weight)<\/label><label class="ck" id="eruptionField" hidden><input type="checkbox" id="eruption"> Volcanic Eruption (×1.5 weight)<\/label><\/div>
+    <div class="tg2"><label class="fld wz"><span class="lab">Zone<\/span><select id="wz" aria-label="Zone, for its weight factor"><\/select><\/label><label class="fld top"><span class="lab" title="The heaviest a roll can be, × base weight. 15.5 is the top seen in our logs; type another to see what changes. Every roll above 0.75 stretches to match.">Top roll (×)<\/span><input type="number" id="top" min="1" step="0.1" inputmode="decimal" placeholder="15.5"><\/label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier (×1.5 weight)<\/label><label class="ck" id="eruptionField"><input type="checkbox" id="eruption"> Volcanic Eruption (×1.5 weight)<\/label><\/div>
   <\/section>
   <section class="card" id="uout" hidden>
     <div class="acts" id="uacts" data-lx="l-end"><\/div>
@@ -26144,7 +26233,7 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;S.min=name;$("min").va
       <li>The chance is per mineral of that kind you pan, not per pan.<\/li>
     <\/ul>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(()=>{
 const $=id=>document.getElementById(id);
@@ -26225,7 +26314,7 @@ ptPageButtons($("uacts"),()=>"Size Boost for museum weights",()=>ptPageRead($("u
 function render(){
   const m=BY[String(S.min).trim().toLowerCase()];
   syncWeightZone($("wz"),S,m);
-  $("eruptionField").hidden=!erupts();
+  {const on=erupts(),l=$("eruptionField");$("eruption").disabled=!on;l.classList.toggle("ptoff",!on);l.title=on?"":"Volcanic Eruption doesn't happen in the zone you picked"}
   const cap=+S.cap||0,good=S.good==="0"?0:(+S.good||.1),M=(S.mag?1.5:1)*(S.eruption&&erupts()?1.5:1)*zoneSize(S.wz);
   // a mineral with no weight typed: use the weight that maxes its museum boost
   const auto=m&&!(+S.kg>0)&&m.mu&&m.mu.kg>0,w=auto?m.mu.kg:(+S.kg||0);
@@ -26428,7 +26517,7 @@ render();
       <li>Pans per hour is optional: fill it in to turn pans into time.<\/li>
     <\/ul>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// A luck cap gives less luck than its number. Measured on 326k capped minerals in 17 zones (GalaxisHub log, 20/11/26):
 // every cap from 100 to 10,000 behaved like 56% of its number (0.54 - 0.60 by zone). So a cap of C counts as C x 0.56 here.
@@ -26473,7 +26562,7 @@ function renderBuilds(){$("blds").innerHTML=S.b.map((b,i)=>\`<div class="bld" st
   <div class="bh"><input type="text" class="inp" data-bf="n" data-i="\${i}" value="\${esc(b.n)}" aria-label="Build name">\${S.b.length>1?\`<button type="button" class="x" data-rm="\${i}" aria-label="Remove \${esc(b.n)}" title="Remove this build">×<\/button>\`:""}<\/div>
   <div class="row2"><label class="fld"><span class="lab">Luck<\/span><input type="number" min="1" data-bf="luck" data-i="\${i}" value="\${esc(b.luck)}"><\/label><label class="fld"><span class="lab">Capacity<\/span><input type="number" min="1" data-bf="cap" data-i="\${i}" value="\${esc(b.cap)}"><\/label><\/div>
   <label class="fld"><span class="lab" title="Optional. Bigger pans usually take longer, so this is what makes the time column fair">Pans per hour (optional)<\/span><input type="number" min="0" data-bf="pph" data-i="\${i}" value="\${esc(b.pph)}" placeholder="Leave empty for pans only"><\/label>
-  <div class="srcrow"><select class="inp" data-src="\${i}" aria-label="Load a build sheet into \${esc(b.n)}"><option value="">Load a build sheet…<\/option>\${srcOpts(b.src)}<\/select><button type="button" class="btn sm" data-calc="\${i}">Use my setup<\/button><\/div>\${b.snap?\`<span class="hint">Luck and capacity worked out from \${esc(b.snap.name)} with your boosts<\/span>\`:""}<\/div>\`).join("");
+  <div class="srcrow"><select class="inp" data-src="\${i}" aria-label="Load a build sheet into \${esc(b.n)}"><option value="">Load a build sheet…<\/option>\${srcOpts(b.src)}<\/select><button type="button" class="btn sm" data-calc="\${i}">Use my setup<\/button><\/div><span class="hint bsrc">\${b.snap?\`Luck and capacity worked out from \${esc(b.snap.name)} with your boosts\`:"Luck and capacity as typed above"}<\/span><\/div>\`).join("");
   $("addB").disabled=S.b.length>=8}
 $("addB").onclick=()=>{if(S.b.length>=8)return;const last=S.b[S.b.length-1]||{luck:1000,cap:100};S.b.push({n:"Build "+(S.b.length+1),luck:last.luck,cap:last.cap,pph:""});save();renderBuilds();render()};
 document.addEventListener("change",async e=>{const t=e.target;if(t.dataset.src==null)return;const i=+t.dataset.src,id=t.value;if(!id)return;
@@ -26501,10 +26590,10 @@ function rows(){const m=curMin();if(!m)return null;const zs=zonesOf(m);if(!zs.le
 function anyMineral(){const L=S.b.map((b,i)=>{const Lk=Math.max(1,num0(b.luck)||1),C=Math.max(1,num0(b.cap)||1),pph=num0(b.pph);const sc=Lk*panItems(C);return {i,b,L:Lk,C,pph,n:panItems(C),sc,hr:pph>0?sc*pph:null}});
   const allT=L.every(x=>x.hr!=null),key=allT?"hr":"sc",best=L.reduce((a,x)=>x[key]>a[key]?x:a,L[0]);
   const rel=x=>{if(x===best)return '<span class="tag">Best<\/span>';const r=best[key]/x[key];return r<1.0005?'<span class="sl">Same as best<\/span>':\`<span class="sl">\${fmt(r,r<10?2:1)}× fewer<\/span>\`};
-  $("sum").innerHTML=\`<div><span class="lab">Most rare finds \${allT?"per hour":"per pan"}<\/span><b style="color:var(--pt-no-comparison,\${COLS[best.i%COLS.length]})">\${esc(best.b.n)}<\/b><span class="hint">for any zone's rarest minerals<\/span><\/div>
+  $("sum").innerHTML=\`<div><span class="lab">Most rare finds \${allT?"per hour":"per pan"}<\/span><b style="color:var(--pt-no-comparison,\${COLS[best.i%COLS.length]})">\${esc(best.b.n||"Build "+(best.i+1))}<\/b><span class="hint">for any zone's rarest minerals<\/span><\/div>
     <div><span class="lab">Mineral<\/span><b data-lx="l-783424">Any rare mineral<\/b><span class="hint">Pick one above for exact odds and zones<\/span><\/div>\`;
   $("tbl").innerHTML=\`<table class="o"><thead><tr><th>Build<\/th><th>Minerals per pan<\/th><th>Rare finds per pan<\/th>\${allT?"<th>Per hour<\/th>":""}<th>Compared<\/th><\/tr><\/thead><tbody>\${L.map(x=>\`<tr class="\${x===best?"win":""}" style="--bc:var(--pt-no-comparison,\${COLS[x.i%COLS.length]})">
-    <td><span class="bn"><i><\/i><span>\${esc(x.b.n)}<small>\${fmt(x.L,0)} luck, \${fmt(x.C,0)} capacity<\/small><\/span><\/span><\/td>
+    <td><span class="bn"><i><\/i><span>\${esc(x.b.n||"Build "+(x.i+1))}<small>\${fmt(x.L,0)} luck, \${fmt(x.C,0)} capacity<\/small><\/span><\/span><\/td>
     <td data-l="Minerals per pan">\${fmt(x.n,1)}<\/td><td data-l="Rare finds per pan">\${fmt(x.sc/best.sc*100,1)}%<\/td>\${allT?\`<td data-l="Per hour">\${fmt(x.hr/best.hr*100,1)}%<\/td>\`:""}<td data-l="Compared" data-lx="l-c115ec">\${rel(x)}<\/td><\/tr>\`).join("")}<\/tbody><\/table>
     <p class="hint" data-lx="l-d43169">With no mineral picked, builds are compared on luck × minerals per pan, which is how often they find a zone's rarest minerals; shown as a % of the best build. Pick a mineral for its exact odds, zone and luck cap.<\/p>\`}
 function render(){renderDiff();$("useCap").checked=!!S.useCap;const R=rows();const m=R&&R.m;
@@ -26516,11 +26605,11 @@ function render(){renderDiff();$("useCap").checked=!!S.useCap;const R=rows();con
   const oneZ=L.every(x=>x.z===L[0].z);
   const key=allT?"hours":"pans";const best=L.reduce((a,x)=>x[key]<a[key]?x:a,L[0]);
   const rel=x=>{if(x===best)return '<span class="tag">Best<\/span>';const r=x[key]/best[key];return isFinite(r)?\`<span class="sl">\${fmt(r,r<10?2:1)}× \${allT?"longer":"more pans"}<\/span>\`:"-"};
-  $("sum").innerHTML=\`<div><span class="lab">Fastest \${allT?"by time":"by pans"}<\/span><b style="color:var(--pt-no-comparison,\${COLS[best.i%COLS.length]})">\${esc(best.b.n)}<\/b><span class="hint">\${allT?"about "+hrs(best.pans,best.pph):pansTxt(best.pans)+" pans on average"}<\/span><\/div>
+  $("sum").innerHTML=\`<div><span class="lab">Fastest \${allT?"by time":"by pans"}<\/span><b style="color:var(--pt-no-comparison,\${COLS[best.i%COLS.length]})">\${esc(best.b.n||"Build "+(best.i+1))}<\/b><span class="hint">\${allT?"about "+hrs(best.pans,best.pph):pansTxt(best.pans)+" pans on average"}<\/span><\/div>
     <div><span class="lab">Mineral<\/span><b><span class="mn mlink" data-mineral="\${esc(m.n)}" title="Open \${esc(m.n)}">\${m.ic?\`<img src="\${m.ic}" alt="">\`:""}<span>\${esc(m.n)} <span class="rr" style="--rc:\${rc(m.r)}">\${m.r}<\/span><\/span><\/span><\/b>\${oneZ?\`<span class="hint">in <span class="lk" data-location="\${esc(baseLoc(L[0].z))}">\${esc(L[0].z)}<\/span><\/span>\`:""}<\/div>
     \${!allT?\`<div><span class="lab">Time<\/span><b data-lx="l-783424">\${anyT?"Add pans per hour to every build to compare time":"Add pans per hour to compare time"}<\/b><\/div>\`:""}\`;
   $("tbl").innerHTML=\`<table class="o"><thead><tr><th>Build<\/th>\${oneZ?"":"<th>Zone<\/th>"}<th>Per pan<\/th><th>Pans on average<\/th>\${anyT?"<th>Time<\/th>":""}<th>Compared<\/th><\/tr><\/thead><tbody>\${L.map(x=>\`<tr class="\${x===best?"win":""}" style="--bc:var(--pt-no-comparison,\${COLS[x.i%COLS.length]})">
-    <td><span class="bn"><i><\/i><span>\${esc(x.b.n)}<small>\${fmt(x.L,0)} luck, \${fmt(x.C,0)} capacity\${x.cap!=null?\`, cap \${fmt(x.cap,0)}\`:""}<\/small><\/span><\/span><\/td>
+    <td><span class="bn"><i><\/i><span>\${esc(x.b.n||"Build "+(x.i+1))}<small>\${fmt(x.L,0)} luck, \${fmt(x.C,0)} capacity\${x.cap!=null?\`, cap \${fmt(x.cap,0)}\`:""}<\/small><\/span><\/span><\/td>
     \${oneZ?"":\`<td data-l="Zone" data-lx="l-073cfb"><span class="lk" data-location="\${esc(baseLoc(x.z))}">\${esc(x.z)}<\/span><\/td>\`}
     <td data-l="Per pan">\${oneTxt(x.pp)}<\/td><td data-l="Pans">\${pansTxt(x.pans)}<\/td>\${anyT?\`<td data-l="Time">\${x.hours!=null?hrs(x.pans,x.pph):"-"}<\/td>\`:""}<td data-l="Compared" data-lx="l-c115ec">\${rel(x)}<\/td><\/tr>\`).join("")}<\/tbody><\/table>
     <p class="hint" data-lx="l-d43169">For rare minerals, more capacity helps less than the same boost in luck: 1.8× the capacity is worth about 1.39× the luck per pan.<\/p>\`}
@@ -26531,7 +26620,7 @@ window.ptOpenFor=(kind,name)=>{if(kind==="mineral"){S.min=name;S.zone="";save();
 function renderDiff(){const el=$("diff");if(!el)return;const L=S.b.map((b,i)=>({b,i})).filter(x=>x.b.snap);if(L.length<2){el.innerHTML="";return}
   const keys=["Pan","Shovel","Trinket","Necklace","Charm","Rings"];const MO=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
   const row=(lab,vals)=>{const same=vals.every(v=>v===vals[0]);return \`<tr class="\${same?"same":""}"><td>\${lab}<\/td>\${vals.map((v,j)=>\`<td class="\${j&&v!==vals[0]?"dif":""}">\${esc(v||"-")}<\/td>\`).join("")}<\/tr>\`};
-  el.innerHTML=\`<h3 class="dh">What's different<\/h3><p class="hint">Highlighted where a build differs from the first one. Rows that match everywhere are faded.<\/p><div class="tw"><table class="dt"><tr><th><\/th>\${L.map(x=>\`<th style="color:var(--pt-no-comparison,\${COLS[x.i%COLS.length]})">\${esc(x.b.n)}<\/th>\`).join("")}<\/tr>\${keys.map(k=>row(k,L.map(x=>x.b.snap[k]))).join("")}\${MO.map(r=>row("Museum "+r,L.map(x=>(x.b.snap.mus||{})[r]||""))).join("")}<\/table><\/div>\`}
+  el.innerHTML=\`<h3 class="dh">What's different<\/h3><p class="hint">Highlighted where a build differs from the first one. Rows that match everywhere are faded.<\/p><div class="tw"><table class="dt"><tr><th><\/th>\${L.map(x=>\`<th style="color:var(--pt-no-comparison,\${COLS[x.i%COLS.length]})">\${esc(x.b.n||"Build "+(x.i+1))}<\/th>\`).join("")}<\/tr>\${keys.map(k=>row(k,L.map(x=>x.b.snap[k]))).join("")}\${MO.map(r=>row("Museum "+r,L.map(x=>(x.b.snap.mus||{})[r]||""))).join("")}<\/table><\/div>\`}
 window.ptRefresh=()=>{loadBList();render()};
 $("csvB").onclick=async()=>{const R=rows();const out=[];if(R&&R.list.length){out.push(["Mineral",R.m.n],["Zone",S.zone||"best zone for each build"],["Luck cap",S.useCap?"each build's best":"none"],[]);
     out.push(["Build","Luck","Capacity","Zone","Luck cap","Chance per pan","Pans on average","Pans per hour","Hours on average"]);
@@ -26592,7 +26681,7 @@ renderBuilds();render();loadBList();
       <li>Every way of grouping the items is compared: all in one place, two stops, or one stop each. If you turn on walking between zones, each extra stop adds the walking time you set. Either way, if fewer stops is within 15% of the best, fewer stops is picked so you don't have to keep moving.<\/li>
       <li>The Void is only used when an item doesn't drop anywhere else, because its loot pool changes.<\/li>
     <\/ul><\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// A luck cap gives less luck than its number. Measured on 326k capped minerals in 17 zones (GalaxisHub log, 20/11/26):
 // every cap from 100 to 10,000 behaved like 56% of its number (0.54 - 0.60 by zone). So a cap of C counts as C x 0.56 here.
@@ -26604,7 +26693,7 @@ const luckMult=()=>(+LUCKX.ev||1)*(LUCKX.auto?2/3:1);
 const effLuck=()=>(+S.luck||1)*luckMult();
 function luckxWire(after){const ev=document.getElementById("luckEv"),au=document.getElementById("luckAuto");if(!ev)return;
   ev.value=String(LUCKX.ev||1);au.checked=!!LUCKX.auto;
-  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent=m===1?"":"Using "+Math.round(effLuck()).toLocaleString()+" luck ("+(Math.round(m*100)/100)+"× what you typed)"}};
+  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent="Using "+Math.round(effLuck()).toLocaleString()+" luck (×"+(Math.round(m*100)/100)+")"}};
   const ch=()=>{LUCKX={ev:+ev.value||1,auto:au.checked};try{localStorage.setItem("pt-luckx",JSON.stringify(LUCKX))}catch(e){}note();after()};
   ev.addEventListener("change",ch);au.addEventListener("change",ch);document.getElementById("luck").addEventListener("input",()=>setTimeout(note));note()}
 
@@ -26673,7 +26762,7 @@ function renderWant(){$("want").innerHTML=S.w.map((w,i)=>{const m=findMin(w.m);c
   return \`<div class="wrow"><span class="n">\${i+1}<\/span><input type="search" data-wm="\${i}" value="\${esc(w.m)}" placeholder="Mineral, e.g. \${["Gold","Onyx","Diamond"][i]}" autocomplete="off" aria-label="Item \${i+1}"><input type="number" min="1" data-wn="\${i}" value="\${esc(w.n)}" placeholder="How many" aria-label="How many of item \${i+1}"><span class="ok" id="ok\${i}"><\/span><\/div>\`}).join("");S.w.forEach((_,i)=>okText(i));
   $("want").querySelectorAll("[data-wm]").forEach(inp=>{const i=+inp.dataset.wm;makeAC({inp,free:true,items:ACITEMS,icon:()=>{const m=findMin(S.w[i].m);return m&&m.ic},
     pick:x=>{S.w[i].m=x.n;save();okText(i);render()}})})}
-function okText(i){const w=S.w[i];const m=findMin(w.m);const el=$("ok"+i);el.className="ok"+(w.m&&!m?" bad":"");el.innerHTML=w.m&&!m?"Not a mineral with known drop rates":m?\`<span class="rr" style="--rc:\${rc(m.r)}">\${m.r}<\/span>\`:"";el.hidden=!w.m}
+function okText(i){const w=S.w[i];const m=findMin(w.m);const el=$("ok"+i);el.className="ok"+(w.m&&!m?" bad":"");el.innerHTML=w.m&&!m?"Not a mineral with known drop rates":m?\`<span class="rr" style="--rc:\${rc(m.r)}">\${m.r}<\/span>\`:""}
 function stopHTML(s,k,many){const capH=s.cap==null?\`<span class="cap none">No cap<\/span>\`:\`<span class="cap">Luck cap \${fmt(s.cap,0)}<\/span>\`;
   return \`<div class="stop"><div class="sh"><span>\${many?\`<span class="num">\${k+1}<\/span>\`:""}<b><span class="lk" data-location="\${esc(baseLoc(s.z))}">\${esc(s.z)}<\/span><\/b>\${isVoid(s.z)?' <span class="hint">(loot pool changes)<\/span>':""}<\/span>\${capH}<\/div>
   <div class="items">\${s.its.map(x=>\`<div class="item"><span class="mn mlink" data-mineral="\${esc(x.g.m.n)}" title="Open \${esc(x.g.m.n)}">\${x.g.m.ic?\`<img src="\${x.g.m.ic}" alt="">\`:""}<span><b>\${fmt(x.g.n,0)}× \${esc(x.g.m.n)}<\/b>\${enchTag(x.g.m.r)}<\/span><\/span><span class="v">\${x.pans<1?"":"~"}\${pansW(x.pans)}<\/span><span class="sub">\${oneInD(x.e)} per mineral\${hrs(x.pans)?", about "+hrs(x.pans):""}<\/span><\/div>\`).join("")}<\/div>
@@ -26718,7 +26807,7 @@ window.ptYouChanged=()=>window.ptRefresh();
   const step=q=>q<100?5:q<250?4:3;
   const relicsAt=n=>{const out=[];let last=0;while(true){const q=last+step(last);if(q>n)return {got:out.length,next:q};out.push(q);last=q}};
   let N="";try{N=localStorage.getItem("dq-n")||""}catch(e){}
-  const draw=()=>{const n=Math.max(0,Math.floor(+$("dqN").value||0));if(!$("dqN").value){$("dqOut").innerHTML="";return}
+  const draw=()=>{const n=Math.max(0,Math.floor(+$("dqN").value||0));if(!$("dqN").value){$("dqOut").textContent="Type how many quests you've done to see your luck, your relics and when the next one comes.";return}
     const r=relicsAt(n);
     $("dqOut").innerHTML=\`<b>+\${fmt(n*3,0)} luck<\/b> from his quests · <b>\${fmt(r.got,0)} relic\${r.got===1?"":"s"}<\/b> so far · next relic at quest <b>\${fmt(r.next,0)}<\/b> (\${fmt(r.next-n,0)} to go)\${n<100?\` · his ring's blueprint at 100 (\${fmt(100-n,0)} to go)\`:""}\`};
   $("dqN").value=N;$("dqN").addEventListener("input",()=>{try{localStorage.setItem("dq-n",$("dqN").value)}catch(e){}draw()});draw()})();
@@ -30583,7 +30672,7 @@ buildMats();refresh();
     <\/ul>
   <\/section>
   <p class="hint">Roll data from the game's equipment files (1★ to 5★ checked value by value against the community export).<\/p>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(()=>{
 // every craftable piece with its reforge numbers, from the shared equipment data (src/data/equip.js).
@@ -30669,8 +30758,8 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-goal]");if
   const cm=e.target.closest("[data-clm]");if(cm){S.clm=cm.dataset.clm;save();render();return}
   const st=e.target.closest("[data-star]");if(st){S.star=+st.dataset.star;save();render()}});
 function render(){const it=BY[S.item];$("item").value=S.item;if(document.activeElement!==$("done"))$("done").value=S.done;if(document.activeElement!==$("pct"))$("pct").value=S.pct;if(document.activeElement!==$("bud"))$("bud").value=S.bud;if(document.activeElement!==$("floor"))$("floor").value=S.floor;if(document.activeElement!==$("rise"))$("rise").value=S.rise;
-  document.querySelectorAll("[data-goal]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.goal===S.goal)));document.querySelectorAll("[data-mast]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mast===+S.mast)));document.querySelectorAll("[data-clm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.clm===S.clm)));$("cl").checked=!!S.cl;$("clmW").hidden=!S.cl;
-  document.querySelectorAll("[data-star]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.star===+S.star)));$("pctF").hidden=S.goal!=="pct";
+  document.querySelectorAll("[data-goal]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.goal===S.goal)));document.querySelectorAll("[data-mast]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mast===+S.mast)));document.querySelectorAll("[data-clm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.clm===S.clm)));$("cl").checked=!!S.cl;$("clmW").querySelectorAll("button").forEach(b=>b.disabled=!S.cl);
+  document.querySelectorAll("[data-star]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.star===+S.star)));{const on=S.goal==="pct";$("pct").disabled=!on;$("pctF").classList.toggle("ptoff",!on)}
   const r0=Math.max(0,Math.floor(+S.done||0)),pc=Math.min(100,Math.max(0,+S.pct||0));
   const all=it.st.reduce((a,s)=>a*steps(s),1),PL=plan(it,pc),q=PL.q(0);
   const goalTxt=S.goal==="max"?"a 100% roll (every stat maxed)":\`a roll of \${fmt(pc,1)}% or better\`;
@@ -30679,7 +30768,7 @@ function render(){const it=BY[S.item];$("item").value=S.item;if(document.activeE
   const kAvg=(()=>{let t=0,surv=1;for(let i=0;i<=PL.cap&&surv>1e-12;i++){t+=surv;surv*=1-PL.q(i)}return surv>1e-12&&PL.qEnd>0?t+surv/PL.qEnd:t})();
   const bud=parseMoney(S.bud),hasB=isFinite(bud)&&bud>0,lim=hasB?bud:LIMIT[it.c]||1e12,ok=isFinite(c90)&&c90<=lim;
   const kb=hasB?affordable(it.p,r0,bud):0,pb=hasB?pWithin(PL,kb):0;
-  const budLine=hasB?\`<p class="hint">With \${money(bud,it.c)} you can afford \${fmt(kb,0)} reforge\${kb===1?"":"s"}: about a \${pb>=0.9995?"100":pb<0.001&&pb>0?"<0.1":fmt(pb*100,1)}% chance of \${goalTxt}.<\/p>\`:"";
+  const budLine=!hasB?\`<p class="hint">Type the money you can spend above to see your chance within it.<\/p>\`:hasB?\`<p class="hint">With \${money(bud,it.c)} you can afford \${fmt(kb,0)} reforge\${kb===1?"":"s"}: about a \${pb>=0.9995?"100":pb<0.001&&pb>0?"<0.1":fmt(pb*100,1)}% chance of \${goalTxt}.<\/p>\`:"";
   const verdict=q>=1?\`<div class="verdict ok"><b>Every reforge gets it<\/b>Nothing about this item can roll lower.<\/div>\`
     :ok?\`<div class="verdict ok"><b>Recommended budget: \${money(c90,it.c)}<\/b>That's enough for about \${fmt(k90,0)} reforge\${k90===1?"":"s"}, which gets \${goalTxt} 9 times out of 10. On average it takes \${fmt(kAvg,kAvg<10?1:0)} reforge\${kAvg<1.5?"":"s"} and \${money(ce,it.c)}.<\/div>\`
     :hasB?\`<div class="verdict no"><b>A 90% chance is over your budget<\/b>It takes about \${big(k90)} reforges and \${money(c90,it.c)}.<\/div>\`
@@ -30874,7 +30963,7 @@ ptEquipmentEditor({
       <li>Want to keep your current museum and only make it better? Use the Improve my museum.<\/li>
     <\/ul>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);
@@ -30927,8 +31016,8 @@ function render(){
   document.querySelectorAll("[data-mod]").forEach(c=>c.checked=S.mods.includes(c.dataset.mod));$("ownOnly").checked=!!S.own;
   const r=last=solve();
   const sk=S.skip||[];$("skipped").innerHTML=sk.length?\`<div class="skipped"><span class="lab">Skipped for now<\/span>\${sk.map(n=>\`<button type="button" class="chip" data-unskip="\${esc(n)}" title="Put \${esc(n)} back in the running">\${esc(n)} ✕<\/button>\`).join("")}<button type="button" class="btn" data-unskip="*" data-lx="l-8f622a">Unskip all<\/button><\/div>\`:"";
-  $("tot").innerHTML=STATS.filter(s=>r.totals[s]).map(s=>\`<div class="\${r.totals[s]<0?"neg":""}"><span>\${s}<\/span><b title="1× base \${r.totals[s]<0?"−":"+"} \${fmt(Math.abs(r.totals[s]),3)}× from the museum">\${fmt(1+r.totals[s],3)}×<\/b><\/div>\`).join("")||'<p class="hint">Turn up at least one stat to get a suggestion.<\/p>';
-  $("board").innerHTML=ptMuseumView(r.board,{skip:true,empty:S.own?"No owned mineral helps here":"Nothing here helps your goal"});
+  $("tot").innerHTML=STATS.map(s=>[s,r.totals[s]=r.totals[s]||0][0]).map(s=>\`<div class="\${r.totals[s]<0?"neg":r.totals[s]?"":"zero"}"><span>\${s}<\/span><b title="1× base \${r.totals[s]<0?"−":"+"} \${fmt(Math.abs(r.totals[s]),3)}× from the museum">\${fmt(1+r.totals[s],3)}×<\/b><\/div>\`).join("");
+  $("board").innerHTML=ptMuseumView(r.board,{skip:true,empty:S.own?"No owned mineral helps here":Object.values(S.w).some(x=>x>0)?"Nothing here helps your goal":"Turn up at least one stat"});
 }
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.w){if(t.value===""&&t.type==="number")return;const v=Math.round(Math.min(5,Math.max(0,+t.value||0))*100)/100;S.w[t.dataset.w]=v;if(!v)delete S.w[t.dataset.w];save();render()}});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.mod){S.mods=t.checked?[...new Set([...S.mods,t.dataset.mod])]:S.mods.filter(x=>x!==t.dataset.mod);if(!S.mods.includes("None"))S.mods.push("None");save();render()}else if(t.id==="ownOnly"){S.own=t.checked;save();render()}});
@@ -31275,7 +31364,7 @@ window.addEventListener("storage",()=>drawInputs());window.ptStoreChanged=()=>{}
       <li>Upgrade bonuses and prices come from the Mad Scientist's upgrade list.<\/li>
     <\/ul>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);
@@ -31295,11 +31384,11 @@ function render(){const R=rows(),pts=U[S.sl].points,u=used();
   $("pts").className="pts"+(u>pts?" over":"");$("pts").innerHTML=\`\${u} / \${pts} <small>points used<\/small>\`;
   $("ups").innerHTML=R.map((r,i)=>{const t=S.t[key(r)]||0;const m=MIN[r.mat.toLowerCase()];const left=pts-u+t*r.pc;const maxNow=Math.min(r.max,Math.floor(left/r.pc));
     return \`<div class="up"><div><b>\${esc(r.stat)}<\/b><span class="c">$\${fmt(r.cost,0)} per tier, \${r.pc} pt\${r.pc>1?"s":""}\${r.perk?"":" per tier"}<\/span><br><span class="mat" data-mineral="\${esc(r.mat)}" title="Ctrl+click to open \${esc(r.mat)}">\${m&&m.ic?\`<img src="\${m.ic}" alt="">\`:""}\${esc(r.mat)}<\/span><\/div>
-      \${r.perk?\`<label class="sw rng"><input type="checkbox" data-perk="\${i}"\${t?" checked":""}\${!t&&maxNow<1?" disabled":""}> \${t?"Unlocked":"Unlock"}\${!t&&maxNow<1?" (not enough points)":""}<\/label><div class="gain">\${t?"on":""}<\/div>\`
-      :\`<div class="rng"><input type="range" min="0" max="\${r.max}" value="\${t}" data-tier="\${i}" aria-label="\${esc(r.stat)} tiers"><output>\${t} / \${r.max}<\/output><\/div><div class="gain">\${t?"+"+fmt(r.per*t,2):""}<\/div>\`}<\/div>\`}).join("");
+      \${r.perk?\`<label class="sw rng"><input type="checkbox" data-perk="\${i}"\${t?" checked":""}\${!t&&maxNow<1?" disabled":""}> \${t?"Unlocked":"Unlock"}\${!t&&maxNow<1?" (not enough points)":""}<\/label><div class="gain\${t?"":" zero"}">\${t?"on":"off"}<\/div>\`
+      :\`<div class="rng"><input type="range" min="0" max="\${r.max}" value="\${t}" data-tier="\${i}" aria-label="\${esc(r.stat)} tiers"><output>\${t} / \${r.max}<\/output><\/div><div class="gain\${t?"":" zero"}">+\${fmt(r.per*t,2)}<\/div>\`}<\/div>\`}).join("");
   const s=P.gear.sluices.find(x=>x.name===S.sl);const base={Luck:n(s.luck),Capacity:n(s.capacity),Efficiency:n(s.efficiency),Toughness:n(s.toughness),"Size Boost":0};
   const add={};R.forEach(r=>{if(!r.perk)add[r.stat]=(add[r.stat]||0)+r.per*(S.t[key(r)]||0)});
-  $("stats").innerHTML=Object.keys(base).filter(k=>base[k]||add[k]).map(k=>\`<div class="st"><span class="lab">\${k}<\/span><b>\${fmt(base[k]+(add[k]||0),2)}<\/b>\${add[k]?\`<small>+\${fmt(add[k],2)} from upgrades<\/small>\`:\`<small data-lx="l-87ddc0">no upgrades<\/small>\`}<\/div>\`).join("");
+  $("stats").innerHTML=Object.keys(base).filter(k=>base[k]||add[k]).map(k=>\`<div class="st"><span class="lab">\${k}<\/span><b>\${fmt(base[k]+(add[k]||0),2)}<\/b>\${add[k]?\`<small title="From upgrades">+\${fmt(add[k],2)} added<\/small>\`:\`<small data-lx="l-87ddc0">no upgrades<\/small>\`}<\/div>\`).join("");
   $("perks").innerHTML=R.filter(r=>r.perk&&S.t[key(r)]).map(r=>\`<span>\${esc(r.stat)}<\/span>\`).join("");
   let cash=0;const mats={};R.forEach(r=>{const t=S.t[key(r)]||0;if(!t)return;cash+=r.cost*t;mats[r.mat]=(mats[r.mat]||0)+t});
   $("costs").innerHTML=\`<li><span>Cash<\/span><b class="mono">$\${fmt(cash,0)}<\/b><\/li>\`+Object.entries(mats).map(([k,v])=>\`<li><span data-mineral="\${esc(k)}">\${esc(k)}<\/span><span class="mono">\${v} tier\${v>1?"s":""}<\/span><\/li>\`).join("")+(cash?"":'<li class="hint">Nothing upgraded yet.<\/li>');
@@ -31639,7 +31728,7 @@ render();
       <div class="hidl" id="shHid"><\/div>
       <div class="tw"><table class="t cards" id="shovels"><\/table><\/div><\/div>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);
@@ -31688,7 +31777,7 @@ function cats(){try{localStorage.setItem("pmu-catf",JSON.stringify(CF))}catch(e)
   $("catSlot").innerHTML=chip("slot","",!CF.slot)+slots.map(v=>chip("slot",v,CF.slot===v)).join("");
   $("catER").innerHTML=\`<button type="button" class="chip" data-cf="erall" data-v="" aria-pressed="\${!CF.er.length}">All<\/button>\`+[...ers].reverse().map(v=>\`<button type="button" class="chip r" data-cf="er" data-v="\${esc(v)}" style="--rc:\${rc(v)}" aria-pressed="\${CF.er.includes(v)}">\${esc(v)}<\/button>\`).join("");
   const rows=catRows();const busy=CF.q||CF.m||CF.slot||CF.er.length;
-  $("catN").textContent=busy?\`\${rows.length} of \${CROWS.length} items\`:\`\${CROWS.length} items\`;$("catClr").hidden=!busy;
+  $("catN").textContent=busy?\`\${rows.length} of \${CROWS.length} items\`:\`\${CROWS.length} items\`;$("catClr").disabled=!busy;
   $("cats").innerHTML=\`<thead><tr><th>Equipment<\/th><th>Rarity<\/th><th>Catalyst<\/th><\/tr><\/thead><tbody>\${rows.map(x=>
     \`<tr><td class="nm">\${window.ptIc?ptIc(x.e,"Equipment"):""}\${esc(x.e)}<\/td><td><span class="rr" style="--rc:\${x.er?rc(x.er):"var(--muted)"}">\${esc((x.er+" "+x.slot).trim())}<\/span><\/td><td><span class="mat lk" data-mineral="\${esc(x.c)}" title="Ctrl+click to open \${esc(x.c)}">\${x.ic?\`<img src="\${x.ic}" alt="" width="22" height="22" loading="lazy">\`:""}\${esc(x.c)}<\/span><\/td><\/tr>\`).join("")||'<tr><td colspan="3" class="muted">Nothing matches.<\/td><\/tr>'}<\/tbody>\`}
 $("catQ").oninput=e=>{CF.q=e.target.value;cats()};$("catM").onchange=e=>{CF.m=e.target.value;cats()};$("catS").onchange=e=>{CF.s=e.target.value;cats()};
@@ -31771,9 +31860,6 @@ segSync();setTab(TABS.some(t=>t[0]===tab)?tab:"mut");
       <button type="button" class="chip dirb" id="dir" aria-label="Sort direction"><\/button>
     <\/div>
     <div class="frow" id="lvls"><span class="lab">Values<\/span><\/div>
-    <div class="frow" id="slots" hidden><span class="lab">Type<\/span><\/div>
-    <div class="frow" id="stats" hidden><span class="lab">Has stat<\/span><\/div>
-    <div class="frow" id="matchRow" hidden><span class="lab">Match<\/span><button type="button" class="chip sm" data-match="all" title="Show items that have every stat you picked">All picked<\/button><button type="button" class="chip sm" data-match="any" title="Show items that have at least one of the stats you picked">Any picked<\/button><\/div>
     <div class="frow" id="rars"><span class="lab">Rarity<\/span><\/div>
     <div class="frow"><span class="lab">Show<\/span>
       <button type="button" class="chip" id="moreF" aria-expanded="false"><\/button>
@@ -31784,9 +31870,12 @@ segSync();setTab(TABS.some(t=>t[0]===tab)?tab:"mut");
       <button type="button" class="chip" id="unhide" hidden><\/button>
       <select id="fBp" aria-label="Filter by blueprint"><option value="">Blueprint: any<\/option><option value="yes">Needs a blueprint<\/option><option value="no">No blueprint needed<\/option><\/select>
       <span class="count" id="count" aria-live="polite"><\/span><button type="button" class="btn" id="toImg" data-lx="l-834563">Save as image<\/button><\/div>
+    <div class="frow" id="slots" hidden><span class="lab">Type<\/span><\/div>
+    <div class="frow" id="stats" hidden><span class="lab">Has stat<\/span><\/div>
+    <div class="frow" id="matchRow" hidden><span class="lab">Match<\/span><button type="button" class="chip sm" data-match="all" title="Show items that have every stat you picked">All picked<\/button><button type="button" class="chip sm" data-match="any" title="Show items that have at least one of the stats you picked">Any picked<\/button><\/div>
   <\/section>
   <div id="list" data-export data-lx="l-flex-col-g10"><\/div>
-  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <div class="scrim" id="scrim" hidden><div class="page" id="page" role="dialog" aria-modal="true" aria-labelledby="pname"><\/div><\/div>
 
@@ -32553,7 +32642,7 @@ function upCandidates(){
 function renderUp(){
   const on=S.showUp===true;$("showUp").checked=on;$("upBody").hidden=!on;$("upTap").checked=!!S.upTap;$("upTapL").hidden=!on;
   $("upGoal").innerHTML=[...UGOALS.map(([n])=>n),"Custom"].map(n=>\`<button type="button" class="chip" data-ug="\${esc(n)}" aria-pressed="\${(S.upGoal||"Luck")===n}">\${esc(n)}<\/button>\`).join("");renderUcw();
-  $("upCat").innerHTML=(S.upMode==="path"?[]:UCAT).map(([v,n])=>\`<button type="button" class="chip" data-ucat="\${v}" aria-pressed="\${(S.upCat||"all")===v}">\${n}<\/button>\`).join("");$("upCat").parentElement.hidden=S.upMode==="path";
+  $("upCat").innerHTML=UCAT.map(([v,n])=>\`<button type="button" class="chip" data-ucat="\${v}" aria-pressed="\${(S.upCat||"all")===v}"\${S.upMode==="path"?\` disabled title="The upgrade path uses every type"\`:""}>\${n}<\/button>\`).join("");
   $("upSort").innerHTML=[["list","Top 10"],["path","Upgrade path"]].map(([v,n])=>\`<button type="button" class="chip" data-um="\${v}" aria-pressed="\${(S.upMode||"list")===v}">\${n}<\/button>\`).join("")+(\`<button type="button" class="chip" data-uev="1" aria-pressed="\${!!S.upEvent}" title="Event and limited-time gear you can't just go and get">Include event gear<\/button>\`);
   if(!on){$("upList").innerHTML="";$("upHint").textContent="";return}
   renderUpList()}
@@ -32635,6 +32724,8 @@ document.addEventListener("input",()=>{setupTouched=true},true);document.addEven
 function setupSync(){if(!setupTouched)return;clearTimeout(setupT);setupT=setTimeout(()=>{try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread0()},300)}
 document.getElementById("skipSetup").onclick=()=>{try{window.parent.show("start")}catch(e){}};
 document.addEventListener("click",e=>{if(!e.target.closest("#spSet"))return;try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread();toast("Your stats updated")});
+// always in the Your stats table, also at 0, so the table keeps its height
+const MAINST=new Set(["Luck","Capacity","Size Boost","Modifier Boost","Sell Boost","Dig Strength","Shake Strength","Dig Speed","Shake Speed"]);
 function render(){try{$("sunWrap").hidden=sunGear(S).length<2}catch(e){}
   document.querySelectorAll("[data-source]").forEach(label=>{
     const item=S.slots[label.dataset.source],used=!!item?.n;
@@ -32646,7 +32737,7 @@ function render(){try{$("sunWrap").hidden=sunGear(S).length<2}catch(e){}
   renderIso();renderParts();renderUp();
   const r=compute(effState());
   const f=(s,v)=>PCT.has(s)?fmt(v,1)+"%":fmt(v,s==="Luck"||s==="Capacity"?0:1);
-  $("out").innerHTML=\`<table class="out"><tr><th>Stat<\/th><th>Gear<\/th><th>Boost pile<\/th><th>Total<\/th><th class="bkc" title="Show this stat in the detailed breakdown">Breakdown<\/th><\/tr>\${STATS.map(s=>{const show=r.base[s]||r.tot[s]||s==="Luck";if(!show)return "";const on=!(S.brkHide||[]).includes(s);
+  $("out").innerHTML=\`<table class="out"><tr><th>Stat<\/th><th>Gear<\/th><th>Boost pile<\/th><th>Total<\/th><th class="bkc" title="Show this stat in the detailed breakdown">Breakdown<\/th><\/tr>\${STATS.map(s=>{const show=r.base[s]||r.tot[s]||MAINST.has(s);if(!show)return "";const on=!(S.brkHide||[]).includes(s);
     return \`<tr class="\${s==="Luck"?"big":""}"><td>\${s}<\/td><td>\${f(s,r.base[s]+r.flat[s])}<\/td><td>\${["Toughness","Inventory Size"].includes(s)?"-":"×"+fmt(1+r.pile[s],2)}<\/td><td class="tot">\${f(s,r.tot[s])}<\/td><td class="bkc"><button type="button" class="sw2" role="switch" data-bstat="\${esc(s)}" aria-checked="\${on}" aria-label="Show \${esc(s)} in the detailed breakdown" title="\${on?"Shown":"Hidden"} in the detailed breakdown"><\/button><\/td><\/tr>\`}).join("")}<\/table>
     <p class="hint" data-lx="l-d43169">\${[r.ev>1?\`Events multiply final luck by ×\${r.ev}.\`:"",r.luckMult>1?\`Your trinket multiplies final luck by ×\${fmt(r.luckMult,2)}.\`:"",r.mt.n?\`Museum: \${r.mt.n} display\${r.mt.n===1?"":"s"} counted.\`:"No museum counted.",...r.notes].filter(Boolean).join(" ")}<\/p>\`;
   const mtS=musTotals(S);$("musTxt").textContent=S.mus==="none"?"":mtS.n?Object.entries(mtS.t).filter(([,v])=>v).map(([k,v])=>\`\${k} \${v<0?"−":"+"}\${fmt(Math.abs(v),3)}×\`).join(", "):"That museum board is empty. Fill it in on the Museum planner page.";
@@ -34635,7 +34726,7 @@ window.ptYouChanged=yDraw;window.ptRefresh=yDraw;yDraw();
     <div class="rt-stops" id="rtStops"><\/div>
     <ul class="rt-issues" id="rtIssues"><\/ul>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const ORDER=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
@@ -34689,7 +34780,7 @@ function summary(){const {rows,tot,got,done,cost}=calc();const mode=S.pm||"effor
   const pct=mode==="effort"?(wt?wg/wt*100:0):(tot?got/tot*100:0);
   document.querySelectorAll("[data-pm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.pm===mode)));
   $("pLab").textContent=\`Progress \${mode==="effort"?"by effort":"by item count"}: \${pct>=99.95||pct===0?fmt(pct,0):pct<0.1?"<0.1":fmt(pct,1)}%\`;$("pbarW").setAttribute("aria-valuenow",pct.toFixed(1));
-  $("pNote").textContent=mode==="effort"?(rows.length?"Each material counts by how rare it is (its best drop odds).":""):"Every item counts the same, however rare it is.";
+  $("pNote").textContent=mode==="effort"?"Rarer materials count for more, by drop odds.":"Every item counts the same, however rare it is.";
   $("sum").innerHTML=\`<div><span class="lab">Materials ready<\/span><b>\${done} / \${rows.length}<\/b><\/div><div><span class="lab">Items collected<\/span><b>\${fmt(got,0)} / \${fmt(tot,0)}<\/b><\/div><div><span class="lab">Crafting fees<\/span><b>$\${fmt(cost,0)}<\/b><\/div>\`;
   $("pbar").style.width=pct+"%";pie(rows,mode);return rows}
 const PAL=["#2a9d8f","#e76f51","#7b61ff","#e9b949","#3a86ff","#e05fa8","#7fae6e","#8d99a6"];
@@ -44578,6 +44669,64 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     scrim = document.getElementById("scrim"),
     menuBtn = document.getElementById("menuBtn");
   const frames = {};
+  // Boxes that keep their height (runs in every tool's page): when the text or tiles inside change, the box stays as tall as it
+  // has been at this width, so nothing under it jumps. A big drop (more than 140px) is a real change of content: the box follows it.
+  // The 20px slack is for a scrollbar that comes and goes.
+  function ptSteadyInit() {
+    const HOLD = {
+      calc: "#toolsCard,#out,#musTxt,#upHint",
+      upgrade: "#hint",
+      odds: "#sum",
+      boosts: ".modsec",
+      buildcmp: "#sum,#tbl,#blds",
+      craftquality: "#verdict",
+      reforge: "#res",
+      museumfind: "#tot,#board",
+      museumopt: "#curSum",
+      sizefinder: "#uout,#out",
+      pansize: "#out,#distCard,#need",
+      mododds: "#oneOut,#tbl",
+      minmuts: "#pinfo",
+      mechanics: "section:has(#night)",
+      tierlist: "#pool",
+      dredge: "#dqOut,#plan",
+      checklist: "#pNote",
+      moneymaker: "#bsum",
+      farmroute: "#cInfo,#cGrid",
+      bestcap: "#count",
+      sluiceplan: "#stats,#costs",
+      rpm: "#out",
+      runes: "#slots",
+    };
+    const LIM = 140;
+    const watch = (el, fn) => new MutationObserver(fn).observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    const hold = (el) => {
+      let top = 0, w = 0;
+      const fit = () => {
+        el.style.minHeight = "";
+        const r = el.getBoundingClientRect();
+        if (!r.width) { top = 0; return; }
+        if (Math.abs(r.width - w) > 20) { w = r.width; top = r.height; return; }
+        if (r.height >= top - 0.5 || top - r.height > LIM) { top = r.height; return; }
+        const c = getComputedStyle(el), n = (k) => parseFloat(c[k]) || 0;
+        el.style.minHeight = (c.boxSizing === "border-box" ? top : top - n("paddingTop") - n("paddingBottom") - n("borderTopWidth") - n("borderBottomWidth")) + "px";
+      };
+      watch(el, fit);
+      new ResizeObserver(() => { const n = el.getBoundingClientRect().width; if (Math.abs(n - w) > 20) fit(); }).observe(el);
+    };
+    // a "12 of 89" counter keeps its width, so the filter row doesn't re-wrap
+    const wide = (el) => {
+      let top = 0;
+      const see = () => { const n = el.getBoundingClientRect().width; if (n > top) top = n; return n; };
+      watch(el, () => { el.style.minWidth = ""; if (see() < top) el.style.minWidth = Math.ceil(top) + "px"; });
+      new ResizeObserver(see).observe(el);
+    };
+    document.addEventListener("DOMContentLoaded", () => {
+      const q = HOLD[document.documentElement.dataset.tool];
+      if (q) document.querySelectorAll(q).forEach(hold);
+      document.querySelectorAll(".filters .count:not(label *)").forEach(wide);
+    });
+  }
   // ---- picture helpers shared by every tool (runs at the top of each tool's page) ----
   function ptFrameInit() {
     var P = window.parent;
@@ -45069,7 +45218,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 828<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 830<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -45301,7 +45450,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
   }
   const CSS_FOR = {};
   const cssFor = (id) => CSS_FOR[id] || (CSS_FOR[id] = cssUnits().filter(([, t]) => !t || t.includes(id)).map(([x]) => x).join("\n"));
-  const PRE_JS = "<script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+  const PRE_JS = "<script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptSteadyInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
   const preFor = (id) => PRE0 + "<style data-site>" + cssFor(id) + "</style>" + PRE_JS;
 
   function syncTheme(f) {

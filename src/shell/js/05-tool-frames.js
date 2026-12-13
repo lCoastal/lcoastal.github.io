@@ -1,3 +1,61 @@
+// Boxes that keep their height (runs in every tool's page): when the text or tiles inside change, the box stays as tall as it
+// has been at this width, so nothing under it jumps. A big drop (more than 140px) is a real change of content: the box follows it.
+// The 20px slack is for a scrollbar that comes and goes.
+function ptSteadyInit() {
+  const HOLD = {
+    calc: "#toolsCard,#out,#musTxt,#upHint",
+    upgrade: "#hint",
+    odds: "#sum",
+    boosts: ".modsec",
+    buildcmp: "#sum,#tbl,#blds",
+    craftquality: "#verdict",
+    reforge: "#res",
+    museumfind: "#tot,#board",
+    museumopt: "#curSum",
+    sizefinder: "#uout,#out",
+    pansize: "#out,#distCard,#need",
+    mododds: "#oneOut,#tbl",
+    minmuts: "#pinfo",
+    mechanics: "section:has(#night)",
+    tierlist: "#pool",
+    dredge: "#dqOut,#plan",
+    checklist: "#pNote",
+    moneymaker: "#bsum",
+    farmroute: "#cInfo,#cGrid",
+    bestcap: "#count",
+    sluiceplan: "#stats,#costs",
+    rpm: "#out",
+    runes: "#slots",
+  };
+  const LIM = 140;
+  const watch = (el, fn) => new MutationObserver(fn).observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  const hold = (el) => {
+    let top = 0, w = 0;
+    const fit = () => {
+      el.style.minHeight = "";
+      const r = el.getBoundingClientRect();
+      if (!r.width) { top = 0; return; }
+      if (Math.abs(r.width - w) > 20) { w = r.width; top = r.height; return; }
+      if (r.height >= top - 0.5 || top - r.height > LIM) { top = r.height; return; }
+      const c = getComputedStyle(el), n = (k) => parseFloat(c[k]) || 0;
+      el.style.minHeight = (c.boxSizing === "border-box" ? top : top - n("paddingTop") - n("paddingBottom") - n("borderTopWidth") - n("borderBottomWidth")) + "px";
+    };
+    watch(el, fit);
+    new ResizeObserver(() => { const n = el.getBoundingClientRect().width; if (Math.abs(n - w) > 20) fit(); }).observe(el);
+  };
+  // a "12 of 89" counter keeps its width, so the filter row doesn't re-wrap
+  const wide = (el) => {
+    let top = 0;
+    const see = () => { const n = el.getBoundingClientRect().width; if (n > top) top = n; return n; };
+    watch(el, () => { el.style.minWidth = ""; if (see() < top) el.style.minWidth = Math.ceil(top) + "px"; });
+    new ResizeObserver(see).observe(el);
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    const q = HOLD[document.documentElement.dataset.tool];
+    if (q) document.querySelectorAll(q).forEach(hold);
+    document.querySelectorAll(".filters .count:not(label *)").forEach(wide);
+  });
+}
 // ---- picture helpers shared by every tool (runs at the top of each tool's page) ----
 function ptFrameInit() {
   var P = window.parent;
@@ -721,7 +779,7 @@ function cssUnits() {
 }
 const CSS_FOR = {};
 const cssFor = (id) => CSS_FOR[id] || (CSS_FOR[id] = cssUnits().filter(([, t]) => !t || t.includes(id)).map(([x]) => x).join("\n"));
-const PRE_JS = "<script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
+const PRE_JS = "<script>(" + ptFrameInit.toString() + ")()<\/script><script>(" + ptSteadyInit.toString() + ")()<\/script><script>(" + ptShareKit.toString() + ")()<\/script><script>(" + ptExportKit.toString() + ")()<\/script><script>(" + ptEvidence.toString() + ")()<\/script><script>(" + ptDeclutter.toString() + ")()<\/script><script>(" + ptColorize.toString() + ")()<\/script>";
 const preFor = (id) => PRE0 + "<style data-site>" + cssFor(id) + "</style>" + PRE_JS;
 
 function syncTheme(f) {

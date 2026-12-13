@@ -19492,3 +19492,91 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="calc"]) #isoNote>button {
   flex:none;
 }
+
+/* ==== Boxes that don't jump =======================================
+   An option that doesn't apply right now is greyed out where it is, and lines that can be empty keep their place. */
+:where(:root[data-tool]) .ptoff {
+  opacity:.45;
+}
+:where(:root[data-tool]) .ptoff,
+:where(:root[data-tool]) .ptoff input {
+  cursor:not-allowed;
+}
+:where(:root[data-tool]) .chip:disabled,
+:where(:root[data-tool="mutations"]) #catClr:disabled {
+  opacity:.45;
+  cursor:not-allowed;
+}
+:where(:root[data-tool="dredge"]) .wrow .ok {
+  min-height:18px;
+}
+:where(:root:is([data-tool="mododds"],[data-tool="farmroute"],[data-tool="checklist"])) :is(#oneOut,#cInfo,#pNote) {
+  min-height:18px;
+}
+:where(:root[data-tool="farmroute"]) #cList {
+  width:170px;
+}
+:where(:root:is([data-tool="museumfind"],[data-tool="sluiceplan"])) .zero {
+  opacity:.5;
+}
+:where(:root[data-tool="sluiceplan"]) .rng output {
+  flex:none;
+  min-width:72px;
+  white-space:nowrap;
+}
+:where(:root[data-tool="buildcmp"]) .bsrc {
+  min-height:36px;
+}
+:where(:root[data-tool="upgrade"]) #hint,
+:where(:root[data-tool="calc"]) #upHint {
+  min-height:36px;
+}
+:where(:root[data-tool="runes"]) #slots .slot {
+  min-height:150px;
+}
+@media (max-width:1100px) {
+  :where(:root[data-tool="runes"]) #slots {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media (max-width:600px) {
+  :where(:root[data-tool="runes"]) #slots {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  :where(:root[data-tool="runes"]) #slots .slot {
+    min-height:184px;
+  }
+  :where(:root:is([data-tool="minmuts"],[data-tool="moneymaker"])) :is(#pinfo,#bsum) {
+    min-height:36px;
+  }
+  :where(:root[data-tool="dredge"]) #dqOut {
+    min-height:66px;
+  }
+}
+:where(:root[data-tool="calc"]) #enNote {
+  min-height:36px;
+}
+/* the scrollbar's place is kept, so a list that gets short doesn't make the page wider and re-wrap everything */
+:where(:root[data-tool]) {
+  scrollbar-gutter:stable;
+}
+@media (max-width:600px) {
+  :where(:root:is([data-tool="checklist"],[data-tool="bestcap"])) :is(#pNote,#count) {
+    min-height:36px;
+  }
+}
+:where(:root[data-tool="craftquality"]) #verdict .vlow>span {
+  min-height:41px;
+}
+:where(:root[data-tool="calc"]) #out>p.hint {
+  min-height:36px;
+}
+/* these two set their columns further down the file than the rule that stacks them, so it's repeated here */
+@media (max-width:860px) {
+  :where(:root:is([data-tool="checklist"],[data-tool="sluiceplan"])) .split {
+    grid-template-columns:minmax(0,1fr);
+  }
+  :where(:root[data-tool="calc"]) .split>* {
+    min-width:0;
+  }
+}

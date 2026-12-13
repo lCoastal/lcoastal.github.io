@@ -82,8 +82,8 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-goal]");if
   const cm=e.target.closest("[data-clm]");if(cm){S.clm=cm.dataset.clm;save();render();return}
   const st=e.target.closest("[data-star]");if(st){S.star=+st.dataset.star;save();render()}});
 function render(){const it=BY[S.item];$("item").value=S.item;if(document.activeElement!==$("done"))$("done").value=S.done;if(document.activeElement!==$("pct"))$("pct").value=S.pct;if(document.activeElement!==$("bud"))$("bud").value=S.bud;if(document.activeElement!==$("floor"))$("floor").value=S.floor;if(document.activeElement!==$("rise"))$("rise").value=S.rise;
-  document.querySelectorAll("[data-goal]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.goal===S.goal)));document.querySelectorAll("[data-mast]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mast===+S.mast)));document.querySelectorAll("[data-clm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.clm===S.clm)));$("cl").checked=!!S.cl;$("clmW").hidden=!S.cl;
-  document.querySelectorAll("[data-star]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.star===+S.star)));$("pctF").hidden=S.goal!=="pct";
+  document.querySelectorAll("[data-goal]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.goal===S.goal)));document.querySelectorAll("[data-mast]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mast===+S.mast)));document.querySelectorAll("[data-clm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.clm===S.clm)));$("cl").checked=!!S.cl;$("clmW").querySelectorAll("button").forEach(b=>b.disabled=!S.cl);
+  document.querySelectorAll("[data-star]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.star===+S.star)));{const on=S.goal==="pct";$("pct").disabled=!on;$("pctF").classList.toggle("ptoff",!on)}
   const r0=Math.max(0,Math.floor(+S.done||0)),pc=Math.min(100,Math.max(0,+S.pct||0));
   const all=it.st.reduce((a,s)=>a*steps(s),1),PL=plan(it,pc),q=PL.q(0);
   const goalTxt=S.goal==="max"?"a 100% roll (every stat maxed)":`a roll of ${fmt(pc,1)}% or better`;
@@ -92,7 +92,7 @@ function render(){const it=BY[S.item];$("item").value=S.item;if(document.activeE
   const kAvg=(()=>{let t=0,surv=1;for(let i=0;i<=PL.cap&&surv>1e-12;i++){t+=surv;surv*=1-PL.q(i)}return surv>1e-12&&PL.qEnd>0?t+surv/PL.qEnd:t})();
   const bud=parseMoney(S.bud),hasB=isFinite(bud)&&bud>0,lim=hasB?bud:LIMIT[it.c]||1e12,ok=isFinite(c90)&&c90<=lim;
   const kb=hasB?affordable(it.p,r0,bud):0,pb=hasB?pWithin(PL,kb):0;
-  const budLine=hasB?`<p class="hint">With ${money(bud,it.c)} you can afford ${fmt(kb,0)} reforge${kb===1?"":"s"}: about a ${pb>=0.9995?"100":pb<0.001&&pb>0?"<0.1":fmt(pb*100,1)}% chance of ${goalTxt}.</p>`:"";
+  const budLine=!hasB?`<p class="hint">Type the money you can spend above to see your chance within it.</p>`:hasB?`<p class="hint">With ${money(bud,it.c)} you can afford ${fmt(kb,0)} reforge${kb===1?"":"s"}: about a ${pb>=0.9995?"100":pb<0.001&&pb>0?"<0.1":fmt(pb*100,1)}% chance of ${goalTxt}.</p>`:"";
   const verdict=q>=1?`<div class="verdict ok"><b>Every reforge gets it</b>Nothing about this item can roll lower.</div>`
     :ok?`<div class="verdict ok"><b>Recommended budget: ${money(c90,it.c)}</b>That's enough for about ${fmt(k90,0)} reforge${k90===1?"":"s"}, which gets ${goalTxt} 9 times out of 10. On average it takes ${fmt(kAvg,kAvg<10?1:0)} reforge${kAvg<1.5?"":"s"} and ${money(ce,it.c)}.</div>`
     :hasB?`<div class="verdict no"><b>A 90% chance is over your budget</b>It takes about ${big(k90)} reforges and ${money(c90,it.c)}.</div>`

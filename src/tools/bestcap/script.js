@@ -8,7 +8,7 @@ const luckMult=()=>(+LUCKX.ev||1)*(LUCKX.auto?2/3:1);
 const effLuck=()=>(+S.luck||1)*luckMult();
 function luckxWire(after){const ev=document.getElementById("luckEv"),au=document.getElementById("luckAuto");if(!ev)return;
   ev.value=String(LUCKX.ev||1);au.checked=!!LUCKX.auto;
-  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent=m===1?"":"Using "+Math.round(effLuck()).toLocaleString()+" luck ("+(Math.round(m*100)/100)+"× what you typed)"}};
+  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent="Using "+Math.round(effLuck()).toLocaleString()+" luck (×"+(Math.round(m*100)/100)+")"}};
   const ch=()=>{LUCKX={ev:+ev.value||1,auto:au.checked};try{localStorage.setItem("pt-luckx",JSON.stringify(LUCKX))}catch(e){}note();after()};
   ev.addEventListener("change",ch);au.addEventListener("change",ch);document.getElementById("luck").addEventListener("input",()=>setTimeout(note));note()}
 let VIEW_BEST=false;

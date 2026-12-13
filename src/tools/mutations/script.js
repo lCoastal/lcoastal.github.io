@@ -45,7 +45,7 @@ function cats(){try{localStorage.setItem("pmu-catf",JSON.stringify(CF))}catch(e)
   $("catSlot").innerHTML=chip("slot","",!CF.slot)+slots.map(v=>chip("slot",v,CF.slot===v)).join("");
   $("catER").innerHTML=`<button type="button" class="chip" data-cf="erall" data-v="" aria-pressed="${!CF.er.length}">All</button>`+[...ers].reverse().map(v=>`<button type="button" class="chip r" data-cf="er" data-v="${esc(v)}" style="--rc:${rc(v)}" aria-pressed="${CF.er.includes(v)}">${esc(v)}</button>`).join("");
   const rows=catRows();const busy=CF.q||CF.m||CF.slot||CF.er.length;
-  $("catN").textContent=busy?`${rows.length} of ${CROWS.length} items`:`${CROWS.length} items`;$("catClr").hidden=!busy;
+  $("catN").textContent=busy?`${rows.length} of ${CROWS.length} items`:`${CROWS.length} items`;$("catClr").disabled=!busy;
   $("cats").innerHTML=`<thead><tr><th>Equipment</th><th>Rarity</th><th>Catalyst</th></tr></thead><tbody>${rows.map(x=>
     `<tr><td class="nm">${window.ptIc?ptIc(x.e,"Equipment"):""}${esc(x.e)}</td><td><span class="rr" style="--rc:${x.er?rc(x.er):"var(--muted)"}">${esc((x.er+" "+x.slot).trim())}</span></td><td><span class="mat lk" data-mineral="${esc(x.c)}" title="Ctrl+click to open ${esc(x.c)}">${x.ic?`<img src="${x.ic}" alt="" width="22" height="22" loading="lazy">`:""}${esc(x.c)}</span></td></tr>`).join("")||'<tr><td colspan="3" class="muted">Nothing matches.</td></tr>'}</tbody>`}
 $("catQ").oninput=e=>{CF.q=e.target.value;cats()};$("catM").onchange=e=>{CF.m=e.target.value;cats()};$("catS").onchange=e=>{CF.s=e.target.value;cats()};

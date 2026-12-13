@@ -57,8 +57,9 @@ function drawGoal() {
   $("custom").innerHTML = S.goal !== "Custom" ? "" : STATS.map((s) => { const v = +S.w[s] || 0; return `<label><span style="color:var(--pt-no-stat,${statHex(s)})">${s}</span><input type="range" min="0" max="5" step="0.5" value="${v}" data-w="${s}" aria-label="${s} weight"><span class="v${v ? " on" : ""}">${v || "off"}</span></label>`; }).join("") + `<p class="hint">A higher number makes that stat count for more.</p>`;
   const path = S.mode === "setup" && S.sort === "path";
   $("sort").innerHTML = (S.mode === "setup" ? chip("sort", "list", "Top 10", !path) + chip("sort", "path", "Upgrade path", path) : "") + chip("event", "1", "Include event gear", S.event, "Event and limited-time gear you can't just go and get") + chip("tap", "1", "Keep it one tap", S.tap, "Leaves out upgrades that would stop a full pan filling in one dig");
-  $("catRow").hidden = path;
   $("cat").innerHTML = U.cats.map(([v, n]) => chip("cat", v, n, S.cat === v)).join("");
+  // the path uses every type: the row stays, greyed out, so the list doesn't jump
+  $("cat").querySelectorAll("button").forEach((b) => { b.disabled = path; if (path) b.title = "The upgrade path uses every type"; });
 }
 
 // ---- the list ----

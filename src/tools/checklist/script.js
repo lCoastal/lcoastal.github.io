@@ -50,7 +50,7 @@ function summary(){const {rows,tot,got,done,cost}=calc();const mode=S.pm||"effor
   const pct=mode==="effort"?(wt?wg/wt*100:0):(tot?got/tot*100:0);
   document.querySelectorAll("[data-pm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.pm===mode)));
   $("pLab").textContent=`Progress ${mode==="effort"?"by effort":"by item count"}: ${pct>=99.95||pct===0?fmt(pct,0):pct<0.1?"<0.1":fmt(pct,1)}%`;$("pbarW").setAttribute("aria-valuenow",pct.toFixed(1));
-  $("pNote").textContent=mode==="effort"?(rows.length?"Each material counts by how rare it is (its best drop odds).":""):"Every item counts the same, however rare it is.";
+  $("pNote").textContent=mode==="effort"?"Rarer materials count for more, by drop odds.":"Every item counts the same, however rare it is.";
   $("sum").innerHTML=`<div><span class="lab">Materials ready</span><b>${done} / ${rows.length}</b></div><div><span class="lab">Items collected</span><b>${fmt(got,0)} / ${fmt(tot,0)}</b></div><div><span class="lab">Crafting fees</span><b>$${fmt(cost,0)}</b></div>`;
   $("pbar").style.width=pct+"%";pie(rows,mode);return rows}
 const PAL=["#2a9d8f","#e76f51","#7b61ff","#e9b949","#3a86ff","#e05fa8","#7fae6e","#8d99a6"];

@@ -8,7 +8,7 @@ const luckMult=()=>(+LUCKX.ev||1)*(LUCKX.auto?2/3:1);
 const effLuck=()=>(+S.luck||1)*luckMult();
 function luckxWire(after){const ev=document.getElementById("luckEv"),au=document.getElementById("luckAuto");if(!ev)return;
   ev.value=String(LUCKX.ev||1);au.checked=!!LUCKX.auto;
-  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent=m===1?"":"Using "+Math.round(effLuck()).toLocaleString()+" luck ("+(Math.round(m*100)/100)+"× what you typed)"}};
+  const note=()=>{const n=document.getElementById("luckNote");if(n){const m=luckMult();n.textContent="Using "+Math.round(effLuck()).toLocaleString()+" luck (×"+(Math.round(m*100)/100)+")"}};
   const ch=()=>{LUCKX={ev:+ev.value||1,auto:au.checked};try{localStorage.setItem("pt-luckx",JSON.stringify(LUCKX))}catch(e){}note();after()};
   ev.addEventListener("change",ch);au.addEventListener("change",ch);document.getElementById("luck").addEventListener("input",()=>setTimeout(note));note()}
 
@@ -77,7 +77,7 @@ function renderWant(){$("want").innerHTML=S.w.map((w,i)=>{const m=findMin(w.m);c
   return `<div class="wrow"><span class="n">${i+1}</span><input type="search" data-wm="${i}" value="${esc(w.m)}" placeholder="Mineral, e.g. ${["Gold","Onyx","Diamond"][i]}" autocomplete="off" aria-label="Item ${i+1}"><input type="number" min="1" data-wn="${i}" value="${esc(w.n)}" placeholder="How many" aria-label="How many of item ${i+1}"><span class="ok" id="ok${i}"></span></div>`}).join("");S.w.forEach((_,i)=>okText(i));
   $("want").querySelectorAll("[data-wm]").forEach(inp=>{const i=+inp.dataset.wm;makeAC({inp,free:true,items:ACITEMS,icon:()=>{const m=findMin(S.w[i].m);return m&&m.ic},
     pick:x=>{S.w[i].m=x.n;save();okText(i);render()}})})}
-function okText(i){const w=S.w[i];const m=findMin(w.m);const el=$("ok"+i);el.className="ok"+(w.m&&!m?" bad":"");el.innerHTML=w.m&&!m?"Not a mineral with known drop rates":m?`<span class="rr" style="--rc:${rc(m.r)}">${m.r}</span>`:"";el.hidden=!w.m}
+function okText(i){const w=S.w[i];const m=findMin(w.m);const el=$("ok"+i);el.className="ok"+(w.m&&!m?" bad":"");el.innerHTML=w.m&&!m?"Not a mineral with known drop rates":m?`<span class="rr" style="--rc:${rc(m.r)}">${m.r}</span>`:""}
 function stopHTML(s,k,many){const capH=s.cap==null?`<span class="cap none">No cap</span>`:`<span class="cap">Luck cap ${fmt(s.cap,0)}</span>`;
   return `<div class="stop"><div class="sh"><span>${many?`<span class="num">${k+1}</span>`:""}<b><span class="lk" data-location="${esc(baseLoc(s.z))}">${esc(s.z)}</span></b>${isVoid(s.z)?' <span class="hint">(loot pool changes)</span>':""}</span>${capH}</div>
   <div class="items">${s.its.map(x=>`<div class="item"><span class="mn mlink" data-mineral="${esc(x.g.m.n)}" title="Open ${esc(x.g.m.n)}">${x.g.m.ic?`<img src="${x.g.m.ic}" alt="">`:""}<span><b>${fmt(x.g.n,0)}× ${esc(x.g.m.n)}</b>${enchTag(x.g.m.r)}</span></span><span class="v">${x.pans<1?"":"~"}${pansW(x.pans)}</span><span class="sub">${oneInD(x.e)} per mineral${hrs(x.pans)?", about "+hrs(x.pans):""}</span></div>`).join("")}</div>

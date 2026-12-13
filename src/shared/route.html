@@ -185,7 +185,7 @@ function settingsHTML(withMod){return `<div class="rt-row"><label class="rt-ck">
 function bind(root,onChange){
   const sync=()=>{root.querySelectorAll("[data-rt]").forEach(el=>{const k=el.dataset.rt;if(el.type==="checkbox")el.checked=!!st[k];else if(document.activeElement!==el)el.value=st[k]??""});
     root.querySelectorAll("[data-rto]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.rto===st.ord)));
-    root.querySelectorAll(".rt-s").forEach(el=>el.hidden=!st.stats);const q=root.querySelector('[data-rto="quick"]');if(q)q.textContent=st.stats?"Quickest stops first":"Most items first"};
+    root.querySelectorAll(".rt-s").forEach(el=>{el.classList.toggle("ptoff",!st.stats);const c=el.matches("button")?el:el.querySelector("input,select");if(c)c.disabled=!st.stats});const q=root.querySelector('[data-rto="quick"]');if(q)q.textContent=st.stats?"Quickest stops first":"Most items first"};
   let tm=null;
   root.addEventListener("input",e=>{const el=e.target.closest("[data-rt]");if(!el||el.type==="checkbox"||el.tagName==="SELECT")return;st[el.dataset.rt]=el.value;clearTimeout(tm);tm=setTimeout(()=>{saveSt();onChange()},250)});
   root.addEventListener("change",e=>{const el=e.target.closest("[data-rt]");if(!el)return;st[el.dataset.rt]=el.type==="checkbox"?el.checked:el.value;saveSt();sync();onChange()});

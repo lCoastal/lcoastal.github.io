@@ -77,7 +77,7 @@ ptPageButtons($("uacts"),()=>"Size Boost for museum weights",()=>ptPageRead($("u
 function render(){
   const m=BY[String(S.min).trim().toLowerCase()];
   syncWeightZone($("wz"),S,m);
-  $("eruptionField").hidden=!erupts();
+  {const on=erupts(),l=$("eruptionField");$("eruption").disabled=!on;l.classList.toggle("ptoff",!on);l.title=on?"":"Volcanic Eruption doesn't happen in the zone you picked"}
   const cap=+S.cap||0,good=S.good==="0"?0:(+S.good||.1),M=(S.mag?1.5:1)*(S.eruption&&erupts()?1.5:1)*zoneSize(S.wz);
   // a mineral with no weight typed: use the weight that maxes its museum boost
   const auto=m&&!(+S.kg>0)&&m.mu&&m.mu.kg>0,w=auto?m.mu.kg:(+S.kg||0);

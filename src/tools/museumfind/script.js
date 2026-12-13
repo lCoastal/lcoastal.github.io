@@ -49,8 +49,8 @@ function render(){
   document.querySelectorAll("[data-mod]").forEach(c=>c.checked=S.mods.includes(c.dataset.mod));$("ownOnly").checked=!!S.own;
   const r=last=solve();
   const sk=S.skip||[];$("skipped").innerHTML=sk.length?`<div class="skipped"><span class="lab">Skipped for now</span>${sk.map(n=>`<button type="button" class="chip" data-unskip="${esc(n)}" title="Put ${esc(n)} back in the running">${esc(n)} ✕</button>`).join("")}<button type="button" class="btn" data-unskip="*" data-lx="l-8f622a">Unskip all</button></div>`:"";
-  $("tot").innerHTML=STATS.filter(s=>r.totals[s]).map(s=>`<div class="${r.totals[s]<0?"neg":""}"><span>${s}</span><b title="1× base ${r.totals[s]<0?"−":"+"} ${fmt(Math.abs(r.totals[s]),3)}× from the museum">${fmt(1+r.totals[s],3)}×</b></div>`).join("")||'<p class="hint">Turn up at least one stat to get a suggestion.</p>';
-  $("board").innerHTML=ptMuseumView(r.board,{skip:true,empty:S.own?"No owned mineral helps here":"Nothing here helps your goal"});
+  $("tot").innerHTML=STATS.map(s=>[s,r.totals[s]=r.totals[s]||0][0]).map(s=>`<div class="${r.totals[s]<0?"neg":r.totals[s]?"":"zero"}"><span>${s}</span><b title="1× base ${r.totals[s]<0?"−":"+"} ${fmt(Math.abs(r.totals[s]),3)}× from the museum">${fmt(1+r.totals[s],3)}×</b></div>`).join("");
+  $("board").innerHTML=ptMuseumView(r.board,{skip:true,empty:S.own?"No owned mineral helps here":Object.values(S.w).some(x=>x>0)?"Nothing here helps your goal":"Turn up at least one stat"});
 }
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.w){if(t.value===""&&t.type==="number")return;const v=Math.round(Math.min(5,Math.max(0,+t.value||0))*100)/100;S.w[t.dataset.w]=v;if(!v)delete S.w[t.dataset.w];save();render()}});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.mod){S.mods=t.checked?[...new Set([...S.mods,t.dataset.mod])]:S.mods.filter(x=>x!==t.dataset.mod);if(!S.mods.includes("None"))S.mods.push("None");save();render()}else if(t.id==="ownOnly"){S.own=t.checked;save();render()}});
