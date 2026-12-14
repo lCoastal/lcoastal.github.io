@@ -404,8 +404,10 @@ function cfg(kind, scn) {
     tieW: curW(),
     plainMus: !!S.plain,
     skip: ptSkipSet(),
+    // parts that do nothing for the goal show as "Any"
+    goalOnly: true, curShovel: curOn() && CUR ? CUR.shovel : "",
     // the shard score is stretched for the search (shardTune), so its random steps are too
-    ...(S.goal === "shards" ? { goalOnly: true, t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
+    ...(S.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));

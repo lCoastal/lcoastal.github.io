@@ -292,7 +292,7 @@ function ptSortBoard(bd,stats){if(!bd)return bd;const MI={};P.mins.forEach(m=>MI
 function ptBuildCards(st,cw,o,after){o=o||{};const SK0=o.skip?ptSkipBtn:()=>"";const SK=(k,n)=>SK0(k,n)+(o.unown?ptUnownBtn(k,n):"");
   // parts that add nothing to the goal show as "Any" (anyParts, set by the Build advisor)
   const A=st.anyParts||{slots:{}},q=`<span class="noimg" aria-hidden="true">?</span>`;
-  const tool=(lab,kind,n,en,an,ae,extra)=>`<div class="bk tool"><div class="ic">${an?q:ptBkPic(ptBkIC(kind,n),n)}</div><div><span class="lab">${lab}</span><b>${an?"Any "+lab.toLowerCase():esc(n||"-")}</b>${ae?`<small class="en">Any enchant</small>`:en?`<small class="en">${esc(en)}${SK("en",en)}</small>`:""}${extra||""}${n&&!an?SK("item",n):""}</div></div>`;
+  const tool=(lab,kind,n,en,an,ae,extra)=>`<div class="bk tool"><div class="ic">${an?q:ptBkPic(ptBkIC(kind,n),n)}</div><div><span class="lab">${lab}</span><b>${an?"Any "+lab.toLowerCase():esc(n||"-")}</b>${an&&kind==="Shovel"?`<small>${A.shTough?`with Toughness ${A.shTough} or more. `:""}The stats count ${esc(n)}</small>`:""}${ae&&!an?`<small class="en">Any enchant</small>`:en?`<small class="en">${esc(en)}${SK("en",en)}</small>`:""}${extra||""}${n&&!an?SK("item",n):""}</div></div>`;
   // the trinket sits in the pan, so it's shown on the pan card
   const trk=`<small class="trk">${A.trinket?"Any trinket":st.trinket?esc(st.trinket):"No trinket"}${st.trinket&&!A.trinket?SK("item",st.trinket):""}</small>`;
   const top=`<div class="bgrid2 btop">${tool("Pan","Pan",st.pan,st.panEn,A.pan,A.panEn,trk)}${tool("Shovel","Shovel",st.shovel,st.shEn,A.shovel,A.shEn)}</div>`;

@@ -18,6 +18,7 @@
 //   plainMus                   museum minerals without modifiers
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
+//   curShovel                  the shovel you use now, kept when any shovel does
 //   keepN                      pieces the goal scores by more than their stats, never left out early
 //   runs, n, again             how hard to look: random builds, changes tried on each, and times the best one is warmed up and improved again
 (function () {
@@ -549,7 +550,21 @@
     }
     if (f.trinket && !lock.trinket) { const keep = f.trinket; f.trinket = ""; if (same()) any.trinket = true; else f.trinket = keep; }
     else if (c.goalOnly && !f.trinket && !lock.trinket && c.trinket !== false) any.trinket = true;
-    if (c.goalOnly && PL.RUN && !lock.runes) (f.advRunes || []).slice().forEach((r) => { const keep = { b: f.b, runes: f.runes, advRunes: f.advRunes }, o = withRunes({ b: f.b }, f.advRunes.filter((x) => x !== r)); f.b = o.b; f.runes = o.runes; f.advRunes = o.advRunes; if (!same()) Object.assign(f, keep); });
+    if (c.goalOnly && PL.RUN && !lock.runes) (f.advRunes || []).slice().forEach((r) => { const keep = { b: f.b, runes: f.runes, advRunes: f.advRunes }, o = withRunes({ b: f.b }, f.advRunes.filter((x) => x !== r)); f.b = o.b; f.runes = o.runes; f.advRunes = o.advRunes; if (r0 - ref() > 0.0005) Object.assign(f, keep); else r0 = ref(); }); // a gain too small to show counts as none
+    // a shovel that does next to nothing for the goal is "Any shovel", as long as it can dig there (any.shTough: the Toughness it needs)
+    if (c.goalOnly && c.tools !== false && !lock.shovel && !f.shEn && PL.shovels.length > 1) {
+      const keep = f.shovel, s0 = sf(totOf(f, c), f), good = [], low = [], tg = (n) => +((G.shovels.find((x) => x.name === n) || {}).toughness) || 0;
+      const all = PL.shovels.every((n) => {
+        f.shovel = n;
+        const t = totOf(f, c), bad = checkReqs(f, t, c).fails;
+        if (Math.abs(sf(t, f) - s0) > 0.002) return false;
+        if (!bad.length) good.push(n); else if (bad.every((x) => x.r.k === "tough")) low.push(n); else return false;
+        return true;
+      });
+      f.shovel = keep;
+      const need = Math.min(...good.map(tg));
+      if (all && good.length && low.every((n) => tg(n) < need)) { any.shovel = true; if (low.length) any.shTough = need; if (good.includes(c.curShovel)) { f.shovel = c.curShovel; r0 = ref(); } }
+    }
     if (!needRings) SL.forEach(([k]) => { const v = f.slots[k]; if (!v || !v.n || lock.slots[k]) return; delete f.slots[k]; if (same()) any.slots[k] = true; else f.slots[k] = v; });
     if (f.museumBoard) f.museumBoard = normBoard(f.museumBoard);
     const t = totOf(f, c);
