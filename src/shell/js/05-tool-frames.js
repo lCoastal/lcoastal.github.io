@@ -614,7 +614,7 @@ function ptColorize() {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 }
 
-// "Not guaranteed": one small fold under the tool's title with where the numbers come from
+// "Some numbers are estimates": one small fold under the tool's title with where the numbers come from
 // (src/data/sources.js) and the tool's own warnings, so they don't fill the top of the page
 function ptEvidence() {
   function go() {
@@ -630,7 +630,7 @@ function ptEvidence() {
       d.className = "pt-sure";
       d.setAttribute("data-noexport", "");
       var sm = document.createElement("summary");
-      sm.textContent = "Not guaranteed";
+      sm.textContent = "Some numbers are estimates";
       d.appendChild(sm);
       var box = document.createElement("div");
       box.className = "pt-surebox";

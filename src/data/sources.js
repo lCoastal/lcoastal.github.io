@@ -1,5 +1,5 @@
 export default {
-  // "Not guaranteed" under a tool's title: what in that tool is a guess, and why.
+  // "Some numbers are estimates" under a tool's title: what in that tool is a guess, and why.
   // Tools that only show the game's own lists (items, stats, recipes, quests, codes, event times, museum boosts) have none.
   kinds: {
     game: ["From the game", "Values the game shows, or the game's own code shared by the developer."],
