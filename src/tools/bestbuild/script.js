@@ -116,9 +116,9 @@ function goalFns(raw) {
   const mixVal = (mx, z, L) => { let tot = 0, val = 0; mx.forEach((x) => { const p = x.f(L); tot += p; val += p * price(x.m) * (x.m.bw || 0); }); return tot > 0 ? (val / tot) * zoneSize(z) : 0; };
   const mix = Z ? mixOf(Z) : [];
   const zs = Z ? zoneSize(Z) : 1;
-  // events kept up (Always): Solar Flare ×2 weight (the game's figure, digging in its patches); Volcanic Eruption ×1.5 size and 1.5× items, in its zones only
+  // events kept up (Always): Solar Flare ×1.5 weight (digging in its patches); Volcanic Eruption ×1.5 size and 1.5× items, in its zones only
   const ez = (z) => !!z && ERUPT_ZONES.has(baseLoc(z));
-  const sizeX = (st, z) => ((st && st.b && st.b.flare) ? 2 : 1) * ((st && st.b && st.b.erupt && ez(z)) ? ERUPT_X : 1);
+  const sizeX = (st, z) => ((st && st.b && st.b.flare) ? 1.5 : 1) * ((st && st.b && st.b.erupt && ez(z)) ? ERUPT_X : 1);
   const itemX = (st, z) => ((st && st.b && st.b.erupt && ez(z)) ? 1.5 : 1);
   // minerals per pan, with the eruption and Tempered (+5% per Toughness above the zone's, up to 5)
   const TZ = newestZone(); // Tempered's zone when there's none
@@ -205,7 +205,7 @@ function goalFns(raw) {
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
-const BUFF_B = [["luckTotem", "Luck Totem", "+1× Luck"], ["strTotem", "Strength Totem", "+1× Dig and Shake Strength"], ["lumTotem", "Luminant Totem", "+0.5× Capacity, +50% Dig and Shake Speed"], ["cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"], ["friendTotem", "Friendship Totem", "Luck from players nearby"], ["daily", "Daily login luck", "2× Luck"], ["dailyStr", "Daily login strength", "2× Dig Strength"], ["meteor", "Meteor Shower", "×2 Luck"], ["weather", "Weather event", "×1.5 Luck"], ["flare", "Solar Flare", "×2 weight digging in its patches (the game's figure); its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]];
+const BUFF_B = [["luckTotem", "Luck Totem", "+1× Luck"], ["strTotem", "Strength Totem", "+1× Dig and Shake Strength"], ["lumTotem", "Luminant Totem", "+0.5× Capacity, +50% Dig and Shake Speed"], ["cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"], ["friendTotem", "Friendship Totem", "Luck from players nearby"], ["daily", "Daily login luck", "2× Luck"], ["dailyStr", "Daily login strength", "2× Dig Strength"], ["meteor", "Meteor Shower", "×2 Luck"], ["weather", "Weather event", "×1.5 Luck"], ["flare", "Solar Flare", "×1.5 weight digging in its patches; its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]];
 const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
 // potions you buy with money (their cost is in $), as one row
 const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);

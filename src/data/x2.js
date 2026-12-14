@@ -1771,7 +1771,7 @@ export default {
       d: "The Solar Flare is an every-30-minute event lasting 15 minutes. It can also be spawned with a Solar Token relic. A focused 10-minute Solar Flare can also be summoned with a Solar Magnifier relic.",
       fx: [
         "Small glowing patches spawn randomly on deposit areas.",
-        "Digging in these spots increases mineral weight by 2× and increases modifier chance.",
+        "Digging in these spots increases mineral weight by 1.5× and increases modifier chance.",
       ],
       cat: "Regular Events",
     },
