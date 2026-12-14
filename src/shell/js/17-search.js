@@ -12,8 +12,8 @@ const add = (name, type, sub, img, act, kw) =>
   IDX.push({ name, lc: sNorm(name), type, sub, img, act, kw: kw ? sNorm(name + " " + sub + " " + kw).split(/[^a-z0-9%']+/) : null });
 // words people use for what they want to do, so a goal finds the right tool
 const KW = {
-  home: "start begin",
-  bestbuild: "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band",
+  start: "home start begin beginner new player newbie noob",
+  bestbuild: "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band",
   calc: "stats stat panel total my stats luck capacity strength speed calculate what to upgrade next suggestions improve",
   moneymaker: "money maker make money best money build farming selling sell boost cash rich",
   rpm: "rolls per minute pans per minute digs shakes speed how fast time",
@@ -54,7 +54,7 @@ const KW = {
   dredge: "dredge master requests where to pan luck cap",
   npcs: "npc who where quests",
   events: "event clock timer next meteor shower timed area",
-  codes: "codes free redeem",
+  codes: "codes free redeem meteor shards money luck",
   mechanics: "how it works explain mechanics luck capacity modifiers weight",
   formulas: "formula formulas math equation digs shakes weight museum size reforge cost star quality chest chance",
   testlog: "tests evidence data proof",
@@ -188,7 +188,7 @@ function typoDist(a, b, max) {
 const sWords = (t) => t.split(/[^a-z0-9%']+/).filter(Boolean);
 // nothing matched as typed: names where every word is at most a letter or two off ("dimond", "ametyst")
 function closeHits(q) {
-  const ws = sWords(q);
+  const ws = topicWords(q);
   if (!ws.length) return [];
   return IDX.map((x) => {
     const nw = sWords(x.lc);
@@ -204,6 +204,37 @@ function closeHits(q) {
     .filter(Boolean)
     .sort((a, b) => a.s - b.s || a.x.name.localeCompare(b.x.name))
     .slice(0, 12);
+}
+// words that say how you ask, not what you want
+const FILL = new Set("a an the to i me my you your we of for in on at with from by and or do does did is are be am can could should would will how what when where which who why it its this that there get getting got find need want use have make making made best good better great more most much many lot lots fast faster fastest easy easiest quick quickest way ways thing things please help show tell about really just some any unlock reach go".split(" "));
+const topicWords = (q) => {
+  const ws = sWords(q).map((w) => w.replace(/'s$/, ""));
+  const t = ws.filter((w) => !FILL.has(w));
+  return t.length ? t : ws;
+};
+// a question: look for what it's about. Things that have every word come first, then the ones with the most of them
+function askHits(q) {
+  const ws = topicWords(q);
+  if (ws.join(" ") === q || (ws.length === 1 && ws[0].length < 2)) return [];
+  const R = IDX.map((x) => {
+    const nw = sWords(x.lc), sw = sWords(sNorm(x.sub));
+    let miss = 0, s = 0;
+    ws.forEach((w) => {
+      const one = w.length > 3 ? w.replace(/s$/, "") : w; // "rings" also means "ring"
+      const hit = (l) => l.some((k) => k === w || k === one || k.startsWith(one));
+      if (hit(nw)) s += nw.includes(w) || nw.includes(one) ? 0 : 0.5;
+      else if (hit(x.kw || [])) s += 1;
+      else if (hit(sw)) s += 1.5;
+      else miss++;
+    });
+    // no exact answer: a tool named after part of it goes first ("best build for crystal caverns")
+    const named = x.type === "Tool" && miss > 0 && ws.some((w) => nw.includes(w));
+    return { x, miss: named ? miss - 1 : miss, s: s + (x.type === "Tool" ? -0.8 : 0) + nw.length / 20, all: miss };
+  }).filter((h) => h.all < ws.length);
+  const least = Math.min(...R.map((h) => h.miss));
+  return R.filter((h) => h.miss <= Math.max(least, Math.min(...R.map((g) => g.all))))
+    .sort((a, b) => a.miss - b.miss || a.s - b.s || a.x.name.localeCompare(b.x.name))
+    .slice(0, 24);
 }
 function search() {
   const q = sNorm(sIn.value.trim());
@@ -238,6 +269,11 @@ function search() {
     )
     .slice(0, 30);
   let guess = "";
+  // a question that only matched a tool's keywords also gets what it's about, first ("best pan")
+  if (hits.every((h) => h.s === 4 && h.x.kw)) {
+    const ask = askHits(q), seen = new Set(ask.map((h) => h.x));
+    hits = ask.concat(hits.filter((h) => !seen.has(h.x)));
+  }
   if (!hits.length && (hits = closeHits(q)).length) guess = "Nothing spelled like that. Closest:";
   // group by type, groups ordered by their best match
   const order = [];
