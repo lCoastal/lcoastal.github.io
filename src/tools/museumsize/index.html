@@ -19,15 +19,12 @@
       <label class="fld"><span class="lab">Zone</span><select id="wz" aria-label="Zone, for its weight factor"></select></label>
       <button type="button" class="btn" id="fromCalc">Use my setup</button>
     </div>
-    <h2>Size events and boosts</h2>
+    <h2>Size events</h2>
     <div class="tg2">
       <label class="ck"><input type="checkbox" id="mag"> Solar Magnifier or Solar Flare spot (×1.5 weight)</label>
       <label class="ck" id="eruptionField"><input type="checkbox" id="eruption"> Volcanic Eruption (×1.5 weight)</label>
-      <label class="ck"><input type="checkbox" id="cookie"> XP Cookie (+1× Size Boost)</label>
-      <label class="ck"><input type="checkbox" id="shake"> Stardust Shake (+30% Size Boost)</label>
     </div>
     <p class="hint" id="erHint">Volcanic Eruptions only happen in Volcanic Sands, Windswept Beach, Volcanic Springs, Magma Furnace and Infernal Heart. Pick one of them to turn it on.</p>
-    <div class="tg2" id="smField" hidden><label class="fld"><span class="lab">Size Boost multiplier (×)</span><input type="number" id="sm" min="1" step="0.01" inputmode="decimal" placeholder="1"></label><p class="hint">1 + your museum's Size Boost, before the cookie. “Use my setup” fills it in. Leave the cookie and shake off if your Size Boost above already counts them.</p></div>
   </section>
   <section class="card" id="out">
     <div class="acts" id="acts"></div>
@@ -44,6 +41,7 @@
       <li>A mineral's weight is <b>base weight × (1 + Size Boost) × zone factor × a roll between 0.75 and 15.5</b>, and ×1.5 for each weight event you turn on.</li>
       <li>About a quarter of finds always roll small, so even a huge Size Boost takes a while to reach 100%. More capacity makes heavy rolls more common.</li>
       <li>The Solar Magnifier starts a small Solar Flare, so the two share one switch and don't count twice. Its ×1.5 is from the game's description; no test log has shown it yet, nor whether it adds up with a Volcanic Eruption. Here they multiply.</li>
+      <li>Your Size Boost stat already counts potions, totems and the XP Cookie, so type it as the game shows it. The events here change the weight itself, so the stat doesn't show them.</li>
       <li>Modifiers aren't counted: this is about weight only.</li>
     </ul>
   </section>
