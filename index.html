@@ -11462,10 +11462,6 @@
   :where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) table.uc tr.on td {
     background:color-mix(in srgb,var(--accent) 12%,transparent);
   }
-  :where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) #utbl h3.sub {
-    font-size:13px;
-    margin:16px 0 6px;
-  }
   :where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .head .magnifier {
     display:table;
     margin-top:3px;
@@ -19723,6 +19719,11 @@
   :root[data-tool="loot"] .pool .hint { margin:8px 0 0; }
   :root[data-tool="loot"] .xp { margin:6px 0; font-variant-numeric:tabular-nums; }
 
+  /* a table in a menu: closed until you open it */
+  :root[data-tool] .tblfold { margin-top:14px; }
+  :root[data-tool] .tblfold[hidden] { display:none; }
+  :root[data-tool] .tblfold > summary:after { content:"Show table"; }
+  :root[data-tool] .tblfold[open] > summary:after { content:"Hide table"; }
   :root[data-tool="museumsize"] #tbl { max-width:300px; font-size:13px; }
   :root[data-tool="museumsize"] #tbl table.t :is(th,td) { padding:3px 8px; }
   :root[data-tool="museumsize"] #tbl { margin-top:8px; }
@@ -26595,6 +26596,7 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;S.min=name;$("min").va
     <div class="acts" id="uacts" data-lx="l-end"><\/div>
     <div class="head" id="uhead"><\/div>
     <div class="tw" id="utbl"><\/div>
+    <details class="pt-how tblfold" id="uodd" data-noexport><summary><h2 id="uoddH"><\/h2><\/summary><div class="tw" id="uoddT"><\/div><\/details>
   <\/section>
   <section class="card" id="out" hidden>
     <div class="acts" id="acts" data-lx="l-flex-wrap-g8-end"><\/div>
@@ -26613,7 +26615,7 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;S.min=name;$("min").va
       <li>The chance is per mineral of that kind you pan, not per pan.<\/li>
     <\/ul>
   <\/section>
-  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(()=>{
 const $=id=>document.getElementById(id);
@@ -26688,9 +26690,13 @@ function all(cap,good,M){const mine=S.sb===""?null:Math.max(0,+S.sb||0),gl=esc($
   const head=\`<tr><th>Capacity<\/th><th>Possible at all<\/th><th>1 in 100<\/th><th>\${gl}<\/th><th>Half of them<\/th>\${mine!=null?\`<th>Your chance at \${pc(mine)}<\/th>\`:""}<\/tr>\`;
   $("uhead").innerHTML=\`<div><b>Size Boost for a museum max-boost weight<\/b><br><span>Every mineral maxes its museum boost at \${fmt(main,0)}× its base weight\${odd.length?\` (\${odd.map(r=>R[r].join(", ")+" at "+fmt(r,0)+"×").join("; ")})\`:""}, so the Size Boost it takes is the same for all of them. It depends only on capacity\${S.mag?", the Solar Magnifier":""}\${S.eruption&&erupts()?", the eruption":""}\${zoneSize(S.wz)!==1?\` and the zone (×\${zoneSize(S.wz).toFixed(2)})\`:""}.<\/span><\/div>\`;
   $("utbl").innerHTML=\`<table class="t uc">\${head}\${caps.map(c=>row(c,main)).join("")}<\/table>
-    \${odd.map(r=>\`<h3 class="sub">\${esc(R[r].join(", "))} (\${fmt(r,0)}× base weight)<\/h3><table class="t uc">\${head}\${caps.map(c=>row(c,r)).join("")}<\/table>\`).join("")}
-    <p class="hint" data-lx="l-d43169">* Outside the capacities the weight model was fitted on (1,856 to 8,638), so a rougher estimate. Below about 2,000 capacity minerals come out lighter than the model says, so you\\'ll need more Size Boost than shown. Pick a mineral above to work out any other weight for it.<\/p>\`}
-ptPageButtons($("uacts"),()=>"Size Boost for museum weights",()=>ptPageRead($("uhead"),[{h:"",el:$("utbl")}]),"Estimates from a fitted model, so actual results can differ.");
+    <p class="hint" data-lx="l-d43169">* Outside the capacities the weight model was fitted on (1,856 to 8,638), so a rougher estimate. Below about 2,000 capacity minerals come out lighter than the model says, so you\\'ll need more Size Boost than shown. Pick a mineral above to work out any other weight for it.<\/p>\`;
+  // minerals that max out at another multiple: folded away under the main table
+  $("uodd").hidden=!odd.length;$("uoddH").textContent=odd.map(r=>\`\${R[r].join(", ")} (\${fmt(r,0)}× base weight)\`).join("; ");
+  $("uoddT").innerHTML=odd.map(r=>\`<table class="t uc">\${head}\${caps.map(c=>row(c,r)).join("")}<\/table>\`).join("")}
+// the folded table is only in the image and the copied text while it's open
+$("uodd").addEventListener("toggle",()=>$("uodd").toggleAttribute("data-noexport",!$("uodd").open));
+ptPageButtons($("uacts"),()=>"Size Boost for museum weights",()=>ptPageRead($("uhead"),[{h:"",el:$("utbl")},...($("uodd").open?[{h:$("uoddH").textContent,el:$("uoddT")}]:[])]),"Estimates from a fitted model, so actual results can differ.");
 function render(){
   const m=BY[String(S.min).trim().toLowerCase()];
   syncWeightZone($("wz"),S,m);
@@ -26755,8 +26761,8 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;S.min=name;$("min").va
     <div class="acts" id="acts"><\/div>
     <div class="big" id="sum"><\/div>
     <p class="hint" id="note"><\/p>
-    <div data-noexport><h2>At other Size Boosts<\/h2>
-    <div class="tw" id="tbl"><\/div><\/div>
+    <details class="pt-how tblfold" data-noexport><summary><h2>At other Size Boosts<\/h2><\/summary>
+    <div class="tw" id="tbl"><\/div><\/details>
   <\/section>
   <section class="card"><h2>How it works<\/h2>
     <ul class="hint">
@@ -45606,7 +45612,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 943<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 945<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

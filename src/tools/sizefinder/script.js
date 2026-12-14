@@ -71,9 +71,13 @@ function all(cap,good,M){const mine=S.sb===""?null:Math.max(0,+S.sb||0),gl=esc($
   const head=`<tr><th>Capacity</th><th>Possible at all</th><th>1 in 100</th><th>${gl}</th><th>Half of them</th>${mine!=null?`<th>Your chance at ${pc(mine)}</th>`:""}</tr>`;
   $("uhead").innerHTML=`<div><b>Size Boost for a museum max-boost weight</b><br><span>Every mineral maxes its museum boost at ${fmt(main,0)}× its base weight${odd.length?` (${odd.map(r=>R[r].join(", ")+" at "+fmt(r,0)+"×").join("; ")})`:""}, so the Size Boost it takes is the same for all of them. It depends only on capacity${S.mag?", the Solar Magnifier":""}${S.eruption&&erupts()?", the eruption":""}${zoneSize(S.wz)!==1?` and the zone (×${zoneSize(S.wz).toFixed(2)})`:""}.</span></div>`;
   $("utbl").innerHTML=`<table class="t uc">${head}${caps.map(c=>row(c,main)).join("")}</table>
-    ${odd.map(r=>`<h3 class="sub">${esc(R[r].join(", "))} (${fmt(r,0)}× base weight)</h3><table class="t uc">${head}${caps.map(c=>row(c,r)).join("")}</table>`).join("")}
-    <p class="hint" data-lx="l-d43169">* Outside the capacities the weight model was fitted on (1,856 to 8,638), so a rougher estimate. Below about 2,000 capacity minerals come out lighter than the model says, so you\'ll need more Size Boost than shown. Pick a mineral above to work out any other weight for it.</p>`}
-ptPageButtons($("uacts"),()=>"Size Boost for museum weights",()=>ptPageRead($("uhead"),[{h:"",el:$("utbl")}]),"Estimates from a fitted model, so actual results can differ.");
+    <p class="hint" data-lx="l-d43169">* Outside the capacities the weight model was fitted on (1,856 to 8,638), so a rougher estimate. Below about 2,000 capacity minerals come out lighter than the model says, so you\'ll need more Size Boost than shown. Pick a mineral above to work out any other weight for it.</p>`;
+  // minerals that max out at another multiple: folded away under the main table
+  $("uodd").hidden=!odd.length;$("uoddH").textContent=odd.map(r=>`${R[r].join(", ")} (${fmt(r,0)}× base weight)`).join("; ");
+  $("uoddT").innerHTML=odd.map(r=>`<table class="t uc">${head}${caps.map(c=>row(c,r)).join("")}</table>`).join("")}
+// the folded table is only in the image and the copied text while it's open
+$("uodd").addEventListener("toggle",()=>$("uodd").toggleAttribute("data-noexport",!$("uodd").open));
+ptPageButtons($("uacts"),()=>"Size Boost for museum weights",()=>ptPageRead($("uhead"),[{h:"",el:$("utbl")},...($("uodd").open?[{h:$("uoddH").textContent,el:$("uoddT")}]:[])]),"Estimates from a fitted model, so actual results can differ.");
 function render(){
   const m=BY[String(S.min).trim().toLowerCase()];
   syncWeightZone($("wz"),S,m);
