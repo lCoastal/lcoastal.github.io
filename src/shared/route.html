@@ -3,11 +3,14 @@ const RT=(()=>{
 // an item is tracked (ticked, locked) by its key: the mineral name, or name|modifier when a list has the same mineral more than once
 const KEY=t=>t.key||t.m.n;
 const RARS=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
-const PROG=Object.keys(P.reqs||{});const EVENT_AREAS=["Haunted Creek","North Pole"];
+const PROG=Object.keys(P.reqs||{});// event areas: one is open at a time, so the route only counts the one picked (st.evtA; starts on the one for this time of year)
+const EVENTS=[["Haunted Creek","Halloween"],["North Pole","Christmas"],["Seashell Beach","Summer"]],EVENT_AREAS=EVENTS.map(x=>x[0]);
+const evtNow=(m=>m>=5&&m<=7?"Seashell Beach":m===8||m===9||m===10?"Haunted Creek":"North Pole")(new Date().getMonth());
 const TIMED={"Infernal Heart":"Only open from :15 to :45 each hour. Check the Events and arrive at :15.","Timelocked Sanctuary":"Only open from :45 to :15 each hour. Arrive at :45 to get the full 30 minutes."};
 // route settings are shared by every page that plans a route
-const st={stats:true,luck:1000,mb:250,cap:100,pph:"",far:"",void:false,evt:false,pyr:true,mag:false,ord:"quick"};
-try{Object.assign(st,JSON.parse(localStorage.getItem("pt-route")||"{}"))}catch(e){}
+const st={stats:true,luck:1000,mb:250,cap:100,pph:"",far:"",void:false,evt:false,evtA:evtNow,pyr:true,mag:false,ord:"quick"};
+try{Object.assign(st,JSON.parse(localStorage.getItem("pt-route")||"{}"))}catch(e){}if(!EVENT_AREAS.includes(st.evtA))st.evtA=evtNow;
+const evtOut=b=>EVENT_AREAS.includes(b)&&!(st.evt&&st.evtA===b);
 // luck / capacity / pans per hour are shared with the other tools that ask for them
 (()=>{try{const y=window.parent.ptYou.get();["luck","cap","pph"].forEach(k=>{if(y[k]!==undefined&&y[k]!==null&&y[k]!=="")st[k]=y[k]})}catch(e){}})();
 const saveSt=()=>{try{localStorage.setItem("pt-route",JSON.stringify(st))}catch(e){}try{window.parent.ptYou.set({luck:st.luck,cap:st.cap,pph:st.pph})}catch(e){}};
@@ -68,9 +71,9 @@ function eAll(it){it=it.filter(x=>x.c>0);if(!it.length)return 0;const l=it.map(x
 // the Pyramid (Pharaoh's Tomb): its dig spots need a Sun Seal, so it can be left out of the route
 const PYR=new Set((P.locs||[]).filter(l=>l.rg==="Pharaoh's Tomb").map(l=>l.n));
 const isPyr=loc=>PYR.has(baseLoc(loc))||PYR.has(loc);
-const whyOut=loc=>{const b=baseLoc(loc);if(!st.pyr&&isPyr(loc))return "pyramid";if(/The Void/.test(loc)&&!st.void)return "void";if(EVENT_AREAS.includes(b)&&!st.evt)return "event";
+const whyOut=loc=>{const b=baseLoc(loc);if(!st.pyr&&isPyr(loc))return "pyramid";if(/The Void/.test(loc)&&!st.void)return "void";if(evtOut(b))return "event";
   if(st.far){const fi=PROG.indexOf(st.far),i=PROG.indexOf(b);if(i>fi&&!EVENT_AREAS.includes(b)&&b!=="The Void")return "locked"}return ""};
-const locOK=loc=>{const b=baseLoc(loc);if(!st.pyr&&isPyr(loc))return false;if(/The Void/.test(loc)&&!st.void)return false;if(EVENT_AREAS.includes(b)&&!st.evt)return false;
+const locOK=loc=>{const b=baseLoc(loc);if(!st.pyr&&isPyr(loc))return false;if(/The Void/.test(loc)&&!st.void)return false;if(evtOut(b))return false;
   if(st.far){const fi=PROG.indexOf(st.far),i=PROG.indexOf(b);if(i>fi&&!EVENT_AREAS.includes(b)&&b!=="The Void")return false}return true};
 // items: [{m, u, c}] where c = how many still needed (0 = done, kept for display)
 function plan(items,opt={}){const L=Math.max(1,+st.luck||1),n=panItems(st.cap);const issues=[];const T=[];const locked=[];const special=[];
@@ -80,11 +83,12 @@ function plan(items,opt={}){const L=Math.max(1,+st.luck||1),n=panItems(st.cap);c
     const cands={},base={};(it.m.ch||[]).forEach(c=>{if(!LOC[c[0]]||!locOK(c[0]))return;const bp=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;base[c[0]]=bp;
       if(st.stats){const e=shares(c[0],L)[it.m.n]||0;const p=1-Math.pow(1-e*pm,n);if(p>0)cands[c[0]]=p}else if(bp>0)cands[c[0]]=bp});
     if(!Object.keys(cands).length){const all=[...new Set((it.m.ch||[]).map(c=>baseLoc(c[0])))];const why=[...new Set((it.m.ch||[]).map(c=>whyOut(c[0])).filter(Boolean))];
+      const evz=[...new Set((it.m.ch||[]).filter(c=>whyOut(c[0])==="event").map(c=>baseLoc(c[0])))].map(esc).join(" or ");
       const lockedZ=[...new Set((it.m.ch||[]).filter(c=>whyOut(c[0])==="locked").map(c=>baseLoc(c[0])))];
       if(!all.length)issues.push(`<b>${nm}</b>: no drop location is listed for it.`);
       else if(lockedZ.length){locked.push(it);const near=[...lockedZ].sort((x,y)=>PROG.indexOf(x)-PROG.indexOf(y))[0];
-        issues.push(`<b>${nm}</b>: <span data-lx="l-2067ae">not reachable yet.</span> It drops in ${esc(lockedZ.join(", "))}, ${lockedZ.length>1?"all":"which is"} further than ${esc(st.far)}. ${lockedZ.length>1?`The nearest one to unlock is <b>${esc(near)}</b>.`:`Unlock <b>${esc(near)}</b> first.`}${why.includes("void")?" It can also come from The Void if you turn on Include The Void.":""}${why.includes("event")?" It also drops in an event area (turn on Include event areas).":""}`)}
-      else issues.push(`<b>${nm}</b>: only drops in ${esc(all.join(", "))}${why.includes("void")?", so turn on Include The Void":""}${why.includes("pyramid")?(why.includes("void")?" or":", so turn on")+" Include Pyramid":""}${why.includes("event")?(why.includes("void")?" or":", so turn on")+" Include event areas":""}.`);return}
+        issues.push(`<b>${nm}</b>: <span data-lx="l-2067ae">not reachable yet.</span> It drops in ${esc(lockedZ.join(", "))}, ${lockedZ.length>1?"all":"which is"} further than ${esc(st.far)}. ${lockedZ.length>1?`The nearest one to unlock is <b>${esc(near)}</b>.`:`Unlock <b>${esc(near)}</b> first.`}${why.includes("void")?" It can also come from The Void if you turn on Include The Void.":""}${why.includes("event")?` It also drops in an event area (turn on Include event area and pick ${evz}).`:""}`)}
+      else issues.push(`<b>${nm}</b>: only drops in ${esc(all.join(", "))}${why.includes("void")?", so turn on Include The Void":""}${why.includes("pyramid")?(why.includes("void")?" or":", so turn on")+" Include Pyramid":""}${why.includes("event")?(why.includes("void")?" or":", so turn on")+` Include event area and pick ${evz}`:""}.`);return}
     T.push({...it,cands,lunar:it.u==="Lunar"})});
   const as=new Map();
   if(opt.lock&&opt.lock.order){// locked: keep the saved stops, order and who goes where; only odds and ticks update
@@ -179,11 +183,12 @@ function settingsHTML(withMod){return `<div class="rt-row"><label class="rt-ck">
   <label class="rt-fld rt-s"><span class="lab">Capacity</span><input type="number" data-rt="cap" min="1"></label>
   <label class="rt-fld rt-s"><span class="lab">Pans per hour</span><input type="number" data-rt="pph" min="0" placeholder="optional"></label>
   <label class="rt-fld"><span class="lab">Furthest area unlocked</span><select data-rt="far"><option value="">Everything</option>${PROG.filter(z=>!EVENT_AREAS.includes(z)&&z!=="The Void").map(z=>`<option>${esc(z)}</option>`).join("")}</select></label></div>
-  <div class="rt-row"><label class="rt-ck"><input type="checkbox" data-rt="void"> Include The Void</label><label class="rt-ck"><input type="checkbox" data-rt="evt"> Include event areas</label><label class="rt-ck"><input type="checkbox" data-rt="pyr"> Include Pyramid</label>
+  <div class="rt-row"><label class="rt-ck"><input type="checkbox" data-rt="void"> Include The Void</label><label class="rt-ck"><input type="checkbox" data-rt="pyr"> Include Pyramid</label><label class="rt-ck"><input type="checkbox" data-rt="evt"> Include event area</label><select class="rt-evt" data-rt="evtA" aria-label="Which event area" title="Only one event area is open at a time">${EVENTS.map(([z,e])=>`<option value="${esc(z)}">${esc(z)} (${e})</option>`).join("")}</select>
   <span class="rt-row" data-lx="l-g6"><span class="lab">Order</span><button type="button" class="chip" data-rto="quick">${"Quickest stops first"}</button><button type="button" class="chip" data-rto="prog">Follow the map</button></span>
   <button type="button" class="btn rt-s" data-rtcalc>Use my setup</button></div>`}
 function bind(root,onChange){
   const sync=()=>{root.querySelectorAll("[data-rt]").forEach(el=>{const k=el.dataset.rt;if(el.type==="checkbox")el.checked=!!st[k];else if(document.activeElement!==el)el.value=st[k]??""});
+    root.querySelectorAll(".rt-evt").forEach(el=>el.hidden=!st.evt);
     root.querySelectorAll("[data-rto]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.rto===st.ord)));
     root.querySelectorAll(".rt-s").forEach(el=>{el.classList.toggle("ptoff",!st.stats);const c=el.matches("button")?el:el.querySelector("input,select");if(c)c.disabled=!st.stats});const q=root.querySelector('[data-rto="quick"]');if(q)q.textContent=st.stats?"Quickest stops first":"Most items first"};
   let tm=null;
