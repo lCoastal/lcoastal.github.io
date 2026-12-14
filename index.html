@@ -28497,7 +28497,7 @@ ptEquipmentEditor({
       <p>W = ore weight (kg), M = modifier multiplier, MW = minimum weight, QS = quality step, N = ores in the recipe, R = quality still missing. The max weight is an estimate that isn't proven yet, so treat it as a rough guide.<\/p>
     <\/div>
   <\/section>
-  <p class="foot">Last edited 11/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(()=>{
 const $=id=>document.getElementById(id);
@@ -28512,9 +28512,9 @@ const eqImg=n=>{const x=EQ[n];return x&&x.img?(P.eimg||{})[x.img]||"":""};
 const M=u=>MODS[u]||1;
 const r4=v=>Math.round(v*10000)/10000, r2=v=>Math.round(v*100)/100;
 
-let S={item:ITEMS[0],sb:"",ores:{}};
+let S={item:"",sb:"",ores:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem("c5-s")||"{}"))}catch(e){}
-if(!REC[S.item])S.item=ITEMS[0];
+if(!REC[S.item])S.item="";
 if(!S.ores||typeof S.ores!=="object")S.ores={};
 const youPush=ptYouLink(S,{sb:"sb"},()=>{buildMats();refresh()});
 const save=()=>{try{localStorage.setItem("c5-s",JSON.stringify(S))}catch(e){}youPush()};
@@ -28562,7 +28562,7 @@ let lastPlan=null;
 
 const starStr=s=>'<span class="stars">'+'&#9733;'.repeat(s)+'<span class="off">'+'&#9733;'.repeat(5-s)+'<\/span><\/span>';
 
-function buildMats(){ensureOres();const r=REC[S.item]||[];const o=S.ores[S.item];
+function buildMats(){if(!S.item){$("mats").innerHTML="";return}ensureOres();const r=REC[S.item]||[];const o=S.ores[S.item];
   const opt=cur=>MODLIST.map(m=>\`<option value="\${esc(m)}"\${m===cur?" selected":""}>\${esc(m)}\${MODS[m]!==1?\` ×\${MODS[m]}\`:""}<\/option>\`).join("");
   $("mats").innerHTML=r.map(([mat,n,mw,qs])=>{const a=o[mat];const bw=BW[mat],mx=maxW(mat);
     const rows=a.map((e,i)=>\`<div class="orow"><input type="number" class="ow" data-mat="\${esc(mat)}" data-i="\${i}" min="0" step="any" value="\${e.w!==""&&e.w!=null?esc(String(e.w)):""}" placeholder="kg" inputmode="decimal"><select class="ou" data-mat="\${esc(mat)}" data-i="\${i}">\${opt(e.u||"None")}<\/select><span class="oq" id="q-\${esc(mat)}-\${i}"><\/span><\/div>\`).join("");
@@ -28571,7 +28571,9 @@ function buildMats(){ensureOres();const r=REC[S.item]||[];const o=S.ores[S.item]
       <div class="orows">\${rows}<\/div><\/section>\`}).join("");
 }
 
-function refresh(){const o=compute();
+function refresh(){
+  if(!S.item){$("rhead").innerHTML="";$("verdict").innerHTML='<p class="hint">Pick the item you want to craft above to see the ores it needs.<\/p>';$("mini").hidden=true;$("mini").innerHTML="";return}
+  const o=compute();
   const ex=EQ[S.item],im=eqImg(S.item);
   $("rhead").innerHTML=\`\${im?\`<img class="eic" src="\${im}" alt="">\`:""}<span><b\${ex?\` style="color:\${rc(ex.r)}"\`:""}>\${esc(S.item)}<\/b><small>\${ex?esc((ex.r+" "+(ex.slot||"")).trim())+" &middot; ":""}\${o.totalN} ore\${o.totalN===1?"":"s"} total<\/small><\/span>\`;
   // per-ore Q badges
@@ -28597,7 +28599,7 @@ function refresh(){const o=compute();
 }
 $("mini").addEventListener("click",e=>{const b=e.target.closest(".sp button");if(!b)return;
   const res=plan(+b.dataset.t);if(!res)return;lastPlan=res;save();buildMats();refresh()});
-try{new IntersectionObserver(([en])=>{$("mini").hidden=en.isIntersecting||en.boundingClientRect.top>0}).observe(document.querySelector(".result"))}catch(e){}
+try{new IntersectionObserver(([en])=>{$("mini").hidden=!S.item||en.isIntersecting||en.boundingClientRect.top>0}).observe(document.querySelector(".result"))}catch(e){}
 
 $("verdict").addEventListener("click",e=>{const b=e.target.closest(".sp button");if(!b)return;
   const res=plan(+b.dataset.t);if(!res)return;lastPlan=res;save();buildMats();refresh()});
@@ -43078,7 +43080,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 965<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 966<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

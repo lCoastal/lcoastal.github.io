@@ -11,9 +11,9 @@ const eqImg=n=>{const x=EQ[n];return x&&x.img?(P.eimg||{})[x.img]||"":""};
 const M=u=>MODS[u]||1;
 const r4=v=>Math.round(v*10000)/10000, r2=v=>Math.round(v*100)/100;
 
-let S={item:ITEMS[0],sb:"",ores:{}};
+let S={item:"",sb:"",ores:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem("c5-s")||"{}"))}catch(e){}
-if(!REC[S.item])S.item=ITEMS[0];
+if(!REC[S.item])S.item="";
 if(!S.ores||typeof S.ores!=="object")S.ores={};
 const youPush=ptYouLink(S,{sb:"sb"},()=>{buildMats();refresh()});
 const save=()=>{try{localStorage.setItem("c5-s",JSON.stringify(S))}catch(e){}youPush()};
@@ -61,7 +61,7 @@ let lastPlan=null;
 
 const starStr=s=>'<span class="stars">'+'&#9733;'.repeat(s)+'<span class="off">'+'&#9733;'.repeat(5-s)+'</span></span>';
 
-function buildMats(){ensureOres();const r=REC[S.item]||[];const o=S.ores[S.item];
+function buildMats(){if(!S.item){$("mats").innerHTML="";return}ensureOres();const r=REC[S.item]||[];const o=S.ores[S.item];
   const opt=cur=>MODLIST.map(m=>`<option value="${esc(m)}"${m===cur?" selected":""}>${esc(m)}${MODS[m]!==1?` ×${MODS[m]}`:""}</option>`).join("");
   $("mats").innerHTML=r.map(([mat,n,mw,qs])=>{const a=o[mat];const bw=BW[mat],mx=maxW(mat);
     const rows=a.map((e,i)=>`<div class="orow"><input type="number" class="ow" data-mat="${esc(mat)}" data-i="${i}" min="0" step="any" value="${e.w!==""&&e.w!=null?esc(String(e.w)):""}" placeholder="kg" inputmode="decimal"><select class="ou" data-mat="${esc(mat)}" data-i="${i}">${opt(e.u||"None")}</select><span class="oq" id="q-${esc(mat)}-${i}"></span></div>`).join("");
@@ -70,7 +70,9 @@ function buildMats(){ensureOres();const r=REC[S.item]||[];const o=S.ores[S.item]
       <div class="orows">${rows}</div></section>`}).join("");
 }
 
-function refresh(){const o=compute();
+function refresh(){
+  if(!S.item){$("rhead").innerHTML="";$("verdict").innerHTML='<p class="hint">Pick the item you want to craft above to see the ores it needs.</p>';$("mini").hidden=true;$("mini").innerHTML="";return}
+  const o=compute();
   const ex=EQ[S.item],im=eqImg(S.item);
   $("rhead").innerHTML=`${im?`<img class="eic" src="${im}" alt="">`:""}<span><b${ex?` style="color:${rc(ex.r)}"`:""}>${esc(S.item)}</b><small>${ex?esc((ex.r+" "+(ex.slot||"")).trim())+" &middot; ":""}${o.totalN} ore${o.totalN===1?"":"s"} total</small></span>`;
   // per-ore Q badges
@@ -96,7 +98,7 @@ function refresh(){const o=compute();
 }
 $("mini").addEventListener("click",e=>{const b=e.target.closest(".sp button");if(!b)return;
   const res=plan(+b.dataset.t);if(!res)return;lastPlan=res;save();buildMats();refresh()});
-try{new IntersectionObserver(([en])=>{$("mini").hidden=en.isIntersecting||en.boundingClientRect.top>0}).observe(document.querySelector(".result"))}catch(e){}
+try{new IntersectionObserver(([en])=>{$("mini").hidden=!S.item||en.isIntersecting||en.boundingClientRect.top>0}).observe(document.querySelector(".result"))}catch(e){}
 
 $("verdict").addEventListener("click",e=>{const b=e.target.closest(".sp button");if(!b)return;
   const res=plan(+b.dataset.t);if(!res)return;lastPlan=res;save();buildMats();refresh()});
