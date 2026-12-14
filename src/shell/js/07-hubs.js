@@ -45,7 +45,7 @@ const GROUPS = [
   ["g-db", "Database", "#60a5fa", true, [
       ["minerals", "Minerals"],
       ["gear", "Pans", "pans", "Pans", "Luck, capacity, shake stats and passives"],
-      ["gear", "Shovels", "shovels", "Shovels", "Dig strength, dig speed and toughness"],
+      ["gear", "Shovels", "shovels", "Shovels", "Dig Strength, Dig Speed and Toughness"],
       ["gear", "Sluices", "sluices", "Sluices", "Stats plus every Mad Scientist upgrade"],
       ["mutations", "Mutations", "mut", "Equipment mutations", "Every equipment mutation and its multiplier"],
       ["mutations", "Pan enchants", "pan", "Pan enchants", "Every pan enchant and what it does"],
