@@ -64,6 +64,16 @@ function alignRows(ks,lists,key,N){
   left.forEach((L,j)=>L.forEach(x=>{const r=grid.findIndex(row=>row[j]===null);grid[r][j]=x}));
   return grid;
 }
+// the order to show each build's minerals of one rarity in, so the same mineral is in the same row in as many builds as possible.
+// Every order is tried (at most 3 displays a rarity) and no rows are added; without anything to line up they stay as they are
+function alignMus(ks,get,N){
+  const perms=n=>n<1?[[]]:perms(n-1).flatMap(p=>Array.from({length:n},(_,i)=>[...p.slice(0,i),n-1,...p.slice(i)])).sort((a,b)=>a<b?-1:a>b?1:0);
+  const PS=perms(N),same=(a,b)=>a&&b&&a.m!=="Any"&&a.m===b.m?(a.u===b.u?101:100):0;
+  let best=null,bs=-1;
+  const go=(j,o,sc)=>{if(j===ks.length){if(sc>bs){bs=sc;best=o}return}
+    for(const p of j?PS:PS.slice(0,1)){let add=0;for(let h=0;h<j;h++)for(let r=0;r<N;r++)add+=same(get(ks[h],o[h][r]),get(ks[j],p[r]));go(j+1,[...o,p],sc+add)}};
+  go(0,[],0);return best;
+}
 // why a piece was picked: how much slower the best swap is, and what would change
 function whyTxt(w){if(!w||!w.alt)return "";
   const pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
@@ -130,7 +140,7 @@ function drawBuilds(){if(!DATA)return all();
       if(b.alt)sub.push(`Backup: ${he(b.alt.m)} ${he(b.alt.u)} (${pct(b.altLoss,b.altBrk&&BRK[k])})`);
 }
     return `<td class="mus">${main}${sub.length?`<div class="bku">${sub.join("<br>")}</div>`:""}</td>`};
-  ORD.forEach(r=>{for(let i=0;i<MS[r];i++)rows.push(["raw",i===0?r:"",()=>bs.map(k=>cell(k,r,i)).join("")])});
+  ORD.forEach(r=>{const o=alignMus(bs,(k,i)=>(V(k).mus[r]||[])[i],MS[r]);for(let i=0;i<MS[r];i++)rows.push(["raw",i===0?r:"",()=>bs.map((k,j)=>cell(k,r,o[j][i])).join("")])});
   rows.push(["sec","Boosts"]);
   rows.push(["item","Totems",j=>bs[j]==="1"?"Luck, Strength, Luminant":"None"]);
   rows.push(["item","Potions",()=>"Every money potion"]);
