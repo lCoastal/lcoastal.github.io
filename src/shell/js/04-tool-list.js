@@ -43,7 +43,7 @@ const LIST = [
   { id: "calc", name: "My setup", desc: "Your gear, equipment, museum and boosts. Every page uses it" },
   { id: "checklist", name: "What to craft", desc: "Every material for what you want to make" },
   { id: "mechanics", name: "How it works", desc: "How luck, capacity, modifiers and weight work" },
-  { id: "formulas", name: "Formulas", desc: "Pan and weight formulas, one click to copy" },
+  { id: "formulas", name: "Formulas", desc: "Pan, weight, museum, crafting and loot formulas" },
   { id: "testdata", name: "Check your data", desc: "Checks your own panning data against the toolkit" },
   { id: "testlog", name: "Test log", desc: "Every test behind the formulas and what it showed" },
   { id: "codes", name: "Codes", desc: "Active codes with one-tap copy" },

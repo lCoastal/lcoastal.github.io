@@ -58,7 +58,7 @@ const KW = {
   events: "event clock timer next meteor shower timed area",
   codes: "codes free redeem",
   mechanics: "how it works explain mechanics luck capacity modifiers weight",
-  formulas: "formula formulas math equation",
+  formulas: "formula formulas math equation digs shakes weight museum size reforge cost star quality chest chance",
   testlog: "tests evidence data proof",
   testdata: "check my data test verify",
   "items:pot": "potion potions buff effect duration",
