@@ -11,7 +11,8 @@ const navImg = (src) => {
   return "";
 };
 // pinned and recently used tools, at the top of the menu (kept per browser)
-const ENTRIES = GROUPS.flatMap((g) => g[4]).filter((x) => LIST.some((t) => t.id === x[0]));
+// Home and Settings (g-more) aren't listed: Home is the button at the top of the menu, Settings the gear in the top bar
+const ENTRIES = GROUPS.filter((g) => g[0] !== "g-more").flatMap((g) => g[4]).filter((x) => LIST.some((t) => t.id === x[0]));
 const entKey = (x) => x[0] + (x[2] ? ":" + x[2] : "");
 const entByKey = (k) => ENTRIES.find((x) => entKey(x) === k);
 const ldKeys = (k) => {
@@ -168,14 +169,6 @@ GROUPS.filter((x) => x[0] !== "g-more").forEach(([gid, title, col, tabs, items])
   g.innerHTML = `<div class="dsec">${title}</div>` + items.filter((x) => ENTRIES.includes(x)).map((x) => navHTML(x, true)).join("");
   drawer.appendChild(g);
 });
-{
-  const g = document.createElement("div");
-  g.className = "dgrp";
-  g.id = "g-more";
-  g.style.setProperty("--gc", "var(--muted)");
-  g.innerHTML = '<div class="dsec">More</div>' + GROUPS.find((x) => x[0] === "g-more")[4].filter((x) => ENTRIES.includes(x)).map((x) => navHTML(x, true)).join("");
-  drawer.appendChild(g);
-}
 const researchTools = new Set(GROUPS.find(([id]) => id === "g-research")[4].map(([tool]) => tool));
 function syncResearchMenu() {
   document.getElementById("g-research").hidden = !SET.nerdy;
