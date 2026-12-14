@@ -250,8 +250,8 @@ function showRes() {
     return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set(["Luck", "Capacity"].concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
-  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
-  $("res").innerHTML = `${head}
+  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
+  $("res").innerHTML = `${head}<div class="chips colsh" id="shotPick" role="group" aria-label="Stats in the picture"${shotPickOpen ? "" : " hidden"}>${shotPickHTML()}</div>
     ${emptyBox}
     ${notes.length ? `<p class="hint">${notes.map(esc).join(" ")}</p>` : ""}
     ${S.simple ? easyLine() + `<details class="advd"><summary><b>${L.O ? "Compare the numbers" : "See the numbers"}</b> <span class="hint">${L.O ? "every stat, now and with these builds" : "every stat of this build"}</span></summary>` : ""}
@@ -519,12 +519,30 @@ function shotName(fns) {
   const sub = dr ? (fns.DR || []).map((d) => `${fmt(d.c, 0)}× ${d.m.n}`).join(", ") : [fns.m && fns.m.n, fns.Z && !fns.useBest && highestArea(fns) === null && "in " + fns.Z].filter(Boolean).join(" ");
   return { title: (g ? g[1] : "Best") + (dr ? (S.drMode === "capped" ? ", capped" : ", uncapped") : "") + " build", sub, pk: pickedSet(), set: buffSet("both"), some: someNames(), state: Object.fromEntries(buffRows().map((r) => [r.k, bState(r.k)])) };
 }
+// the stats a picture can show, in its order: [name, shown unless you change it]. S.shotSt keeps your own picks, for every build
+const SHOT_MAIN = ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"];
+const SHOT_DIGS = "Digs and shakes per pan", SHOT_PPM = "Pans per minute", SHOT_GOAL = "Goal score";
+const shotList = () => { const ex = extraStats(); return [[SHOT_GOAL, true]].concat(ex.map((k) => [k, true]), SHOT_MAIN.map((k) => [k, true]), ["Walk Speed", "Inventory Size", "Toughness", "Jump Power"].filter((k) => !ex.includes(k)).map((k) => [k, false]), [[SHOT_DIGS, true], [SHOT_PPM, true]]); };
+const shotShows = ([k, def]) => { const v = (S.shotSt || {})[k]; return v == null ? def : v; };
+let shotPickOpen = false;
+const shotPickHTML = () => `<span class="lab">Stats in the picture</span>${shotList().map((x) => `<button type="button" class="chip" data-shotst="${esc(x[0])}" aria-pressed="${shotShows(x)}">${esc(x[0])}</button>`).join("")}${shotList().some((x) => shotShows(x) !== x[1]) ? '<button type="button" class="lnk" data-shotreset>Reset</button>' : ""}`;
+const drawShotPick = () => { const b = $("shotPick"); if (b) { b.hidden = !shotPickOpen; b.innerHTML = shotPickHTML(); } document.querySelectorAll("[data-shotpick]").forEach((x) => x.setAttribute("aria-expanded", String(shotPickOpen))); };
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-shotpick]")) { shotPickOpen = !shotPickOpen; drawShotPick(); return; }
+  const r = e.target.closest("[data-shotreset]"), c = e.target.closest("[data-shotst]");
+  if (!r && !c) return;
+  if (r) delete S.shotSt;
+  else { const k = c.dataset.shotst, x = shotList().find((y) => y[0] === k), v = !shotShows(x); S.shotSt = Object.assign({}, S.shotSt, { [k]: v }); if (v === x[1]) delete S.shotSt[k]; }
+  save(); drawShotPick();
+  // the chips were drawn again: keep the keyboard where it was
+  const f = c ? [...document.querySelectorAll("[data-shotst]")].find((b) => b.dataset.shotst === c.dataset.shotst) : document.querySelector("[data-shotst]"); if (f) f.focus({ preventScroll: true });
+});
 function shotHTML(st, c, both) {
   const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, both);
   const tile = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ""}><span class="lab"${statKey(k) ? ` style="color:${statVar(k)}"` : ""}>${esc(k)}</span><b>${v}</b></div>`;
-  const stats = ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"], ex = extraStats();
+  const tiles = shotList().filter(shotShows).map(([k]) => (k === SHOT_GOAL ? tile(fns.g.lab, fns.g.fmt(n.v), "main") : k === SHOT_DIGS ? tile(k, `${n.digs} / ${n.shakes}`) : k === SHOT_PPM ? tile(k, fmt(n.perMin, 2)) : tile(k, fv(k, n.t[k]))));
   const runes = st.advRunes || st.runes || [];
-  return `<div class="shstats">${tile(fns.g.lab, fns.g.fmt(n.v), "main")}${ex.concat(stats).map((k) => tile(k, fv(k, n.t[k]))).join("")}${tile("Digs and shakes per pan", `${n.digs} / ${n.shakes}`)}${tile("Pans per minute", fmt(n.perMin, 2))}</div>
+  return `${tiles.length ? `<div class="shstats">${tiles.join("")}</div>` : ""}
     ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots })}
     ${runes.length ? `<h3 class="sec">Runes</h3><div class="shrunes">${runes.map((r) => `<span>${ptBkPic(ptBkIC("Rune", r), r)}${esc(r)}</span>`).join("")}</div>` : ""}
     ${shotCons(st, c, both)}

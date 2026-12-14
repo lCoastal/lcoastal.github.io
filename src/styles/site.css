@@ -19085,6 +19085,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 
 /* Build advisor: the Show row above the results table */
 :where(:root[data-tool="bestbuild"]) .colsh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+:where(:root[data-tool="bestbuild"]) .colsh[hidden] { display: none; }
 :where(:root[data-tool="bestbuild"]) .colsh .lab { margin: 0 4px 0 0; padding: 0; font-size: 13px; line-height: 1; color: var(--muted); align-self: center; }
 
 /* Size Boost finder: every field and the button on one line, the zone row lined up */
