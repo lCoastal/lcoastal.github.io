@@ -173,6 +173,38 @@ function goalHit(x, q) {
   const ws = q.split(/[^a-z0-9%']+/).filter((w) => w && !STOP.has(w));
   return ws.length > 0 && ws.every((w) => x.kw.some((k) => k.startsWith(w)));
 }
+// how many letters apart two words are (a swapped pair counts as one), up to max
+function typoDist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+const sWords = (t) => t.split(/[^a-z0-9%']+/).filter(Boolean);
+// nothing matched as typed: names where every word is at most a letter or two off ("dimond", "ametyst")
+function closeHits(q) {
+  const ws = sWords(q);
+  if (!ws.length) return [];
+  return IDX.map((x) => {
+    const nw = sWords(x.lc);
+    let s = 0;
+    for (const w of ws) {
+      const max = w.length < 4 ? 0 : w.length < 8 ? 1 : 2;
+      const best = Math.min(...nw.map((k) => (k.startsWith(w) ? 0 : typoDist(w, k, max) + (k[0] === w[0] ? 0 : 0.5))), 9);
+      if (best > max + 0.5) return null;
+      s += best;
+    }
+    return { x, s: s + nw.length / 10 };
+  })
+    .filter(Boolean)
+    .sort((a, b) => a.s - b.s || a.x.name.localeCompare(b.x.name))
+    .slice(0, 12);
+}
 function search() {
   const q = sNorm(sIn.value.trim());
   if (!q) {
@@ -205,6 +237,8 @@ function search() {
         a.x.name.localeCompare(b.x.name),
     )
     .slice(0, 30);
+  let guess = "";
+  if (!hits.length && (hits = closeHits(q)).length) guess = "Nothing spelled like that. Closest:";
   // group by type, groups ordered by their best match
   const order = [];
   hits.forEach((h) => {
@@ -212,7 +246,7 @@ function search() {
   });
   hits = order.flatMap((t) => hits.filter((h) => h.x.type === t)).map((h) => h.x);
   sel = 0;
-  let html = "",
+  let html = guess ? `<div class="guess" role="presentation">${guess}</div>` : "",
     last = "";
   hits.forEach((x, i) => {
     if (x.type !== last) {

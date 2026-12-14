@@ -408,6 +408,11 @@ html:where([data-shell]),
   color: #d39b00;
   font-size: 13px;
 }
+:where(:root[data-shell]) .res .guess {
+  padding: 10px 14px 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
 :where(:root[data-shell]) .res .none {
   padding: 14px;
   color: var(--muted);
