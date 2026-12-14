@@ -756,6 +756,8 @@ function resolveName(t,names,suffix){const n=normN(t);if(!n)return "";const L=na
   return (L.find(([,y])=>y===n)||L.find(([,y])=>suffix&&y===n+" "+suffix)||L.find(([,y])=>y.startsWith(n+" "))||L.find(([,y])=>y.includes(n))||[""])[0]}
 window.ptLoadMuseum=bd=>{S.museumBoard=window.parent.ptCleanBoard(bd).b;S.mus="custom";save();all()};
 window.ptTotals=()=>compute(S).tot;
+// what every % of Size Boost is multiplied by (museum, XP Cookie), for tools that add Size Boost of their own
+window.ptSizeMul=()=>1+compute(S).pile["Size Boost"];
 // stats for a build from Build sheets, split by where they come from; never changes the calculator's own setup
 window.ptBreakdown=st=>{const EN=P.ench||{pan:[],shovel:[]};const R=(t,names,suf)=>resolveName(t,names,suf)||"";
   const slots={};Object.entries(st.slots||{}).forEach(([k,v])=>{if(!v||!v.n){slots[k]={};return}const slot=(SLOTDEF.find(d=>d[0]===k)||[])[2];slots[k]=Object.assign({},v,{n:R(v.n,EQ.filter(x=>x.slot===slot).map(x=>x.n),"")})});

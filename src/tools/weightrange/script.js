@@ -1,6 +1,6 @@
 (()=>{
 const $=id=>document.getElementById(id);
-let S={min:"",sb:"",cap:"",mag:false,eruption:false};try{Object.assign(S,JSON.parse(localStorage.getItem("wr-s")||"{}"))}catch(e){}
+let S={min:"",sb:"",cap:"",mag:false,eruption:false,volc:false,sm:""};try{Object.assign(S,JSON.parse(localStorage.getItem("wr-s")||"{}"))}catch(e){}
 const youPush=ptYouLink(S,{sb:"sb",cap:"cap",mag:"mag"},()=>{["sb","cap"].forEach(k=>$(k).value=S[k]);$("mag").checked=!!S.mag;render()});
 const save=()=>{try{localStorage.setItem("wr-s",JSON.stringify(S))}catch(e){}youPush()};
 ptPageButtons($("acts"),()=>"Weight range "+curName(),()=>ptPageRead($("head"),[{h:"",el:$("sum")},{h:"How heavy the top ones get",el:$("pct")}]),"Estimates from a fitted model, so actual results can differ.");
@@ -21,9 +21,16 @@ const oneIn=p=>p>=.5?fmt(p*100,0)+"% of them":"1 in "+fmt(Math.round(1/p),0);
 ["sb","cap"].forEach(k=>{$(k).value=S[k];$(k).addEventListener("input",e=>{S[k]=e.target.value;save();render()})});
 $("min").value=S.min;
 $("wz").onchange=e=>{S.wz=e.target.value;save();render()};$("mag").checked=!!S.mag;$("mag").onchange=e=>{S.mag=e.target.checked;save();render()};
+// the Volcanic rune: +25% Size Boost on Scorching ores, before the multipliers (museum, XP Cookie)
+const volcSb=()=>S.volc?25*(+S.sm>0?+S.sm:1):0;
+$("volc").checked=!!S.volc;$("sm").value=S.sm;$("sm").addEventListener("input",e=>{S.sm=e.target.value;save();render()});
+const setupMul=async()=>{try{return (await window.parent.ptCalcWin()).ptSizeMul()}catch(e){return 0}};
+const putMul=v=>{if(v>0){S.sm=String(Math.round(v*1000)/1000);$("sm").value=S.sm}};
+// turned on with no multiplier typed: takes My setup's
+$("volc").onchange=async e=>{S.volc=e.target.checked;save();render();if(S.volc&&!(+S.sm>0)){const v=await setupMul();if(!(+S.sm>0)){putMul(v);save();render()}}};
 $("eruption").onchange=e=>{S.eruption=e.target.checked;save();render()};
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}if(!t)return;
-  S.sb=String(Math.round((t["Size Boost"]||0)*10)/10);S.cap=String(Math.round(t.Capacity)||S.cap);$("sb").value=S.sb;$("cap").value=S.cap;save();render()};
+  S.sb=String(Math.round((t["Size Boost"]||0)*10)/10);S.cap=String(Math.round(t.Capacity)||S.cap);$("sb").value=S.sb;$("cap").value=S.cap;putMul(await setupMul());save();render()};
 // picker: minerals and zones in one list
 const curName=()=>{const q=String(S.min).trim().toLowerCase();return BY[q]?BY[q].n:ZBY[q]||""};
 const AC=makeAC({inp:$("min"),items:MINS.map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m.r)})).concat(Object.keys(ZONES).map(z=>({n:z,tag:"Zone, "+ZONES[z].length+" minerals"}))),
@@ -48,9 +55,10 @@ function chart(base,model,M){
 const pctl=u=>u<.995?Math.round(u*100):u<.9995?fmt(u*100,1):fmt(u*100,2);
 const bandText=(b,base,M)=>`<b>${kg(base*b.k0*M)} – ${kg(base*b.k1*M)}</b><span>${b.v>=.001?fmt(b.v*100,1):fmt(b.v*100,2)}% of drops land here</span><span>${b.u0<.005?`The lightest ${pctl(b.u1)}% of drops`:b.u1>.995?`Percentile ${pctl(b.u0)}–100: the heaviest ${fmt((1-b.u0)*100,1)}%`:`Percentile ${pctl(b.u0)}–${pctl(b.u1)}: heavier than ${pctl(b.u0)}% of drops`}</span>`;
 
+const volcTxt=()=>S.volc?`, Scorching with the Volcanic rune (+${fmt(volcSb(),1)}% of that)`:"";
 function mineral(m,sb,cap,model,M,erupting){
   const base=m.bw*(1+sb/100);
-  $("head").innerHTML=`${m.ic?`<img src="${m.ic}" alt="">`:""}<div><b class="mlink" data-mineral="${esc(m.n)}" title="Open ${esc(m.n)}" style="color:${rc(m.r)}">${esc(m.n)}</b><br><span>${esc(m.r)}, base weight ${m.bw} kg, Size Boost ${fmt(sb,1)}%, ${cap?fmt(cap,0)+" capacity":"capacity not set (4,000 used)"}${S.mag?", Solar Magnifier":""}${erupting?", Volcanic Eruption":""}</span></div>`;
+  $("head").innerHTML=`${m.ic?`<img src="${m.ic}" alt="">`:""}<div><b class="mlink" data-mineral="${esc(m.n)}" title="Open ${esc(m.n)}" style="color:${rc(m.r)}">${esc(m.n)}</b><br><span>${esc(m.r)}, base weight ${m.bw} kg, Size Boost ${fmt(sb,1)}%, ${cap?fmt(cap,0)+" capacity":"capacity not set (4,000 used)"}${S.mag?", Solar Magnifier":""}${volcTxt()}${erupting?", Volcanic Eruption":""}</span></div>`;
   const tile=(l,v,s)=>`<div><span class="lab">${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
   $("sum").innerHTML=tile("Lightest (est.)",kg(base*WT_MIN*M),"")+tile("Typical",kg(base*model.q(.5)*M),"half come out heavier")+tile("Average",kg(base*model.mean*M),"")+tile("Heaviest (est.)",kg(base*WT_MAX*M),"15.5× base weight");
   // eruption max only for minerals that drop nowhere else
@@ -65,7 +73,7 @@ function mineral(m,sb,cap,model,M,erupting){
 const RORD=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
 function zone(z,sb,cap,model,M,erupting){
   const list=z?ZONES[z].slice().sort((a,b)=>a.p-b.p):MINS.map(m=>({m,p:0})).sort((a,b)=>RORD.indexOf(a.m.r)-RORD.indexOf(b.m.r)||a.m.n.localeCompare(b.m.n)),er=!erupting&&!!z&&ERUPT.has(z),f=1+sb/100,half=model.q(.5);
-  $("zhead").innerHTML=`<div><b>${z?esc(z):"Every mineral"}</b><br><span>${z?"":"Nothing picked, so here's every mineral, "}${list.length} minerals, Size Boost ${fmt(sb,1)}%, ${cap?fmt(cap,0)+" capacity":"capacity not set (4,000 used)"}${S.mag?", Solar Magnifier":""}${z&&zoneSize(z)!==1?`, zone weights ×${zoneSize(z).toFixed(2)}`:!z&&zoneSize(S.wz)!==1?`, zone weights ×${zoneSize(S.wz).toFixed(2)}`:""}${erupting?", Volcanic Eruption":er?", has Volcanic Eruptions":""}</span></div>`;
+  $("zhead").innerHTML=`<div><b>${z?esc(z):"Every mineral"}</b><br><span>${z?"":"Nothing picked, so here's every mineral, "}${list.length} minerals, Size Boost ${fmt(sb,1)}%, ${cap?fmt(cap,0)+" capacity":"capacity not set (4,000 used)"}${S.mag?", Solar Magnifier":""}${volcTxt()}${z&&zoneSize(z)!==1?`, zone weights ×${zoneSize(z).toFixed(2)}`:!z&&zoneSize(S.wz)!==1?`, zone weights ×${zoneSize(S.wz).toFixed(2)}`:""}${erupting?", Volcanic Eruption":er?", has Volcanic Eruptions":""}</span></div>`;
   const hiAll=Math.max(...list.map(x=>x.m.bw))*f*WT_MAX*M*(er?ERX:1),loAll=Math.min(...list.map(x=>x.m.bw))*f*WT_MIN*M,lg=v=>Math.log(v/loAll)/Math.log(hiAll/loAll)*100;
   $("ztbl").innerHTML=`<table class="z"><thead><tr><th>Mineral</th><th>Lightest</th><th>Typical</th><th>Heaviest</th>${er?"<th>In an eruption</th>":""}<th class="hide-s"></th></tr></thead><tbody>${list.map(({m})=>{const b=m.bw*f*M,lo=b*WT_MIN,hi=b*WT_MAX;
     return `<tr data-m="${esc(m.n)}" title="Open ${esc(m.n)}"><td><span class="mn">${m.ic?`<img src="${m.ic}" alt="">`:""}<span><span style="color:${rc(m.r)}">${esc(m.n)}</span><small>${esc(m.r)}, base ${m.bw} kg</small></span></span></td><td>${kg(lo)}</td><td>${kg(b*half)}</td><td class="hv">${kg(hi)}</td>${er?`<td class="er">${kg(m.bw*f*WT_MAX*ERX*M)}</td>`:""}<td class="hide-s" data-lx="l-b94aef"><div class="rngbar"><i style="left:${lg(lo).toFixed(1)}%;right:${(100-lg(hi)).toFixed(1)}%"></i></div></td></tr>`}).join("")}</tbody></table>
@@ -84,7 +92,7 @@ chartEl.addEventListener("click",e=>e.target.dispatchEvent(new MouseEvent("mouse
 function zoneTable(sb,M0){
   const m=BY[String(S.min).trim().toLowerCase()],base=m?m.bw*(1+sb/100)*M0:0;
   const zs=m?mineralWeightZones(m):Object.keys(ZONE_SIZE).sort((a,b)=>ZONE_SIZE[a]-ZONE_SIZE[b]||a.localeCompare(b)).concat(ZONE_SIZE_TODO);const fz=z=>ZONE_SIZE[z]||1,todo=z=>!ZONE_SIZE[z];
-  $("zfnote").textContent=(m?`Heaviest ${m.n} in each zone with your Size Boost${S.mag?" and the Solar Magnifier":""}. `:"")+"Rolls are × base weight × (1 + Size Boost). “Not measured” zones have no weights logged yet and count as 1. Haunted Creek is from only 580 minerals. A Volcanic Eruption makes everything 1.5× heavier while it lasts (seen in Windswept Beach). Click a zone to use it above.";
+  $("zfnote").textContent=(m?`Heaviest ${m.n} in each zone with your Size Boost${S.volc?", Scorching with the Volcanic rune":""}${S.mag?" and the Solar Magnifier":""}. `:"")+"Rolls are × base weight × (1 + Size Boost). “Not measured” zones have no weights logged yet and count as 1. Haunted Creek is from only 580 minerals. A Volcanic Eruption makes everything 1.5× heavier while it lasts (seen in Windswept Beach). Click a zone to use it above.";
   $("zftbl").innerHTML=`<table class="z zf"><thead><tr><th>Zone</th><th>Factor</th><th>Lightest roll</th><th>Usual top</th><th>Heaviest roll</th>${m?`<th>Heaviest ${esc(m.n)}</th>`:""}<th>Minerals logged</th></tr></thead><tbody>${zs.map(z=>{const f=fz(z),n=ZONE_SIZE_N[z];
     return `<tr data-z="${esc(z)}"${z===S.wz?' class="on"':""} title="Use ${esc(z)} above"><td>${esc(z)}</td><td>${todo(z)?`<span data-lx="l-87ddc0">×1.00?</span>`:`<b>×${f.toFixed(2)}</b>`}</td><td>${(WT_MIN*f).toFixed(2)}×</td><td>${(WT_TOP*f).toFixed(2)}×</td><td>${(WT_MAX*f).toFixed(2)}×</td>${m?`<td class="hv">${kg(base*WT_MAX*f)}</td>`:""}<td>${n?fmt(n,0):todo(z)?"not measured":"older log"}</td></tr>`}).join("")}</tbody></table>`;
 }
@@ -93,8 +101,9 @@ ptPageButtons($("zfacts"),()=>"Zone weight factors",()=>ptPageRead($("zfh"),[{h:
 function render(){
   const q=String(S.min).trim().toLowerCase(),m=BY[q];
   syncWeightZone($("wz"),S,m);
-  const z=!m&&ZBY[q],area=z||S.wz,sb=Math.max(0,+S.sb||0),cap=+S.cap||0,model=wtModel(cap||4000);
+  const z=!m&&ZBY[q],area=z||S.wz,sb=Math.max(0,+S.sb||0)+volcSb(),cap=+S.cap||0,model=wtModel(cap||4000);
   const canErupt=area==="Infernal Heart",erupting=canErupt&&!!S.eruption;
+  $("volcField").hidden=!S.volc;$("smHint").textContent=`1 + your museum's Size Boost, plus 1 with an XP Cookie. Scorching ores get +${fmt(volcSb(),1)}%.`;
   $("eruptionField").hidden=!canErupt;
   $("eruption").checked=erupting;
   const M=(S.mag?1.5:1)*zoneSize(area)*(erupting?ERX:1);

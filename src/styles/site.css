@@ -11086,6 +11086,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   box-sizing:border-box;
 }
 
+:where(:root[data-tool="weightrange"]) .tg2[hidden] {
+  display: none;
+}
 :where(:root[data-tool="weightrange"]) .ck[hidden] {
   display:none;
 }
