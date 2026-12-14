@@ -330,7 +330,7 @@ const MINB = Object.fromEntries(P.mins.map((m) => [m.n, m]));
 const ownsMin = (n) => (!!S.gear && !unowned("min", n) && ptInv.status("min", n) === "own") || (curOn() && CUR && Object.values(CUR.museumBoardCur || {}).flat().some((x) => x && x.m === n));
 const canGetMin = (n) => ptInv.status("min", n) !== "skip" && (S.budget === "all" || ownsMin(n) || (S.gear && ptInv.status("min", n) === "want") || (MUS_R.indexOf((MINB[n] || {}).r) <= MUS_R.indexOf(S.musMax) && ptMinReach(n, lastIdx())));
 // Sunforged only comes from the Pharaoh's Tomb, so it doesn't count before that unless you turned it on yourself
-const mutsOn = () => (S.mutsSet || S.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Pharaoh's Tomb") ? S.muts : S.muts.filter((m) => m !== "Sunforged"));
+const mutsOn = () => (S.plain ? [] : S.mutsSet || S.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Pharaoh's Tomb") ? S.muts : S.muts.filter((m) => m !== "Sunforged"));
 // the museum you can fill with what you own: your minerals with their modifier (or none if not known)
 function ownedPairs() {
   const o = ptInv.load(), R = {};
@@ -402,6 +402,7 @@ function cfg(kind, scn) {
     musAvail: owned ? null : canGetMin,
     reqs, useful, musUseful: useful, keepN: S.goal === "shards" ? SHARDEQ.map((x) => x.n) : null,
     tieW: curW(),
+    plainMus: !!S.plain,
     skip: ptSkipSet(),
     // the shard score is stretched for the search (shardTune), so its random steps are too
     ...(S.goal === "shards" ? { goalOnly: true, t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
@@ -476,6 +477,7 @@ function drawForm() {
   $("runeN").innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<option${+p.runes === n ? " selected" : ""}>${n}</option>`).join("");
   $("play").value = p.play === "auto" ? "auto" : "manual";
   ["perfect", "streak", "mastered", "sun", "nomad", "night", "curOwned", "craft", "reforge", "rOneTap", "rNoStr", "rTough", "rRings", "pCheap"].forEach((k) => ($(k).checked = !!S[k]));
+  $("extras").checked = !S.plain;
   $("perfectFld").hidden = p.play === "auto"; $("masteredFld").hidden = p.play !== "auto"; $("streak").disabled = p.play === "auto" || !S.perfect;
   if (S.goal === "onetap") { $("rOneTap").checked = true; $("rOneTap").disabled = true; } else $("rOneTap").disabled = false;
   const Z = zoneInfo().z;
@@ -636,7 +638,7 @@ makeAC({ inp: $("mustQ"), cur: () => "", items: P.equip.map((x) => ({ n: x.n, ta
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]"); if (g) { S.goal = g.dataset.g; save(); drawForm(); return; }
   const bd = e.target.closest("[data-bud]"); if (bd) { S.budget = bd.dataset.bud; save(); drawForm(); return; }
-  const m = e.target.closest("[data-m]"); if (m) { const n = m.dataset.m, on = mutsOn(); S.muts = on.includes(n) ? on.filter((x) => x !== n) : on.concat([n]); S.mutsSet = 1; save(); drawForm(); return; }
+  const m = e.target.closest("[data-m]"); if (m) { const n = m.dataset.m, on = mutsOn(); S.muts = on.includes(n) ? on.filter((x) => x !== n) : on.concat([n]); S.mutsSet = 1; S.plain = false; save(); drawForm(); return; }
   const mp = e.target.closest("[data-mpot]"); if (mp) { MONEY_POTS.forEach((n) => (S.buffs["pot:" + n] = mp.dataset.mpot)); save(); drawBuffs(); return; }
   const b = e.target.closest("[data-bk]"); if (b) { S.buffs[b.dataset.bk] = b.dataset.bv; save(); drawBuffs(); return; }
   if (e.target.closest("#allPots")) { S.allPots = !S.allPots; save(); drawBuffs(); return; }
@@ -666,6 +668,9 @@ document.addEventListener("click", (e) => {
   const n = document.querySelector(`[data-area="${CSS.escape(a)}"]`); if (n) n.focus({ preventScroll: true });
 });
 $("gear").addEventListener("change", () => { S.gear = $("gear").checked; if (!S.gear && S.budget !== "all") S.budget = "long"; save(); drawForm(); });
+// plain: no mutations and no museum modifiers
+$("extras").addEventListener("change", () => { S.plain = !$("extras").checked; save(); drawForm(); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-plain]"); if (!b || $("run").disabled) return; S.plain = b.dataset.plain === "1"; save(); drawForm(); $("run").click(); });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (!b) return; S.simple = b.dataset.mode === "1"; save(); drawForm(); drawFolds(); if (LAST) showRes(); });
 [["farm", "farm"], ["rings", "rings"], ["runeN", "runes"], ["play", "play"]].forEach(([id, k]) => $(id).addEventListener("change", () => { ptInv.setProg({ [k]: k === "rings" || k === "runes" ? +$(id).value : $(id).value }); drawForm(); }));
 document.addEventListener("click", (e) => { if (e.target.closest("[data-editinv]")) $("editInv").click(); });

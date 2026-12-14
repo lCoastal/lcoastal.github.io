@@ -272,9 +272,10 @@ function showRes() {
     <div class="tw">${tbl}</div>
     ${L.O ? `<p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>` : ""}${S.simple ? "</details>" : ""}
     ${failsOf(R)}
+    ${S.plain ? `<p class="hint">This build has no mutations and no museum modifiers. <button type="button" class="lnk" data-plain="0">Show the best case with them</button></p>` : S.simple ? `<p class="hint"><b>This is the best case, so don't worry about matching all of it.</b> Mutations like Prismatic and museum modifiers like Treasured take a long time to get. The same pieces and minerals work without them, they just give less. <button type="button" class="lnk" data-plain="1">Show it without them</button></p>` : ""}
     ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">${S.budget === "few" ? "With upgrades" : esc(upTo())}</button></div>` : ""}
     ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots, stats: usefulOf() }, boostsHTML(sel, curCfg(), { skip: true, unown: L.sel === "owned" }))}
-    <p class="hint">Rings are in order of how much they help this goal, the most important first.${S.simple ? " Mutations like Prismatic and museum modifiers like Treasured are the best case: the same piece or mineral without them still works, it just gives less." : ""}</p>
+    <p class="hint">Rings are in order of how much they help this goal, the most important first.</p>
     ${L.O ? unownBar() : ""}
     ${S.simple ? checklistHTML() : whyHTML()}
     <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button><button type="button" class="btn" id="toRoute">Open its museum in Farm route</button><button type="button" class="btn" id="cpMus">Copy its museum as text</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to the Crafting checklist</button>` : ""}</div>
@@ -364,6 +365,7 @@ function assumeHTML() {
   out.push(S.craft ? (S.gear ? "Equipment you can craft counts as available: anything that needs no blueprint, plus the blueprints you have" : "Equipment counts if its materials come from areas you've unlocked. Some of it needs a blueprint first") : "Crafting is off: only equipment in My setup and limited-time pieces you have");
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
+  if (S.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
   if (S.goal === "modifier") out.push("Modifier chances come from the same model as Modifier odds, a rough guess since the December update. The Alchemist's Crucible can upgrade modifiers, but its order isn't known, so it isn't counted");
   if (S.goal === "shards") out.push("Every pan counts as the same chance of shards, and Shard Find multiplies it: the game doesn't say how often they drop. Whether a mutation raises Shard Find isn't known, so it isn't counted. The Frostbound Band's 6★ numbers are an estimate");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");

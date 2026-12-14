@@ -15,6 +15,7 @@
 //   lock {pan, shovel, trinket, runes, museum, slots:{k:true}}
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
+//   plainMus                   museum minerals without modifiers
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
 //   keepN                      pieces the goal scores by more than their stats, never left out early
@@ -246,7 +247,7 @@
     const AM = {};
     if (c.musPairs) MC = c.musPairs;
     else {
-      const MODN0 = Object.keys(MODS).filter((u) => u === "None" || MODS[u][1].some((k) => musUseful.includes(k)));
+      const MODN0 = Object.keys(MODS).filter((u) => u === "None" || !c.plainMus && MODS[u][1].some((k) => musUseful.includes(k)));
       // a modifier that another one beats or ties on every stat it gives is left out (Perfect gives Crystalline's Size Boost plus Luck and Capacity),
       // so ties go to the one with more stats rather than to rounding in the model
       const beats = (v, u) => v !== u && v !== "None" && MODS[v][2] >= MODS[u][2] && MODS[u][1].every((k) => MODS[v][1].includes(k)) && (MODS[v][1].length > MODS[u][1].length || MODS[v][2] > MODS[u][2]);
