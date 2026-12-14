@@ -188,7 +188,7 @@ Raw numbers: [community/2026-11-25_tests.md](community/2026-11-25_tests.md).
 
 - Modifier chance at high boost: 4% (community) or 20% (our steady hours) unmodified at about 1,900%? Needs a clean log.
 - What makes a single mineral come out ×1.1 for a while (k up to 17)? It's one mineral at a time, more often while luck is capped.
-- Why the game says an eruption doubles size when every logged one was 1.5×. (Volcanic Sands and Volcanic Springs get the ×1.5 too, and a Solar Flare is ×1.5 weight: confirmed by the owner, 14/12/26.)
+- Why the game says an eruption doubles size when every logged one was 1.5×. (Volcanic Sands and Volcanic Springs get the ×1.5 too, and a Solar Flare is ×1.5 weight: confirmed by the owner, 14/12/26. The Solar Magnifier's ×1.5 is measured too: the owner, 14/12/26.)
 - Zone factors for Tomb Vein I, II and III, The Void, North Pole and Seashell Beach; more Haunted Creek (580 minerals so far).
 - The weight spread below about 1,800 capacity.
 - The luck model at 90k+ luck, especially Enchanted Ruins, Magma Furnace, Sunset Beach, Windswept Beach and Overgrown Grotto; Aurorite vs Moonstone in Fortune River Delta; Firefly Zone drop rates.

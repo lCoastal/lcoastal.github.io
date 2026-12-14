@@ -23,14 +23,10 @@ function render(){
     +tile("Per full pan",p>0?"about "+fmt(n,n<1?2:1):"0","of "+fmt(items,0)+" finds on average"+(o.eruption?" (the eruption gives 1.5× items)":"")):tile("Finds that reach museum size","-","Type your Size Boost");
   const z=S.wz,odd=ODD.flatMap(r=>R[r].filter(m=>!z||(m.ch||[]).some(c=>baseLoc(c[0])===z)).map(m=>`${m.n} needs less (${fmt(r,0)}× base weight): ${pct(chance(r,sb,o,md))} of them.`));
   $("note").textContent=[+S.cap>0?"":"No capacity typed, so 4,000 is used.",cap<1856||cap>8700?"Your capacity is outside what the weight model was fitted on (1,856 to 8,638), so this is a rougher estimate.":"",has?odd.join(" "):""].filter(Boolean).join(" ");
-  // the same Size Boost with each event alone, then all that can be on here
-  const off={},EV=[["Nothing on",off],["Solar Magnifier or Solar Flare spot",{mag:1}],er?["Volcanic Eruption",{eruption:1}]:null,er?["Both of those",{mag:1,eruption:1}]:null].filter(Boolean);
-  const key=x=>TOG.map(k=>+!!x[k]).join("");
-  $("evt").innerHTML=has?`<table class="t uc"><tr><th>On</th><th>Museum size</th></tr>${EV.map(([l,x])=>`<tr${key(x)===key(o)?' class="on"':""}><td>${l}</td><td>${pct(chance(MAIN,sb,x,md))}</td></tr>`).join("")}</table>`:'<p class="hint">Type your Size Boost to compare the events.</p>';
-  const steps=[500,750,1000,1250,1500,1750,2000,2500,3000,4000,5000,7500,10000].map(v=>[v,0]);if(has&&!steps.some(s=>Math.abs(s[0]-sb)<.5))steps.push([sb,1]);else steps.forEach(s=>{if(has&&Math.abs(s[0]-sb)<.5)s[1]=1});
+  const steps=[1000,1500,2000,3000,5000,7500,10000].map(v=>[v,0]);if(has&&!steps.some(s=>Math.abs(s[0]-sb)<.5))steps.push([sb,1]);else steps.forEach(s=>{if(has&&Math.abs(s[0]-sb)<.5)s[1]=1});
   $("tbl").innerHTML=`<table class="t uc"><tr><th>Size Boost</th><th>Museum size</th></tr>${steps.sort((a,b)=>a[0]-b[0]).map(([v,me])=>`<tr${me?' class="on"':""}><td>${sbT(v)}${me?" (yours)":""}</td><td>${pct(chance(MAIN,v,o,md))}</td></tr>`).join("")}</table>`+(o.mag||o.eruption?`<p class="hint">With ${[o.mag?"the Solar Magnifier or Solar Flare spot":"",o.eruption?"the Volcanic Eruption":""].filter(Boolean).join(" and ")} on.</p>`:"");
 }
-ptPageButtons($("acts"),()=>"Museum size chance",()=>{const r=ptPageRead(null,[{h:"",el:$("sum")},{h:"With each event",el:$("evt")},{h:"At other Size Boosts",el:$("tbl")}]);r.title="Museum size chance";r.sub=[`Size Boost ${sbT(+S.sb||0)}, ${fmt(+S.cap>0?+S.cap:4000,0)} capacity${S.wz?", "+S.wz:""}`];return r},"Estimates from a fitted model, so actual results can differ.");
+ptPageButtons($("acts"),()=>"Museum size chance",()=>{const r=ptPageRead(null,[{h:"",el:$("sum")},{h:"At other Size Boosts",el:$("tbl")}]);r.title="Museum size chance";r.sub=[`Size Boost ${sbT(+S.sb||0)}, ${fmt(+S.cap>0?+S.cap:4000,0)} capacity${S.wz?", "+S.wz:""}`];return r},"Estimates from a fitted model, so actual results can differ.");
 NUM.forEach(k=>$(k).addEventListener("input",e=>{S[k]=e.target.value;save();render()}));
 $("wz").onchange=e=>{S.wz=e.target.value;save();render()};
 TOG.forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked;save();render()});

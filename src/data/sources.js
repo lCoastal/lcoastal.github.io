@@ -30,7 +30,8 @@ export default {
     mododds: [
       ["fitted", "The chance of any modifier at your Modifier Boost is a curve through measured points, not the game's own formula. Some sessions come out higher than it says, for a reason that isn't known yet."],
       ["unverified", "Which modifier you get: the December update made Modifier Boost count for much more and luck for much less. The numbers are a rough guess until new logs are fitted."],
-      ["community", "Surge and the Solar Magnifier come from other players' tests."],
+      ["community", "Surge comes from other players' tests."],
+      ["measured", "The Solar Magnifier is ×1.5 weight."],
       ["left", "Enchants, events and weather aren't counted."]
     ],
     minmuts: [
@@ -64,7 +65,7 @@ export default {
     museumsize: [
       ["fitted", "The % comes from the weight model fitted on test logs, least sure at very low or very high capacity."],
       ["measured", "Volcanic Eruptions are ×1.5 in every logged eruption."],
-      ["game", "The Solar Magnifier's ×1.5 is the game's description of a Solar Flare. No log has shown it yet."]
+      ["measured", "The Solar Magnifier and Solar Flare spots are ×1.5 weight."]
     ],
     pansize: [
       ["fitted", "The pan formula is the game's, but the random part in it (LuckyRandom) is fitted on test logs, so the average is an estimate. The fewest and most per pan are the formula's limits."]

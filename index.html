@@ -19773,6 +19773,9 @@
   :root[data-tool="loot"] .pool .hit td { background:color-mix(in srgb,var(--accent,#14b8a6) 16%,transparent); font-weight:600; }
   :root[data-tool="loot"] .pool .hint { margin:8px 0 0; }
   :root[data-tool="loot"] .xp { margin:6px 0; font-variant-numeric:tabular-nums; }
+
+  :root[data-tool="museumsize"] #tbl { max-width:300px; font-size:13px; }
+  :root[data-tool="museumsize"] #tbl table.t :is(th,td) { padding:3px 8px; }
 </style>
 
 <header class="bar">
@@ -27032,17 +27035,15 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;S.min=name;$("min").va
     <div class="acts" id="acts"><\/div>
     <div class="big" id="sum"><\/div>
     <p class="hint" id="note"><\/p>
-    <div class="cols2">
-      <div><h2>With each event<\/h2><div class="tw" id="evt"><\/div><\/div>
-      <div><h2>At other Size Boosts<\/h2><div class="tw" id="tbl"><\/div><\/div>
-    <\/div>
+    <h2>At other Size Boosts<\/h2>
+    <div class="tw" id="tbl"><\/div>
   <\/section>
   <section class="card"><h2>How it works<\/h2>
     <ul class="hint">
       <li><b>Museum size<\/b> is the weight where a mineral's museum boost is at its max: 200× its base weight for every mineral, except Sandsteel at 150×. So the % is the same whichever mineral you find.<\/li>
       <li>A mineral's weight is <b>base weight × (1 + Size Boost) × zone factor × a roll between 0.75 and 15.5<\/b>, and ×1.5 for each weight event you turn on.<\/li>
       <li>About a quarter of finds always roll small, so even a huge Size Boost takes a while to reach 100%. More capacity makes heavy rolls more common.<\/li>
-      <li>The Solar Magnifier starts a small Solar Flare, so the two share one switch and don't count twice. Its ×1.5 is from the game's description; no test log has shown it yet, nor whether it adds up with a Volcanic Eruption. Here they multiply.<\/li>
+      <li>The Solar Magnifier starts a small Solar Flare, so the two share one switch and don't count twice. Its ×1.5 is measured, and so is the Volcanic Eruption's. Whether the two stack isn't tested yet; here they multiply.<\/li>
       <li>Your Size Boost stat already counts potions, totems and the XP Cookie, so type it as the game shows it. The events here change the weight itself, so the stat doesn't show them.<\/li>
       <li>Modifiers aren't counted: this is about weight only.<\/li>
     <\/ul>
@@ -27074,14 +27075,10 @@ function render(){
     +tile("Per full pan",p>0?"about "+fmt(n,n<1?2:1):"0","of "+fmt(items,0)+" finds on average"+(o.eruption?" (the eruption gives 1.5× items)":"")):tile("Finds that reach museum size","-","Type your Size Boost");
   const z=S.wz,odd=ODD.flatMap(r=>R[r].filter(m=>!z||(m.ch||[]).some(c=>baseLoc(c[0])===z)).map(m=>\`\${m.n} needs less (\${fmt(r,0)}× base weight): \${pct(chance(r,sb,o,md))} of them.\`));
   $("note").textContent=[+S.cap>0?"":"No capacity typed, so 4,000 is used.",cap<1856||cap>8700?"Your capacity is outside what the weight model was fitted on (1,856 to 8,638), so this is a rougher estimate.":"",has?odd.join(" "):""].filter(Boolean).join(" ");
-  // the same Size Boost with each event alone, then all that can be on here
-  const off={},EV=[["Nothing on",off],["Solar Magnifier or Solar Flare spot",{mag:1}],er?["Volcanic Eruption",{eruption:1}]:null,er?["Both of those",{mag:1,eruption:1}]:null].filter(Boolean);
-  const key=x=>TOG.map(k=>+!!x[k]).join("");
-  $("evt").innerHTML=has?\`<table class="t uc"><tr><th>On<\/th><th>Museum size<\/th><\/tr>\${EV.map(([l,x])=>\`<tr\${key(x)===key(o)?' class="on"':""}><td>\${l}<\/td><td>\${pct(chance(MAIN,sb,x,md))}<\/td><\/tr>\`).join("")}<\/table>\`:'<p class="hint">Type your Size Boost to compare the events.<\/p>';
-  const steps=[500,750,1000,1250,1500,1750,2000,2500,3000,4000,5000,7500,10000].map(v=>[v,0]);if(has&&!steps.some(s=>Math.abs(s[0]-sb)<.5))steps.push([sb,1]);else steps.forEach(s=>{if(has&&Math.abs(s[0]-sb)<.5)s[1]=1});
+  const steps=[1000,1500,2000,3000,5000,7500,10000].map(v=>[v,0]);if(has&&!steps.some(s=>Math.abs(s[0]-sb)<.5))steps.push([sb,1]);else steps.forEach(s=>{if(has&&Math.abs(s[0]-sb)<.5)s[1]=1});
   $("tbl").innerHTML=\`<table class="t uc"><tr><th>Size Boost<\/th><th>Museum size<\/th><\/tr>\${steps.sort((a,b)=>a[0]-b[0]).map(([v,me])=>\`<tr\${me?' class="on"':""}><td>\${sbT(v)}\${me?" (yours)":""}<\/td><td>\${pct(chance(MAIN,v,o,md))}<\/td><\/tr>\`).join("")}<\/table>\`+(o.mag||o.eruption?\`<p class="hint">With \${[o.mag?"the Solar Magnifier or Solar Flare spot":"",o.eruption?"the Volcanic Eruption":""].filter(Boolean).join(" and ")} on.<\/p>\`:"");
 }
-ptPageButtons($("acts"),()=>"Museum size chance",()=>{const r=ptPageRead(null,[{h:"",el:$("sum")},{h:"With each event",el:$("evt")},{h:"At other Size Boosts",el:$("tbl")}]);r.title="Museum size chance";r.sub=[\`Size Boost \${sbT(+S.sb||0)}, \${fmt(+S.cap>0?+S.cap:4000,0)} capacity\${S.wz?", "+S.wz:""}\`];return r},"Estimates from a fitted model, so actual results can differ.");
+ptPageButtons($("acts"),()=>"Museum size chance",()=>{const r=ptPageRead(null,[{h:"",el:$("sum")},{h:"At other Size Boosts",el:$("tbl")}]);r.title="Museum size chance";r.sub=[\`Size Boost \${sbT(+S.sb||0)}, \${fmt(+S.cap>0?+S.cap:4000,0)} capacity\${S.wz?", "+S.wz:""}\`];return r},"Estimates from a fitted model, so actual results can differ.");
 NUM.forEach(k=>$(k).addEventListener("input",e=>{S[k]=e.target.value;save();render()}));
 $("wz").onchange=e=>{S.wz=e.target.value;save();render()};
 TOG.forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked;save();render()});
@@ -35411,7 +35408,7 @@ $("copyOut").onclick=async()=>{const b=$("copyOut");try{await navigator.clipboar
   <div class="frow" id="topics"><span class="lab">Topic<\/span><\/div>
   <div class="frow"><label class="srch"><span class="lab">Search<\/span><input id="q" type="search" placeholder="Zone, mineral, modifier…" aria-label="Search sessions"><\/label><span class="count" id="count" aria-live="polite"><\/span><\/div>
   <section id="list" class="sessions"><\/section>
-  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const $=id=>document.getElementById(id);
 // Test Log: a written summary of every test session behind the toolkit's formulas (no raw data).
@@ -35559,7 +35556,6 @@ const OPEN=[
  "How weights spread below 1,856 or above 11,500 capacity, and whether a Volcanic Eruption stacks with the Solar Magnifier.",
  "What makes a single mineral come out 1.1× heavier for a while.",
  "Why zones change weights (×0.80 to ×1.20), and the factor for zones not logged yet (Meteor Falls is assumed ×1).",
- "How much the Solar Magnifier really changes weights: the toolkit says ×1.5, no log has shown it yet.",
 ];
 const ORDER=S.map(x=>x.id);
 // only show setup values that matter for what the session tested
@@ -45480,7 +45476,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         mododds: [
           ["fitted", "The chance of any modifier at your Modifier Boost is a curve through measured points, not the game's own formula. Some sessions come out higher than it says, for a reason that isn't known yet."],
           ["unverified", "Which modifier you get: the December update made Modifier Boost count for much more and luck for much less. The numbers are a rough guess until new logs are fitted."],
-          ["community", "Surge and the Solar Magnifier come from other players' tests."],
+          ["community", "Surge comes from other players' tests."],
+          ["measured", "The Solar Magnifier is ×1.5 weight."],
           ["left", "Enchants, events and weather aren't counted."]
         ],
         minmuts: [
@@ -45514,7 +45511,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         museumsize: [
           ["fitted", "The % comes from the weight model fitted on test logs, least sure at very low or very high capacity."],
           ["measured", "Volcanic Eruptions are ×1.5 in every logged eruption."],
-          ["game", "The Solar Magnifier's ×1.5 is the game's description of a Solar Flare. No log has shown it yet."]
+          ["measured", "The Solar Magnifier and Solar Flare spots are ×1.5 weight."]
         ],
         pansize: [
           ["fitted", "The pan formula is the game's, but the random part in it (LuckyRandom) is fitted on test logs, so the average is an estimate. The fewest and most per pan are the formula's limits."]
@@ -46414,7 +46411,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 928<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 931<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

@@ -19747,3 +19747,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root[data-tool="loot"] .pool .hit td { background:color-mix(in srgb,var(--accent,#14b8a6) 16%,transparent); font-weight:600; }
 :root[data-tool="loot"] .pool .hint { margin:8px 0 0; }
 :root[data-tool="loot"] .xp { margin:6px 0; font-variant-numeric:tabular-nums; }
+
+:root[data-tool="museumsize"] #tbl { max-width:300px; font-size:13px; }
+:root[data-tool="museumsize"] #tbl table.t :is(th,td) { padding:3px 8px; }
