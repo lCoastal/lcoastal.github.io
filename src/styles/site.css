@@ -19368,6 +19368,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   height:34px;
   object-fit:contain;
 }
+:root[data-tool="bestbuild"] .bk.boost .lab { display:block; }
+:root[data-tool="bestbuild"] .bk.boost small { display:block; margin-top:2px; }
+:root[data-tool="bestbuild"] .bk.boost .pos { color:var(--fg); font-weight:600; }
 :where(:root[data-tool="bestbuild"]) #whyBox {
   scroll-margin-top:12px;
 }

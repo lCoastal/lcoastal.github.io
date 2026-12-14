@@ -237,7 +237,7 @@ function showRes() {
       }
       bSec = `<div class="advb"><h3 class="sec">A different build while your occasional buffs are on</h3>
         <p class="hint">With ${esc(someNames().join(", "))} active, this build scores ${pctTxt(pct(nb.v, nc.v))} more than the one above.${needStr ? ` It only fills the pan in one dig with the Strength Totem: <b>${fmt(nb.margin, 0)} spare</b> with it, <b>${fmt(-nbA.margin, 0)} short</b> once it runs out. ${fb}` : ""}</p>
-        ${ptBuildCards(L.B.st, L.cw, { skip: false, rings: L.cB.ringSlots, stats: usefulOf() })}
+        ${ptBuildCards(L.B.st, L.cw, { skip: false, rings: L.cB.ringSlots, stats: usefulOf() })}${(L.B.st.advRunes || []).length ? `<p><b>Runes:</b> ${esc(L.B.st.advRunes.join(", "))}</p>` : ""}
         <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My setup…</button><button type="button" class="btn" data-shot="B">Save as image</button></div></div>`;
     }
   }
@@ -260,7 +260,7 @@ function showRes() {
     ${L.O ? `<p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>` : ""}${S.simple ? "</details>" : ""}
     ${failsOf(R)}
     ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">${S.budget === "few" ? "With upgrades" : esc(upTo())}</button></div>` : ""}
-    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots, stats: usefulOf() })}
+    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots, stats: usefulOf() }, boostsHTML(sel, curCfg(), { skip: true, unown: L.sel === "owned" }))}
     <p class="hint">Rings are in order of how much they help this goal, the most important first.${S.simple ? " Mutations like Prismatic and museum modifiers like Treasured are the best case: the same piece or mineral without them still works, it just gives less." : ""}</p>
     ${L.O ? unownBar() : ""}
     ${S.simple ? checklistHTML() : whyHTML()}
@@ -320,16 +320,6 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   else if (fns.useBest && n.zone) items.push(`Farm in ${n.zone} (the best zone for this build)`);
   else if (L.highest != null) { if (L.highest) items.push(`Farm in your highest area: ${L.highest}`); }
   else if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
-  if (!shot && S.showCons !== false) {
-    const PK = pickedSet(), picked = new Set([...PK.b.map((k) => (BUFF_B.find((x) => x[0] === k) || [])[1]), ...PK.pots, ...PK.cons]);
-    const alw = buffRows().filter((r) => bState(r.k) === "always" && !picked.has(r.n)).map((r) => r.n);
-    if (alw.length) items.push("Keep these up: " + alw.join(", "));
-    if (L.some) items.push("When you have them, also use: " + someNames().join(", "));
-    if (S.pick) {
-      const use = consGains(L.A, st, c, fns);
-      items.push(use.length ? "Use these (what each adds): " + use.map((u) => `${u.n} (+${fmt(u.g * 100, u.g < 0.1 ? 1 : 0)}%)`).join(", ") : PK.b.length + PK.pots.length + PK.cons.length ? "None of the consumables you ticked helps this goal" : S.budget === "all" ? "Tick at least one kind of consumable for the advisor to pick from" : "You don't own any of the consumables you ticked (mark them in What I have)");
-    }
-  }
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
   if (S.goal === "modifier" && S.mod === "Lunar") items.push("Only pan at night: Lunar can't drop during the day");
@@ -480,22 +470,49 @@ function shotHTML(st, c, both) {
     ${shotCons(st, c, both)}
     ${checklistHTML(st, c, true)}`;
 }
-// the consumables and boosts a build's numbers count on. Ones the advisor picked are only listed when they help the goal
-function shotCons(st, c, both) {
+// the consumables and boosts a build's numbers count on: on (counted), idle (picked by the advisor, but no help for the goal)
+// and some (set to Sometimes, so not in these numbers)
+function consOf(st, c, both) {
   const L = LAST, SH = L.shot, bs = both ? SH.set : { b: st.b || {}, n: st.n || {}, pots: st.pots || [], cons: st.cons || [] };
   const picked = new Set(), PK = SH.pk;
-  PK.b.forEach((k) => picked.add((BUFF_B.find((x) => x[0] === k) || [])[1])); PK.pots.concat(PK.cons).forEach((n) => picked.add(n));
+  PK.b.forEach((k) => picked.add(buffName(k))); PK.pots.concat(PK.cons).forEach((n) => picked.add(n));
   const helps = new Set(picked.size ? consGains(L.A, st, c, L.fns, PK).map((u) => u.n) : []);
-  const fxOf = Object.fromEntries(potList().concat(CONSL.map((x) => [x.n, x.fx])));
-  const all = BUFF_B.filter(([k]) => (k === "friendTotem" ? bs.n && bs.n.friendTotem >= 0 : bs.b[k])).map(([k, n, fx]) => ({ k, n, fx }))
-    .concat(bs.pots.map((n) => ({ k: "pot:" + n, n, fx: fxOf[n] })), bs.cons.map((n) => ({ k: "cons:" + n, n, fx: fxOf[n] })));
+  const every = BUFF_B.map(([k, n, fx]) => ({ k, n, fx })).concat(potList().map(([n, fx]) => ({ k: "pot:" + n, n, fx })), CONSL.map((x) => ({ k: "cons:" + x.n, n: x.n, fx: x.fx })));
+  const isOn = (x) => (x.k === "friendTotem" ? !!bs.n && bs.n.friendTotem >= 0 : x.k.startsWith("pot:") ? bs.pots.includes(x.n) : x.k.startsWith("cons:") ? bs.cons.includes(x.n) : bs.b[x.k]);
+  const all = every.filter(isOn);
   const use = (x) => !picked.has(x.n) || SH.state[x.k] === "always" || (both && SH.state[x.k] === "some") || helps.has(x.n);
-  const on = all.filter(use), idle = all.filter((x) => !use(x)).map((x) => x.n);
+  return { on: all.filter(use), idle: all.filter((x) => !use(x)), some: both ? [] : every.filter((x) => SH.state[x.k] === "some" && !isOn(x)) };
+}
+// a boost's effect as text: stat names take their colour
+function fxText(t) {
   // stat names start with a capital and take their colour; in "Dig and Shake Strength" Dig does too
   const ttl = (w) => w.replace(/\b[a-z]/g, (c) => c.toUpperCase()), col = (k, w) => `<span style="color:${statVar(k)}">${w}</span>`;
-  const fxT = (t) => esc(String(t).replace(/ *\([^()]*\)$/, "")).replace(/\b(dig|shake) (and|&amp;) (dig|shake) (strength|speed)\b|\b(luck|capacity|(?:size|sell|modifier) boost|(?:dig|shake) (?:strength|speed)|walk ?speed|jump power|inventory size)\b/gi, (w, a, and, b, k) => (a ? `${col(a + " " + k, ttl(a))} ${and} ${col(b + " " + k, ttl(b + " " + k))}` : col(w, ttl(w))));
-  const item = (x) => { const ic = ptBkIC("Consumable", x.n); return `<div>${ic ? `<img src="${ic}" alt="">` : '<span class="noimg" aria-hidden="true"></span>'}<span><b>${esc(x.n)}</b>${x.fx ? `<small>${fxT(x.fx)}</small>` : ""}</span></div>`; };
-  const some = !both && L.some ? SH.some : [];
+  return esc(String(t).replace(/ *\([^()]*\)$/, "")).replace(/\b(dig|shake) (and|&amp;) (dig|shake) (strength|speed)\b|\b(luck|capacity|(?:size|sell|modifier) boost|(?:dig|shake) (?:strength|speed)|walk ?speed|jump power|inventory size)\b/gi, (w, a, and, b, k) => (a ? `${col(a + " " + k, ttl(a))} ${and} ${col(b + " " + k, ttl(b + " " + k))}` : col(w, ttl(w))));
+}
+// the runes and boosts of a build on the page, each with Skip like the gear (Don't have on a rune of the build you own)
+function boostsHTML(st, c, o = {}) {
+  const L = LAST, goal = L.fns.g, v0 = goal.val(L.A.evalBuild(st, c), st);
+  const gain = (g) => (g > 0.0005 ? `<small class="pos">${pctTxt(g * 100)} for this goal</small>` : '<small class="hint">No help for this goal</small>');
+  const card = (lab, kind, n, fx, g, sk) => `<div class="bk boost"><div class="ic">${ptBkPic(ptBkIC(kind, n), n)}</div><div><span class="lab">${lab}</span><b>${esc(n)}</b>${fx ? `<small>${fxText(fx)}</small>` : ""}${g == null ? "" : gain(g)}${sk}</div></div>`;
+  const runes = st.advRunes || [], kept = !!(S.gear && (S.locks || {}).runes);
+  const RB = Object.fromEntries((X2.runes || []).map((r) => [r.n, r.d]));
+  const rGain = (i) => { const s2 = L.A.withRunes(st, runes.filter((_, j) => j !== i)); const v = goal.val(L.A.evalBuild(s2, c), s2); return v0 > 0 ? v0 / Math.max(1e-300, v) - 1 : 0; };
+  const rs = runes.map((r, i) => [r, rGain(i)]).sort((a, b) => b[1] - a[1]).map(([r, g]) => card("Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : "")).join("");
+  const noRune = !S.gear && S.budget !== "all" ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” in step 4 to use yours." : !c.runeSlots ? "You have no rune slots." : !(c.runes || []).length ? "No runes to pick from. Mark the ones you have in What I have." : "No rune you can use helps this goal.";
+  let h = `<h3 class="sec">Runes</h3>${rs ? `<div class="bgrid2">${rs}</div>` : `<p class="hint">${noRune}</p>`}`;
+  if (S.showCons === false) return h;
+  const C = consOf(st, c, false), gs = Object.fromEntries(consGains(L.A, st, c, L.fns, { b: C.on.filter((x) => !/^(pot|cons):|^friendTotem$/.test(x.k)).map((x) => x.k), pots: C.on.filter((x) => x.k.startsWith("pot:")).map((x) => x.n), cons: C.on.filter((x) => x.k.startsWith("cons:")).map((x) => x.n) }).map((u) => [u.n, u.g]));
+  const sk = (x) => (o.skip ? ptSkipBtn("item", x.n) : "");
+  const on = C.on.slice().sort((a, b) => (gs[b.n] || 0) - (gs[a.n] || 0)).map((x) => card("In these stats", "Consumable", x.n, x.fx, x.k === "friendTotem" ? null : gs[x.n] || 0, sk(x))).join("");
+  const so = C.some.map((x) => card("When you have it", "Consumable", x.n, x.fx, null, sk(x))).join("");
+  const none = S.pick && !on ? (C.idle.length ? "None of the consumables you ticked helps this goal." : S.budget === "all" ? "Tick at least one kind of consumable for the advisor to pick from." : "You don't own any of the consumables you ticked (mark them in What I have).") : !on && !so ? "None: these stats are without potions, totems or events." : "";
+  h += `<h3 class="sec">Potions, totems and boosts</h3>${on || so ? `<div class="bgrid2">${on}${so}</div>` : ""}${none ? `<p class="hint">${none}</p>` : ""}${so ? '<p class="hint">“When you have it” boosts are set to Sometimes, so the main stats don\'t count them.</p>' : ""}${C.idle.length ? `<p class="hint">Also counted, but no help for this goal: ${esc(C.idle.map((x) => x.n).join(", "))}</p>` : ""}${o.skip ? '<p><button type="button" class="lnk" data-toboosts>Change which boosts count</button></p>' : ""}`;
+  return h;
+}
+function shotCons(st, c, both) {
+  const L = LAST, { on, idle: idl } = consOf(st, c, both), idle = idl.map((x) => x.n);
+  const item = (x) => { const ic = ptBkIC("Consumable", x.n); return `<div>${ic ? `<img src="${ic}" alt="">` : '<span class="noimg" aria-hidden="true"></span>'}<span><b>${esc(x.n)}</b>${x.fx ? `<small>${fxText(x.fx)}</small>` : ""}</span></div>`; };
+  const some = !both && L.some ? L.shot.some : [];
   return `<h3 class="sec">Consumables and boosts</h3>${on.length ? `<div class="shcons">${on.map(item).join("")}</div>` : '<p class="hint">None: these numbers are without potions, totems or events.</p>'}${idle.length ? `<p class="hint">Also counted in the stats, but no help for this goal: ${esc(idle.join(", "))}</p>` : ""}${some.length ? `<p class="hint">Not in these numbers, but use when you have them: ${esc(some.join(", "))}</p>` : ""}`;
 }
 async function saveShot(which) {
@@ -537,7 +554,14 @@ document.addEventListener("click", (e) => {
 // a skipped part reruns the search
 const drawSkips = () => { const b = $("skipBar"); if (b) b.innerHTML = ptSkipBar(); };
 drawSkips();
-document.addEventListener("pt-skips", (e) => { drawSkips(); drawForm(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });
+document.addEventListener("pt-skips", (e) => { drawSkips(); drawForm(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) { LAST.keepSel = LAST.sel; $("run").click(); } });
+// from the result to the boosts step (only All options has it)
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-toboosts]")) return;
+  const sec = $("buffs").closest("section.step");
+  S.simple = false; S.fold = S.fold || []; S.fold[STEPS().indexOf(sec)] = false; save(); drawForm(); drawFolds(); if (LAST) showRes();
+  sec.scrollIntoView({ block: "start" });
+});
 
 // the picked consumables that help: the goal with each one taken off, best first
 function consGains(A, st, c, fns, PK = pickedSet()) {
