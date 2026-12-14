@@ -26,7 +26,8 @@ function render(){
   const steps=[1000,1500,2000,3000,5000,7500,10000].map(v=>[v,0]);if(has&&!steps.some(s=>Math.abs(s[0]-sb)<.5))steps.push([sb,1]);else steps.forEach(s=>{if(has&&Math.abs(s[0]-sb)<.5)s[1]=1});
   $("tbl").innerHTML=`<table class="t uc"><tr><th>Size Boost</th><th>Museum size</th></tr>${steps.sort((a,b)=>a[0]-b[0]).map(([v,me])=>`<tr${me?' class="on"':""}><td>${sbT(v)}${me?" (yours)":""}</td><td>${pct(chance(MAIN,v,o,md))}</td></tr>`).join("")}</table>`+(o.mag||o.eruption?`<p class="hint">With ${[o.mag?"the Solar Magnifier or Solar Flare spot":"",o.eruption?"the Volcanic Eruption":""].filter(Boolean).join(" and ")} on.</p>`:"");
 }
-ptPageButtons($("acts"),()=>"Museum size chance",()=>{const r=ptPageRead(null,[{h:"",el:$("sum")},{h:"At other Size Boosts",el:$("tbl")}]);r.title="Museum size chance";r.sub=[`Size Boost ${sbT(+S.sb||0)}, ${fmt(+S.cap>0?+S.cap:4000,0)} capacity${S.wz?", "+S.wz:""}`];return r},"Estimates from a fitted model, so actual results can differ.");
+const atTxt=()=>`${sbT(+S.sb||0)} Size Boost, ${fmt(+S.cap>0?+S.cap:4000,0)} capacity${S.wz?", "+S.wz:""}${S.mag?", Solar Magnifier":""}${S.eruption&&ERUPT.has(S.wz)?", Volcanic Eruption":""}`;
+ptPageButtons($("acts"),()=>"Museum size chance: "+atTxt(),()=>{const r=ptPageRead(null,[{h:"",el:$("sum")},{h:"At other Size Boosts",el:$("tbl")}]);r.title="Museum size chance";r.sub=[atTxt()];return r},"Estimates from a fitted model, so actual results can differ.");
 NUM.forEach(k=>$(k).addEventListener("input",e=>{S[k]=e.target.value;save();render()}));
 $("wz").onchange=e=>{S.wz=e.target.value;save();render()};
 TOG.forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked;save();render()});

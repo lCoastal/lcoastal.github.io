@@ -37,13 +37,12 @@ const statText=t=>{const P=[];let h=esc(t).replace(/\b(dig|shake) and (dig|shake
   h=h.replace(STATW,w=>/^strength$/i.test(w)?w:`<span style="color:${statVar(w.replace(/walkspeed/i,"walk speed"))};font-weight:600">${w}</span>`);
   return h.replace(/\u0000(\d+)\u0000/g,(m,i)=>P[+i])};
 const statText0=t=>esc(t).replace(STATW,w=>{const k=/^strength$/i.test(w)?null:w;return k?`<span style="color:${statVar(k.replace(/walkspeed/i,"walk speed"))};font-weight:600">${w}</span>`:w});
-// trinkets: perk, how to get it, where, any mastery needed, and a link to the quest when there is one
+// trinkets: perk, where, any mastery needed, and a link to the quest when there is one
 const TRN=X.trinkets||[];
 $("trns").innerHTML=TRN.map(t=>`<div class="it"><b>${esc(t.n)}</b><p>${statText(t.fx)}</p>
   ${t.req?`<p><span class="rq">Needs ${esc(t.req)}</span></p>`:""}
-  <p class="hint" data-lx="l-3044b6"><span class="lab" data-lx="l-487b71">How to get</span>${esc(t.how)}</p>
   ${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}
-  <p class="src"><span class="lk" data-location="${esc(t.where)}">${esc(t.where)}</span>${t.quest?`, <button type="button" class="qlink" data-quest="${esc(t.quest)}">${esc(t.quest)} quest</button>`:""}</p></div>`).join("")||'<p class="hint">No trinkets found.</p>';
+  <p class="src">${t.where?`<span class="lk" data-location="${esc(t.where)}">${esc(t.where)}</span>`:"Location not known yet"}${t.quest?`, <button type="button" class="qlink" data-quest="${esc(t.quest)}">${esc(t.quest)} quest</button>`:""}</p></div>`).join("")||'<p class="hint">No trinkets found.</p>';
 document.addEventListener("click",e=>{const q=e.target.closest("[data-quest]");if(q){try{window.parent.ptCallTool("quests","ptOpenItem",q.dataset.quest)}catch(err){}}});
 const ttlStat=t=>String(t).replace(/\b(luck|capacity|(?:dig|shake)(?= and (?:dig|shake) (?:strength|speed))|(?:dig|shake) (?:strength|speed))\b/gi,w=>w.replace(/\b[a-z]/g,c=>c.toUpperCase()));
 $("tots").innerHTML=TOT.map(t=>`<div class="it"><b>${window.ptIc?ptIc(t.n,"Consumable"):""}${esc(t.n)}</b><p>${statText(ttlStat(t.d))}</p>${t.cost?`<p class="cost">${costHTML(t.cost)}</p>`:""}${t.where&&t.where!==t.cost?`<p class="src">${esc(t.where)}</p>`:""}</div>`).join("");

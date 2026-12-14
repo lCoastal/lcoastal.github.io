@@ -765,7 +765,7 @@ const SGINFO=(()=>{const D=(()=>{try{return window.parent.PTDATA||{}}catch(e){re
   const put=(list,name,sub,det)=>{(I[list]=I[list]||{})[k(name)]={sub,det}};
   put("dl-rune","Clear","Empty this rune slot","");["dl-charm","dl-neck","dl-ring","dl-pan","dl-shovel","dl-panen","dl-shen","dl-trinket"].forEach(l=>put(l,"Clear","Empty this slot",""));put("dl-rune","Any rune","Any rune you like works in this slot","");
   (X.runes||[]).forEach(r=>put("dl-rune",r.n,r.d,""));
-  (X.trinkets||[]).forEach(t=>put("dl-trinket",t.n,t.fx,"How to get: "+t.how));
+  (X.trinkets||[]).forEach(t=>put("dl-trinket",t.n,t.fx,[t.where,t.quest&&t.quest+" quest"].filter(Boolean).join(", ")));
   const fx=e=>[...Object.entries(e.a||{}).map(([s,v])=>`${s} +${v}`),...Object.entries(e.m||{}).map(([s,v])=>`${s} ×${v}`)].join(", ");
   (E.pan||[]).forEach(e=>put("dl-panen",e.n,fx(e)||"No stat bonus",`Chance per roll: Aurorite ${e.ch[0]}, Aetherite ${e.ch[1]}, Aetherium ${e.ch[2]}`+(e.src?`, Also from: ${e.src}`:"")));
   (E.shovel||[]).forEach(e=>put("dl-shen",e.n,e.d||"",`Chance per roll: Aetherite ${e.ch[0]}, Aetherium ${e.ch[1]}`+(e.lock?", Needs the Seed of Light quest":"")));

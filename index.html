@@ -19776,6 +19776,7 @@
 
   :root[data-tool="museumsize"] #tbl { max-width:300px; font-size:13px; }
   :root[data-tool="museumsize"] #tbl table.t :is(th,td) { padding:3px 8px; }
+  :root[data-tool="museumsize"] #tbl { margin-top:8px; }
 </style>
 
 <header class="bar">
@@ -21058,7 +21059,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
     <div class="previewcol"><div class="vtoggle" role="group" aria-label="Show the build as"><span>Show as<\/span><button type="button" data-view="table">Sheet<\/button><button type="button" data-view="text">Text<\/button><button type="button" data-view="edit">Edit as text<\/button><button type="button" data-view="tut">Tutorial<\/button><\/div><div id="sheet"><\/div><\/div>
   <\/div>
 
-  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>// the shared game data (src/data/)
@@ -21828,7 +21829,7 @@ const SGINFO=(()=>{const D=(()=>{try{return window.parent.PTDATA||{}}catch(e){re
   const put=(list,name,sub,det)=>{(I[list]=I[list]||{})[k(name)]={sub,det}};
   put("dl-rune","Clear","Empty this rune slot","");["dl-charm","dl-neck","dl-ring","dl-pan","dl-shovel","dl-panen","dl-shen","dl-trinket"].forEach(l=>put(l,"Clear","Empty this slot",""));put("dl-rune","Any rune","Any rune you like works in this slot","");
   (X.runes||[]).forEach(r=>put("dl-rune",r.n,r.d,""));
-  (X.trinkets||[]).forEach(t=>put("dl-trinket",t.n,t.fx,"How to get: "+t.how));
+  (X.trinkets||[]).forEach(t=>put("dl-trinket",t.n,t.fx,[t.where,t.quest&&t.quest+" quest"].filter(Boolean).join(", ")));
   const fx=e=>[...Object.entries(e.a||{}).map(([s,v])=>\`\${s} +\${v}\`),...Object.entries(e.m||{}).map(([s,v])=>\`\${s} ×\${v}\`)].join(", ");
   (E.pan||[]).forEach(e=>put("dl-panen",e.n,fx(e)||"No stat bonus",\`Chance per roll: Aurorite \${e.ch[0]}, Aetherite \${e.ch[1]}, Aetherium \${e.ch[2]}\`+(e.src?\`, Also from: \${e.src}\`:"")));
   (E.shovel||[]).forEach(e=>put("dl-shen",e.n,e.d||"",\`Chance per roll: Aetherite \${e.ch[0]}, Aetherium \${e.ch[1]}\`+(e.lock?", Needs the Seed of Light quest":"")));
@@ -27035,8 +27036,8 @@ window.ptOpenFor=(kind,name)=>{if(kind!=="mineral")return;S.min=name;$("min").va
     <div class="acts" id="acts"><\/div>
     <div class="big" id="sum"><\/div>
     <p class="hint" id="note"><\/p>
-    <h2>At other Size Boosts<\/h2>
-    <div class="tw" id="tbl"><\/div>
+    <div data-noexport><h2>At other Size Boosts<\/h2>
+    <div class="tw" id="tbl"><\/div><\/div>
   <\/section>
   <section class="card"><h2>How it works<\/h2>
     <ul class="hint">
@@ -27078,7 +27079,8 @@ function render(){
   const steps=[1000,1500,2000,3000,5000,7500,10000].map(v=>[v,0]);if(has&&!steps.some(s=>Math.abs(s[0]-sb)<.5))steps.push([sb,1]);else steps.forEach(s=>{if(has&&Math.abs(s[0]-sb)<.5)s[1]=1});
   $("tbl").innerHTML=\`<table class="t uc"><tr><th>Size Boost<\/th><th>Museum size<\/th><\/tr>\${steps.sort((a,b)=>a[0]-b[0]).map(([v,me])=>\`<tr\${me?' class="on"':""}><td>\${sbT(v)}\${me?" (yours)":""}<\/td><td>\${pct(chance(MAIN,v,o,md))}<\/td><\/tr>\`).join("")}<\/table>\`+(o.mag||o.eruption?\`<p class="hint">With \${[o.mag?"the Solar Magnifier or Solar Flare spot":"",o.eruption?"the Volcanic Eruption":""].filter(Boolean).join(" and ")} on.<\/p>\`:"");
 }
-ptPageButtons($("acts"),()=>"Museum size chance",()=>{const r=ptPageRead(null,[{h:"",el:$("sum")},{h:"At other Size Boosts",el:$("tbl")}]);r.title="Museum size chance";r.sub=[\`Size Boost \${sbT(+S.sb||0)}, \${fmt(+S.cap>0?+S.cap:4000,0)} capacity\${S.wz?", "+S.wz:""}\`];return r},"Estimates from a fitted model, so actual results can differ.");
+const atTxt=()=>\`\${sbT(+S.sb||0)} Size Boost, \${fmt(+S.cap>0?+S.cap:4000,0)} capacity\${S.wz?", "+S.wz:""}\${S.mag?", Solar Magnifier":""}\${S.eruption&&ERUPT.has(S.wz)?", Volcanic Eruption":""}\`;
+ptPageButtons($("acts"),()=>"Museum size chance: "+atTxt(),()=>{const r=ptPageRead(null,[{h:"",el:$("sum")},{h:"At other Size Boosts",el:$("tbl")}]);r.title="Museum size chance";r.sub=[atTxt()];return r},"Estimates from a fitted model, so actual results can differ.");
 NUM.forEach(k=>$(k).addEventListener("input",e=>{S[k]=e.target.value;save();render()}));
 $("wz").onchange=e=>{S.wz=e.target.value;save();render()};
 TOG.forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked;save();render()});
@@ -32345,7 +32347,7 @@ render();
   <section id="p-run" hidden aria-hidden="true" data-lx="l-flex-col-g10">
     <div class="card"><h2>Rune slots<\/h2><p class="hint">Runes go in the Equipment section of the Prospector Kit. Levelling up unlocks more slots.<\/p><table class="sl" id="slots"><\/table><\/div>
     <div class="grid" id="runes"><\/div><\/section>
-  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);const X=P.x2||{potions:[],runes:[],runeSlots:[],totems:[]};
@@ -32386,13 +32388,12 @@ const statText=t=>{const P=[];let h=esc(t).replace(/\\b(dig|shake) and (dig|shak
   h=h.replace(STATW,w=>/^strength$/i.test(w)?w:\`<span style="color:\${statVar(w.replace(/walkspeed/i,"walk speed"))};font-weight:600">\${w}<\/span>\`);
   return h.replace(/\\u0000(\\d+)\\u0000/g,(m,i)=>P[+i])};
 const statText0=t=>esc(t).replace(STATW,w=>{const k=/^strength$/i.test(w)?null:w;return k?\`<span style="color:\${statVar(k.replace(/walkspeed/i,"walk speed"))};font-weight:600">\${w}<\/span>\`:w});
-// trinkets: perk, how to get it, where, any mastery needed, and a link to the quest when there is one
+// trinkets: perk, where, any mastery needed, and a link to the quest when there is one
 const TRN=X.trinkets||[];
 $("trns").innerHTML=TRN.map(t=>\`<div class="it"><b>\${esc(t.n)}<\/b><p>\${statText(t.fx)}<\/p>
   \${t.req?\`<p><span class="rq">Needs \${esc(t.req)}<\/span><\/p>\`:""}
-  <p class="hint" data-lx="l-3044b6"><span class="lab" data-lx="l-487b71">How to get<\/span>\${esc(t.how)}<\/p>
   \${t.cost?\`<p class="cost">\${costHTML(t.cost)}<\/p>\`:""}
-  <p class="src"><span class="lk" data-location="\${esc(t.where)}">\${esc(t.where)}<\/span>\${t.quest?\`, <button type="button" class="qlink" data-quest="\${esc(t.quest)}">\${esc(t.quest)} quest<\/button>\`:""}<\/p><\/div>\`).join("")||'<p class="hint">No trinkets found.<\/p>';
+  <p class="src">\${t.where?\`<span class="lk" data-location="\${esc(t.where)}">\${esc(t.where)}<\/span>\`:"Location not known yet"}\${t.quest?\`, <button type="button" class="qlink" data-quest="\${esc(t.quest)}">\${esc(t.quest)} quest<\/button>\`:""}<\/p><\/div>\`).join("")||'<p class="hint">No trinkets found.<\/p>';
 document.addEventListener("click",e=>{const q=e.target.closest("[data-quest]");if(q){try{window.parent.ptCallTool("quests","ptOpenItem",q.dataset.quest)}catch(err){}}});
 const ttlStat=t=>String(t).replace(/\\b(luck|capacity|(?:dig|shake)(?= and (?:dig|shake) (?:strength|speed))|(?:dig|shake) (?:strength|speed))\\b/gi,w=>w.replace(/\\b[a-z]/g,c=>c.toUpperCase()));
 $("tots").innerHTML=TOT.map(t=>\`<div class="it"><b>\${window.ptIc?ptIc(t.n,"Consumable"):""}\${esc(t.n)}<\/b><p>\${statText(ttlStat(t.d))}<\/p>\${t.cost?\`<p class="cost">\${costHTML(t.cost)}<\/p>\`:""}\${t.where&&t.where!==t.cost?\`<p class="src">\${esc(t.where)}<\/p>\`:""}<\/div>\`).join("");
@@ -42185,7 +42186,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Alchemist's Crucible",
           fx: "Modified items have a 10% chance to upgrade to the next modifier tier.",
           where: "Sunscorched Desert",
-          how: "Finish the Brewing Trouble quest for the Desert Alchemist. You take mutated minerals to the Bog Witch (she's in Fungal Marsh): a Perfect Volcanic Core, Lunar Mythril and Mutated Aetherium, then a Scorching Dinosaur Skull, Irradiated Cryonic Artifact and Iridescent Vineheart.",
           quest: "Brewing Trouble",
           cost: "",
           req: "",
@@ -42194,7 +42194,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Beach Umbrella",
           fx: "Every modified item panned increases your base luck by 25 for the next pan.",
           where: "Seashell Isle",
-          how: "Buy it from the Blueprint & Trinket Vendor on Seashell Isle.",
           quest: "",
           cost: "1,000 Sand Dollars",
           req: "",
@@ -42203,7 +42202,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Duplicator",
           fx: "Mythic and Exotic ores have a 10% chance to be duplicated.",
           where: "Starfall River",
-          how: "Repair the Broken Device behind the house in Meteor Valley (Starfall River).",
           quest: "",
           cost: "",
           req: "Crafting Mastery 5",
@@ -42212,7 +42210,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Golden Chalice",
           fx: "Dug-up treasure maps have a 20% chance to yield a Legendary Treasure Chest, which gives 2 treasure chests.",
           where: "Fortune River Delta",
-          how: "Dig at the red X in Fortune River Delta.",
           quest: "",
           cost: "",
           req: "Treasure Mastery 5",
@@ -42221,7 +42218,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Mass Reactor",
           fx: "Pans with more than 20 ores destroy the excess and give +25 base luck on the next pan for each destroyed item.",
           where: "Rotwood Swamp",
-          how: "Finish the Going Nuclear quest for the Nuclear Scientist in Rotwood Swamp (part of it is done for the Mad Scientist in Crystal Caverns). The last step also gives $10,000,000,000, 1,000,000 XP and 2,500 Meteor Shards.",
           quest: "Going Nuclear",
           cost: "",
           req: "",
@@ -42230,7 +42226,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Tombstone",
           fx: "Summons the Halloween Spirit to pan items for you. Empowers the Pumpkin Set (Pumpkin Pan and Pumpkin Shovel).",
           where: "Haunted Creek",
-          how: "Buy it in Haunted Creek, next to the Pumpkin Pan and Pumpkin Shovel.",
           quest: "",
           cost: "1,000 Candy",
           req: "",
@@ -42239,7 +42234,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Senet Die",
           fx: "Each full pan rolls a die: x0.5 to x3 luck.",
           where: "Pharaoh's Tomb",
-          how: "Found in the Pharaoh's Tomb, the pyramid in the Sunscorched Desert.",
           quest: "",
           cost: "",
           req: "",
@@ -42248,7 +42242,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Embalmer's Salt",
           fx: "+0.25% sell value per item panned (max +100%). Resets when you sell.",
           where: "Pharaoh's Tomb",
-          how: "Found in the Pharaoh's Tomb, the pyramid in the Sunscorched Desert.",
           quest: "",
           cost: "",
           req: "",
@@ -42257,7 +42250,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Calibrator",
           fx: "Panning in a different deposit than your last pan grants 2x luck and 2x items for that pan.",
           where: "",
-          how: "Not documented yet.",
           quest: "",
           cost: "",
           req: "",
@@ -42266,7 +42258,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Nomad's Compass",
           fx: "+15% luck for each deposit you filled 5 pans in this hour (max 6).",
           where: "Pharaoh's Tomb",
-          how: "Found in the Pharaoh's Tomb, the pyramid in the Sunscorched Desert.",
           quest: "",
           cost: "",
           req: "",
@@ -42275,7 +42266,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
           n: "Candy Cane Trinket",
           fx: "Switches between a Red Pan (+20% luck) and a White Pan (+20% items). Empowers the Gingerbread Pan and Candy Cane Shovel.",
           where: "North Pole",
-          how: "Added with the Christmas update. How to get it isn't known yet.",
           quest: "",
           cost: "",
           req: "",
@@ -46411,7 +46401,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 931<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 933<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

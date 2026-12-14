@@ -19750,3 +19750,4 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 
 :root[data-tool="museumsize"] #tbl { max-width:300px; font-size:13px; }
 :root[data-tool="museumsize"] #tbl table.t :is(th,td) { padding:3px 8px; }
+:root[data-tool="museumsize"] #tbl { margin-top:8px; }
