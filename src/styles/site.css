@@ -19192,6 +19192,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font:700 1rem var(--f-display);
   color:var(--muted);
 }
+:where(:root:is([data-tool="start"])) .tgrp > .hint {
+  margin:0 0 8px;
+}
 :where(:root:is([data-tool="start"])) .tlist {
   display:grid;
   grid-template-columns:repeat(auto-fill,minmax(230px,1fr));

@@ -2,12 +2,14 @@
 // The line under each task is the tool's own description (from the shell's tool list), so it can't drift from the menu.
 const PW = window.parent;
 const TASKS = [
-  ["Get started", [
-    ["Enter my gear", "calc"],
-    ["Mark what I own", "calc:inv"],
-  ]],
-  ["Get a better build", [
+  ["New here? Start with this", [
     ["Find my best build", "bestbuild"],
+  ]],
+  ["Use your own gear", [
+    ["Enter the build I'm wearing", "calc"],
+    ["Mark everything I own", "calc:inv"],
+  ], "Optional. Wearing fills in your luck, capacity and other stats on every page. Owning tells the build tools what you already have."],
+  ["Get a better build", [
     ["Make more money", "moneymaker"],
     ["Compare builds for a mineral", "buildcmp"],
     ["Write or share a build", "builds"],
@@ -44,9 +46,9 @@ const TASKS = [
 ];
 const known = (k) => { const [t, s] = k.split(":"); return !!(PW.ptGroups || []).some((g) => g[4].some((x) => x[0] === t && (x[2] || "") === (s || ""))); };
 const descOf = (k) => { try { return PW.ptEntryDesc(k); } catch (e) { return ""; } };
-document.getElementById("jobs").innerHTML = TASKS.map(([h, list]) => {
+document.getElementById("jobs").innerHTML = TASKS.map(([h, list, note]) => {
   const items = list.filter((x) => known(x[1]));
-  return items.length ? `<section class="tgrp"><h2>${esc(h)}</h2><div class="tlist">${items.map(([n, k]) => `<button type="button" class="job" data-go="${k}"><b>${esc(n)}</b><span>${esc(descOf(k))}</span></button>`).join("")}</div></section>` : "";
+  return items.length ? `<section class="tgrp"><h2>${esc(h)}</h2>${note ? `<p class="hint">${esc(note)}</p>` : ""}<div class="tlist">${items.map(([n, k]) => `<button type="button" class="job" data-go="${k}"><b>${esc(n)}</b><span>${esc(descOf(k))}</span></button>`).join("")}</div></section>` : "";
 }).join("") + `<p class="hint">Something else? <button type="button" class="lnk" data-menu>See every tool</button> or use the search at the top.</p>`;
 document.getElementById("jobs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]");
