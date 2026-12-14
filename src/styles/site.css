@@ -19732,6 +19732,8 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root[data-tool="loot"] #cnt { margin:0 0 8px; }
 :root[data-tool="loot"] #pools { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr)); gap:12px; align-items:start; margin:0 0 12px; }
 :root[data-tool="loot"] .pool { margin:0; }
+:root[data-tool="loot"] .pool h2:has(img) { display:flex; align-items:center; gap:10px; }
+:root[data-tool="loot"] .pool h2 img { flex:none; width:40px; height:40px; object-fit:contain; }
 :root[data-tool="loot"] .pf { display:flex; flex-wrap:wrap; gap:6px 18px; margin:6px 0 10px; }
 :root[data-tool="loot"] .pf dt { font-size:12px; color:var(--muted); }
 :root[data-tool="loot"] .pf dd { margin:0; font-size:14px; font-weight:600; }

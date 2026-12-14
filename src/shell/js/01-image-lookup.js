@@ -11,7 +11,8 @@ for (const [k, u] of Object.entries(PT_IMG)) {
   if (!PT_WHO[u]) PT_WHO[u] = { kind, name };
 }
 window.ptImgWho = (u) => PT_WHO[u] || null;
-window.ptIcon = (kind, name) => PT_IMG[kind + ": " + name] || "";
+// every enchant book looks the same in the game, so they share one picture
+window.ptIcon = (kind, name) => PT_IMG[kind + ": " + (kind === "Relic" ? name.replace(/^\w+ (?=Enchant Book$)/, "") : name)] || "";
 window.ptBig = (u) => {
   const w = PT_WHO[u];
   return (w && PT_IMG[w.kind + ": " + w.name + " (big)"]) || u;
@@ -29,6 +30,8 @@ window.ptOpenWho = (w) => {
   else if (w.kind === "Consumable") callTool("items", "ptOpenTab", /Totem$/.test(w.name) ? "tot" : "pot");
   else if (w.kind === "Relic" && /Catalyst$/.test(w.name)) callTool("mutations", "ptOpenTab", "mut");
   else if (w.kind === "Relic" && w.name === "Blueprint") show("equipment");
+  else if (w.kind === "Relic" && w.name === "Enchant Book") callTool("mutations", "ptOpenTab", "pan");
+  else if (w.kind === "Relic" && w.name === "Treasure Chest") callTool("loot", "ptOpenTab", "chest");
   else if (w.kind === "Relic") show("events");
   else if (w.kind === "Location") ptOpen("location", w.name);
 };

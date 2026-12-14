@@ -27,7 +27,8 @@ const card=(p,q)=>{
   const facts=tab==="exc"
     ?[["Takes",p.secs/3600+" hours"],["Unlock",money(p.unlock)],["Start",money(p.start)],["Rewards",p.rw.join("–")],["Geodes from",lnk(p.geo),1]]
     :[["Rewards",p.rw.join("–")],p.tomb?["Minerals from",lnk(p.dep),1]:null,p.sf?["Scarab Fragment",String(+(p.sf*100).toFixed(2))+"%, rolled separately"]:null].filter(Boolean);
-  return `<section class="card pool"><h2>${esc(p.n)}</h2>
+  const pic=tab==="chest"&&!p.tomb?ptBkIC("Relic","Treasure Chest"):"";
+  return `<section class="card pool"><h2>${pic?`<img src="${pic}" alt="" width="40" height="40">`:""}${esc(p.n)}</h2>
   <dl class="pf">${facts.map(([k,v,h])=>`<div><dt>${k}</dt><dd>${h?v:esc(v)}</dd></div>`).join("")}</dl>
   <table><thead><tr><th>Reward</th><th>Each reward</th><th>Per ${tab==="exc"?"run":"chest"}</th></tr></thead><tbody>${p.rows.map(x=>{const s=ic(x.k),t=label(p,x.k);
     return `<tr${q&&t.toLowerCase().includes(q)?' class="hit"':""}><td><span class="nm">${s?`<img src="${s}" alt="" width="24" height="24" loading="lazy">`:'<i class="no"></i>'}<span>${esc(t)}</span></span></td><td>${pct(x.p)}</td><td>${pct(x.pc)}</td></tr>`}).join("")}</tbody></table>
