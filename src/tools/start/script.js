@@ -46,9 +46,11 @@ const TASKS = [
 ];
 const known = (k) => { const [t, s] = k.split(":"); return !!(PW.ptGroups || []).some((g) => g[4].some((x) => x[0] === t && (x[2] || "") === (s || ""))); };
 const descOf = (k) => { try { return PW.ptEntryDesc(k); } catch (e) { return ""; } };
+// the page's own name, when the card calls it something else
+const pageOf = (k, n) => { let t = ""; try { t = PW.ptEntryTitle(k); } catch (e) {} return t && t !== n ? `<small>Opens ${esc(t)}</small>` : ""; };
 document.getElementById("jobs").innerHTML = TASKS.map(([h, list, note]) => {
   const items = list.filter((x) => known(x[1]));
-  return items.length ? `<section class="tgrp"><h2>${esc(h)}</h2>${note ? `<p class="hint">${esc(note)}</p>` : ""}<div class="tlist">${items.map(([n, k]) => `<button type="button" class="job" data-go="${k}"><b>${esc(n)}</b><span>${esc(descOf(k))}</span></button>`).join("")}</div></section>` : "";
+  return items.length ? `<section class="tgrp"><h2>${esc(h)}</h2>${note ? `<p class="hint">${esc(note)}</p>` : ""}<div class="tlist">${items.map(([n, k]) => `<button type="button" class="job" data-go="${k}"><b>${esc(n)}</b><span>${esc(descOf(k))}</span>${pageOf(k, n)}</button>`).join("")}</div></section>` : "";
 }).join("") + `<p class="hint">Something else? <button type="button" class="lnk" data-menu>See every tool</button> or use the search at the top.</p>`;
 document.getElementById("jobs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]");

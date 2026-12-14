@@ -17891,7 +17891,8 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-size:14px;
 }
 :where(:root:is([data-tool="start"])) .job small {
-  margin-top:6px;
+  margin-top:auto;
+  padding-top:4px;
   color:var(--muted);
   font-size:12px;
 }

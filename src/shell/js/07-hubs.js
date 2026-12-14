@@ -82,6 +82,11 @@ const entryDesc = (x) => x[4] || (LIST.find((t) => t.id === x[0]) || {}).desc ||
 // pages that moved: old links (#pans), pins and recent tools still find them
 const PT_MOVED = { pans: "gear:pans", shovels: "gear:shovels", sluices: "gear:sluices" };
 // a menu entry's text by its key ("tool" or "tool:sub"), for tool pages such as Home
+window.ptEntryTitle = (k) => {
+  const [t, s] = k.split(":");
+  for (const g of GROUPS) for (const x of g[4]) if (x[0] === t && (x[2] || "") === (s || "")) return entryName(x);
+  return "";
+};
 window.ptEntryDesc = (k) => {
   const [t, s] = k.split(":");
   const x = GROUPS.flatMap((g) => g[4]).find((e) => e[0] === t && (e[2] || "") === (s || ""));
