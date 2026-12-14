@@ -5730,7 +5730,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root[data-tool="bestbuild"] .easy { margin:4px 0 10px; font-size:15px; }
 /* a folded step is just its title line */
 :where(:root[data-tool="bestbuild"]) section.step.folded > :not(h2) {
-  display:none;
+  display:none!important;
 }
 :where(:root[data-tool="bestbuild"]) .drrow {
   display:flex;
