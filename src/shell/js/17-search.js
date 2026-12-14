@@ -27,6 +27,7 @@ const KW = {
   minmuts: "modifier value worth sell price museum boost mineral mutation",
   weightrange: "weight heavy kg biggest smallest max weight size",
   sizefinder: "size boost need weight kg target heavy",
+  museumsize: "museum size chance percent finds size boost weight max boost solar magnifier solar flare volcanic eruption",
   pansize: "pan size how many minerals per pan capacity fit",
   planner: "museum plan slots totals boosts",
   boosts: "museum boost each mineral max weight value",

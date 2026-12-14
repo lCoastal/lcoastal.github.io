@@ -13,6 +13,7 @@ function ptSteadyInit() {
     museumfind: "#tot,#board",
     museumopt: "#curSum",
     sizefinder: "#uout,#out",
+    museumsize: "#out",
     pansize: "#out,#distCard,#need",
     mododds: "#oneOut,#tbl",
     minmuts: "#pinfo",

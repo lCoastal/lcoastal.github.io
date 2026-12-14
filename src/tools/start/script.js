@@ -29,6 +29,7 @@ const TASKS = [
   ["Weight", [
     ["Get a heavier mineral", "sizefinder"],
     ["See how heavy a mineral gets", "weightrange"],
+    ["See how many finds reach museum size", "museumsize"],
   ]],
   ["Craft and upgrade", [
     ["Plan what to craft", "checklist"],

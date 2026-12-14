@@ -5556,7 +5556,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-size:12px;
   margin:4px 0 0;
 }
-:where(:root:is([data-tool="bestbuild"],[data-tool="minmuts"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="craftquality"],[data-tool="reforge"],[data-tool="eqcompare"],[data-tool="museumopt"])) .fld .ac {
+:where(:root:is([data-tool="bestbuild"],[data-tool="minmuts"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="craftquality"],[data-tool="reforge"],[data-tool="eqcompare"],[data-tool="museumopt"])) .fld .ac {
   flex:none;
   width:100%;
 }
@@ -7691,7 +7691,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="minerals"]) .mus2 .kg {
   color:var(--muted);
 }
-:where(:root:is([data-tool="minerals"],[data-tool="gear"],[data-tool="mododds"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="buildcmp"],[data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="mechanics"],[data-tool="testdata"],[data-tool="checklist"])) .tw {
+:where(:root:is([data-tool="minerals"],[data-tool="gear"],[data-tool="mododds"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="buildcmp"],[data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="mechanics"],[data-tool="testdata"],[data-tool="checklist"])) .tw {
   overflow-x:auto;
 }
 :where(:root[data-tool="minerals"]) .lochd {
@@ -9863,29 +9863,29 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   gap:10px;
   align-items:end;
 }
-:where(:root:is([data-tool="mododds"],[data-tool="minmuts"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"],[data-tool="dredge"],[data-tool="museumopt"],[data-tool="calc"])) .fld {
+:where(:root:is([data-tool="mododds"],[data-tool="minmuts"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="pansize"],[data-tool="dredge"],[data-tool="museumopt"],[data-tool="calc"])) .fld {
   display:flex;
   flex-direction:column;
   gap:4px;
   min-width:0;
 }
-:where(:root:is([data-tool="mododds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"],[data-tool="buildcmp"],[data-tool="dredge"])) .fld input {
+:where(:root:is([data-tool="mododds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="pansize"],[data-tool="buildcmp"],[data-tool="dredge"])) .fld input {
   width:100%;
   box-sizing:border-box;
 }
-:where(:root:is([data-tool="mododds"],[data-tool="sizefinder"])) .tg2 {
+:where(:root:is([data-tool="mododds"],[data-tool="sizefinder"],[data-tool="museumsize"])) .tg2 {
   display:flex;
   flex-wrap:wrap;
   gap:8px 16px;
 }
-:where(:root:is([data-tool="mododds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="calc"])) .ck {
+:where(:root:is([data-tool="mododds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="calc"])) .ck {
   display:inline-flex;
   align-items:center;
   gap:7px;
   font-size:14px;
   cursor:pointer;
 }
-:where(:root:is([data-tool="mododds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="calc"])) .ck input {
+:where(:root:is([data-tool="mododds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="calc"])) .ck input {
   width:17px;
   height:17px;
   accent-color:var(--accent);
@@ -9895,13 +9895,13 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
   gap:8px;
 }
-:where(:root:is([data-tool="mododds"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"])) .big div {
+:where(:root:is([data-tool="mododds"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .big div {
   background:var(--sunk);
   border:1px solid var(--line);
   border-radius:8px;
   padding:8px 12px;
 }
-:where(:root:is([data-tool="mododds"],[data-tool="weightrange"],[data-tool="sizefinder"])) .big b {
+:where(:root:is([data-tool="mododds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .big b {
   display:block;
   font-family:var(--f-mono);
   font-size:1.25rem;
@@ -10660,7 +10660,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root:is([data-tool="odds"],[data-tool="bestcap"])) .mn b {
   font-weight:600;
 }
-:where(:root:is([data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"])) .big {
+:where(:root:is([data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="pansize"])) .big {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
   gap:8px;
@@ -11054,30 +11054,30 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   display:none;
 }
 
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .head {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .head {
   display:flex;
   align-items:center;
   gap:10px;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .head img {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .head img {
   width:40px;
   height:40px;
   object-fit:contain;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .head b {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .head b {
   font-family:var(--f-display);
   font-size:1.25rem;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .head span {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .head span {
   color:var(--muted);
   font-size:13px;
 }
 
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"])) .big small {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="pansize"])) .big small {
   color:var(--muted);
   font-size:12px;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .chart svg {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .chart svg {
   width:100%;
   height:auto;
   display:block;
@@ -11102,21 +11102,21 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="weightrange"]) .chart .mkt {
   fill:var(--fg);
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .cols2 {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .cols2 {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
   gap:16px;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .cols2 h2 {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .cols2 h2 {
   margin:0 0 6px;
 }
 
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="reforge"],[data-tool="museumopt"],[data-tool="mutations"],[data-tool="mechanics"],[data-tool="testdata"])) table.t {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="reforge"],[data-tool="museumopt"],[data-tool="mutations"],[data-tool="mechanics"],[data-tool="testdata"])) table.t {
   width:100%;
   border-collapse:collapse;
   font-size:13.5px;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="mechanics"],[data-tool="testdata"])) table.t th {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="mechanics"],[data-tool="testdata"])) table.t th {
   font:600 11px var(--f-body);
   color:var(--muted);
   text-align:right;
@@ -11124,34 +11124,34 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   border-bottom:1px solid var(--line);
   white-space:nowrap;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumopt"],[data-tool="mechanics"],[data-tool="testdata"])) table.t th:first-child,
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumopt"],[data-tool="mechanics"],[data-tool="testdata"])) table.t td:first-child {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="museumopt"],[data-tool="mechanics"],[data-tool="testdata"])) table.t th:first-child,
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="museumopt"],[data-tool="mechanics"],[data-tool="testdata"])) table.t td:first-child {
   text-align:left;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="mechanics"],[data-tool="testdata"])) table.t td {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="mechanics"],[data-tool="testdata"])) table.t td {
   padding:5px 8px;
   border-bottom:1px dashed var(--line);
   text-align:right;
   font-family:var(--f-mono);
   white-space:nowrap;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumopt"],[data-tool="mechanics"],[data-tool="testdata"])) table.t td:first-child {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="museumopt"],[data-tool="mechanics"],[data-tool="testdata"])) table.t td:first-child {
   font-family:var(--f-body);
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumopt"],[data-tool="mutations"],[data-tool="mechanics"],[data-tool="testdata"])) table.t tr:last-child td {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="museumopt"],[data-tool="mutations"],[data-tool="mechanics"],[data-tool="testdata"])) table.t tr:last-child td {
   border-bottom:0;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .ev {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .ev {
   color:var(--muted);
   font-size:11.5px;
   font-family:var(--f-body);
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"])) .fbox {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="pansize"])) .fbox {
   display:flex;
   flex-direction:column;
   gap:4px;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .fbox .row {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .fbox .row {
   display:grid;
   grid-template-columns:minmax(120px,190px) 1fr;
   gap:10px;
@@ -11159,20 +11159,20 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   padding:5px 0;
   border-bottom:1px dashed var(--line);
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"])) .fbox .row:last-child {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="pansize"])) .fbox .row:last-child {
   border-bottom:0;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="pansize"])) .fbox span {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="pansize"])) .fbox span {
   color:var(--muted);
   font-size:12.5px;
 }
-:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .fbox code {
+:where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .fbox code {
   font-family:var(--f-mono);
   font-size:13px;
   white-space:normal;
 }
 @media (max-width:560px) {
-  :where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"])) .fbox .row {
+  :where(:root:is([data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"])) .fbox .row {
     grid-template-columns:1fr;
     gap:2px;
   }
@@ -11347,65 +11347,65 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 
 /* ==== Tool: sizefinder ============================================
     */
-:where(:root[data-tool="sizefinder"]) .inputs {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
   gap:4px 10px;
 }
-:where(:root[data-tool="sizefinder"]) .inputs > .fld {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs > .fld {
   display:grid;
   grid-template-rows:subgrid;
   grid-row:span 3;
 }
-:where(:root[data-tool="sizefinder"]) .inputs > .fld > :nth-child(2) {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs > .fld > :nth-child(2) {
   align-self:stretch;
 }
-:where(:root[data-tool="sizefinder"]) .inputs > #fromCalc {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs > #fromCalc {
   grid-row:span 3;
   align-self:start;
   margin-top:19px;
 }
-:where(:root[data-tool="sizefinder"]) .inputs > .fld:has(#sbHint) {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs > .fld:has(#sbHint) {
   padding-bottom:6px;
 }
 
-:where(:root[data-tool="sizefinder"]) .chart {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .chart {
   background:var(--sunk);
   border:1px solid var(--line);
   border-radius:10px;
   padding:10px;
 }
 
-:where(:root[data-tool="sizefinder"]) .chart text {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .chart text {
   fill:var(--muted);
   font:9px var(--f-body);
 }
-:where(:root[data-tool="sizefinder"]) .chart .axis-title {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .chart .axis-title {
   font-weight:600;
 }
-:where(:root[data-tool="sizefinder"]) .chart .gridline {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .chart .gridline {
   stroke:var(--line);
   stroke-dasharray:3 4;
 }
-:where(:root[data-tool="sizefinder"]) .chart .curve {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .chart .curve {
   fill:none;
   stroke:#5484b6;
   stroke-width:2.5;
   stroke-linejoin:round;
 }
-:where(:root[data-tool="sizefinder"]) .chart .shade {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .chart .shade {
   fill:#5484b6;
   opacity:.12;
 }
-:where(:root[data-tool="sizefinder"]) .chart .target {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .chart .target {
   stroke:var(--fg);
   fill:var(--sunk);
   stroke-width:1.25;
 }
-:where(:root[data-tool="sizefinder"]) .chart .current {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .chart .current {
   fill:var(--fg);
 }
-:where(:root[data-tool="sizefinder"]) .plotkey {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .plotkey {
   display:flex;
   flex-wrap:wrap;
   gap:5px 16px;
@@ -11414,33 +11414,33 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--muted);
   font-size:12px;
 }
-:where(:root[data-tool="sizefinder"]) .plotkey b {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .plotkey b {
   color:var(--fg);
 }
 
-:where(:root[data-tool="sizefinder"]) .big div.rec {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .big div.rec {
   border-color:color-mix(in srgb,var(--accent) 60%,var(--line));
   background:color-mix(in srgb,var(--accent) 9%,var(--sunk));
 }
-:where(:root:is([data-tool="sizefinder"],[data-tool="calc"])) .fld select {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="calc"])) .fld select {
   width:100%;
 }
-:where(:root:is([data-tool="sizefinder"],[data-tool="craftquality"])) .warn {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="craftquality"])) .warn {
   color:var(--neg);
 }
-:where(:root[data-tool="sizefinder"]) table.uc td:nth-child(n+2),
-:where(:root[data-tool="sizefinder"]) table.uc th:nth-child(n+2) {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) table.uc td:nth-child(n+2),
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) table.uc th:nth-child(n+2) {
   text-align:right;
   font-variant-numeric:tabular-nums;
 }
-:where(:root[data-tool="sizefinder"]) table.uc tr.on td {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) table.uc tr.on td {
   background:color-mix(in srgb,var(--accent) 12%,transparent);
 }
-:where(:root[data-tool="sizefinder"]) #utbl h3.sub {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) #utbl h3.sub {
   font-size:13px;
   margin:16px 0 6px;
 }
-:where(:root[data-tool="sizefinder"]) .head .magnifier {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .head .magnifier {
   display:table;
   margin-top:3px;
   padding:2px 8px;
@@ -11449,7 +11449,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-size:12px;
   line-height:1.4;
 }
-:where(:root[data-tool="sizefinder"]) .minimum-note {
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .minimum-note {
   color:var(--neg);
 }
 
@@ -19053,15 +19053,15 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) .colsh .lab { margin: 0 4px 0 0; padding: 0; font-size: 13px; line-height: 1; color: var(--muted); align-self: center; }
 
 /* Size Boost finder: every field and the button on one line, the zone row lined up */
-:where(:root[data-tool="sizefinder"]) .inputs { align-items: end; }
-:where(:root[data-tool="sizefinder"]) .inputs > .fld { display: flex; flex-direction: column; gap: 5px; grid-row: auto; padding-bottom: 0; }
-:where(:root[data-tool="sizefinder"]) .inputs > .fld > :is(input, select, .ac), :where(:root[data-tool="sizefinder"]) .inputs > #fromCalc { min-height: 40px; box-sizing: border-box; }
-:where(:root[data-tool="sizefinder"]) .inputs > #fromCalc { grid-row: auto; align-self: end; margin-top: 0; }
-:where(:root[data-tool="sizefinder"]) .tg2 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
-:where(:root[data-tool="sizefinder"]) .tg2 .ck { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
-:where(:root[data-tool="sizefinder"]) .inputs { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-:where(:root[data-tool="sizefinder"]) .tg2 .fld.top { width: 110px; }
-:where(:root[data-tool="sizefinder"]) .tg2 .fld.top input { min-height: 40px; box-sizing: border-box; }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs { align-items: end; }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs > .fld { display: flex; flex-direction: column; gap: 5px; grid-row: auto; padding-bottom: 0; }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs > .fld > :is(input, select, .ac), :where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs > #fromCalc { min-height: 40px; box-sizing: border-box; }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs > #fromCalc { grid-row: auto; align-self: end; margin-top: 0; }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .tg2 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .tg2 .ck { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .inputs { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .tg2 .fld.top { width: 110px; }
+:where(:root:is([data-tool="sizefinder"],[data-tool="museumsize"])) .tg2 .fld.top input { min-height: 40px; box-sizing: border-box; }
 
 /* My setup equipment rows: "Edit stats" as a small link under the slot name; on phones the item picker gets a full row */
 :where(:root[data-tool="calc"]) .slot .sl [data-edit-slot] {

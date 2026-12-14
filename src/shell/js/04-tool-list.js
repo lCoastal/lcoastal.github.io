@@ -20,6 +20,7 @@ const LIST = [
   { id: "bestcap", name: "Best luck cap", desc: "Which luck cap finds a mineral most often" },
   { id: "weightrange", name: "Weight range", desc: "Lightest, typical and heaviest weight of a mineral" },
   { id: "sizefinder", name: "Size Boost finder", desc: "The Size Boost you need for a weight" },
+  { id: "museumsize", name: "Museum size chance", desc: "What % of your finds reach museum size" },
   { id: "pansize", name: "Minerals per pan", desc: "Fewest, average and most minerals per pan" },
   { id: "buildcmp", name: "Compare builds for a mineral", desc: "Several builds' luck and capacity for one mineral" },
   { id: "mododds", name: "Modifier odds", desc: "Chance of each modifier, and how many pans it takes" },

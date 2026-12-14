@@ -33,6 +33,7 @@ const GROUPS = [
   ["g-weight", "Weight", "#f97316", true, [
       ["weightrange", "Weight range"],
       ["sizefinder", "Size Boost finder"],
+      ["museumsize", "Museum size chance"],
     ], "How heavy a mineral can get"],
   ["g-craft", "Gear & crafting", "#fb923c", true, [
       ["equipment", "Equipment"],

@@ -61,6 +61,11 @@ export default {
       ["measured", "The minimum assumes the heaviest roll is 15.5 × base weight, the top seen in test logs. It isn't confirmed."],
       ["fitted", "The chances come from a model fitted on test logs, least sure at very low or very high capacity."]
     ],
+    museumsize: [
+      ["fitted", "The % comes from the weight model fitted on test logs, least sure at very low or very high capacity."],
+      ["measured", "Volcanic Eruptions are ×1.5 in every logged eruption."],
+      ["game", "The Solar Magnifier's ×1.5 is the game's description of a Solar Flare. No log has shown it yet."]
+    ],
     pansize: [
       ["fitted", "The pan formula is the game's, but the random part in it (LuckyRandom) is fitted on test logs, so the average is an estimate. The fewest and most per pan are the formula's limits."]
     ],
