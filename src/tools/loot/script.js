@@ -11,7 +11,9 @@ const PAGE={
 const money=v=>{for(const [x,s] of [[1e12,"T"],[1e9,"B"],[1e6,"M"]])if(v>=x)return "$"+fmt(v/x,2)+s;return "$"+fmt(v,0)};
 // small chances keep 2 significant digits, so 0.029% doesn't turn into 0%
 const pct=p=>{const v=p*100;return v>=99.95?"99.9%+":(v>=10?v.toFixed(1):v>=1?v.toFixed(2):String(+v.toPrecision(2)))+"%"};
-const ic=n=>{const b=n.replace(/ Blueprint$/,"");if(b!==n){const e=P.equip.find(x=>x.n===b);return e?P.eimg[e.img]||"":""}
+// a blueprint shows the blueprint picture in front and the equipment it makes after its name
+const bpEq=n=>{const b=n.replace(/ Blueprint$/,"");if(b===n)return "";const e=P.equip.find(x=>x.n===b);return e?P.eimg[e.img]||"":""};
+const ic=n=>{if(/ Blueprint$/.test(n))return ptBkIC("Relic","Blueprint");
   const m=MIN[n.toLowerCase()];return m?m.ic:ptBkIC("Relic",n)||ptBkIC("Consumable",n)};
 const lnk=n=>`<span class="lk" data-location="${esc(n)}">${esc(n)}</span>`;
 const depName=d=>d==="Rubble Creek"?"Rubble Creek Sands":d;
@@ -30,8 +32,8 @@ const card=(p,q)=>{
   const pic=tab==="chest"&&!p.tomb?ptBkIC("Relic","Treasure Chest"):"";
   return `<section class="card pool"><h2>${pic?`<img src="${pic}" alt="" width="40" height="40">`:""}${tab==="exc"?esc(p.g)+": ":""}${esc(p.n)}</h2>
   <dl class="pf">${facts.map(([k,v,h])=>`<div><dt>${k}</dt><dd>${h?v:esc(v)}</dd></div>`).join("")}</dl>
-  <table><thead><tr><th>Reward</th><th>Each reward</th><th>Per ${tab==="exc"?"run":"chest"}</th></tr></thead><tbody>${p.rows.map(x=>{const s=ic(x.k),t=label(p,x.k);
-    return `<tr${q&&t.toLowerCase().includes(q)?' class="hit"':""}><td><span class="nm">${s?`<img src="${s}" alt="" width="24" height="24" loading="lazy">`:'<i class="no"></i>'}<span>${esc(t)}</span></span></td><td>${pct(x.p)}</td><td>${pct(x.pc)}</td></tr>`}).join("")}</tbody></table>
+  <table><thead><tr><th>Reward</th><th>Each reward</th><th>Per ${tab==="exc"?"run":"chest"}</th></tr></thead><tbody>${p.rows.map(x=>{const s=ic(x.k),t=label(p,x.k),eq=bpEq(x.k);
+    return `<tr${q&&t.toLowerCase().includes(q)?' class="hit"':""}><td><span class="nm">${s?`<img src="${s}" alt="" width="24" height="24" loading="lazy">`:'<i class="no"></i>'}<span>${esc(t)}</span>${eq?`<img class="eq" src="${eq}" alt="" title="${esc(x.k.replace(/ Blueprint$/,""))}" width="30" height="30" loading="lazy">`:""}</span></td><td>${pct(x.p)}</td><td>${pct(x.pc)}</td></tr>`}).join("")}</tbody></table>
   ${p.pity?`<p class="hint">After ${p.pity} opens without one, you're guaranteed one of these: ${p.pn.map(esc).join(", ")}.</p>`:""}${p.pn?`<p class="hint">Prefers tomb blueprints you don't have yet.</p>`:""}</section>`};
 function draw(){const q=$("q").value.trim().toLowerCase(),A=POOLS[tab];
   const hits=p=>[...p.rows.filter(x=>label(p,x.k).toLowerCase().includes(q)),...(p.sf&&"scarab fragment".includes(q)?[{pc:p.sf}]:[])];
