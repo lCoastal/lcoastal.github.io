@@ -10,7 +10,9 @@ function luckxWire(after){const ev=document.getElementById("luckEv"),au=document
   ev.addEventListener("change",ch);au.addEventListener("change",ch);document.getElementById("luck").addEventListener("input",()=>setTimeout(note));note()}
 
 const $=id=>document.getElementById(id);
-let S={luck:"",cap:"",pph:"",by:"loc",loc:"Fungal Marsh",min:"Astral Spore",hideR:[]};
+// a first visit opens on the zone you farm, the first zone of your newest area, or the first zone in the game
+const homeLoc=()=>{const p=ptInv.prog(),z=p.farm||((P.locs||[]).find(l=>l.rg===p.top&&l.n!==l.rg)||(P.locs||[]).find(l=>l.rg===p.top)||{}).n;return z&&P.mins.some(m=>(m.ch||[]).some(c=>c[0]===z))?z:"Rubble Creek Sands"};
+let S={luck:"",cap:"",pph:"",by:"loc",loc:homeLoc(),min:"Astral Spore",hideR:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem("po-s")||"{}"))}catch(e){}
 if(!Array.isArray(S.hideR))S.hideR=[];
 const ORD=["Ascended","Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
