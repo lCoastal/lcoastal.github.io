@@ -25,7 +25,8 @@ const statusTag = (k, n) => { if (S.budget === "all" || !S.gear || k === "en") r
 
 const modP = (p) => (!(p > 0) ? "Never" : p >= 0.01 ? fmt(p * 100, p < 0.1 ? 1 : 0) + "%" : "1 in " + fmt(1 / p, 0));
 // Dig Strength to spare over what fills the pan in one dig (below 0: how much is missing)
-const tapSpare = (t) => t["Dig Strength"] - t.Capacity / digFill(1);
+// (with every dig a crit, half the Dig Strength does it)
+const tapSpare = (t) => t["Dig Strength"] - t.Capacity / digFill(1) / ptCritX(t);
 // one build's numbers under a set of buffs
 function numbers(A, st, c, fns, both) {
   const sb = both ? buffSet("both") : null;
@@ -224,7 +225,7 @@ function showRes() {
     ${S.goal === "hybrid" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
-    ${row("Digs and shakes per pan", (n) => `${n.digs} / ${n.shakes}`)}
+    ${row("Digs and shakes per pan", (n) => `${digsTxt(n.digs)} / ${n.shakes}`)}
     ${row("One-tap margin", (n) => tap(n.margin))}
     ${row("Without the Strength Totem", (n) => tap(n.marginNoStr), "sub")}
     ${row("Pans per minute", (n) => fmt(n.perMin, 2))}
@@ -418,7 +419,10 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
   if (S.goal === "modifier" && S.mod === "Lunar") items.push("Only pan at night: Lunar can't drop during the day");
-  if (n.margin < 0) items.push(`It takes ${n.digs} digs to fill the pan`);
+  const crit = n.t.crit || 0, critBy = [st.shEn === "Overdrive" ? "Overdrive" : "", (st.runes || []).includes("Critical I") && (st.runes || []).includes("Critical II") ? "both Critical runes" : (st.runes || []).some((r) => /^Critical/.test(r)) ? "the Critical rune" : ""].filter(Boolean).join(" and ");
+  const oneCrit = digFill(n.t["Dig Strength"]) * 2 >= n.t.Capacity;
+  if (n.margin < 0) items.push(crit ? `It takes ${digsTxt(n.digs)} digs on average to fill the pan: ${fmt(crit * 100, 0)}% of digs crit for 2× Dig Strength (${critBy})${oneCrit ? ", and a crit on the first one fills it" : ""}` : `It takes ${n.digs} digs to fill the pan`);
+  else if (crit > 0.999 && digFill(n.t["Dig Strength"]) < n.t.Capacity) items.push(`Every dig crits for 2× Dig Strength (${critBy}), so one perfect dig fills the pan`);
   // why Toughened: it only adds Toughness, which counts for the zone's Toughness rule
   if (st.shEn === "Toughened" || st.panEn === "Toughened") { const zt = fns.Z ? toughOf(fns.Z) : 0, tt = +n.t.Toughness || 0; items.push(S.rTough && zt > 0 ? `Toughened is there for ${fns.Z}'s Toughness ${zt}: you'd have ${fmt(tt - 2, 0)} without it` : "Toughened only adds Toughness, which this goal doesn't use: any other enchant does the same here"); }
   if (st.trinket === "Nomad's Compass") items.push("Stack Nomad's Compass before you start");
@@ -554,7 +558,7 @@ document.addEventListener("click", (e) => {
 function shotHTML(st, c, both) {
   const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, both);
   const tile = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ""}><span class="lab"${statKey(k) ? ` style="color:${statVar(k)}"` : ""}>${esc(k)}</span><b>${v}</b></div>`;
-  const tiles = shotList().filter(shotShows).map(([k]) => (k === SHOT_GOAL ? tile(fns.g.lab, fns.g.fmt(n.v), "main") : k === SHOT_DIGS ? tile(k, `${n.digs} / ${n.shakes}`) : k === SHOT_PPM ? tile(k, fmt(n.perMin, 2)) : tile(k, fv(k, n.t[k]))));
+  const tiles = shotList().filter(shotShows).map(([k]) => (k === SHOT_GOAL ? tile(fns.g.lab, fns.g.fmt(n.v), "main") : k === SHOT_DIGS ? tile(k, `${digsTxt(n.digs)} / ${n.shakes}`) : k === SHOT_PPM ? tile(k, fmt(n.perMin, 2)) : tile(k, fv(k, n.t[k]))));
   const runes = st.advRunes || st.runes || [];
   return `${tiles.length ? `<div class="shstats">${tiles.join("")}</div>` : ""}
     ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots, stats: usefulOf() })}

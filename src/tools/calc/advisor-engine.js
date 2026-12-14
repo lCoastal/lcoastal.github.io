@@ -25,7 +25,7 @@
     Purity: (st) => (st.b.purity = true),
     Veteran: (st) => (st.b.vet = true),
   };
-  const RUNE_LIST = ["Sunblessed", "Abyssal", "Solitude", "Purity", "Veteran", "Bunny", "Summit Seeker", "Speed I", "Mountain Climber", "Equalizer", "Volcanic"];
+  const RUNE_LIST = ["Sunblessed", "Abyssal", "Solitude", "Purity", "Veteran", "Bunny", "Summit Seeker", "Speed I", "Mountain Climber", "Equalizer", "Volcanic", "Critical I", "Critical II"];
   // the state with the advisor's boosts and conditions; c.runes replaces My setup's runes
   function advBase(c) {
     const base = clone(S);
@@ -105,7 +105,7 @@
     if (!h || h.n !== st.n || h.pots !== st.pots || h.cons !== st.cons || h.runes !== st.runes) BC.set(st.b, (h = { n: st.n, pots: st.pots, cons: st.cons, runes: st.runes, key: JSON.stringify([st.b, st.n, st.pots, st.cons, st.runes]), at: {} }));
     return h.at[tm] || (h.at[tm] = kept("b|" + tm + "|" + h.key, () => {
       const RU = st.runes || [], r = compute(bare({ b: st.b, n: st.n, pots: st.pots || [], cons: st.cons || [], runes: RU.filter((x) => x !== "Bunny" && x !== "Summit Seeker"), totemKeep: tm }));
-      return { f: Float64Array.from(STATS, (k) => r.flat[k]), p: Float64Array.from(STATS, (k) => r.pile[k]), ev: r.ev, bunny: RU.includes("Bunny"), summit: RU.includes("Summit Seeker"), equal: RU.includes("Equalizer"), volc: RU.includes("Volcanic") && !st.b.purity };
+      return { f: Float64Array.from(STATS, (k) => r.flat[k]), p: Float64Array.from(STATS, (k) => r.pile[k]), ev: r.ev, bunny: RU.includes("Bunny"), summit: RU.includes("Summit Seeker"), equal: RU.includes("Equalizer"), volc: RU.includes("Volcanic") && !st.b.purity, crit: ptCrit(RU, "") };
     }));
   };
   const B = new Float64Array(NS), PL_ = new Float64Array(NS), FL = new Float64Array(NS);
@@ -131,7 +131,7 @@
     if (C_.summit) { const w = 5 * Math.max(0, B[iW] + FL[iW]); FL[iDS] += w; FL[iSS] += w; }
     if (T_.roll) B[iL] += trkLuck(tr, (B[iC] + FL[iC]) * (1 + PL_[iC]), (B[iM] + FL[iM]) * (1 + PL_[iM]), !!st.trkMax).luck;
     for (let i = 0; i < NS; i++) B[i] = i === iT || i === iI ? B[i] + FL[i] : (B[i] + FL[i]) * (1 + PL_[i]);
-    const t = { Luck: B[iL], Capacity: B[iC], "Shake Strength": B[iSH], "Shake Speed": B[iSS], "Dig Strength": B[iDG], "Dig Speed": B[iDS], "Size Boost": B[iSZ], "Modifier Boost": B[iM], "Sell Boost": B[iSE], "Inventory Size": B[iI], "Walk Speed": B[iW], "Jump Power": B[iJ], Toughness: B[iT], scorch: 0, volc: 0 };
+    const t = { Luck: B[iL], Capacity: B[iC], "Shake Strength": B[iSH], "Shake Speed": B[iSS], "Dig Strength": B[iDG], "Dig Speed": B[iDS], "Size Boost": B[iSZ], "Modifier Boost": B[iM], "Sell Boost": B[iSE], "Inventory Size": B[iI], "Walk Speed": B[iW], "Jump Power": B[iJ], Toughness: B[iT], scorch: 0, volc: 0, crit: C_.crit + ptCrit(null, se) };
     t.Luck *= C_.ev * T_.lm;
     if (C_.equal) t["Dig Speed"] = t["Shake Speed"] = (t["Dig Speed"] + t["Shake Speed"]) / 2;
     if (C_.volc) { t.scorch = modChanceCalc("Scorching", t["Modifier Boost"], t.Luck); t.volc = 25 * (1 + PL_[iSZ]); }
@@ -172,8 +172,8 @@
         if (r.max != null && r.max !== "" && x > +r.max) { const d = (x - +r.max) / Math.max(1, Math.abs(+r.max)); v += d; fails.push({ r, have: x, need: "at most " + fmt(+r.max, 0) }); }
       } else if (r.k === "onetap") {
         const tt = r.noStr ? totOf(variant(st, { strTotem: false }), c) : t;
-        const ds = tt["Dig Strength"], cap = tt.Capacity, min = cap / digFill(1);
-        if (ds < min) { v += (min - ds) / Math.max(1, min); fails.push({ r, have: ds, min, need: "Dig Strength at least " + fmt(Math.ceil(min), 0) + " (Capacity ÷ 1.5)" }); }
+        const ds = tt["Dig Strength"], cap = tt.Capacity, min = cap / digFill(1) / ptCritX(tt);
+        if (ds < min) { v += (min - ds) / Math.max(1, min); fails.push({ r, have: ds, min, need: "Dig Strength at least " + fmt(Math.ceil(min), 0) + (ptCritX(tt) > 1 ? " (Capacity ÷ 3, as every dig crits)" : " (Capacity ÷ 1.5)") }); }
       } else if (r.k === "tough") {
         if ((+t.Toughness || 0) < r.v) { v += (r.v - (+t.Toughness || 0)) / Math.max(1, r.v); fails.push({ r, have: +t.Toughness || 0, need: "Toughness " + r.v }); }
       } else if (r.k === "must") {
@@ -193,7 +193,7 @@
     for (let i = 0; i < R.length; i++) {
       const r = R[i];
       if (r.k === "onetap") {
-        const tt = r.noStr && st.b.strTotem ? totOf(variant(st, { strTotem: false })) : t, min = (tt.Capacity / digFill(1)) * (1 + 1e-12);
+        const tt = r.noStr && st.b.strTotem ? totOf(variant(st, { strTotem: false })) : t, min = (tt.Capacity / digFill(1) / ptCritX(tt)) * (1 + 1e-12);
         if (tt["Dig Strength"] < min) v += (min - tt["Dig Strength"]) / Math.max(1, min);
       } else if (r.k === "stat") {
         const x = +t[r.s] || 0;
@@ -408,15 +408,22 @@
     });
 
     // ---- 1: annealing ----
-    const RUNS = V.length ? c.runs || 10 : 0, N0 = Math.round((c.n || 50000) * Math.min(1, V.length / 20)), AGAIN = V.length ? c.again ?? 8 : 0, STEPS = RUNS + AGAIN + 1;
+    const CRITS = 5, RUNS = V.length ? c.runs || 10 : 0, N0 = Math.round((c.n || 50000) * Math.min(1, V.length / 20)), AGAIN = V.length ? c.again ?? 8 : 0, STEPS = RUNS + AGAIN + 1;
     const bag = []; V.forEach((v) => { for (let i = Math.round(v.w * 5); i > 0; i--) bag.push(v); });
     const BYN = {};
     Object.keys(OPT).forEach((sl) => { const L = FR[sl] || []; const m = (BYN[sl] = new Map()); L.forEach((x) => { if (m.has(x.n)) m.get(x.n).push(x); else m.set(x.n, [x]); }); });
-    const anneal = async (seed, from, hot, N) => {
+    // Overdrive with both Critical runes crits on every dig, so a pan needs half the Dig Strength for one dig. One of the three alone
+    // does far less, so a search rarely walks there by itself: a few runs keep all three on and change the rest
+    const vShov = V.find((v) => v.g === "shovel"), vRunes = V.filter((v) => v.g === "rune"), critA = vShov ? vShov.A.filter((x) => x.e === "Overdrive") : [];
+    const critSet = critA.length && vRunes.length > 1 && RN.includes("Critical I") && RN.includes("Critical II") && US.has("Dig Strength");
+    const bagC = critSet ? bag.filter((v) => v !== vRunes[0] && v !== vRunes[1]) : bag, bagOf = (crit) => (crit ? bagC : bag);
+    const anneal = async (seed, from, hot, N, crit) => {
+      const bag = bagOf(crit), A_ = (v) => (crit && v === vShov ? critA : v.A);
       let rs = (seed + 1) * 7919 + 13;
       const R = () => (rs = (rs * 48271) % 2147483647) / 2147483647, pk = (a) => a[(R() * a.length) | 0];
       st = copy(from || st0);
-      if (!from) V.forEach((v) => { for (let i = 0; i < 40; i++) { const o = pk(v.A); if (okV(v, o)) { v.set(o); return; } } });
+      if (!from) V.forEach((v) => { for (let i = 0; i < 40; i++) { const o = pk(A_(v)); if (okV(v, o)) { v.set(o); return; } } });
+      if (!from && crit) { vRunes.forEach((v) => v.set({ r: "" })); vRunes[0].set({ r: "Critical I" }); vRunes[1].set({ r: "Critical II" }); }
       const pen = c.pen || 1;
       let ok = false;
       const val = () => { const t = totOf(st), q = missBy(st, t, c); ok = !(q > 0); return sf(t, st) - (ok ? 0 : pen * q + 0.02); };
@@ -431,8 +438,8 @@
           let o;
           // some of the time only the mutation or the enchant changes
           if (now.o && R() < 0.3) { const same = BYN[v.g].get(now.o.n); o = pk(same || v.A); }
-          else if (now.p !== undefined && R() < 0.6) { o = R() < 0.5 ? { p: now.p, e: pk(v.A).e } : { p: pk(v.A).p, e: now.e }; }
-          else o = pk(v.A);
+          else if (now.p !== undefined && R() < 0.6) { o = R() < 0.5 ? { p: now.p, e: pk(A_(v)).e } : { p: pk(A_(v)).p, e: now.e }; }
+          else o = pk(A_(v));
           if (v.same(now, o) || !okV(v, o)) continue;
           uv[m] = v; uo[m++] = now; v.set(o);
         }
@@ -499,6 +506,16 @@
     const found = [];
     const keep = async () => { const sc = await climb(true); found.push({ sc, st }); };
     for (let r = 0; r < RUNS; r++) { if (onProg) onProg(r, STEPS); await breathe(); tick = performance.now(); st = await anneal(r, null, c.t0 || 0.05, N0); await keep(); }
+    if (critSet && RUNS) {
+      let b = null;
+      for (let r = 0; r < CRITS; r++) {
+        if (onProg) onProg(RUNS - 1, STEPS);
+        await breathe(); tick = performance.now();
+        st = await anneal(100 + r, r < 3 ? null : b.st, r < 3 ? c.t0 || 0.05 : c.t2 || 0.02, N0, true);
+        const s = copy(st), sc = full(s); if (!b || sc > b.sc) b = { sc, st: s };
+      }
+      st = copy(b.st); await keep();
+    }
     // the best so far, warmed up a little and cooled again: looks around it without starting over
     for (let r = 0; r < AGAIN; r++) { if (onProg) onProg(RUNS + r, STEPS); await breathe(); tick = performance.now(); const b = found.reduce((a, x) => (x.sc > a.sc ? x : a)); st = await anneal(RUNS + r, b.st, c.t2 || 0.02, Math.round(N0 * (c.n2 || 1))); await keep(); }
     if (onProg) onProg(STEPS - 1, STEPS);

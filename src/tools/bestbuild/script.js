@@ -82,7 +82,9 @@ const zoneReg = (z) => { const l = LOCS.find((x) => x.n === z || x.n === baseLoc
 const lastIdx = () => { const i = ptLastIdx(); return i >= 0 ? i : S.budget === "all" ? ptAreas().length - 1 : 0; };
 const reached = (z) => { const r = zoneReg(z); if (!r) return true; const i = ptAreas().indexOf(r); return i >= 0 && i <= lastIdx(); };
 // no zone picked: the first zone of your last area (the Tomb has limited pans, so the area before it)
-const autoZone = () => { if (ptLastIdx() < 0) return ""; const A = ptAreas(), i = A[lastIdx()] === "Pharaoh's Tomb" ? lastIdx() - 1 : lastIdx(); const l = LOCS.find((x) => x.rg === A[i]); return l ? l.n : ""; };
+// the same when no area is picked either, for "Anything in the game": the newest area counts (Tempered depends on how hard the zone is)
+const autoZone = () => (ptLastIdx() < 0 ? "" : newestZone());
+const newestZone = () => { const A = ptAreas(), i = A[lastIdx()] === "Pharaoh's Tomb" ? lastIdx() - 1 : lastIdx(); const l = LOCS.find((x) => x.rg === A[i]); return l ? l.n : ""; };
 // the zone you farm, if you can be there (limited-time zones always count)
 const farmZone = () => { const f = PROG().farm; return f && (reached(f) || ptAreas().indexOf(zoneReg(f)) < 0) ? f : ""; };
 function bestZones() {
@@ -119,7 +121,8 @@ function goalFns(raw) {
   const sizeX = (st, z) => ((st && st.b && st.b.flare) ? 2 : 1) * ((st && st.b && st.b.erupt && ez(z)) ? ERUPT_X : 1);
   const itemX = (st, z) => ((st && st.b && st.b.erupt && ez(z)) ? 1.5 : 1);
   // minerals per pan, with the eruption and Tempered (+5% per Toughness above the zone's, up to 5)
-  const PI = (t, st, z) => { const zz = z === undefined ? Z : z; return panKept(panItems(t.Capacity) * itemX(st, zz) * temperedX(st, t, zz), st && st.trinket); };
+  const TZ = newestZone(); // Tempered's zone when there's none
+  const PI = (t, st, z) => { const zz = z === undefined ? Z : z; return panKept(panItems(t.Capacity) * itemX(st, zz) * temperedX(st, t, zz || TZ), st && st.trinket); };
   // best zone: every zone you've unlocked and your shovel can dig, the richest mix at the build's luck (lukCurve)
   const useBest = S.bestZone !== false && (S.goal === "money" || S.goal === "persell");
   const BZ = useBest ? bestZones() : [];
@@ -143,7 +146,7 @@ function goalFns(raw) {
   const perMin = (t) => 60 / panTime(t);
   const rarePM = (t, st) => effL(t, st) * PI(t, st) * perMin(t);
   // one tap with a little spare: up to 5% better for 10% spare Dig Strength, so a low roll or a lost buff still one-digs
-  const spare = (t) => 1 + 0.05 * Math.min(1, Math.max(0, (digFill(t["Dig Strength"]) - t.Capacity) / Math.max(1, 0.1 * t.Capacity)));
+  const spare = (t) => 1 + 0.05 * Math.min(1, Math.max(0, (digFill(t["Dig Strength"]) * ptCritX(t) - t.Capacity) / Math.max(1, 0.1 * t.Capacity)));
   // museum hunting: the target at its full-boost weight
   const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
   // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it

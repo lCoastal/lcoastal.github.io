@@ -128,7 +128,7 @@ function compute(S0){const S=S0||window.S;
   if((S.runes||[]).includes("Equalizer")){const a=(tot["Dig Speed"]+tot["Shake Speed"])/2;tot["Dig Speed"]=a;tot["Shake Speed"]=a}
   // Volcanic rune: +25% Size Boost on Scorching ores, multiplied like the rest of the Size Boost. Kept beside the totals (the other ores don't get it):
   // the share of ores that are Scorching, and the Size Boost they get
-  const sc=RU.includes("Volcanic")&&!b.purity?modChanceCalc("Scorching",tot["Modifier Boost"],tot.Luck):0;const vu=sc?25*(1+pile["Size Boost"]):0;Object.defineProperty(tot,"scorch",{value:sc});Object.defineProperty(tot,"volc",{value:vu});
+  const sc=RU.includes("Volcanic")&&!b.purity?modChanceCalc("Scorching",tot["Modifier Boost"],tot.Luck):0;const vu=sc?25*(1+pile["Size Boost"]):0;Object.defineProperty(tot,"scorch",{value:sc});Object.defineProperty(tot,"volc",{value:vu});Object.defineProperty(tot,"crit",{value:ptCrit(RU,S.shEn)});
   if(RU.includes("Volcanic"))notes.push(`Volcanic: Scorching ores get +25% Size Boost, before your multipliers. ${sc?`That's +${fmt(vu,0)}% with yours. About ${fmt(sc*100,1)}% of your ores come out Scorching, so it's +${fmt(vu*sc,1)}% on average`:b.purity?"Purity stops modifiers, so it does nothing":"With no Modifier Boost it does nothing"} (not in the Size Boost total).`);
   return {base,flat,pile,tot,ev,luckMult,mt,notes,trk,totemMult,toughness:base.Toughness}}
 // Size Boost with the Volcanic rune's average counted in
@@ -354,8 +354,8 @@ function modChanceCalc(u,mbPct,luck){const anyMod=ptAnyMod;
   return anyMod(mbPct)*(.313*parts[0][u]+.127*parts[1][u]+.559*parts[2][u])}
 // Keep it one tap: an upgrade only counts if a full pan still fills in one dig (Dig Strength × 1.5 at least Capacity).
 // A setup that isn't one tap yet only gets upgrades that don't take it further away
-const tapPart=t=>digFill(t["Dig Strength"])/Math.max(1,t.Capacity||0);
-const tapNeed=t=>Math.ceil(Math.max(1,t.Capacity||0)/digFill(1)-1e-9);
+const tapPart=t=>digFill(t["Dig Strength"])*ptCritX(t)/Math.max(1,t.Capacity||0);
+const tapNeed=t=>Math.ceil(Math.max(1,t.Capacity||0)/digFill(1)/ptCritX(t)-1e-9);
 function tapNote(){if(!S.upTap)return "";const st=upState(),t=compute(st).tot,d=tapNeed(t)-t["Dig Strength"];
   return d>1e-6?`<b>Your setup isn't one tap yet:</b> it has ${fmt(t["Dig Strength"],0)} Dig Strength and needs ${fmt(tapNeed(t),0)}. Only upgrades that don't move it further away are shown. `:`Every upgrade here keeps your pan one tap${st.b&&st.b.strTotem?", with the Strength Totem on":""}. `}
 // What the suggestions are worked out on: your setup without the groups left out under Counting. Showing a single part in the

@@ -67,6 +67,15 @@ function ptToast(t){const d=document.createElement("div");d.className="ptoast";d
 function panLuck(cap){return 3+Math.max(0,+cap||0)/1000}
 // capacity one dig fills: Dig Strength × 1.5, so a pan fills in one dig when that reaches your Capacity
 function digFill(ds){return 1.5*Math.max(1e-9,+ds||0)}
+// crits: a dig with 2× Dig Strength. Overdrive 60% and each Critical rune 20%, added up, so all three together crit on every dig
+function ptCrit(runes,shEn){const r=runes||[];return (shEn==="Overdrive"?.6:0)+(r.includes("Critical I")?.2:0)+(r.includes("Critical II")?.2:0)}
+// what every dig can count on: ×2 only when every one crits
+const ptCritX=t=>((t&&t.crit)||0)>.999?2:1;
+// digs to fill a pan, on average: a dig fills one part, a crit two
+function ptDigs(cap,ds,crit){const C=Math.max(1,+cap||1),x=C/digFill(ds),c=crit||0,top=Math.ceil(C),n=Math.ceil(x-1e-9);
+  if(!c)return Math.min(top,n);if(c>.999)return Math.min(top,Math.ceil(x/2-1e-9));
+  if(n>60)return Math.min(top,n/(1+c)+c/((1+c)*(1+c)));
+  let a=0,b=1;for(let i=2;i<=n;i++){const e=1+(1-c)*b+c*a;a=b;b=e}return Math.min(top,b)}
 function panItems(cap){const C=Math.max(1,+cap||1),L=panLuck(C);return Math.max(1,Math.sqrt(C)*(1+L/(L+40))-.5)}
 // minerals you keep from a pan: the Mass Reactor destroys everything over 20 (its luck for that is counted separately)
 // (Candy Cane Trinket: every other pan gives +20% items, so +10% on average)

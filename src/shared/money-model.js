@@ -29,7 +29,9 @@ const lukCurve = (f) => { const C = [], at = (k) => (C[k] !== undefined ? C[k] :
 // the richest of several zones at a luck: zs [{z, t, val}] (t = Toughness it needs, val = a lukCurve)
 const richest = (zs, L, tough) => { const x = lukStep(L); let z = "", v = 0; for (let i = 0; i < zs.length; i++) { if (zs[i].t > tough) continue; const y = zs[i].val.at(x); if (y > v) { v = y; z = zs[i].z; } } return { z, v }; };
 // how a pan goes (same timing as Pan speed)
-const digsOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / digFill(t["Dig Strength"])));
+// (digs are an average when some of them crit: t.crit, from My setup's totals)
+const digsOf = (t) => ptDigs(t.Capacity, t["Dig Strength"], t.crit);
+const digsTxt = (n) => fmt(n, Math.abs(n - Math.round(n)) > 1e-6 ? 1 : 0);
 const shakesOf = (t) => Math.min(Math.ceil(Math.max(1, t.Capacity)), Math.ceil(Math.max(1, t.Capacity) / Math.max(1e-9, t["Shake Strength"])));
 const panTime = (t) => digsOf(t) * 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324) + shakesOf(t) / (23.514 * Math.max(1, t["Shake Speed"]) / (442.88 + Math.max(1, t["Shake Speed"]))) + 1.15;
 // what modifiers add to an average mineral's price, from the measured findings (same model as Modifier odds):

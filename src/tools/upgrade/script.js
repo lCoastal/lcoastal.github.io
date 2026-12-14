@@ -112,13 +112,13 @@ function drawWorth() {
   $("worth").hidden = false;
   if (!ok) { $("worthB").innerHTML = ""; $("worth").querySelector(".tw").hidden = true; $("worthH").textContent = `Needs your ${NEED.filter((s) => !(t[s] > 0)).join(", ")}.`; return; }
   $("worth").querySelector(".tw").hidden = false;
-  const eff = (x) => (x.Luck * panItems(x.Capacity)) / panTime(x), e0 = eff(t);
+  const cr = t.crit || 0, eff = (x0) => { const x = { ...x0, crit: cr }; return (x.Luck * panItems(x.Capacity)) / panTime(x); }, e0 = eff(t);
   const R = NEED.map((s) => ({ s, to: t[s] * 1.1, g: (eff({ ...t, [s]: t[s] * 1.1 }) / e0 - 1) * 100 })).sort((a, b) => b.g - a.g);
   $("worthB").innerHTML = R.map((r) => `<tr><td>${r.s}</td><td>${val(r.s, t[r.s])} → ${val(r.s, r.to)}</td><td>${Math.abs(r.g) < 0.05 ? "no change" : (r.g < 0 ? "−" : "+") + fmtN(Math.abs(r.g), 1) + "%"}</td></tr>`).join("");
   // the next whole dig or shake you could save
-  const step = (n, f, s, name) => { if (n < 2) return ""; let lo = t[s], hi = t.Capacity * 2; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; f({ ...t, [s]: m }) < n ? (hi = m) : (lo = m); } const need = Math.ceil(hi - 1e-6); return `${fmtN(need, 0)} ${s} takes you from ${n} ${name}s to ${f({ ...t, [s]: need })} (+${fmtN((eff({ ...t, [s]: need }) / e0 - 1) * 100, 1)}%).`; };
+  const step = (n, f, s, name) => { if (n < 2) return ""; let lo = t[s], hi = t.Capacity * 2; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; f({ ...t, crit: cr, [s]: m }) < n ? (hi = m) : (lo = m); } const need = Math.ceil(hi - 1e-6); return `${fmtN(need, 0)} ${s} takes you from ${digsTxt(n)} ${name}s to ${digsTxt(f({ ...t, crit: cr, [s]: need }))} (+${fmtN((eff({ ...t, [s]: need }) / e0 - 1) * 100, 1)}%).`; };
   const d = digsOf(t), k = shakesOf(t);
-  $("worthH").textContent = [`You fill the pan in ${d} dig${d > 1 ? "s" : ""} and empty it in ${k} shake${k > 1 ? "s" : ""}.`, step(d, digsOf, "Dig Strength", "dig"), step(k, shakesOf, "Shake Strength", "shake")].filter(Boolean).join(" ");
+  $("worthH").textContent = [`You fill the pan in ${digsTxt(d)} dig${d > 1 ? "s" : ""}${d % 1 ? " on average" : ""} and empty it in ${k} shake${k > 1 ? "s" : ""}.`, step(d, digsOf, "Dig Strength", "dig"), step(k, shakesOf, "Shake Strength", "shake")].filter(Boolean).join(" ");
 }
 
 // ---- drawing and clicks ----
