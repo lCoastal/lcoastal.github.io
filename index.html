@@ -22697,7 +22697,7 @@ function cfg(kind, scn) {
     tieW: curW(),
     skip: ptSkipSet(),
     // the shard score is stretched for the search (shardTune), so its random steps are too
-    ...(S.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
+    ...(S.goal === "shards" ? { goalOnly: true, t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
@@ -23027,6 +23027,16 @@ function numbers(A, st, c, fns, both) {
   return r;
 }
 
+// one search. For shards every build is within a few % of the best, and the Pharaoh's Set only pays off with both pieces, so a search can
+// settle just short of it: that set is also searched on its own, and the better build wins
+const SHARDSET = ["Pharaoh's Pan", "Pharaoh's Shovel"];
+async function findBuild(A, c, sf, prog) {
+  const a = await A.search(c, sf, prog), lock = c.lock || {}, skip = (c.skip || {}).item || [];
+  if (S.goal !== "shards" || lock.pan || lock.shovel || SHARDSET.some((n) => skip.includes(n) || !c.avail(n))) return a;
+  const b = await A.search(Object.assign({}, c, { avail: (n) => (GEARB[n] ? SHARDSET.includes(n) : c.avail(n)) }), sf, prog);
+  return b.viol < a.viol - 1e-9 || (b.viol < a.viol + 1e-9 && b.sc > a.sc) ? b : a;
+}
+
 $("run").onclick = async () => {
   const btn = $("run");
   if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your area first (step 1)"); $("areas").scrollIntoView({ block: "center" }); $("areas").firstElementChild.focus({ preventScroll: true }); return; }
@@ -23053,11 +23063,11 @@ $("run").onclick = async () => {
   };
   const prog = (lab) => (i, n) => ($("prog").textContent = \`\${lab}… \${i + 1} of \${n}\`);
   const cO = cfg("owned", "always"), sfO = mkSf(cO, "always");
-  const O = S.gear ? await A.search(cO, sfO, prog("With what you own")) : null;
+  const O = S.gear ? await findBuild(A, cO, sfO, prog("With what you own")) : null;
   let U = null, cU = null, sfU = null, UB = null, nUB = 0;
   if (S.budget !== "owned") {
     cU = cfg("up", "always"); sfU = mkSf(cU, "always");
-    U = await A.search(cU, sfU, prog(S.gear ? "With upgrades" : "Finding your build"));
+    U = await findBuild(A, cU, sfU, prog(S.gear ? "With upgrades" : "Finding your build"));
     if (S.budget === "few") {
       $("prog").textContent = "Picking the upgrades that help most…";
       await new Promise((r) => setTimeout(r, 10));
@@ -23071,7 +23081,7 @@ $("run").onclick = async () => {
   if (some) {
     cB = cfg(S.budget === "owned" ? "owned" : "up", "both");
     const sfB = (t, st) => goalLg(fns.g, t, st);
-    B = await A.search(cB, sfB, prog("With your occasional buffs"));
+    B = await findBuild(A, cB, sfB, prog("With your occasional buffs"));
   }
   const cNow = Object.assign({}, cO, { runes: null });
   const nowSt = A.base(cNow);
@@ -23326,6 +23336,7 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(\`Keep your perfect-dig streak going for \${st.shEn}\`);
   if (S.goal === "shards") { items.push("Farm during Meteor Showers: shards drop more often then"); if (!n.shard) items.push(["own", "want"].includes(ptInv.status("item", "Frostbound Band")) ? "No Shard Find in this build: it does better without the Frostbound Band, whose Capacity would cost more digs or shakes" : "No Shard Find in this build: mark the Frostbound Band as owned or wanted in What I have to use it"); }
+  if (S.goal === "shards" && st.anyParts && (st.anyParts.trinket || Object.keys(st.anyParts.slots || {}).length)) items.push("Where it says Any, don't use something that adds Capacity: it could cost you a second dig or shake");
   if (S.goal === "modifier" && S.mod === "Lunar") items.push("Only pan at night: Lunar can't drop during the day");
   const crit = n.t.crit || 0, critBy = [st.shEn === "Overdrive" ? "Overdrive" : "", (st.runes || []).includes("Critical I") && (st.runes || []).includes("Critical II") ? "both Critical runes" : (st.runes || []).some((r) => /^Critical/.test(r)) ? "the Critical rune" : ""].filter(Boolean).join(" and ");
   const oneCrit = digFill(n.t["Dig Strength"]) * 2 >= n.t.Capacity;
@@ -23506,7 +23517,7 @@ function boostsHTML(st, c, o = {}) {
   const rGain = (i) => { const s2 = L.A.withRunes(st, runes.filter((_, j) => j !== i)); const v = goal.val(L.A.evalBuild(s2, c), s2); return v0 > 0 ? v0 / Math.max(1e-300, v) - 1 : 0; };
   const rs = runes.map((r, i) => [r, rGain(i)]).sort((a, b) => b[1] - a[1]).map(([r, g]) => card("Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : "")).join("");
   const noRune = !S.gear && S.budget !== "all" ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” in step 4 to use yours." : !c.runeSlots ? "You have no rune slots." : !(c.runes || []).length ? "No runes to pick from. Mark the ones you have in What I have." : "No rune you can use helps this goal.";
-  let h = \`<h3 class="sec">Runes<\/h3>\${rs ? \`<div class="bgrid2">\${rs}<\/div>\` : \`<p class="hint">\${noRune}<\/p>\`}\`;
+  let h = \`<h3 class="sec">Runes<\/h3>\${rs ? \`<div class="bgrid2">\${rs}<\/div>\` : \`<p class="hint">\${noRune}<\/p>\`}\${S.goal === "shards" && rs && !kept && runes.length < (c.runeSlots || 0) ? \`<p class="hint">Nothing else helps this goal, so any rune can go in the other \${c.runeSlots - runes.length === 1 ? "slot" : c.runeSlots - runes.length + " slots"}.<\/p>\` : ""}\`;
   if (S.showCons === false) return h;
   const C = consOf(st, c, false), gs = Object.fromEntries(consGains(L.A, st, c, L.fns, { b: C.on.filter((x) => !/^(pot|cons):|^friendTotem$/.test(x.k)).map((x) => x.k), pots: C.on.filter((x) => x.k.startsWith("pot:")).map((x) => x.n), cons: C.on.filter((x) => x.k.startsWith("cons:")).map((x) => x.n) }).map((u) => [u.n, u.g]));
   const sk = (x) => (o.skip ? ptSkipBtn("item", x.n) : "");
@@ -31018,6 +31029,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   useful, musUseful          stats worth spending a slot on
+//   goalOnly                   parts that only add stats the goal doesn't use become "Any"
 //   keepN                      pieces the goal scores by more than their stats, never left out early
 //   runs, n, again             how hard to look: random builds, changes tried on each, and times the best one is warmed up and improved again
 (function () {
@@ -31537,7 +31549,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     }
     best.st = clone(best.st); delete best.st.rn;
     // anything that adds nothing to the goal becomes "Any" (or comes off): museum slots, enchants, trinket, gear
-    const f = best.st, ref = () => full(f);
+    // (c.goalOnly: the stats the goal doesn't use don't save a part, so a trinket that only adds Luck is "Any trinket" for shards)
+    const f = best.st, ref = c.goalOnly ? () => { const t = totOf(f, c); return sf(t, f) - 60 * missBy(f, t, c); } : () => full(f);
     let r0 = ref();
     const same = () => Math.abs(ref() - r0) < 1e-9;
     const any = (f.anyParts = { slots: {} });
@@ -31547,6 +31560,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
       for (const k of ["panEn", "shEn"]) { if (!f[k] || lock[k === "panEn" ? "pan" : "shovel"]) continue; const keep = f[k]; f[k] = ""; if (same()) any[k] = true; else f[k] = keep; }
     }
     if (f.trinket && !lock.trinket) { const keep = f.trinket; f.trinket = ""; if (same()) any.trinket = true; else f.trinket = keep; }
+    else if (c.goalOnly && !f.trinket && !lock.trinket && c.trinket !== false) any.trinket = true;
+    if (c.goalOnly && PL.RUN && !lock.runes) (f.advRunes || []).slice().forEach((r) => { const keep = { b: f.b, runes: f.runes, advRunes: f.advRunes }, o = withRunes({ b: f.b }, f.advRunes.filter((x) => x !== r)); f.b = o.b; f.runes = o.runes; f.advRunes = o.advRunes; if (!same()) Object.assign(f, keep); });
     if (!needRings) SL.forEach(([k]) => { const v = f.slots[k]; if (!v || !v.n || lock.slots[k]) return; delete f.slots[k]; if (same()) any.slots[k] = true; else f.slots[k] = v; });
     if (f.museumBoard) f.museumBoard = normBoard(f.museumBoard);
     const t = totOf(f, c);
@@ -43011,7 +43026,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 953<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 954<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

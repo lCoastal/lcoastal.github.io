@@ -404,7 +404,7 @@ function cfg(kind, scn) {
     tieW: curW(),
     skip: ptSkipSet(),
     // the shard score is stretched for the search (shardTune), so its random steps are too
-    ...(S.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
+    ...(S.goal === "shards" ? { goalOnly: true, t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));

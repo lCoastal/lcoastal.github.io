@@ -16,6 +16,7 @@
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   useful, musUseful          stats worth spending a slot on
+//   goalOnly                   parts that only add stats the goal doesn't use become "Any"
 //   keepN                      pieces the goal scores by more than their stats, never left out early
 //   runs, n, again             how hard to look: random builds, changes tried on each, and times the best one is warmed up and improved again
 (function () {
@@ -535,7 +536,8 @@
     }
     best.st = clone(best.st); delete best.st.rn;
     // anything that adds nothing to the goal becomes "Any" (or comes off): museum slots, enchants, trinket, gear
-    const f = best.st, ref = () => full(f);
+    // (c.goalOnly: the stats the goal doesn't use don't save a part, so a trinket that only adds Luck is "Any trinket" for shards)
+    const f = best.st, ref = c.goalOnly ? () => { const t = totOf(f, c); return sf(t, f) - 60 * missBy(f, t, c); } : () => full(f);
     let r0 = ref();
     const same = () => Math.abs(ref() - r0) < 1e-9;
     const any = (f.anyParts = { slots: {} });
@@ -545,6 +547,8 @@
       for (const k of ["panEn", "shEn"]) { if (!f[k] || lock[k === "panEn" ? "pan" : "shovel"]) continue; const keep = f[k]; f[k] = ""; if (same()) any[k] = true; else f[k] = keep; }
     }
     if (f.trinket && !lock.trinket) { const keep = f.trinket; f.trinket = ""; if (same()) any.trinket = true; else f.trinket = keep; }
+    else if (c.goalOnly && !f.trinket && !lock.trinket && c.trinket !== false) any.trinket = true;
+    if (c.goalOnly && PL.RUN && !lock.runes) (f.advRunes || []).slice().forEach((r) => { const keep = { b: f.b, runes: f.runes, advRunes: f.advRunes }, o = withRunes({ b: f.b }, f.advRunes.filter((x) => x !== r)); f.b = o.b; f.runes = o.runes; f.advRunes = o.advRunes; if (!same()) Object.assign(f, keep); });
     if (!needRings) SL.forEach(([k]) => { const v = f.slots[k]; if (!v || !v.n || lock.slots[k]) return; delete f.slots[k]; if (same()) any.slots[k] = true; else f.slots[k] = v; });
     if (f.museumBoard) f.museumBoard = normBoard(f.museumBoard);
     const t = totOf(f, c);

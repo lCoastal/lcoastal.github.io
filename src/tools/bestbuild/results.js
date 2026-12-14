@@ -30,6 +30,16 @@ function numbers(A, st, c, fns, both) {
   return r;
 }
 
+// one search. For shards every build is within a few % of the best, and the Pharaoh's Set only pays off with both pieces, so a search can
+// settle just short of it: that set is also searched on its own, and the better build wins
+const SHARDSET = ["Pharaoh's Pan", "Pharaoh's Shovel"];
+async function findBuild(A, c, sf, prog) {
+  const a = await A.search(c, sf, prog), lock = c.lock || {}, skip = (c.skip || {}).item || [];
+  if (S.goal !== "shards" || lock.pan || lock.shovel || SHARDSET.some((n) => skip.includes(n) || !c.avail(n))) return a;
+  const b = await A.search(Object.assign({}, c, { avail: (n) => (GEARB[n] ? SHARDSET.includes(n) : c.avail(n)) }), sf, prog);
+  return b.viol < a.viol - 1e-9 || (b.viol < a.viol + 1e-9 && b.sc > a.sc) ? b : a;
+}
+
 $("run").onclick = async () => {
   const btn = $("run");
   if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your area first (step 1)"); $("areas").scrollIntoView({ block: "center" }); $("areas").firstElementChild.focus({ preventScroll: true }); return; }
@@ -56,11 +66,11 @@ $("run").onclick = async () => {
   };
   const prog = (lab) => (i, n) => ($("prog").textContent = `${lab}… ${i + 1} of ${n}`);
   const cO = cfg("owned", "always"), sfO = mkSf(cO, "always");
-  const O = S.gear ? await A.search(cO, sfO, prog("With what you own")) : null;
+  const O = S.gear ? await findBuild(A, cO, sfO, prog("With what you own")) : null;
   let U = null, cU = null, sfU = null, UB = null, nUB = 0;
   if (S.budget !== "owned") {
     cU = cfg("up", "always"); sfU = mkSf(cU, "always");
-    U = await A.search(cU, sfU, prog(S.gear ? "With upgrades" : "Finding your build"));
+    U = await findBuild(A, cU, sfU, prog(S.gear ? "With upgrades" : "Finding your build"));
     if (S.budget === "few") {
       $("prog").textContent = "Picking the upgrades that help most…";
       await new Promise((r) => setTimeout(r, 10));
@@ -74,7 +84,7 @@ $("run").onclick = async () => {
   if (some) {
     cB = cfg(S.budget === "owned" ? "owned" : "up", "both");
     const sfB = (t, st) => goalLg(fns.g, t, st);
-    B = await A.search(cB, sfB, prog("With your occasional buffs"));
+    B = await findBuild(A, cB, sfB, prog("With your occasional buffs"));
   }
   const cNow = Object.assign({}, cO, { runes: null });
   const nowSt = A.base(cNow);
@@ -329,6 +339,7 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
   if (S.goal === "shards") { items.push("Farm during Meteor Showers: shards drop more often then"); if (!n.shard) items.push(["own", "want"].includes(ptInv.status("item", "Frostbound Band")) ? "No Shard Find in this build: it does better without the Frostbound Band, whose Capacity would cost more digs or shakes" : "No Shard Find in this build: mark the Frostbound Band as owned or wanted in What I have to use it"); }
+  if (S.goal === "shards" && st.anyParts && (st.anyParts.trinket || Object.keys(st.anyParts.slots || {}).length)) items.push("Where it says Any, don't use something that adds Capacity: it could cost you a second dig or shake");
   if (S.goal === "modifier" && S.mod === "Lunar") items.push("Only pan at night: Lunar can't drop during the day");
   const crit = n.t.crit || 0, critBy = [st.shEn === "Overdrive" ? "Overdrive" : "", (st.runes || []).includes("Critical I") && (st.runes || []).includes("Critical II") ? "both Critical runes" : (st.runes || []).some((r) => /^Critical/.test(r)) ? "the Critical rune" : ""].filter(Boolean).join(" and ");
   const oneCrit = digFill(n.t["Dig Strength"]) * 2 >= n.t.Capacity;
@@ -509,7 +520,7 @@ function boostsHTML(st, c, o = {}) {
   const rGain = (i) => { const s2 = L.A.withRunes(st, runes.filter((_, j) => j !== i)); const v = goal.val(L.A.evalBuild(s2, c), s2); return v0 > 0 ? v0 / Math.max(1e-300, v) - 1 : 0; };
   const rs = runes.map((r, i) => [r, rGain(i)]).sort((a, b) => b[1] - a[1]).map(([r, g]) => card("Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : "")).join("");
   const noRune = !S.gear && S.budget !== "all" ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” in step 4 to use yours." : !c.runeSlots ? "You have no rune slots." : !(c.runes || []).length ? "No runes to pick from. Mark the ones you have in What I have." : "No rune you can use helps this goal.";
-  let h = `<h3 class="sec">Runes</h3>${rs ? `<div class="bgrid2">${rs}</div>` : `<p class="hint">${noRune}</p>`}`;
+  let h = `<h3 class="sec">Runes</h3>${rs ? `<div class="bgrid2">${rs}</div>` : `<p class="hint">${noRune}</p>`}${S.goal === "shards" && rs && !kept && runes.length < (c.runeSlots || 0) ? `<p class="hint">Nothing else helps this goal, so any rune can go in the other ${c.runeSlots - runes.length === 1 ? "slot" : c.runeSlots - runes.length + " slots"}.</p>` : ""}`;
   if (S.showCons === false) return h;
   const C = consOf(st, c, false), gs = Object.fromEntries(consGains(L.A, st, c, L.fns, { b: C.on.filter((x) => !/^(pot|cons):|^friendTotem$/.test(x.k)).map((x) => x.k), pots: C.on.filter((x) => x.k.startsWith("pot:")).map((x) => x.n), cons: C.on.filter((x) => x.k.startsWith("cons:")).map((x) => x.n) }).map((u) => [u.n, u.g]));
   const sk = (x) => (o.skip ? ptSkipBtn("item", x.n) : "");
