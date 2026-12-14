@@ -50,7 +50,7 @@ function render(){
   document.querySelectorAll("[data-fmt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.fmt===(S.fmt||"one"))));document.body.classList.toggle("fmt-both",S.fmt==="both");
   if(S.by!=="min")S.by="loc";if(!LOCS.includes(S.loc))S.loc=LOCS[0];if(!MINS.includes(S.min))S.min=MINS[0];
   try{AC.sync()}catch(e){}
-  $("perPan").textContent=`About ${fmt(perPan(),1)} minerals per pan at ${fmt(+S.cap,0)} capacity.`;
+  $("perPan").textContent=+S.cap>0?`About ${fmt(perPan(),1)} mineral${+perPan().toFixed(1)===1?"":"s"} per pan at ${fmt(+S.cap,0)} capacity.`:"Type your pan capacity above. Until then, per pan counts 1 mineral.";
   const L=Math.max(1,effLuck());const head=`<thead><tr><th>${S.by==="loc"?"Mineral":"Location"}</th><th>Base chance</th><th>Per mineral</th><th>Per pan</th>${+S.pph>0?"<th>Time</th>":""}</tr></thead>`;
   $("rarF").hidden=S.by!=="loc";
   if(S.by==="loc"){const all=shares(S.loc,L);const here=ORD.filter(r=>all.some(x=>x.m.r===r));
