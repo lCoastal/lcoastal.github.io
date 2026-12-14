@@ -18,7 +18,7 @@
 //   plainMus                   museum minerals without modifiers
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
-//   curShovel                  the shovel you use now, kept when any shovel does
+//   curShovel                  the shovel you use now, kept when any shovel does (otherwise the stats count the best one)
 //   keepN                      pieces the goal scores by more than their stats, never left out early
 //   runs, n, again             how hard to look: random builds, changes tried on each, and times the best one is warmed up and improved again
 (function () {
@@ -563,7 +563,7 @@
       });
       f.shovel = keep;
       const need = Math.min(...good.map(tg));
-      if (all && good.length && low.every((n) => tg(n) < need)) { any.shovel = true; if (low.length) any.shTough = need; if (good.includes(c.curShovel)) { f.shovel = c.curShovel; r0 = ref(); } }
+      if (all && good.length && low.every((n) => tg(n) < need)) { any.shovel = true; if (low.length) any.shTough = need; const str = (n) => +((G.shovels.find((x) => x.name === n) || {}).strength) || 0; f.shovel = good.includes(c.curShovel) ? c.curShovel : good.sort((a, b) => tg(b) - tg(a) || str(b) - str(a))[0]; r0 = ref(); }
     }
     if (!needRings) SL.forEach(([k]) => { const v = f.slots[k]; if (!v || !v.n || lock.slots[k]) return; delete f.slots[k]; if (same()) any.slots[k] = true; else f.slots[k] = v; });
     if (f.museumBoard) f.museumBoard = normBoard(f.museumBoard);
