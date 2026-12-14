@@ -92,7 +92,7 @@ $("run").onclick = async () => {
   $("prog").textContent = "";
   const chosen = U ? (UB || U.st) : O.st;
   const keepSel = LAST && LAST.keepSel;
-  LAST = { A, cw, fns, O, U, UB, nUB, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" ? O : U) ? keepSel : U ? "up" : "owned", builds: { owned: O && clone(O.st), up: clone(chosen) }, some, highest: highestArea(fns), shot: shotName(fns) };
+  LAST = { A, cw, fns, O, U, UB, nUB, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" ? O : U) ? keepSel : U ? "up" : "owned", builds: { owned: O && clone(O.st), up: clone(chosen) }, some, highest: highestArea(fns), shot: shotName(fns), goal: S.goal };
   showRes();
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -264,7 +264,8 @@ function showRes() {
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
-  $("res").innerHTML = `${head}<div class="chips colsh" id="shotPick" role="group" aria-label="Stats in the picture"${shotPickOpen ? "" : " hidden"}>${shotPickHTML()}</div>
+  $("res").innerHTML = `${head}<label class="fld bname"><span class="lab">Build name (optional)</span><input type="text" id="bName" maxlength="60" autocomplete="off" placeholder="${esc(L.shot.title)}" value="${esc(ownName())}"></label>
+    <div class="chips colsh" id="shotPick" role="group" aria-label="Stats in the picture"${shotPickOpen ? "" : " hidden"}>${shotPickHTML()}</div>
     ${emptyBox}
     ${notes.length ? `<p class="hint">${notes.map(esc).join(" ")}</p>` : ""}
     ${S.simple ? easyLine() + `<details class="advd"><summary><b>${L.O ? "Compare the numbers" : "See the numbers"}</b> <span class="hint">${L.O ? "every stat, now and with these builds" : "every stat of this build"}</span></summary>` : ""}
@@ -453,7 +454,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("#useCancel")) { $("usePrev").innerHTML = ""; return; }
   if (e.target.closest("#toRoute")) { try { PW.ptSendMuseum("route", curBuild().museumBoard); } catch (err) { ptToast("Couldn't reach Museum farm route"); } return; }
   if (e.target.closest("#cpMus")) { ptCopyText(PW.ptMuseumText(curBuild().museumBoard)).then((ok) => ptToast(ok ? "Copied the museum as text" : "Couldn't copy here")); return; }
-  if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}; try { PW.ptSaveLoadout("Build advisor", bd); PW.ptSendMuseum("planner", bd, "Build advisor"); ptToast("Opened in Museum planner (also saved as “Build advisor”)"); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
+  if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}, nm = ownName() || "Build advisor"; try { PW.ptSaveLoadout(nm, bd); PW.ptSendMuseum("planner", bd, nm); ptToast(`Opened in Museum planner (also saved as “${nm}”)`); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
   if (e.target.closest("#toCheck")) { const st = curBuild(); const need = Object.values(st.slots || {}).filter((x) => x && x.n && !owns(x.n)); if (!need.length) { ptToast("Nothing to craft: you own every piece"); return; } try { need.forEach((x) => PW.ptCallTool("checklist", "addGoal", x.n, x.l === "6" ? 2 : 1)); PW.show("bestbuild"); ptToast(`Added ${need.length} piece${need.length > 1 ? "s" : ""} to the Crafting checklist`); } catch (err) { ptToast("Couldn't reach the Crafting checklist"); } return; }
 });
 // ---- a picture of one build, to share: what it's for, its stats, every part, its runes and how to run it ----
@@ -538,6 +539,15 @@ function shotCons(st, c, both) {
   const some = !both && L.some ? L.shot.some : [];
   return `<h3 class="sec">Consumables and boosts</h3>${on.length ? `<div class="shcons">${on.map(item).join("")}</div>` : '<p class="hint">None: these numbers are without potions, totems or events.</p>'}${idle.length ? `<p class="hint">Also counted in the stats, but no help for this goal: ${esc(idle.join(", "))}</p>` : ""}${some.length ? `<p class="hint">Not in these numbers, but use when you have them: ${esc(some.join(", "))}</p>` : ""}`;
 }
+// your own name for the build: one per goal, used for the picture, the build sheet and the museum planner. Empty: named after the goal
+const ownName = () => ((S.names || {})[LAST.goal] || "").trim();
+const buildName = () => ownName() || LAST.shot.title;
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "bName" || !LAST) return;
+  S.names = Object.assign({}, S.names, { [LAST.goal]: e.target.value });
+  if (!e.target.value.trim()) delete S.names[LAST.goal];
+  save();
+});
 async function saveShot(which) {
   const L = LAST, B = which === "B";
   const box = document.createElement("section");
@@ -545,7 +555,7 @@ async function saveShot(which) {
   box.innerHTML = shotHTML(B ? L.B.st : curBuild(), B ? L.cB : curCfg(), B);
   // stat names on museum minerals take their stat colour
   box.querySelectorAll(".pt-mls .pt-ml").forEach((x) => { const t = x.firstChild, k = t && t.nodeType === 3 ? t.textContent.trim() : ""; if (!statKey(k)) return; const s = document.createElement("span"); s.style.color = statVar(k); s.textContent = k; t.replaceWith(s, " "); });
-  await ptExportSave(L.shot.title, { els: box, subtitle: L.shot.sub });
+  await ptExportSave(buildName(), { els: box, subtitle: L.shot.sub });
 }
 // what loading changes in My setup, before it does
 function previewUse(st, scn) {
@@ -560,7 +570,8 @@ function sheetText(st) {
   const L = LAST;
   let txt = L.cw.ptBuildTextOf(st);
   const g = GOALS.find((x) => x[0] === S.goal);
-  return txt.replace(/^(Title:[^\n]*\n)/, `$1Subtitle: Build advisor: ${g ? g[1] : ""}${L.fns.m ? ", " + L.fns.m.n : ""}${L.fns.Z && !L.fns.useBest && L.highest == null ? " in " + L.fns.Z : ""}\n`);
+  if (ownName()) txt = txt.replace(/^Title:[^\n]*/, () => "Title: " + ownName());
+  return txt.replace(/^(Title:[^\n]*\n)/, (t) => `${t}Subtitle: Build advisor: ${g ? g[1] : ""}${L.fns.m ? ", " + L.fns.m.n : ""}${L.fns.Z && !L.fns.useBest && L.highest == null ? " in " + L.fns.Z : ""}\n`);
 }
 // the "Don't have" list: shown under the build, each one can be taken off again
 function unownBar() {

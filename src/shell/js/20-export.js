@@ -537,7 +537,7 @@ function ptExportKit() {
       ctx.fillStyle = fg;
       ctx.font = "700 26px " + fam;
       ctx.textBaseline = "alphabetic";
-      ctx.fillText(o.title, PAD, PAD + 22);
+      ctx.fillText(o.title, PAD, PAD + 22, W);
       if (o.subtitle) {
         ctx.fillStyle = mu;
         ctx.font = "500 14px " + fam;

@@ -19328,6 +19328,7 @@
     justify-content:space-between;
     gap:8px 12px;
   }
+  :root[data-tool="bestbuild"] .bname { max-width:420px; margin:0 0 12px; }
   :where(:root[data-tool="bestbuild"]) .advhead h2 {
     margin:0;
   }
@@ -23115,7 +23116,7 @@ $("run").onclick = async () => {
   $("prog").textContent = "";
   const chosen = U ? (UB || U.st) : O.st;
   const keepSel = LAST && LAST.keepSel;
-  LAST = { A, cw, fns, O, U, UB, nUB, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" ? O : U) ? keepSel : U ? "up" : "owned", builds: { owned: O && clone(O.st), up: clone(chosen) }, some, highest: highestArea(fns), shot: shotName(fns) };
+  LAST = { A, cw, fns, O, U, UB, nUB, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" ? O : U) ? keepSel : U ? "up" : "owned", builds: { owned: O && clone(O.st), up: clone(chosen) }, some, highest: highestArea(fns), shot: shotName(fns), goal: S.goal };
   showRes();
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -23287,7 +23288,8 @@ function showRes() {
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = \`<div class="advhead"><h2>\${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}<\/h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image<\/button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="\${shotPickOpen}">Choose stats<\/button>\${S.simple ? "" : \`<button type="button" class="btn" data-towhy>Why this build ↓<\/button>\`}<\/div><\/div>\`;
-  $("res").innerHTML = \`\${head}<div class="chips colsh" id="shotPick" role="group" aria-label="Stats in the picture"\${shotPickOpen ? "" : " hidden"}>\${shotPickHTML()}<\/div>
+  $("res").innerHTML = \`\${head}<label class="fld bname"><span class="lab">Build name (optional)<\/span><input type="text" id="bName" maxlength="60" autocomplete="off" placeholder="\${esc(L.shot.title)}" value="\${esc(ownName())}"><\/label>
+    <div class="chips colsh" id="shotPick" role="group" aria-label="Stats in the picture"\${shotPickOpen ? "" : " hidden"}>\${shotPickHTML()}<\/div>
     \${emptyBox}
     \${notes.length ? \`<p class="hint">\${notes.map(esc).join(" ")}<\/p>\` : ""}
     \${S.simple ? easyLine() + \`<details class="advd"><summary><b>\${L.O ? "Compare the numbers" : "See the numbers"}<\/b> <span class="hint">\${L.O ? "every stat, now and with these builds" : "every stat of this build"}<\/span><\/summary>\` : ""}
@@ -23476,7 +23478,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("#useCancel")) { $("usePrev").innerHTML = ""; return; }
   if (e.target.closest("#toRoute")) { try { PW.ptSendMuseum("route", curBuild().museumBoard); } catch (err) { ptToast("Couldn't reach Museum farm route"); } return; }
   if (e.target.closest("#cpMus")) { ptCopyText(PW.ptMuseumText(curBuild().museumBoard)).then((ok) => ptToast(ok ? "Copied the museum as text" : "Couldn't copy here")); return; }
-  if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}; try { PW.ptSaveLoadout("Build advisor", bd); PW.ptSendMuseum("planner", bd, "Build advisor"); ptToast("Opened in Museum planner (also saved as “Build advisor”)"); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
+  if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}, nm = ownName() || "Build advisor"; try { PW.ptSaveLoadout(nm, bd); PW.ptSendMuseum("planner", bd, nm); ptToast(\`Opened in Museum planner (also saved as “\${nm}”)\`); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
   if (e.target.closest("#toCheck")) { const st = curBuild(); const need = Object.values(st.slots || {}).filter((x) => x && x.n && !owns(x.n)); if (!need.length) { ptToast("Nothing to craft: you own every piece"); return; } try { need.forEach((x) => PW.ptCallTool("checklist", "addGoal", x.n, x.l === "6" ? 2 : 1)); PW.show("bestbuild"); ptToast(\`Added \${need.length} piece\${need.length > 1 ? "s" : ""} to the Crafting checklist\`); } catch (err) { ptToast("Couldn't reach the Crafting checklist"); } return; }
 });
 // ---- a picture of one build, to share: what it's for, its stats, every part, its runes and how to run it ----
@@ -23561,6 +23563,15 @@ function shotCons(st, c, both) {
   const some = !both && L.some ? L.shot.some : [];
   return \`<h3 class="sec">Consumables and boosts<\/h3>\${on.length ? \`<div class="shcons">\${on.map(item).join("")}<\/div>\` : '<p class="hint">None: these numbers are without potions, totems or events.<\/p>'}\${idle.length ? \`<p class="hint">Also counted in the stats, but no help for this goal: \${esc(idle.join(", "))}<\/p>\` : ""}\${some.length ? \`<p class="hint">Not in these numbers, but use when you have them: \${esc(some.join(", "))}<\/p>\` : ""}\`;
 }
+// your own name for the build: one per goal, used for the picture, the build sheet and the museum planner. Empty: named after the goal
+const ownName = () => ((S.names || {})[LAST.goal] || "").trim();
+const buildName = () => ownName() || LAST.shot.title;
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "bName" || !LAST) return;
+  S.names = Object.assign({}, S.names, { [LAST.goal]: e.target.value });
+  if (!e.target.value.trim()) delete S.names[LAST.goal];
+  save();
+});
 async function saveShot(which) {
   const L = LAST, B = which === "B";
   const box = document.createElement("section");
@@ -23568,7 +23579,7 @@ async function saveShot(which) {
   box.innerHTML = shotHTML(B ? L.B.st : curBuild(), B ? L.cB : curCfg(), B);
   // stat names on museum minerals take their stat colour
   box.querySelectorAll(".pt-mls .pt-ml").forEach((x) => { const t = x.firstChild, k = t && t.nodeType === 3 ? t.textContent.trim() : ""; if (!statKey(k)) return; const s = document.createElement("span"); s.style.color = statVar(k); s.textContent = k; t.replaceWith(s, " "); });
-  await ptExportSave(L.shot.title, { els: box, subtitle: L.shot.sub });
+  await ptExportSave(buildName(), { els: box, subtitle: L.shot.sub });
 }
 // what loading changes in My setup, before it does
 function previewUse(st, scn) {
@@ -23583,7 +23594,8 @@ function sheetText(st) {
   const L = LAST;
   let txt = L.cw.ptBuildTextOf(st);
   const g = GOALS.find((x) => x[0] === S.goal);
-  return txt.replace(/^(Title:[^\\n]*\\n)/, \`$1Subtitle: Build advisor: \${g ? g[1] : ""}\${L.fns.m ? ", " + L.fns.m.n : ""}\${L.fns.Z && !L.fns.useBest && L.highest == null ? " in " + L.fns.Z : ""}\\n\`);
+  if (ownName()) txt = txt.replace(/^Title:[^\\n]*/, () => "Title: " + ownName());
+  return txt.replace(/^(Title:[^\\n]*\\n)/, (t) => \`\${t}Subtitle: Build advisor: \${g ? g[1] : ""}\${L.fns.m ? ", " + L.fns.m.n : ""}\${L.fns.Z && !L.fns.useBest && L.highest == null ? " in " + L.fns.Z : ""}\\n\`);
 }
 // the "Don't have" list: shown under the build, each one can be taken off again
 function unownBar() {
@@ -43121,7 +43133,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 976<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 977<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -45725,7 +45737,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         ctx.fillStyle = fg;
         ctx.font = "700 26px " + fam;
         ctx.textBaseline = "alphabetic";
-        ctx.fillText(o.title, PAD, PAD + 22);
+        ctx.fillText(o.title, PAD, PAD + 22, W);
         if (o.subtitle) {
           ctx.fillStyle = mu;
           ctx.font = "500 14px " + fam;
