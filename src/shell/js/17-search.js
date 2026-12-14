@@ -43,14 +43,14 @@ const KW = {
   "gear:sluices": "sluice sluices stats upgrades",
   sluiceplan: "sluice upgrade points cost mad scientist",
   mutations: "mutation enchant gear pan shovel",
-  runes: "rune runes loadout",
+  runes: "rune runes loadout level levels slots",
   items: "potion totem trinket effect duration buff",
   minerals: "mineral value price drop rate recipe",
   locations: "location zone area toughness where",
   loot: "chest chests treasure excavation excavations loot drop rewards pool",
   "loot:chest": "chest chests treasure tomb sarcophagus cache royal gilded bronze loot drop rewards chance pool",
-  "loot:exc": "excavation excavations dig site geode loot drop rewards chance cost time archaeologist",
-  quests: "quest quests tracker steps",
+  "loot:exc": "excavation excavations dig site geode loot drop rewards chance cost time archaeologist xp exp experience level levels leveling levelling",
+  quests: "quest quests tracker steps xp exp experience level levels leveling levelling level up rewards",
   dredge: "dredge master requests where to pan luck cap",
   npcs: "npc who where quests",
   events: "event clock timer next meteor shower timed area",
@@ -252,9 +252,9 @@ function search() {
           ? 1
           : x.lc.split(/\s+/).some((w) => w.startsWith(q))
             ? 2
-            : x.lc.includes(q)
+            : q.length > 2 && x.lc.includes(q)
               ? 3
-              : (x.sub || "").toLowerCase().includes(q)
+              : q.length > 2 && (x.sub || "").toLowerCase().includes(q)
                 ? 4
                 : goalHit(x, q)
                   ? 4
