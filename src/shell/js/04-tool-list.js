@@ -3,7 +3,7 @@
 const LIST = [
   { id: "loadcompare", name: "Compare museums & loadouts", desc: "Two builds' museums and equipment side by side" },
   { id: "builds", name: "Build sheets", desc: "Write and share full builds" },
-  { id: "bestbuild", name: "Build advisor", desc: "Pick your area and what you want to do, get a build and the steps to make it" },
+  { id: "bestbuild", name: "Build advisor", desc: "Pick your area and what you want to do, get the best build you can make" },
   { id: "moneymaker", name: "Money maker", desc: "The best build for making money: farming and selling" },
   { id: "upgrade", name: "What to upgrade", desc: "What to get next, from just your stats or from My setup" },
   { id: "rpm", name: "Pan speed", desc: "Minerals and rolls per minute from your stats" },

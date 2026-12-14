@@ -5694,31 +5694,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root[data-tool="bestbuild"] .area[aria-pressed="true"] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 16%,var(--sunk)); box-shadow:0 0 0 1px var(--accent); }
 :root[data-tool="bestbuild"] #topTxt:empty { display:none; }
 :root[data-tool="bestbuild"] #gearBox:not([hidden]) { display:flex; flex-direction:column; gap:10px; }
-/* the steps to get a build */
-:root[data-tool="bestbuild"] .advplan ol.steps { margin:0; padding:0; gap:0; list-style:none; counter-reset:st; }
-:root[data-tool="bestbuild"] .steps > li { display:grid; grid-template-columns:20px 22px minmax(0,1fr) auto; gap:4px 10px; align-items:start; padding:10px 8px; border-bottom:1px solid var(--line); counter-increment:st; }
-:root[data-tool="bestbuild"] .steps > li::before { content:counter(st) "."; grid-column:2; grid-row:1; padding-top:3px; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums; }
-:root[data-tool="bestbuild"] .steps > li > input { grid-column:1; grid-row:1; width:18px; height:18px; margin:4px 0 0; }
-:root[data-tool="bestbuild"] .steps > li.next { border-radius:8px; background:color-mix(in srgb,var(--accent) 9%,transparent); }
-:root[data-tool="bestbuild"] .steps > li.done .sbt { color:var(--muted); text-decoration:line-through; }
-:root[data-tool="bestbuild"] .steps > li.done :is(small,.sbm,.sbg) { display:none; }
-:root[data-tool="bestbuild"] .sbs { display:flex; flex-direction:column; gap:8px; min-width:0; }
-:root[data-tool="bestbuild"] .sb { display:grid; grid-template-columns:28px minmax(0,1fr); gap:10px; align-items:start; }
-:root[data-tool="bestbuild"] .sb > :is(img,.noimg) { width:28px; height:28px; object-fit:contain; }
-:root[data-tool="bestbuild"] .sbt { display:block; padding-top:3px; font-size:14.5px; font-weight:600; }
-:root[data-tool="bestbuild"] .sb small { display:block; margin-top:2px; font-size:12.5px; line-height:1.4; }
-:root[data-tool="bestbuild"] .sb small b { color:var(--fg); font-weight:500; }
-:root[data-tool="bestbuild"] .sbn { font-size:12px; }
-:root[data-tool="bestbuild"] .sbg { padding-top:4px; color:var(--pos); font-size:12.5px; font-weight:600; white-space:nowrap; }
-:root[data-tool="bestbuild"] .advplan ul.sbm { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:6px 14px; margin:6px 0 0; padding:0; list-style:none; }
-:root[data-tool="bestbuild"] .sbm li { display:block; font-size:13px; }
-:root[data-tool="bestbuild"] .sbm li b { font-weight:500; }
 @media (max-width:560px) {
   :root[data-tool="bestbuild"] .areas { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
   :root[data-tool="bestbuild"] .area { padding:7px 9px; }
-  :root[data-tool="bestbuild"] .steps > li { grid-template-columns:20px 20px minmax(0,1fr); gap:4px 8px; padding:10px 4px; }
-  :root[data-tool="bestbuild"] .sbg { grid-column:3; padding:0 0 0 38px; }
-  :root[data-tool="bestbuild"] .advplan ul.sbm { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
 }
 /* Simple: only the four questions */
 :root[data-tool="bestbuild"] .wrap.simple .adv { display:none; }
@@ -6012,23 +5990,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) .tg-own {
   border-color:var(--accent);
   color:var(--accent);
-}
-:where(:root[data-tool="bestbuild"]) .advplan ol {
-  margin:0;
-  padding-left:22px;
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-}
-:where(:root[data-tool="bestbuild"]) .advplan li {
-  display:flex;
-  flex-direction:column;
-}
-:where(:root[data-tool="bestbuild"]) .advplan li small {
-  color:var(--muted);
-}
-:where(:root[data-tool="bestbuild"]) .advplan li.later {
-  opacity:.6;
 }
 :where(:root[data-tool="bestbuild"]) :is(.advwhy,.advrun) ul {
   margin:0;

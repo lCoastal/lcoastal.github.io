@@ -13,6 +13,7 @@ S.simple = true; // the short version of the page
 try { const sv = localStorage.getItem("pt-advisor"); if (sv) Object.assign(S, JSON.parse(sv)); else Object.assign(S, { budget: "long", reforge: false }); } catch (e) {}
 if (S.goal === "museum") S.goal = "hybrid";
 // counting your own gear is optional: off unless you'd picked a choice that needs it
+delete S.ticks; // the ticks of the old step-by-step list
 if (S.gear == null) S.gear = S.budget === "owned" || S.budget === "few";
 if (!S.gear && S.budget !== "all") S.budget = "long";
 const curOn = () => !!S.gear && S.curOwned;
@@ -456,7 +457,7 @@ function drawForm() {
   $("budget").innerHTML = BUD.map(([k, l]) => `<button type="button" class="chip" data-bud="${k}" aria-pressed="${S.budget === k}">${l}</button>`).join("");
   $("noConsFld").hidden = S.budget !== "all"; $("budget").hidden = S.budget === "all";
   $("allNoCons").checked = !!S.allNoCons;
-  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "Step 1 is set to everything in the game, so your gear is only used to show what to change." : "The best build you can work towards without unlocking a new area, and what to get first.";
+  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "Step 1 is set to everything in the game, so your gear is only used to show what to change." : "The best build you can work towards without unlocking a new area.";
   $("budgetN").hidden = S.budget !== "few";
   $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option${+S.nUp === n ? " selected" : ""}>${n}</option>`).join("");
   if (!S.musExV) { S.musMax = "Exotic"; S.musExV = 1; save(); } // the default became Exotic: switch everyone once
