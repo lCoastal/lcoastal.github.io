@@ -33,7 +33,7 @@ const KW = {
   museumfind: "best museum fill goal optimise optimize",
   museumopt: "improve museum better upgrade",
   farmroute: "farm route where to farm zones museum order",
-  checklist: "craft crafting materials recipe ingredients what to farm need",
+  checklist: "what to craft crafting list materials recipe ingredients what to farm need",
   craftquality: "5 star five star quality ores craft weight stars",
   reforge: "reforge reroll roll max perfect stats stars cost money budget god roll",
   equipment: "rings necklace charm equipment stats recipe",

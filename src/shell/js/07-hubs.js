@@ -36,7 +36,7 @@ const GROUPS = [
     ], "How heavy a mineral can get"],
   ["g-craft", "Gear & crafting", "#fb923c", true, [
       ["equipment", "Equipment"],
-      ["checklist", "What to craft"],
+      ["checklist", "Crafting checklist"],
       ["craftquality", "5-star crafting"],
       ["reforge", "Reforge"],
       ["eqcompare", "Compare equipment"],

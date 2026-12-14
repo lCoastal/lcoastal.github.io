@@ -40,7 +40,7 @@ const LIST = [
   { id: "equipment", name: "Equipment", desc: "Every ring, necklace and charm" },
   { id: "gear", name: "Pans, Shovels & Sluices", desc: "Every pan, shovel and sluice with its stats" },
   { id: "calc", name: "My setup", desc: "Your gear, equipment, museum and boosts. Every page uses it" },
-  { id: "checklist", name: "What to craft", desc: "Every material for what you want to make" },
+  { id: "checklist", name: "Crafting checklist", desc: "Every material for what you want to make" },
   { id: "mechanics", name: "How it works", desc: "How luck, capacity, modifiers and weight work" },
   { id: "formulas", name: "Formulas", desc: "Pan, weight, museum, crafting and loot formulas" },
   { id: "testdata", name: "Check your data", desc: "Checks your own panning data against the toolkit" },

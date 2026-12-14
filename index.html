@@ -23253,7 +23253,7 @@ function showRes() {
     <p class="hint">Rings are in order of how much they help this goal, the most important first.\${S.simple ? " Mutations like Prismatic and museum modifiers like Treasured are the best case: the same piece or mineral without them still works, it just gives less." : ""}<\/p>
     \${L.O ? unownBar() : ""}
     \${S.simple ? checklistHTML() : whyHTML()}
-    <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…<\/button><button type="button" class="btn" id="toSheet">Save as build sheet<\/button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner<\/button>\${L.U ? \`<button type="button" class="btn" id="toCheck">Add materials to What to craft<\/button>\` : ""}<\/div>
+    <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…<\/button><button type="button" class="btn" id="toSheet">Save as build sheet<\/button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner<\/button>\${L.U ? \`<button type="button" class="btn" id="toCheck">Add materials to the Crafting checklist<\/button>\` : ""}<\/div>
     <div id="usePrev"><\/div>
     \${S.simple ? \`<details class="advd"><summary><b>Why this build<\/b> <span class="hint">what each piece does for it<\/span><\/summary>\${whyHTML()}<\/details>\` + (bSec ? \`<details class="advd"><summary><b>A better build while your totems are on<\/b><\/summary>\${bSec}<\/details>\` : "") : bSec + checklistHTML()}
     <details class="advd" id="altBox"><summary><b>Show alternatives<\/b> <span class="hint">the best swaps for every part, one at a time<\/span><\/summary><div id="alts"><\/div><\/details>
@@ -23420,7 +23420,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("#useSheet") || e.target.closest("#toSheet")) { const st = e.target.closest("#useSheet") ? L.pending.st : curBuild(); try { PW.ptCallTool("builds", "ptAddBuildText", sheetText(st)); ptToast("Saved to Build sheets"); } catch (err) { ptToast("Couldn't reach Build sheets"); } $("usePrev").innerHTML = ""; return; }
   if (e.target.closest("#useCancel")) { $("usePrev").innerHTML = ""; return; }
   if (e.target.closest("#toPlanner")) { const bd = curBuild().museumBoard || {}; try { PW.ptSaveLoadout("Build advisor", bd); PW.ptSendMuseum("planner", bd, "Build advisor"); ptToast("Opened in Museum planner (also saved as “Build advisor”)"); } catch (err) { ptToast("Couldn't reach Museum planner"); } return; }
-  if (e.target.closest("#toCheck")) { const st = curBuild(); const need = Object.values(st.slots || {}).filter((x) => x && x.n && !owns(x.n)); if (!need.length) { ptToast("Nothing to craft: you own every piece"); return; } try { need.forEach((x) => PW.ptCallTool("checklist", "addGoal", x.n, x.l === "6" ? 2 : 1)); PW.show("bestbuild"); ptToast(\`Added \${need.length} piece\${need.length > 1 ? "s" : ""} to What to craft\`); } catch (err) { ptToast("Couldn't reach What to craft"); } return; }
+  if (e.target.closest("#toCheck")) { const st = curBuild(); const need = Object.values(st.slots || {}).filter((x) => x && x.n && !owns(x.n)); if (!need.length) { ptToast("Nothing to craft: you own every piece"); return; } try { need.forEach((x) => PW.ptCallTool("checklist", "addGoal", x.n, x.l === "6" ? 2 : 1)); PW.show("bestbuild"); ptToast(\`Added \${need.length} piece\${need.length > 1 ? "s" : ""} to the Crafting checklist\`); } catch (err) { ptToast("Couldn't reach the Crafting checklist"); } return; }
 });
 // ---- a picture of one build, to share: what it's for, its stats, every part, its runes and how to run it ----
 // (only that build: nothing about what you own or wear now). The name is taken when the search runs, not from the form as it is now.
@@ -25723,9 +25723,9 @@ render();
       <li>It then shares zones out so minerals that drop in the same place are collected together. A mineral moves to a slightly worse zone if you'll be there anyway, because it's then almost free.<\/li>
       <li>"Expected pans" for a stop is the average number of pans to get <b>every<\/b> item on it, not just the first. Luck swings a lot, so about 1 in 3 runs take longer than this.<\/li>
       <li>Tick an item when you get it and the route updates. Weight isn't counted: an item gives its full museum boost only at its max weight, so you may want a heavier one later.<\/li>
-      <li>Your stats and area settings are shared with the route on the What to craft.<\/li>
+      <li>Your stats and area settings are shared with the route on the Crafting checklist.<\/li>
     <\/ul><\/section>
-  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const $=id=>document.getElementById(id);
@@ -35457,7 +35457,7 @@ window.ptYouChanged=yDraw;window.ptRefresh=yDraw;yDraw();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What to craft<\/title>
+<title>Crafting checklist<\/title>
 
 %%COMMON%%
 %%ROUTE%%
@@ -35465,8 +35465,8 @@ window.ptYouChanged=yDraw;window.ptRefresh=yDraw;yDraw();
 <body>
 <div class="wrap">
   <header>
-    <h1>What to craft<\/h1>
-    <p class="lede">Pick what to craft. It adds up every material and where to farm it.<\/p>
+    <h1>Crafting checklist<\/h1>
+    <p class="lede">Add the gear you want to make. It adds up every material you need and shows where to farm it.<\/p>
   <\/header>
   <div class="split">
     <section class="card" aria-labelledby="gh">
@@ -35499,7 +35499,7 @@ window.ptYouChanged=yDraw;window.ptRefresh=yDraw;yDraw();
     <div class="rt-stops" id="rtStops"><\/div>
     <ul class="rt-issues" id="rtIssues"><\/ul>
   <\/section>
-  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 const ORDER=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
@@ -35742,7 +35742,7 @@ const TASKS = [
     ["See how many finds reach museum size", "museumsize"],
   ]],
   ["Craft and upgrade", [
-    ["Plan what to craft", "checklist"],
+    ["Add up materials for crafting", "checklist"],
     ["Get 5-star crafts", "craftquality"],
     ["Reforge", "reforge"],
     ["Upgrade my sluice", "sluiceplan"],
@@ -44956,7 +44956,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     { id: "equipment", name: "Equipment", desc: "Every ring, necklace and charm" },
     { id: "gear", name: "Pans, Shovels & Sluices", desc: "Every pan, shovel and sluice with its stats" },
     { id: "calc", name: "My setup", desc: "Your gear, equipment, museum and boosts. Every page uses it" },
-    { id: "checklist", name: "What to craft", desc: "Every material for what you want to make" },
+    { id: "checklist", name: "Crafting checklist", desc: "Every material for what you want to make" },
     { id: "mechanics", name: "How it works", desc: "How luck, capacity, modifiers and weight work" },
     { id: "formulas", name: "Formulas", desc: "Pan, weight, museum, crafting and loot formulas" },
     { id: "testdata", name: "Check your data", desc: "Checks your own panning data against the toolkit" },
@@ -45606,7 +45606,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 942<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 943<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -46116,7 +46116,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       ], "How heavy a mineral can get"],
     ["g-craft", "Gear & crafting", "#fb923c", true, [
         ["equipment", "Equipment"],
-        ["checklist", "What to craft"],
+        ["checklist", "Crafting checklist"],
         ["craftquality", "5-star crafting"],
         ["reforge", "Reforge"],
         ["eqcompare", "Compare equipment"],
@@ -47224,7 +47224,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     museumfind: "best museum fill goal optimise optimize",
     museumopt: "improve museum better upgrade",
     farmroute: "farm route where to farm zones museum order",
-    checklist: "craft crafting materials recipe ingredients what to farm need",
+    checklist: "what to craft crafting list materials recipe ingredients what to farm need",
     craftquality: "5 star five star quality ores craft weight stars",
     reforge: "reforge reroll roll max perfect stats stars cost money budget god roll",
     equipment: "rings necklace charm equipment stats recipe",

@@ -31,7 +31,7 @@ const TASKS = [
     ["See how many finds reach museum size", "museumsize"],
   ]],
   ["Craft and upgrade", [
-    ["Plan what to craft", "checklist"],
+    ["Add up materials for crafting", "checklist"],
     ["Get 5-star crafts", "craftquality"],
     ["Reforge", "reforge"],
     ["Upgrade my sluice", "sluiceplan"],
