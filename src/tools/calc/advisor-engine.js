@@ -131,10 +131,10 @@
     if (C_.summit) { const w = 5 * Math.max(0, B[iW] + FL[iW]); FL[iDS] += w; FL[iSS] += w; }
     if (T_.roll) B[iL] += trkLuck(tr, (B[iC] + FL[iC]) * (1 + PL_[iC]), (B[iM] + FL[iM]) * (1 + PL_[iM]), !!st.trkMax).luck;
     for (let i = 0; i < NS; i++) B[i] = i === iT || i === iI ? B[i] + FL[i] : (B[i] + FL[i]) * (1 + PL_[i]);
-    const t = { Luck: B[iL], Capacity: B[iC], "Shake Strength": B[iSH], "Shake Speed": B[iSS], "Dig Strength": B[iDG], "Dig Speed": B[iDS], "Size Boost": B[iSZ], "Modifier Boost": B[iM], "Sell Boost": B[iSE], "Inventory Size": B[iI], "Walk Speed": B[iW], "Jump Power": B[iJ], Toughness: B[iT], scorch: 0 };
+    const t = { Luck: B[iL], Capacity: B[iC], "Shake Strength": B[iSH], "Shake Speed": B[iSS], "Dig Strength": B[iDG], "Dig Speed": B[iDS], "Size Boost": B[iSZ], "Modifier Boost": B[iM], "Sell Boost": B[iSE], "Inventory Size": B[iI], "Walk Speed": B[iW], "Jump Power": B[iJ], Toughness: B[iT], scorch: 0, volc: 0 };
     t.Luck *= C_.ev * T_.lm;
     if (C_.equal) t["Dig Speed"] = t["Shake Speed"] = (t["Dig Speed"] + t["Shake Speed"]) / 2;
-    if (C_.volc) t.scorch = modChanceCalc("Scorching", t["Modifier Boost"], t.Luck);
+    if (C_.volc) { t.scorch = modChanceCalc("Scorching", t["Modifier Boost"], t.Luck); t.volc = 25 * (1 + PL_[iSZ]); }
     return t;
   }
   const totOf = (st) => (st.given || st.sunKeep || st.totemKeep || st.trkFix != null ? compute(st).tot : fastTot(st));

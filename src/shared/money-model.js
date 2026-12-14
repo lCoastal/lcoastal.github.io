@@ -68,12 +68,14 @@ const modChance = (k, t, st, night) => {
   const i = mvOf(n).k.indexOf(k); if (i < 0) return 0;
   return q * Math.max(0, modTop(mb, t.Luck, n, k) - (i ? modTop(mb, t.Luck, n, mvOf(n).k[i - 1]) : 0));
 };
-// Volcanic rune: Scorching ores are 25% bigger (t.scorch = the share of ores that are Scorching, 0 without the rune; set by My setup's totals)
-const VOLC_X = 1.25;
-const volcSize = (t) => 1 + (VOLC_X - 1) * (t.scorch || 0);
-const sizeEff = (t) => (100 + (+t["Size Boost"] || 0)) * volcSize(t) - 100;
+// Volcanic rune: +25% Size Boost on Scorching ores, before the multipliers (museum, XP Cookie). Set by My setup's totals:
+// t.scorch = the share of ores that are Scorching (0 without the rune), t.volc = the Size Boost they get after the multipliers
+// how much bigger a Scorching ore is than the others, and the average over all ores
+const volcX = (t) => 1 + (t.volc || 0) / Math.max(1, 100 + (+t["Size Boost"] || 0));
+const volcSize = (t) => 1 + (volcX(t) - 1) * (t.scorch || 0);
+const sizeEff = (t) => (+t["Size Boost"] || 0) + (t.volc || 0) * (t.scorch || 0);
 // its effect on the average price: Scorching ores also sell for more, so they weigh more in the average
-const volcMoney = (t, mod) => 1 + ((VOLC_X - 1) * (t.scorch || 0) * (MPRICE.Scorching || 1)) / Math.max(1e-9, mod);
+const volcMoney = (t, mod) => 1 + ((volcX(t) - 1) * (t.scorch || 0) * (MPRICE.Scorching || 1)) / Math.max(1e-9, mod);
 // the same for a build: the Purity rune stops modifiers, so every ore sells at ×1
 const modValSt = (t, st, night) => (st && st.b && st.b.purity ? 1 : modVal(t["Modifier Boost"], t.Luck, night));
 // weight model, kept per capacity step (it's slow to build)

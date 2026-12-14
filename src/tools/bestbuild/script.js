@@ -133,8 +133,8 @@ function goalFns(raw) {
     const b = richest(BZE, effL(t, st), +t.Toughness || 0); return { z: b.z, v: b.v / (ez(b.z) ? ERUPT_X * 1.5 : 1) };
   };
   const common = (t, st, z) => { const mv = modValSt(t, st, S.night); return sizeX(st, z) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * mv * volcMoney(t, mv) * (1 + t["Sell Boost"] / 100); };
-  // the share of ores past a roll, with the Scorching ones 25% bigger when the Volcanic rune is on
-  const sfV = (t, k) => { const w = wt(t.Capacity), s = t.scorch || 0; return s ? (1 - s) * w.sf(k) + s * w.sf(k / VOLC_X) : w.sf(k); };
+  // the share of ores past a roll, with the Scorching ones bigger when the Volcanic rune is on
+  const sfV = (t, k) => { const w = wt(t.Capacity), s = t.scorch || 0; return s ? (1 - s) * w.sf(k) + s * w.sf(k / volcX(t)) : w.sf(k); };
   // the average value of one mineral you sell
   const perMineral = (t, st) => { const zb = zoneFor(t, st); return zb.v * common(t, st, zb.z); };
   const moneyPerPan = (t, st) => { const zb = zoneFor(t, st); return PI(t, st, zb.z) * zb.v * common(t, st, zb.z); };
@@ -152,10 +152,10 @@ function goalFns(raw) {
   const musK = (t, st) => (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
   const musShare = (t, st) => sfV(t, musK(t, st));
   // the share of its full museum boost an average find gives: (weight ÷ full-boost weight)^0.42, never over 1 (the curve in Formulas).
-  // Grows steadily with Size Boost and levels off as finds reach museum weight; Scorching ones are 25% bigger with the Volcanic rune
+  // Grows steadily with Size Boost and levels off as finds reach museum weight; Scorching ones are bigger with the Volcanic rune
   const musAvgOf = (w, k) => { const N = 40, lo = WT_MIN, hi = Math.min(WT_MAX, Math.max(lo, k)); let a = w.sf(hi), h = (hi - lo) / N; for (let i = 0; i < N; i++) { const x = lo + h * i; a += Math.pow(Math.min(1, (x + h / 2) / k), 0.42) * (w.sf(x) - w.sf(x + h)); } return a; };
   const musAvgAt = (w, k) => (w.musC || (w.musC = lukCurve((x) => musAvgOf(w, x / 1000))))(k * 1000); // kept per capacity step: it is slow to add up
-  const musAvg = (t, st) => { const w = wt(t.Capacity), k = musK(t, st), s = t.scorch || 0; return (1 - s) * musAvgAt(w, k) + (s ? s * musAvgAt(w, k / VOLC_X) : 0); };
+  const musAvg = (t, st) => { const w = wt(t.Capacity), k = musK(t, st), s = t.scorch || 0; return (1 - s) * musAvgAt(w, k) + (s ? s * musAvgAt(w, k / volcX(t)) : 0); };
   // the chance a find has a modifier worth displaying: Cosmic or better
   const musMod = (t, st) => { if (st && st.b && st.b.purity) return 0; return ptAnyMod(t["Modifier Boost"]) * modTop(t["Modifier Boost"], t.Luck, S.night, "Cosmic"); };
   // Dredge Master: each request in its best zone for the build

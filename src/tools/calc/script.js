@@ -126,12 +126,13 @@ function compute(S0){const S=S0||window.S;
   const tot={};STATS.forEach(s=>{tot[s]=["Toughness","Inventory Size"].includes(s)?base[s]+flat[s]:(base[s]+flat[s])*(1+pile[s])});
   tot.Luck*=ev*luckMult;
   if((S.runes||[]).includes("Equalizer")){const a=(tot["Dig Speed"]+tot["Shake Speed"])/2;tot["Dig Speed"]=a;tot["Shake Speed"]=a}
-  // Volcanic rune: Scorching ores come out 25% bigger. Kept beside the totals (the game's Size Boost stat doesn't change): the share of ores that are Scorching
-  const sc=RU.includes("Volcanic")&&!b.purity?modChanceCalc("Scorching",tot["Modifier Boost"],tot.Luck):0;Object.defineProperty(tot,"scorch",{value:sc});
-  if(RU.includes("Volcanic"))notes.push(`Volcanic: Scorching ores are 25% bigger. ${sc?`About ${fmt(sc*100,1)}% of your ores come out Scorching, so ores are ${fmt(sc*25,2)}% bigger on average`:b.purity?"Purity stops modifiers, so it does nothing":"With no Modifier Boost it does nothing"} (not in the Size Boost total).`);
+  // Volcanic rune: +25% Size Boost on Scorching ores, multiplied like the rest of the Size Boost. Kept beside the totals (the other ores don't get it):
+  // the share of ores that are Scorching, and the Size Boost they get
+  const sc=RU.includes("Volcanic")&&!b.purity?modChanceCalc("Scorching",tot["Modifier Boost"],tot.Luck):0;const vu=sc?25*(1+pile["Size Boost"]):0;Object.defineProperty(tot,"scorch",{value:sc});Object.defineProperty(tot,"volc",{value:vu});
+  if(RU.includes("Volcanic"))notes.push(`Volcanic: Scorching ores get +25% Size Boost, before your multipliers. ${sc?`That's +${fmt(vu,0)}% with yours. About ${fmt(sc*100,1)}% of your ores come out Scorching, so it's +${fmt(vu*sc,1)}% on average`:b.purity?"Purity stops modifiers, so it does nothing":"With no Modifier Boost it does nothing"} (not in the Size Boost total).`);
   return {base,flat,pile,tot,ev,luckMult,mt,notes,trk,totemMult,toughness:base.Toughness}}
 // Size Boost with the Volcanic rune's average counted in
-const sizeEff=t=>(100+(t["Size Boost"]||0))*(1+.25*(t.scorch||0))-100;
+const sizeEff=t=>(t["Size Boost"]||0)+(t.volc||0)*(t.scorch||0);
 // ---- isolate parts: which groups count, and what each single part adds ----
 const GROUPS=[["tools","Tools"],["jewelry","Equipment"],["museum","Museum"],["boosts","Boosts"],["events","Events"]];
 function strip(st,g){const t=clone(st);
