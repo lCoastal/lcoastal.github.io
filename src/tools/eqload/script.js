@@ -114,12 +114,12 @@ $("nRings").oninput=()=>{L().nRings=Math.max(0,Math.min(6,+$("nRings").value||0)
 $("oRobux").onchange=()=>{L().robux=$("oRobux").checked;save();render()};
 // ---- compare ----
 // % better or worse than the other loadout; "new" when the other has none of that stat
-const pctT=(a,b)=>{if(Math.abs(a-b)<1e-9)return "same";if(Math.abs(b)<1e-9)return a>0?"new":"-";const p=(a-b)/Math.abs(b)*100;return (p>0?"+":"−")+fmt(Math.abs(p),Math.abs(p)<10?1:0)+"%"+(p>0?" better":" worse")};
+const pctT=(a,b,n)=>{if(Math.abs(a-b)<1e-9)return "same";if(Math.abs(b)<1e-9)return ptGood(n,a)>0?"new":"-";const p=(a-b)/Math.abs(b)*100;return (p>0?"+":"−")+fmt(Math.abs(p),Math.abs(p)<10?1:0)+"%"+(ptGood(n,p)>0?" better":" worse")};
 function renderCmp(){const l=L();const others=D.list.filter(x=>x.id!==l.id);
   $("cmpSel").innerHTML=`<option value="">${others.length?"Pick a loadout":"Make another loadout to compare"}</option>`+others.map(x=>`<option value="${x.id}"${x.id===D.cmp?" selected":""}>${esc(x.name||"Untitled loadout")}</option>`).join("");
   const o=others.find(x=>x.id===D.cmp);if(!o){$("cmp").innerHTML='<p class="hint">Pick another saved loadout to see the stat differences side by side.</p>';return}
   const a=totals(l),b=totals(o);const ks=sortStats(Object.assign({},a,b));
-  const rows=ks.map(n=>{const va=(a[n]||{v:0}).v,vb=(b[n]||{v:0}).v,p=(a[n]||b[n]).p;const d=va-vb;const cl=d>1e-9?"up":d<-1e-9?"dn":"";return `<tr><td style="color:${statVar(n)}">${esc(n)}</td><td data-l="${esc(l.name)}">${valT(va,p)}</td><td data-l="${esc(o.name)}">${valT(vb,p)}</td><td class="${cl}" data-l="Difference">${Math.abs(d)<1e-9?"same":valT(d,p)}</td><td class="${cl}" data-l="% better / worse">${pctT(va,vb)}</td></tr>`}).join("");
+  const rows=ks.map(n=>{const va=(a[n]||{v:0}).v,vb=(b[n]||{v:0}).v,p=(a[n]||b[n]).p;const d=va-vb;const gd=ptGood(n,d),cl=gd>1e-9?"up":gd<-1e-9?"dn":"";return `<tr><td style="color:${statVar(n)}">${esc(n)}</td><td data-l="${esc(l.name)}">${valT(va,p)}</td><td data-l="${esc(o.name)}">${valT(vb,p)}</td><td class="${cl}" data-l="Difference">${Math.abs(d)<1e-9?"same":valT(d,p)}</td><td class="${cl}" data-l="% better / worse">${pctT(va,vb,n)}</td></tr>`}).join("");
   // which slots hold something different
   const desc=v=>v&&v.n?`${v.m&&v.m!=="None"?v.m+" ":""}${v.n} (${starT(v)})`:"empty";
   const diffs=SLOTS.filter(([k])=>owned(l,k)||owned(o,k)).map(([k,lab])=>{const x=owned(l,k)?desc(l.slots[k]):"not unlocked",y=owned(o,k)?desc(o.slots[k]):"not unlocked";return x===y?null:`<li><b>${esc(lab)}:</b> ${esc(x)} vs ${esc(y)}</li>`}).filter(Boolean);

@@ -137,7 +137,7 @@ function cmpTable(x,y){
   const g=(rows,n)=>{const r=rows.find(z=>z[0]===n);return r?{v:r[1],u:r[2]?"%":""}:null};
   const hx=`${esc(x.n)}<br><small class="muted">${LVLN[cmpLvl]}</small>`,hy=y?`${esc(y.n)}<br><small class="muted">${LVLN[cmpLvl2]}</small>`:"";
   return `<table class="st"><tr><th>Stat</th><th>${hx}</th>${y?`<th>${hy}</th><th>Difference</th>`:""}</tr>${names.map(n=>{const a=g(A,n),b=y?g(B,n):null;const d=(a?a.v:0)-(b?b.v:0);
-    return `<tr><td>${esc(n)}</td><td>${a?fmt(a.v)+a.u:"-"}</td>${y?`<td>${b?fmt(b.v)+b.u:"-"}</td><td class="${d>0?"up":d<0?"dn":""}">${d>0?"+":d<0?"−":"±"}${fmt(Math.abs(d))}${(a||b).u}</td>`:""}</tr>`}).join("")}</table>`}
+    return `<tr><td>${esc(n)}</td><td>${a?fmt(a.v)+a.u:"-"}</td>${y?`<td>${b?fmt(b.v)+b.u:"-"}</td><td class="${ptGood(n,d)>0?"up":ptGood(n,d)<0?"dn":""}">${d>0?"+":d<0?"−":"±"}${fmt(Math.abs(d))}${(a||b).u}</td>`:""}</tr>`}).join("")}</table>`}
 let cmpLvl="6",cmpLvl2="p";
 function showEquip(i){
   const x=E[i];if(!x)return;cur=x;try{window.ptRecent&&ptRecent("Equipment",x.n)}catch(e){}

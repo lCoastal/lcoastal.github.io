@@ -608,7 +608,7 @@ function previewHtml(k,it,mode){
   const cur=compute(S);
   const head=it?`<div class="pvh">${it.img?`<img src="${it.img}" alt="">`:`<span class="icon"></span>`}<div><b>${esc(it.n)}</b>${it.r?`<span class="rr" style="--rc:${rc(it.r)}">${it.r} ${it.x.slot}</span>`:""}</div></div>`:`<div class="pvh"><div><b>Empty slot</b><span class="muted">Nothing equipped</span></div></div>`;
   const v=S.slots[k]||{};const sub=it&&it.kind==="eq"?` <span data-lx="l-e31b5f">${v.l==="0"?"no stars":v.l==="5"?"5★":"6★"}, ${(v.m&&v.m!=="None")?v.m:"no mutation"}, ${v.q??100}% quality</span>`:"";
-  const st=itemStats(k,it).map(([n,val])=>n==="Passive"?`<div><span>Passive</span><span data-lx="l-f6e3d7">${esc(val)}</span></div>`:`<div><span>${esc(n)}</span><span class="mono ${val<0?"dn":""}">${PCT.has(n)||(it.kind==="eq"&&it.x.st.find(z=>z[0]===n&&z[5]))?(val>0?"+":"")+fmt(val,1)+"%":(val>0&&it.kind==="eq"?"+":"")+fmt(val,2)}</span></div>`).join("");
+  const st=itemStats(k,it).map(([n,val])=>n==="Passive"?`<div><span>Passive</span><span data-lx="l-f6e3d7">${esc(val)}</span></div>`:`<div><span>${esc(n)}</span><span class="mono ${ptGood(n,val)<0?"dn":""}">${PCT.has(n)||(it.kind==="eq"&&it.x.st.find(z=>z[0]===n&&z[5]))?(val>0?"+":"")+fmt(val,1)+"%":(val>0&&it.kind==="eq"?"+":"")+fmt(val,2)}</span></div>`).join("");
   let dl;
   if(mode==="current"){const without=compute(withItem(k,""));dl=deltaRows(without,cur);dl=dl.length?`<div class="pvt">What it adds to your totals</div><div class="pvs">${dl.map(([s,x,y])=>`<div><span>${s}</span><span class="mono ${y>x?"up":"dn"}">${sgn(s,y-x)}</span></div>`).join("")}</div>`:""}
   else if(it&&takenElsewhere(k,it.n)){dl=`<div class="pvt">Only one can be worn</div><span class="muted">${esc(it.n)} is already in another slot.</span>`}
