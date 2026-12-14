@@ -19693,7 +19693,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root[data-tool="loot"] .pool tr:last-child td { border-bottom:0; }
 :root[data-tool="loot"] .pool .nm { display:flex; align-items:center; gap:8px; }
 :root[data-tool="loot"] .pool .nm :is(img,.no) { flex:none; width:24px; height:24px; object-fit:contain; }
-:root[data-tool="loot"] .pool .nm img.eq { width:30px; height:30px; margin:-3px 0; }
 :root[data-tool="loot"] .pool .hit td { background:color-mix(in srgb,var(--accent,#14b8a6) 16%,transparent); font-weight:600; }
 :root[data-tool="loot"] .pool .hint { margin:8px 0 0; }
 :root[data-tool="loot"] .xp { margin:6px 0; font-variant-numeric:tabular-nums; }
