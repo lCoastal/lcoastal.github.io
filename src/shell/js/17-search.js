@@ -153,7 +153,7 @@ const X2 = D.x2 || {};
   (e.relic || []).forEach((r) => add(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")));
 });
 (X2.relics || []).forEach((r) => add(r.n, "Relic", r.d, ptIcon("Relic", r.n), () => show("events")));
-((D.excav || {}).list || []).forEach((x) => add(x.n, "Excavation", "Takes " + x.secs / 3600 + " hours", "", () => callTool("loot", "ptFind", "exc|" + x.n)));
+((D.excav || {}).list || []).forEach((x) => add(x.n, "Excavation", "Site " + x.site + ", takes " + x.secs / 3600 + " hours", "", () => callTool("loot", "ptFind", "exc|" + x.n)));
 LIST.forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
 GROUPS.forEach((g) =>
   g[4]
