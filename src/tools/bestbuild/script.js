@@ -55,7 +55,12 @@ const GOAL_STATS = {
 };
 const WSTATS = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Walk Speed", "Inventory Size", "Toughness"];
 const WDER = ["Minerals per minute", "Rare finds per minute"];
-const usefulOf = () => (S.goal === "custom" ? (() => { const u = new Set(); Object.entries(S.w).forEach(([s, w]) => { if (!(w > 0)) return; if (WDER.includes(s)) ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].forEach((x) => u.add(x)); else u.add(s); }); return [...u]; })() : GOAL_STATS[S.goal]).filter((k) => k !== "Luck" || S.goal !== "items" || S.min);
+// the stats with a weight above 0 (per-minute weights stand for the stats behind them)
+const PM_STATS = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"];
+const statsOfW = (ws) => [...new Set(ws.flatMap((s) => (WDER.includes(s) ? PM_STATS : [s])))];
+// stats a preset was leaned towards with its sliders
+const leanStats = () => { const a = S.goal !== "custom" && S.adj && S.adj[S.goal]; return a && a.w && a.base ? statsOfW(Object.keys(a.w).filter((k) => r1(a.w[k]) > r1(a.base[k]))) : []; };
+const usefulOf = () => (S.goal === "custom" ? statsOfW(Object.keys(S.w).filter((s) => S.w[s] > 0).sort((a, b) => S.w[b] - S.w[a])) : [...new Set(GOAL_STATS[S.goal].filter((k) => k !== "Luck" || S.goal !== "items" || S.min).concat(leanStats()))]);
 
 // ---- drop model (same as Luck odds / Best luck cap) ----
 const minObj = () => MINS.find((m) => m.n === S.min) || null;

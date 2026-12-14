@@ -2,7 +2,9 @@
 let LAST = null;
 const pct = (a, b) => (b > 0 ? (a / b - 1) * 100 : 0);
 const pctTxt = (p) => (Math.abs(p) < 0.05 ? "same" : p >= 1e6 ? "over ×10,000" : p >= 1000 ? "×" + fmt(p / 100 + 1, 0) : (p > 0 ? "+" : "") + fmt(p, Math.abs(p) < 10 ? 1 : 0) + "%");
-const fv = (k, v) => (!isFinite(v) ? "-" : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
+const fv = (k, v) => (!isFinite(v) ? "-" : k === "Walk Speed" ? fmt(v, 1) : /Boost|Speed/.test(k) ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 2 : 0));
+// stats only shown when the goal or a stat limit uses them
+const extraStats = () => ["Walk Speed", "Inventory Size", "Toughness"].filter((k) => usefulOf().includes(k) || (S.lims || []).some((l) => l.s === k && (+l.min > 0 || +l.max > 0)));
 const itemLabel = (v) => (v && v.n ? v.n + (v.m && v.m !== "None" ? ` (${v.m})` : "") : "Empty");
 const maxKg = (m) => (m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0);
 // cost of getting a piece: price and where it comes from
@@ -182,7 +184,7 @@ function showRes() {
   if (L.U) L.builds.up = A.orderRings(L.builds.up, L.cU, gv);
   if (L.B) L.B.st = A.orderRings(L.B.st, L.cB, gv);
   // every main stat, so nothing that matters is missing (the goal's own stats first)
-  const MAIN = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"].concat(S.goal === "persell" ? ["Inventory Size"] : []);
+  const MAIN = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"].concat(extraStats());
   const keyStats = [...new Set(usefulOf().filter((k) => MAIN.includes(k)).concat(MAIN))];
   // Now and With what you own can be hidden (With what you own only when there's another build to show; hiding it hides the upgrade plan too)
   const hideOwn = !L.O || (S.showOwn === false && !!L.U);
@@ -245,7 +247,7 @@ function showRes() {
     const a = numbers(A, L.nowSt, L.cO, fns, false), b = numbers(A, sel, curCfg(), fns, false), x = b.v / a.v, t = b.t;
     const gain = !L.O || !(x > 0) || !isFinite(x) ? "" : x >= 50 ? "<b>Far better</b> for this goal than what's in My setup now. " : x >= 2 ? `<b>${fmt(x, x < 10 ? 1 : 0)}× as good</b> for this goal as what's in My setup now. ` : x > 1.005 ? `<b>${fmt((x - 1) * 100, 0)}% better</b> for this goal than what's in My setup now. ` : "About as good as what's in My setup now. ";
     const hunt = S.goal === "modifier" ? `${esc(fns.g.lab.replace(/ per minute$/, ""))}: <b>${fns.g.fmt(b.v)}${b.v >= 0.1 ? " per minute" : ""}</b>${fns.m ? `. One ${esc(fns.m.n)} in ${b.modP > 0 ? fmt(1 / b.modP, b.modP > 0.1 ? 1 : 0) : "-"} is ${esc(huntLab())}` : ""}. ` : "";
-    return `<p class="easy">${hunt}${gain}Luck ${fmt(t.Luck, 0)}, Capacity ${fmt(t.Capacity, 0)}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
+    return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set(["Luck", "Capacity"].concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
@@ -520,9 +522,9 @@ function shotName(fns) {
 function shotHTML(st, c, both) {
   const L = LAST, fns = L.fns, n = numbers(L.A, st, c, fns, both);
   const tile = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ""}><span class="lab"${statKey(k) ? ` style="color:${statVar(k)}"` : ""}>${esc(k)}</span><b>${v}</b></div>`;
-  const stats = ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"].concat(S.goal === "persell" ? ["Inventory Size"] : []);
+  const stats = ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"], ex = extraStats();
   const runes = st.advRunes || st.runes || [];
-  return `<div class="shstats">${tile(fns.g.lab, fns.g.fmt(n.v), "main")}${stats.map((k) => tile(k, fv(k, n.t[k]))).join("")}${tile("Digs and shakes per pan", `${n.digs} / ${n.shakes}`)}${tile("Pans per minute", fmt(n.perMin, 2))}</div>
+  return `<div class="shstats">${tile(fns.g.lab, fns.g.fmt(n.v), "main")}${ex.concat(stats).map((k) => tile(k, fv(k, n.t[k]))).join("")}${tile("Digs and shakes per pan", `${n.digs} / ${n.shakes}`)}${tile("Pans per minute", fmt(n.perMin, 2))}</div>
     ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots })}
     ${runes.length ? `<h3 class="sec">Runes</h3><div class="shrunes">${runes.map((r) => `<span>${ptBkPic(ptBkIC("Rune", r), r)}${esc(r)}</span>`).join("")}</div>` : ""}
     ${shotCons(st, c, both)}
