@@ -19682,3 +19682,11 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root[data-tool="museumsize"] #tbl { max-width:300px; font-size:13px; }
 :root[data-tool="museumsize"] #tbl table.t :is(th,td) { padding:3px 8px; }
 :root[data-tool="museumsize"] #tbl { margin-top:8px; }
+
+/* phones: small buttons and links get enough height to tap */
+@media (max-width:600px) {
+  :root[data-tool] .chip { min-height:32px; }
+  :root[data-tool] .pt-sure > summary { padding:6px 0; }
+  :root[data-tool="npcs"] .ql button { padding:6px 0; }
+  :root[data-tool="gear"] th button { min-height:32px; }
+}
