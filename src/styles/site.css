@@ -17744,6 +17744,12 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 
 /* ==== Tool: moneymaker ============================================
     */
+:where(:root[data-tool="moneymaker"]) .fld {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:5px;
+}
 :where(:root[data-tool="moneymaker"]) .opts {
   display:flex;
   flex-direction:column;
