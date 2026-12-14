@@ -8317,7 +8317,7 @@
     height:16px;
     accent-color:var(--accent);
   }
-  :where(:root[data-tool="locations"]) .tcopy button {
+  :where(:root[data-tool="locations"]) :is(.tcopy button,.chestgo) {
     font:600 13px var(--f-body);
     padding:6px 12px;
     border-radius:7px;
@@ -19749,6 +19749,25 @@
       min-width:0;
     }
   }
+  /* treasure chests and excavations */
+  :root[data-tool="loot"] .filters { margin:0 0 8px; }
+  :root[data-tool="loot"] .filters input { width:100%; max-width:420px; }
+  :root[data-tool="loot"] #cnt { margin:0 0 8px; }
+  :root[data-tool="loot"] #pools { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr)); gap:12px; align-items:start; margin:0 0 12px; }
+  :root[data-tool="loot"] .pool { margin:0; }
+  :root[data-tool="loot"] .pf { display:flex; flex-wrap:wrap; gap:6px 18px; margin:6px 0 10px; }
+  :root[data-tool="loot"] .pf dt { font-size:12px; color:var(--muted); }
+  :root[data-tool="loot"] .pf dd { margin:0; font-size:14px; font-weight:600; }
+  :root[data-tool="loot"] .pool table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  :root[data-tool="loot"] .pool :is(th,td) { padding:5px 0 5px 10px; text-align:right; border-bottom:1px solid var(--line); }
+  :root[data-tool="loot"] .pool :is(th,td):first-child { padding-left:0; text-align:left; }
+  :root[data-tool="loot"] .pool th { font-size:12px; font-weight:500; color:var(--muted); white-space:nowrap; }
+  :root[data-tool="loot"] .pool tr:last-child td { border-bottom:0; }
+  :root[data-tool="loot"] .pool .nm { display:flex; align-items:center; gap:8px; }
+  :root[data-tool="loot"] .pool .nm :is(img,.no) { flex:none; width:24px; height:24px; object-fit:contain; }
+  :root[data-tool="loot"] .pool .hit td { background:color-mix(in srgb,var(--accent,#14b8a6) 16%,transparent); font-weight:600; }
+  :root[data-tool="loot"] .pool .hint { margin:8px 0 0; }
+  :root[data-tool="loot"] .xp { margin:6px 0; font-variant-numeric:tabular-nums; }
 </style>
 
 <header class="bar">
@@ -25037,7 +25056,7 @@ render();
     <nav class="side" id="side" aria-label="Locations"><\/nav>
     <div class="detail" id="detail"><\/div>
   <\/div>
-  <p class="foot">Last edited 12/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>
@@ -25459,8 +25478,13 @@ function openLocation(name){
       <dt>Minerals<\/dt><dd>\${ms.length} in total\${counts.length?", "+counts.map(([r,n])=>\`<span style="color:\${rc(r)};font-weight:600">\${n} \${r}<\/span>\`).join(", "):""}<\/dd>
     <\/dl><\/section>
   <section class="card"><div class="mh"><h3>Minerals found here<\/h3><span>Ctrl+click a mineral to open its page<\/span><\/div>
-    \${ms.length?\`<div class="tiles">\${ms.map(({m})=>\`<div class="tile" style="--rc:\${rc(m.r)}" data-mineral="\${esc(m.n)}" title="\${esc(m.n)}"><div class="ic">\${m.ic?\`<img src="\${m.ic}" alt="" width="36" height="36" loading="lazy">\`:""}<\/div><div class="t"><b>\${esc(m.n)}<\/b><span>\${esc(m.r)}<\/span><\/div><\/div>\`).join("")}<\/div>\`:'<p class="hint">No minerals are listed for this location.<\/p>'}<\/section>\`;
+    \${ms.length?\`<div class="tiles">\${ms.map(({m})=>\`<div class="tile" style="--rc:\${rc(m.r)}" data-mineral="\${esc(m.n)}" title="\${esc(m.n)}"><div class="ic">\${m.ic?\`<img src="\${m.ic}" alt="" width="36" height="36" loading="lazy">\`:""}<\/div><div class="t"><b>\${esc(m.n)}<\/b><span>\${esc(m.r)}<\/span><\/div><\/div>\`).join("")}<\/div>\`:'<p class="hint">No minerals are listed for this location.<\/p>'}<\/section>\${chestHtml(l)}\`;
 }
+// the treasure chests that take their minerals from this digsite
+function chestHtml(l){let C=[];try{C=(window.parent.PTDATA.chests||[]).filter(c=>c.dep===l.n||(c.dep==="Rubble Creek"&&l.n==="Rubble Creek Sands"))}catch(e){}
+  if(!C.length)return "";const items=[...new Set(C.flatMap(c=>c.r.map(x=>x[0])))].filter(n=>n!=="RandomOre");
+  return \`<section class="card"><div class="mh"><h3>\${C.some(c=>c.chest==="Treasure")?"Treasure chest":"Tomb chests"}<\/h3><\/div><p class="desc">\${C.some(c=>c.chest!=="Treasure")?esc(C.map(c=>c.chest).join(", "))+": m":"M"}inerals from here, plus \${esc(items.join(", "))}.<\/p><button type="button" class="chestgo" data-chest="\${esc(l.n)}">See the chances<\/button><\/section>\`}
+document.getElementById("detail").addEventListener("click",e=>{const b=e.target.closest("[data-chest]");if(b)try{window.parent.callTool("loot","ptFind","chest|"+b.dataset.chest)}catch(x){}});
 window.openLocation=openLocation;
 openLocation(cur);
 
@@ -25477,6 +25501,84 @@ openLocation(cur);
     const txt=\`**\${head}** (\${list.length})\\n\`+list.map(l=>\`• \${l.n}\${l.rg&&l.rg!==l.n?\` (\${l.rg})\`:""}\${below.checked&&tv(l)!==v?\`, toughness \${l.t==="None"?"none":l.t}\`:""}\`).join("\\n");
     let ok=await ptCopyText(txt);
     btn.textContent=ok?"Copied!":"Couldn't copy";btn.classList.toggle("ok",ok);setTimeout(()=>{btn.textContent="Copy list";btn.classList.remove("ok")},1500)}}
+<\/script>
+
+<\/body>
+<\/html>
+`,
+    loot: `<!doctype html>
+<html lang="en" data-tool="loot">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treasure chests<\/title>
+
+%%COMMON%%
+<\/head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="ttl">Treasure chests<\/h1>
+    <p class="lede" id="lede"><\/p>
+  <\/header>
+  <div class="filters"><input type="search" id="q" aria-label="Search rewards" autocomplete="off"><\/div>
+  <p class="hint" id="cnt" role="status"><\/p>
+  <div id="pools"><\/div>
+  <section class="card" id="xpCard" hidden><h2>EXP requirements<\/h2><p class="xp" id="xp"><\/p><p class="hint">In the order the game lists them. It isn't known yet if each one is for a single level or a running total.<\/p><\/section>
+  <section class="card"><h2>How the chances work<\/h2>
+    <ul class="hint" id="how"><\/ul><\/section>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
+<\/div>
+<script>
+// Treasure chests and Excavations: two pages that share this file; the toolkit's tab strip switches between them
+const $=id=>document.getElementById(id);
+const EX=P.excav||{list:[],exp:[]};
+const ORD=ptRegions();
+const PAGE={
+  chest:{t:"Treasure chests",l:"What every treasure chest and tomb chest can give, and how likely each reward is.",ph:"Search a reward or place, e.g. Diamond Catalyst…",one:"chest",
+    how:["<b>Each reward<\/b> is the chance for one reward out of the chest: its weight divided by all the weights in that chest.","<b>Per chest<\/b> is the chance to get at least one, using the chest's average number of rewards and counting every reward as its own roll.","Minerals come from the same area as the chest. Which one you get follows that area's own drop rates, which the Locations page has."]},
+  exc:{t:"Excavations",l:"Cost, time and rewards of every excavation, and how likely each reward is.",ph:"Search a reward or excavation, e.g. Diamond Catalyst…",one:"excavation",
+    how:["<b>Each reward<\/b> is the chance for one reward out of the excavation: its weight divided by all the weights in it.","<b>Per run<\/b> is the chance to get at least one, using the average number of rewards and counting every reward as its own roll.","The start cost is paid every time. The unlock cost is separate."]}};
+const money=v=>{for(const [x,s] of [[1e12,"T"],[1e9,"B"],[1e6,"M"]])if(v>=x)return "$"+fmt(v/x,2)+s;return "$"+fmt(v,0)};
+// small chances keep 2 significant digits, so 0.029% doesn't turn into 0%
+const pct=p=>{const v=p*100;return v>=99.95?"99.9%+":(v>=10?v.toFixed(1):v>=1?v.toFixed(2):String(+v.toPrecision(2)))+"%"};
+const ic=n=>{const b=n.replace(/ Blueprint$/,"");if(b!==n){const e=P.equip.find(x=>x.n===b);return e?P.eimg[e.img]||"":""}
+  const m=MIN[n.toLowerCase()];return m?m.ic:ptBkIC("Relic",n)||ptBkIC("Consumable",n)};
+const lnk=n=>\`<span class="lk" data-location="\${esc(n)}">\${esc(n)}<\/span>\`;
+const depName=d=>d==="Rubble Creek"?"Rubble Creek Sands":d;
+const POOLS={
+  chest:(P.chests||[]).map(c=>({n:c.chest==="Treasure"?depName(c.place):c.chest.startsWith("Cache")||c.chest==="Sarcophagus"?c.chest:c.chest+" chest",g:c.place,dep:depName(c.dep),rw:c.rw,r:c.r,sf:c.sf,pn:c.pn,pity:c.pity,tomb:c.chest!=="Treasure"}))
+    .map(c=>({...c,i:(P.locs||[]).findIndex(l=>l.n===c.dep)})).sort((a,b)=>a.i-b.i||a.rw[0]-b.rw[0]),
+  exc:EX.list.map(e=>({...e,dep:e.geo}))};
+Object.values(POOLS).flat().forEach(p=>{const tw=p.r.reduce((s,x)=>s+x[1],0),n=(p.rw[0]+p.rw[1])/2;
+  p.rows=p.r.map(([k,w])=>({k,p:w/tw,pc:1-Math.pow(1-w/tw,n)})).sort((a,b)=>b.p-a.p)});
+const label=(p,k)=>k==="RandomOre"?\`Mineral from \${p.dep}\`:k==="Geode"?\`Geode from \${p.dep}\`:k;
+let tab="chest";try{tab=localStorage.getItem("pl-loottab")==="exc"?"exc":"chest"}catch(e){}
+const card=(p,q)=>{
+  const facts=tab==="exc"
+    ?[["Takes",p.secs/3600+" hours"],["Unlock",money(p.unlock)],["Start",money(p.start)],["Rewards",p.rw.join("–")],["Geodes from",lnk(p.geo),1]]
+    :[["Rewards",p.rw.join("–")],p.tomb?["Minerals from",lnk(p.dep),1]:null,p.sf?["Scarab Fragment",String(+(p.sf*100).toFixed(2))+"%, rolled separately"]:null].filter(Boolean);
+  return \`<section class="card pool"><h2>\${esc(p.n)}<\/h2>
+  <dl class="pf">\${facts.map(([k,v,h])=>\`<div><dt>\${k}<\/dt><dd>\${h?v:esc(v)}<\/dd><\/div>\`).join("")}<\/dl>
+  <table><thead><tr><th>Reward<\/th><th>Each reward<\/th><th>Per \${tab==="exc"?"run":"chest"}<\/th><\/tr><\/thead><tbody>\${p.rows.map(x=>{const s=ic(x.k),t=label(p,x.k);
+    return \`<tr\${q&&t.toLowerCase().includes(q)?' class="hit"':""}><td><span class="nm">\${s?\`<img src="\${s}" alt="" width="24" height="24" loading="lazy">\`:'<i class="no"><\/i>'}<span>\${esc(t)}<\/span><\/span><\/td><td>\${pct(x.p)}<\/td><td>\${pct(x.pc)}<\/td><\/tr>\`}).join("")}<\/tbody><\/table>
+  \${p.pity?\`<p class="hint">After \${p.pity} opens without one, you're guaranteed one of these: \${p.pn.map(esc).join(", ")}.<\/p>\`:""}\${p.pn?\`<p class="hint">Prefers tomb blueprints you don't have yet.<\/p>\`:""}<\/section>\`};
+function draw(){const q=$("q").value.trim().toLowerCase(),A=POOLS[tab];
+  const hits=p=>[...p.rows.filter(x=>label(p,x.k).toLowerCase().includes(q)),...(p.sf&&"scarab fragment".includes(q)?[{pc:p.sf}]:[])];
+  let L=A;
+  if(q){const top=p=>Math.max(0,...hits(p).map(x=>x.pc));
+    L=A.filter(p=>hits(p).length||(p.n+" "+(p.g||"")+" "+p.dep).toLowerCase().includes(q));
+    if(L.some(p=>hits(p).length))L=[...L].sort((a,b)=>top(b)-top(a))}
+  $("cnt").hidden=!q||!L.length;$("cnt").textContent=q?(L.length?\`\${L.length} \${PAGE[tab].one}\${L.length===1?"":"s"}\${L.length>1&&L.some(p=>hits(p).length)?", best chance first":""}\`:""):"";
+  $("pools").innerHTML=L.map(p=>card(p,q)).join("")||'<div class="empty">Nothing matches.<\/div>'}
+function setTab(t){tab=t==="exc"?"exc":"chest";const g=PAGE[tab];$("ttl").textContent=document.title=g.t;$("lede").textContent=g.l;$("q").placeholder=g.ph;$("how").innerHTML=g.how.map(x=>\`<li>\${x}<\/li>\`).join("");$("xpCard").hidden=tab!=="exc";
+  try{localStorage.setItem("pl-loottab",tab)}catch(e){}try{window.parent.ptSubChanged&&window.parent.ptSubChanged("loot",tab)}catch(e){}draw()}
+window.ptOpenTab=t=>{$("q").value="";setTab(t)};
+// "exc|Lost City": open that page with the search filled in
+window.ptFind=k=>{const i=k.indexOf("|");$("q").value=k.slice(i+1);setTab(k.slice(0,i))};
+$("q").oninput=draw;
+$("xp").textContent=EX.exp.map(x=>fmt(x,0)).join(", ");
+setTab(tab);
 <\/script>
 
 <\/body>
@@ -44603,6 +44705,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       "id": "Pharaoh's Tomb_Bronze",
       "place": "Pharaoh's Tomb",
       "chest": "Bronze",
+      "sf": 0.01,
       "dep": "Tomb Vein I",
       "rw": [
        3,
@@ -44639,6 +44742,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       "id": "Pharaoh's Tomb_Cache II",
       "place": "Pharaoh's Tomb",
       "chest": "Cache II",
+      "sf": 0.015,
+      "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
       "dep": "Tomb Vein II",
       "rw": [
        3,
@@ -44683,6 +44788,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       "id": "Pharaoh's Tomb_Cache III",
       "place": "Pharaoh's Tomb",
       "chest": "Cache III",
+      "sf": 0.04,
+      "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
       "dep": "Tomb Vein III",
       "rw": [
        5,
@@ -44727,6 +44834,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       "id": "Pharaoh's Tomb_Gilded",
       "place": "Pharaoh's Tomb",
       "chest": "Gilded",
+      "sf": 0.015,
+      "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
       "dep": "Tomb Vein II",
       "rw": [
        4,
@@ -44779,6 +44888,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       "id": "Pharaoh's Tomb_Royal",
       "place": "Pharaoh's Tomb",
       "chest": "Royal",
+      "sf": 0.035,
+      "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
       "dep": "Tomb Vein III",
       "rw": [
        6,
@@ -44839,6 +44950,9 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       "id": "Pharaoh's Tomb_Sarcophagus",
       "place": "Pharaoh's Tomb",
       "chest": "Sarcophagus",
+      "sf": 0.075,
+      "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
+      "pity": 20,
       "dep": "Tomb Vein III",
       "rw": [
        8,
@@ -45136,6 +45250,29 @@ document.getElementById("jobs").addEventListener("click", (e) => {
       ]
      }
     ],
+    excav: {
+      // from the game's excavation settings (game version 1941), shared by the developer. Weights are relative, not percentages.
+      // rw: fewest and most rewards, secs: how long it takes, unlock/start: cost in $, geo: the zone its geodes come from
+      list: [
+        { n: "Volcanic Ruins", rw: [4, 8], secs: 36000, unlock: 5e7, start: 1e7, geo: "Volcanic Sands",
+          r: [["Solar Token", 0.4], ["Rain Stone", 0.3], ["Solar Magnifier", 0.6], ["Blessed Enchant Book", 0.1], ["Divine Enchant Book", 0.05], ["Geode", 3]] },
+        { n: "Magma Temple", rw: [4, 10], secs: 57600, unlock: 2e9, start: 5e7, geo: "Magma Furnace",
+          r: [["Meteor Fragment", 0.01], ["Infernal Enchant Book", 0.01], ["Cosmic Enchant Book", 0.06], ["Solar Magnifier", 0.5], ["Infernal Idol", 0.2], ["Geode", 3]] },
+        { n: "Frozen Fortress", rw: [5, 12], secs: 79200, unlock: 1e10, start: 5e8, geo: "Frostbite Waterfall",
+          r: [["Prismatic Enchant Book", 0.01], ["Mythic Summon", 0.1], ["Snow Globe", 0.2], ["Midas Enchant Book", 0.4], ["Cosmic Resonator", 0.3], ["Warp Device", 1.5], ["Geode", 1.5]] },
+        { n: "Lost City", rw: [5, 12], secs: 100800, unlock: 1e11, start: 1e9, geo: "Overgrown Grotto",
+          r: [["Perfect Reforge Token", 0.001], ["Meteor Fragment", 0.007], ["Mythic Summon", 0.1], ["Spirit Orb", 0.1], ["Rain Stone", 0.4], ["Solar Token", 0.5], ["Warp Device", 2], ["Geode", 1]] },
+        { n: "Mysterious Meteor", rw: [5, 12], secs: 122400, unlock: 1e12, start: 1e10, geo: "Fungal Marsh",
+          r: [["Perfect Reforge Token", 0.001], ["Void Shard", 0.005], ["Mythic Summon", 0.1], ["Sealed Fog", 0.12], ["Concentrated Chaos", 0.12], ["Luck Booster", 0.3], ["Cosmic Resonator", 0.5], ["Warp Device", 1], ["Geode", 2]] },
+        // its own settings also call it "Mysterious Meteor"
+        { n: "Alien Wreckage", rw: [5, 12], secs: 144000, unlock: 1e13, start: 1e12, geo: "Meteor Falls",
+          r: [["Perfect Reforge Token", 0.001], ["Meteor Fragment", 0.007], ["Diamond Catalyst", 0.01], ["Mythic Summon", 0.2], ["Luck Booster", 0.35], ["Solar Magnifier", 0.5], ["Starcaller", 0.05], ["Warp Device", 1.4], ["Geode", 1.5]] },
+        { n: "Buried Temple", rw: [6, 14], secs: 165600, unlock: 1e14, start: 1e13, geo: "Lifespring Oasis",
+          r: [["Perfect Reforge Token", 0.001], ["Diamond Catalyst", 0.012], ["Sun Seal", 0.04], ["Starcaller", 0.06], ["Mythic Summon", 0.2], ["Sand Spirit", 0.3], ["Midas Enchant Book", 0.3], ["Luck Booster", 0.4], ["Solar Magnifier", 0.5], ["Solar Token", 0.5], ["Scarab Fragment", 1], ["Warp Device", 1.2], ["Geode", 1.5]] },
+      ],
+      // the EXP requirements listed with them, in order
+      exp: [100, 150, 250, 400, 600, 850, 1150, 1500, 1900, 2500, 3100, 3800, 4600, 5500],
+    },
     museumOrder: [
       "Copper", "Gold", "Amethyst", "Blue Ice", "Pyrite", "Silver", "Platinum", "Seashell", "Obsidian", "Pearl",
       "Coral", "Glowberry", "Electrum", "Neodymium", "Smoky Quartz", "Malachite", "Sapphire", "Rock Candy",
@@ -45458,6 +45595,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and the weight for max boost" },
     { id: "minerals", name: "Minerals", desc: "Value, drop rates, recipes and museum boost" },
     { id: "locations", name: "Locations", desc: "Toughness, NPCs and every mineral that drops there" },
+    { id: "loot", name: "Chests & excavations", desc: "Every reward and its chance, costs and times" },
     { id: "eqload", name: "Equipment loadouts", desc: "Your rings, necklace and charm with totals" },
     { id: "craftquality", name: "5-star crafting", desc: "Your star rating from your ores" },
     { id: "reforge", name: "Reforge odds", desc: "Chance and cost of a good reroll" },
@@ -46136,7 +46274,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 921<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 923<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -46666,6 +46804,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         ["runes", "Runes"],
         ["minmuts", "Modifiers"],
         ["locations", "Locations"],
+        ["loot", "Treasure chests", "chest", "Treasure chests", "What every chest can give and how likely it is"],
+        ["loot", "Excavations", "exc", "Excavations", "Cost, time and rewards of every excavation"],
         ["npcs", "NPCs"],
         ["quests", "Quests"],
         ["events", "Events"],
@@ -47773,6 +47913,9 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     items: "potion totem trinket effect duration buff",
     minerals: "mineral value price drop rate recipe",
     locations: "location zone area toughness where",
+    loot: "chest chests treasure excavation excavations loot drop rewards pool",
+    "loot:chest": "chest chests treasure tomb sarcophagus cache royal gilded bronze loot drop rewards chance pool",
+    "loot:exc": "excavation excavations dig site geode loot drop rewards chance cost time archaeologist",
     quests: "quest quests tracker steps",
     dredge: "dredge master requests where to pan luck cap",
     npcs: "npc who where quests",
@@ -47875,6 +48018,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     (e.relic || []).forEach((r) => add(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")));
   });
   (X2.relics || []).forEach((r) => add(r.n, "Relic", r.d, ptIcon("Relic", r.n), () => show("events")));
+  ((D.excav || {}).list || []).forEach((x) => add(x.n, "Excavation", "Takes " + x.secs / 3600 + " hours", "", () => callTool("loot", "ptFind", "exc|" + x.n)));
   LIST.forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
   GROUPS.forEach((g) =>
     g[4]

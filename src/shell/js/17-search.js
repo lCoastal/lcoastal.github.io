@@ -48,6 +48,9 @@ const KW = {
   items: "potion totem trinket effect duration buff",
   minerals: "mineral value price drop rate recipe",
   locations: "location zone area toughness where",
+  loot: "chest chests treasure excavation excavations loot drop rewards pool",
+  "loot:chest": "chest chests treasure tomb sarcophagus cache royal gilded bronze loot drop rewards chance pool",
+  "loot:exc": "excavation excavations dig site geode loot drop rewards chance cost time archaeologist",
   quests: "quest quests tracker steps",
   dredge: "dredge master requests where to pan luck cap",
   npcs: "npc who where quests",
@@ -150,6 +153,7 @@ const X2 = D.x2 || {};
   (e.relic || []).forEach((r) => add(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")));
 });
 (X2.relics || []).forEach((r) => add(r.n, "Relic", r.d, ptIcon("Relic", r.n), () => show("events")));
+((D.excav || {}).list || []).forEach((x) => add(x.n, "Excavation", "Takes " + x.secs / 3600 + " hours", "", () => callTool("loot", "ptFind", "exc|" + x.n)));
 LIST.forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
 GROUPS.forEach((g) =>
   g[4]

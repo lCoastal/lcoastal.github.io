@@ -31,6 +31,7 @@ Each file is the only copy of its data; tools read it from `window.PTDATA`.
 | `mods.js`, `modInfo.js` | Mineral modifiers: stats, value multiplier, rarity, how to get | Wiki; chances measured in logs |
 | `x2.js`, `locs.js`, `reqs.js`, `regLuck.js` | Quests, zones, zone gates, region luck | Wiki |
 | `craft.js`, `chests.js`, `codes.js`, `eimg.js` | Crafting, chest drop tables, codes, equipment pictures | Wiki and [reference/](reference/) |
+| `excav.js` | Excavations: cost, time, rewards and weights | The game's own settings (version 1941), shared by the developer |
 | `sources.js` | The labels shown under each tool's title | This file |
 
 Christmas 2026 update: North Pole chances from the all-deposits drop-rate table, stats from the update's stat notes, slots and rarities from the in-game shop. Base weights of the 4 new minerals are their max-boost weight ÷ 200, the rule every other mineral but Sandsteel follows. Their sell values were sent in by the site owner. The new equipment's recipes and 5★ ranges come from the client-side data the site owner sent in; its 6★ ranges are an estimate from their formula, not seen in game yet. Feather of Ma'at's Sarcophagus weight (0.008) is worked out from the stated 1 in 16.16 chests.

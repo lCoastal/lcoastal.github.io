@@ -57,6 +57,8 @@ const GROUPS = [
       ["runes", "Runes"],
       ["minmuts", "Modifiers"],
       ["locations", "Locations"],
+      ["loot", "Treasure chests", "chest", "Treasure chests", "What every chest can give and how likely it is"],
+      ["loot", "Excavations", "exc", "Excavations", "Cost, time and rewards of every excavation"],
       ["npcs", "NPCs"],
       ["quests", "Quests"],
       ["events", "Events"],

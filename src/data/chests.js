@@ -171,6 +171,7 @@ export default [
   "id": "Pharaoh's Tomb_Bronze",
   "place": "Pharaoh's Tomb",
   "chest": "Bronze",
+  "sf": 0.01,
   "dep": "Tomb Vein I",
   "rw": [
    3,
@@ -207,6 +208,8 @@ export default [
   "id": "Pharaoh's Tomb_Cache II",
   "place": "Pharaoh's Tomb",
   "chest": "Cache II",
+  "sf": 0.015,
+  "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
   "dep": "Tomb Vein II",
   "rw": [
    3,
@@ -251,6 +254,8 @@ export default [
   "id": "Pharaoh's Tomb_Cache III",
   "place": "Pharaoh's Tomb",
   "chest": "Cache III",
+  "sf": 0.04,
+  "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
   "dep": "Tomb Vein III",
   "rw": [
    5,
@@ -295,6 +300,8 @@ export default [
   "id": "Pharaoh's Tomb_Gilded",
   "place": "Pharaoh's Tomb",
   "chest": "Gilded",
+  "sf": 0.015,
+  "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
   "dep": "Tomb Vein II",
   "rw": [
    4,
@@ -347,6 +354,8 @@ export default [
   "id": "Pharaoh's Tomb_Royal",
   "place": "Pharaoh's Tomb",
   "chest": "Royal",
+  "sf": 0.035,
+  "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
   "dep": "Tomb Vein III",
   "rw": [
    6,
@@ -407,6 +416,9 @@ export default [
   "id": "Pharaoh's Tomb_Sarcophagus",
   "place": "Pharaoh's Tomb",
   "chest": "Sarcophagus",
+  "sf": 0.075,
+  "pn": ["Scarab Signet Blueprint","Embalmer's Ring Blueprint","Heart Scarab Blueprint","Nemes of the Pharaoh Blueprint"],
+  "pity": 20,
   "dep": "Tomb Vein III",
   "rw": [
    8,

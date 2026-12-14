@@ -417,8 +417,13 @@ function openLocation(name){
       <dt>Minerals</dt><dd>${ms.length} in total${counts.length?", "+counts.map(([r,n])=>`<span style="color:${rc(r)};font-weight:600">${n} ${r}</span>`).join(", "):""}</dd>
     </dl></section>
   <section class="card"><div class="mh"><h3>Minerals found here</h3><span>Ctrl+click a mineral to open its page</span></div>
-    ${ms.length?`<div class="tiles">${ms.map(({m})=>`<div class="tile" style="--rc:${rc(m.r)}" data-mineral="${esc(m.n)}" title="${esc(m.n)}"><div class="ic">${m.ic?`<img src="${m.ic}" alt="" width="36" height="36" loading="lazy">`:""}</div><div class="t"><b>${esc(m.n)}</b><span>${esc(m.r)}</span></div></div>`).join("")}</div>`:'<p class="hint">No minerals are listed for this location.</p>'}</section>`;
+    ${ms.length?`<div class="tiles">${ms.map(({m})=>`<div class="tile" style="--rc:${rc(m.r)}" data-mineral="${esc(m.n)}" title="${esc(m.n)}"><div class="ic">${m.ic?`<img src="${m.ic}" alt="" width="36" height="36" loading="lazy">`:""}</div><div class="t"><b>${esc(m.n)}</b><span>${esc(m.r)}</span></div></div>`).join("")}</div>`:'<p class="hint">No minerals are listed for this location.</p>'}</section>${chestHtml(l)}`;
 }
+// the treasure chests that take their minerals from this digsite
+function chestHtml(l){let C=[];try{C=(window.parent.PTDATA.chests||[]).filter(c=>c.dep===l.n||(c.dep==="Rubble Creek"&&l.n==="Rubble Creek Sands"))}catch(e){}
+  if(!C.length)return "";const items=[...new Set(C.flatMap(c=>c.r.map(x=>x[0])))].filter(n=>n!=="RandomOre");
+  return `<section class="card"><div class="mh"><h3>${C.some(c=>c.chest==="Treasure")?"Treasure chest":"Tomb chests"}</h3></div><p class="desc">${C.some(c=>c.chest!=="Treasure")?esc(C.map(c=>c.chest).join(", "))+": m":"M"}inerals from here, plus ${esc(items.join(", "))}.</p><button type="button" class="chestgo" data-chest="${esc(l.n)}">See the chances</button></section>`}
+document.getElementById("detail").addEventListener("click",e=>{const b=e.target.closest("[data-chest]");if(b)try{window.parent.callTool("loot","ptFind","chest|"+b.dataset.chest)}catch(x){}});
 window.openLocation=openLocation;
 openLocation(cur);
 
