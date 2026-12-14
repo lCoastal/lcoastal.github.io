@@ -18,7 +18,6 @@ const TASKS = [
     ["See my odds of a modifier", "mododds"],
     ["Do Dredge Master's requests", "dredge"],
     ["Plan builds for Dredge Master", "dredgebuilds"],
-    ["Farm the most minerals", "itembuild"],
   ]],
   ["Museum", [
     ["Fill my museum", "museumfind"],

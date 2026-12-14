@@ -194,9 +194,10 @@ function show(){const {b,cur,res,W,opts}=LAST;const o=$("out");
     o.innerHTML=`<div class="verdict yes"><div><b>Yes, it can be improved</b><span>${ch.length} swap${ch.length===1?"":"s"} ${gist}. ${proof}</span></div></div>
       <h3 class="sec">Swaps</h3><div class="swaps">${ch.map(c=>`<div class="sw" style="--rc:${rc(c.r)}"><span class="rr">${c.r}</span><span class="old">${mineHTML(c.was.m,c.was.u)}</span><span class="ar">→</span>${mineHTML(c.s.m,c.s.u)}</div>`).join("")}</div>
       <h3 class="sec">What it does</h3>${statTable(cur,nt)}
-      <div class="acts"><button type="button" class="btn pri" id="toCmp">Compare in the Museum planner</button><button type="button" class="btn" id="toPl">Open in the Museum planner</button><button type="button" class="btn" id="cpTxt">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button></div>`;
+      <div class="acts"><button type="button" class="btn pri" id="toCmp">Compare in the Museum planner</button><button type="button" class="btn" id="toPl">Open in the Museum planner</button><button type="button" class="btn" id="toRoute">Open in Farm route</button><button type="button" class="btn" id="cpTxt">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button></div>`;
     $("toImg").onclick=()=>ptExportSave("Museum improvement",{els:o});
     $("toCmp").onclick=()=>{try{window.parent.ptSendMuseum("compare",NEWB,"Improved")}catch(e){}};
+    $("toRoute").onclick=()=>{try{window.parent.ptSendMuseum("route",NEWB)}catch(e){}};
     $("toPl").onclick=()=>{try{window.parent.ptSendMuseum("planner",NEWB,"Improved museum")}catch(e){}};
     $("cpTxt").onclick=()=>{const t=totalsOf(NEWB);const txt=ORDER.map(r=>r+": "+NEWB[r].map(x=>x.m?x.m+(x.u&&x.u!=="None"?" ("+x.u+")":""):"empty").join(", ")).join("\n")+"\n\nTotal: "+STATS.map((s,i)=>Math.abs(t[i])>1e-9?s+" "+fxT(t[i]):"").filter(Boolean).join(", ");
       try{navigator.clipboard.writeText(txt).then(()=>ptToast&&ptToast("Copied"))}catch(e){}};

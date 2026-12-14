@@ -5433,7 +5433,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   flex-direction:column;
   gap:14px;
 }
-:where(:root:is([data-tool="bestbuild"],[data-tool="boosts"],[data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="reforge"],[data-tool="museumopt"])) .chips {
+:where(:root:is([data-tool="bestbuild"],[data-tool="boosts"],[data-tool="dredgebuilds"],[data-tool="reforge"],[data-tool="museumopt"])) .chips {
   display:flex;
   flex-wrap:wrap;
   gap:6px;
@@ -7691,7 +7691,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="minerals"]) .mus2 .kg {
   color:var(--muted);
 }
-:where(:root:is([data-tool="minerals"],[data-tool="gear"],[data-tool="mododds"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="buildcmp"],[data-tool="dredgebuilds"],[data-tool="itembuild"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="mechanics"],[data-tool="testdata"],[data-tool="checklist"])) .tw {
+:where(:root:is([data-tool="minerals"],[data-tool="gear"],[data-tool="mododds"],[data-tool="odds"],[data-tool="weightrange"],[data-tool="sizefinder"],[data-tool="museumsize"],[data-tool="buildcmp"],[data-tool="dredgebuilds"],[data-tool="mutations"],[data-tool="equipment"],[data-tool="mechanics"],[data-tool="testdata"],[data-tool="checklist"])) .tw {
   overflow-x:auto;
 }
 :where(:root[data-tool="minerals"]) .lochd {
@@ -19464,36 +19464,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   }
 }
 
-/* Item farming build */
-:root[data-tool="itembuild"] .top { display:flex; flex-wrap:wrap; gap:8px 20px; margin:0 0 8px; }
-:root[data-tool="itembuild"] .top .chips { margin:0; }
-:root[data-tool="itembuild"] .card p.hint { margin:6px 0; }
-:root[data-tool="itembuild"] table.bt thead th { font-weight:600; color:var(--fg); }
-:root[data-tool="itembuild"] table.bt :is(th,td) { height:32px; }
-:root[data-tool="itembuild"] table.bt :is(th,td):first-child { width:40%; padding-left:0; }
-:root[data-tool="itembuild"] .st { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 4px; font-size:13px; font-variant-numeric:tabular-nums; }
-:root[data-tool="itembuild"] .st { color:var(--muted); } :root[data-tool="itembuild"] .st b { color:var(--fg); }
-:root[data-tool="itembuild"] .st i { font-style:normal; }
-:root[data-tool="itembuild"] #bt h3 { margin:14px 0 6px; padding-bottom:4px; border-bottom:1px solid var(--line); font-size:13px; font-weight:600; }
-:root[data-tool="itembuild"] #bt h3 em { font-style:normal; font-weight:400; color:var(--muted); }
-:root[data-tool="itembuild"] .ig { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:6px 14px; }
-:root[data-tool="itembuild"] .ig.run { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
-:root[data-tool="itembuild"] .it { min-width:0; font-size:13px; line-height:1.25; }
-:root[data-tool="itembuild"] .it small { display:block; color:var(--muted); font-size:11.5px; }
-:root[data-tool="itembuild"] .mr { display:grid; grid-template-columns:84px repeat(3,minmax(0,1fr)); gap:4px 14px; align-items:center; padding:3px 0; }
-:root[data-tool="itembuild"] .mr .rl { color:var(--muted); font-size:12.5px; }
-@media (max-width:640px) {
-  :root[data-tool="itembuild"] table.bt :is(th,td):first-child { width:30%; }
-  :root[data-tool="itembuild"] table.bt td { padding-top:5px; padding-bottom:5px; }
-  :root[data-tool="itembuild"] .ig, :root[data-tool="itembuild"] .ig.run { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
-  :root[data-tool="itembuild"] .it { font-size:12px; gap:6px; }
-  :root[data-tool="itembuild"] .it small { font-size:11px; }
-  :root[data-tool="itembuild"] .it img { width:22px; height:22px; }
-  :root[data-tool="itembuild"] .mr { grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px 8px; align-items:start; padding:4px 0; }
-  :root[data-tool="itembuild"] .mr .rl { grid-column:1/-1; font-size:11.5px; }
-  :root[data-tool="itembuild"] .mr .it:nth-child(2):last-child { grid-column:1/-1; }
-}
-
 /* Dredge builds */
 :where(:root[data-tool="dredgebuilds"]) .dbin { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 16px; margin:8px 0; }
 :where(:root[data-tool="dredgebuilds"]) .dbin .fld { min-width:150px; }
@@ -19508,24 +19478,24 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="dredgebuilds"]) .bopt b { display:block; font-size:14px; }
 :where(:root[data-tool="dredgebuilds"]) .bopt span.d { display:block; color:var(--muted); font-size:12.5px; line-height:1.35; }
 
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it { display:flex; align-items:center; gap:8px; min-height:30px; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it img, :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it i { width:26px; height:26px; object-fit:contain; flex:none; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it i { display:inline-block; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it em { font-style:normal; color:var(--muted); }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; font-variant-numeric:tabular-nums; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt :is(th,td) { height:38px; padding:0 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; white-space:normal; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tbody th { color:var(--muted); font-weight:400; padding-left:0; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.head td { height:auto; padding:4px 10px 10px; vertical-align:top; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.head .use { color:var(--muted); font-size:12.5px; line-height:1.35; margin-top:4px; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.head .bh { display:flex; align-items:center; gap:8px; font-size:15px; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.stat td { font-weight:600; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.sec th { height:34px; padding:12px 0 4px; color:var(--fg); font-weight:600; vertical-align:bottom; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt .it span { line-height:1.25; }
+:where(:root[data-tool="dredgebuilds"]) .it { display:flex; align-items:center; gap:8px; min-height:30px; }
+:where(:root[data-tool="dredgebuilds"]) .it img, :where(:root[data-tool="dredgebuilds"]) .it i { width:26px; height:26px; object-fit:contain; flex:none; }
+:where(:root[data-tool="dredgebuilds"]) .it i { display:inline-block; }
+:where(:root[data-tool="dredgebuilds"]) .it em { font-style:normal; color:var(--muted); }
+:where(:root[data-tool="dredgebuilds"]) table.bt { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; font-variant-numeric:tabular-nums; }
+:where(:root[data-tool="dredgebuilds"]) table.bt :is(th,td) { height:38px; padding:0 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; white-space:normal; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tbody th { color:var(--muted); font-weight:400; padding-left:0; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tr.head td { height:auto; padding:4px 10px 10px; vertical-align:top; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tr.head .use { color:var(--muted); font-size:12.5px; line-height:1.35; margin-top:4px; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tr.head .bh { display:flex; align-items:center; gap:8px; font-size:15px; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tr.stat td { font-weight:600; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tr.sec th { height:34px; padding:12px 0 4px; color:var(--fg); font-weight:600; vertical-align:bottom; }
+:where(:root[data-tool="dredgebuilds"]) table.bt .it span { line-height:1.25; }
 :where(:root[data-tool="dredgebuilds"]) table.m { width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed; font-variant-numeric:tabular-nums; }
 :where(:root[data-tool="dredgebuilds"]) table.m :is(th,td) { height:40px; padding:0 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; vertical-align:middle; overflow:hidden; text-overflow:ellipsis; }
 :where(:root[data-tool="dredgebuilds"]) table.m th { position:sticky; top:0; background:var(--panel); cursor:pointer; user-select:none; font-weight:600; white-space:normal; line-height:1.25; height:auto; padding-top:8px; padding-bottom:8px; vertical-align:bottom; }
 :where(:root[data-tool="dredgebuilds"]) table.m :is(td,th).r { text-align:right; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) .it.noic { padding-left:34px; }
+:where(:root[data-tool="dredgebuilds"]) .it.noic { padding-left:34px; }
 :where(:root[data-tool="dredgebuilds"]) .mn { display:flex; align-items:center; gap:8px; min-width:0; }
 :where(:root[data-tool="dredgebuilds"]) .mn img { width:26px; height:26px; object-fit:contain; flex:none; }
 :where(:root[data-tool="dredgebuilds"]) .mn span { overflow:hidden; text-overflow:ellipsis; }
@@ -19534,9 +19504,9 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="dredgebuilds"]) table.m .w-n { width:21%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-r { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-b { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-z { width:19%; }
 :where(:root[data-tool="dredgebuilds"]) table.m :is(.w-c,.w-pm,.w-pa,.w-t) { width:9%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-p { width:10%; }
 @media (max-width:640px) {
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt { font-size:12px; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt :is(th,td) { padding:0 6px; }
-  :where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt .it img { width:22px; height:22px; }
+  :where(:root[data-tool="dredgebuilds"]) table.bt { font-size:12px; }
+  :where(:root[data-tool="dredgebuilds"]) table.bt :is(th,td) { padding:0 6px; }
+  :where(:root[data-tool="dredgebuilds"]) table.bt .it img { width:22px; height:22px; }
   :where(:root[data-tool="dredgebuilds"]) table.m .w-n { width:32%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-z { width:23%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-b { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-c { width:10%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-pa { width:12%; } :where(:root[data-tool="dredgebuilds"]) table.m .w-t { width:13%; }
   :where(:root[data-tool="dredgebuilds"]) table.m :is(th,td) { padding:0 3px; }
   :where(:root[data-tool="dredgebuilds"]) table.m .vn { font-size:10px; }
@@ -19549,21 +19519,22 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   :where(:root[data-tool="dredgebuilds"]) .mn small { display:block; font-size:11px; margin-left:0; }
   :where(:root[data-tool="dredgebuilds"]) .mn img { width:22px; height:22px; }
 }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt td.mus { padding-top:6px; padding-bottom:6px; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt .bku { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.note td { height:auto; padding:8px 10px; }
+:where(:root[data-tool="dredgebuilds"]) table.bt td.mus { padding-top:6px; padding-bottom:6px; }
+:where(:root[data-tool="dredgebuilds"]) table.bt .bku { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tr.note td { height:auto; padding:8px 10px; }
+:root[data-tool="dredgebuilds"] table.bt .pt-acts { justify-content:flex-start; margin:0; }
 :where(:root[data-tool="dredgebuilds"]) .fbr { align-items:center; margin:0 0 10px; }
 :where(:root[data-tool="dredgebuilds"]) .fbr .lab { margin-right:4px; }
 :where(:root[data-tool="dredgebuilds"]) table.m .vn { display:block; margin-top:2px; color:var(--muted); font-size:11px; line-height:1.2; white-space:nowrap; }
 :where(:root[data-tool="dredgebuilds"]) table.m td.bc { white-space:normal; height:auto; padding-top:5px; padding-bottom:5px; }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt tr.note td { color:var(--muted); font-size:12px; }
+:where(:root[data-tool="dredgebuilds"]) table.bt tr.note td { color:var(--muted); font-size:12px; }
 :where(:root[data-tool="dredgebuilds"]) .prog { margin-top:12px; display:grid; gap:6px; }
 :where(:root[data-tool="dredgebuilds"]) .prog[hidden] { display:none; }
 :where(:root[data-tool="dredgebuilds"]) .pbar { height:10px; border-radius:999px; background:var(--line); overflow:hidden; }
 :where(:root[data-tool="dredgebuilds"]) .pbar i { display:block; height:100%; width:0; border-radius:inherit; background:var(--accent, #4c8dff); transition:width .45s linear; }
 :where(:root[data-tool="dredgebuilds"]) .pline { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; flex-wrap:wrap; }
 :where(:root[data-tool="dredgebuilds"]) .pline .pr { font-variant-numeric:tabular-nums; color:var(--muted); }
-:where(:root:is([data-tool="dredgebuilds"],[data-tool="itembuild"])) table.bt .why { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; white-space:normal; }
+:where(:root[data-tool="dredgebuilds"]) table.bt .why { margin:2px 0 0 34px; color:var(--muted); font-size:11.5px; line-height:1.35; white-space:normal; }
 :where(:root[data-tool="dredgebuilds"]) #whyOn + span { font-size:13px; }
 :where(:root[data-tool="dredgebuilds"]) .stale { margin:8px 0; padding:8px 12px; border:1px solid var(--warn, #d9a441); border-radius:8px; color:var(--warn, #d9a441); font-size:13px; }
 :where(:root[data-tool="dredgebuilds"]) .stale[hidden] { display:none; }

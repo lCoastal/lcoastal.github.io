@@ -330,6 +330,7 @@ document.getElementById("imp").addEventListener("change",e=>{
 });
 
 document.getElementById("pClear").onclick=()=>{S=blank();activeName=null;document.getElementById("lname").value="";save();renderBoard();renderSaved();toast("Board cleared")};
+document.getElementById("toRoute").onclick=()=>{if(!Object.values(S).some(r=>Array.isArray(r)&&r.some(x=>x&&x.m))){toast("Add a mineral first");return}try{window.parent.ptSendMuseum("route",S)}catch(e){toast("Couldn't reach Museum farm route")}};
 document.getElementById("copy").onclick=()=>{
   const t=totals(S);
   const txt=ORDER.map(r=>r+": "+S[r].map(x=>x.m?x.m+(x.u&&x.u!=="None"?" ("+x.u+")":""):"empty").join(", ")).join("\n")+"\n\nTotal: "+STATS.filter(s=>Math.abs(t[s])>1e-9).map(s=>s+" "+fxT(t[s])).join(", ");

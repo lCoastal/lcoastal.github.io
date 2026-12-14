@@ -149,15 +149,15 @@ function show() {
     <h2>Your build</h2>
     <p class="hint">Farms and sells with the same gear, for auto-sell.</p>
     ${ptBuildCards(L.F, L.cw, { skip: true, rings: L.cF.ringSlots })}
-    <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>` : `<p class="hint">Swapping to the selling build before you sell takes Sell Boost from ${fmt(tF["Sell Boost"], 0)}% to ${fmt(tS["Sell Boost"], 0)}%, ${sellF > 0 ? "×" + fmt(sellS / sellF, 2) : ""} on every sale.</p>
+    <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button>${musBtns("F")}</div>` : `<p class="hint">Swapping to the selling build before you sell takes Sell Boost from ${fmt(tF["Sell Boost"], 0)}% to ${fmt(tS["Sell Boost"], 0)}%, ${sellF > 0 ? "×" + fmt(sellS / sellF, 2) : ""} on every sale.</p>
     <div class="tw"><table class="mmt"><thead><tr><th></th><th>Farming build</th><th>Selling build</th></tr></thead><tbody>${K.map((k) => `<tr><th>${esc(k)}</th><td>${fv(k, tF[k])}</td><td>${fv(k, tS[k])}</td></tr>`).join("")}</tbody></table></div>
     <h2>Farming build</h2>
     ${ptBuildCards(L.F, L.cw, { skip: true, rings: L.cF.ringSlots })}
-    <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>
+    <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button>${musBtns("F")}</div>
     <h2>Selling build</h2>
     <p class="hint">Only Sell Boost counts here. Swap it in just before you sell, museum included.</p>
     ${ptBuildCards(L.SL, L.cw, { skip: true, rings: L.cS.ringSlots, stats: ["Sell Boost"] })}
-    <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button></div>`}
+    <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button>${musBtns("S")}</div>`}
     <details class="advd"><summary><b>What this assumes</b></summary><ul class="bfas">
       <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}; ${L.cF.ringSlots} ring slots, rings in order of how much they help</li>
       <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
@@ -168,8 +168,16 @@ function show() {
       <li>Estimates from the toolkit's fitted formulas, so good for comparing builds, not an exact payout</li>
     </ul></details>`;
 }
+function musBtns(k) { return `<button type="button" class="btn" data-musroute="${k}">Open its museum in Farm route</button><button type="button" class="btn" data-muscopy="${k}">Copy its museum as text</button>`; }
 document.addEventListener("click", (e) => {
   if (!LAST) return;
+  const mr = e.target.closest("[data-musroute],[data-muscopy]");
+  if (mr) {
+    const bd = ((mr.dataset.musroute || mr.dataset.muscopy) === "F" ? LAST.F : LAST.SL).museumBoard;
+    if (mr.dataset.musroute) { try { PW.ptSendMuseum("route", bd); } catch (err) { ptToast("Couldn't reach Museum farm route"); } }
+    else ptCopyText(PW.ptMuseumText(bd)).then((ok) => ptToast(ok ? "Copied the museum as text" : "Couldn't copy here"));
+    return;
+  }
   const u = e.target.closest("[data-use]");
   if (u) { const st = u.dataset.use === "F" ? LAST.F : LAST.SL; LAST.A.use(st, { museum: true, runes: true, buffs: LAST.cF.buffs }); ptToast("Loaded into My setup"); return; }
   const sh = e.target.closest("[data-sheet]");

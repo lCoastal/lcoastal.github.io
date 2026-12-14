@@ -108,8 +108,14 @@ window.ptInvBroadcast = () => {
     } catch (e) {}
   });
 };
+// a museum as plain text, one line per rarity: what the Museum planner copies and the farm route reads
+window.ptMuseumText = (bd) =>
+  ["Exotic", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
+    .map((r) => r + ": " + (((bd || {})[r] || []).map((x) => (x && x.m && !(x.m === "Any" && (!x.u || x.u === "None")) ? x.m + (x.u && x.u !== "None" ? " (" + x.u + ")" : "") : "empty")).join(", ") || "empty"))
+    .join("\n");
 window.ptSendMuseum = (target, bd, name) =>
-  target === "planner" ? callTool("planner", "ptLoadBoard", bd, name)
+  target === "route" ? callTool("farmroute", "ptLoadRoute", window.ptMuseumText(bd))
+  : target === "planner" ? callTool("planner", "ptLoadBoard", bd, name)
   : target === "compare" ? callTool("planner", "ptLoadCompare", bd, name)
   : callTool("calc", "ptLoadMuseum", bd);
 // save a named board into the Museum planner's saved loadouts without leaving the current page

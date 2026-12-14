@@ -3,12 +3,12 @@ const $=id=>document.getElementById(id);
 let S={txt:"",got:{}};try{Object.assign(S,JSON.parse(localStorage.getItem("pfr-s")||"{}"))}catch(e){}S.txt=String(S.txt||"");if(!S.got||typeof S.got!=="object")S.got={};
 const save=()=>{try{localStorage.setItem("pfr-s",JSON.stringify(S))}catch(e){}};
 const looseMin=n=>{const k=n.trim().toLowerCase();if(MIN[k])return MIN[k];const s=k.replace(/[^a-z0-9]/g,"");return s?P.mins.find(m=>m.n.toLowerCase().replace(/[^a-z0-9]/g,"")===s)||null:null};
-function parse(txt){const out=[],bad=[];
+function parse(txt){const out=[],bad=[];let any=0;
   txt.split(/\n+/).forEach(line=>{line=line.trim();if(!line||/^total\b/i.test(line))return;let body=line;const m=line.match(/^([A-Za-z]+)\s*:\s*(.*)$/);if(m&&RT.RARS.some(r=>r.toLowerCase()===m[1].toLowerCase()))body=m[2];
-    body.split(/,(?![^(]*\))/).forEach(it=>{it=it.trim();if(!it||/^empty$/i.test(it)||it==="-"||it==="—"||/^any\b/i.test(it))return;const mm=it.match(/^(.*?)\s*(?:\(([^)]+)\))?\s*$/);const mi=looseMin(mm[1]);
+    body.split(/,(?![^(]*\))/).forEach(it=>{it=it.trim();if(!it||/^empty$/i.test(it)||it==="-"||it==="—")return;if(/^any\b/i.test(it)){any++;return}const mm=it.match(/^(.*?)\s*(?:\(([^)]+)\))?\s*$/);const mi=looseMin(mm[1]);
       let u=(mm[2]||"None").trim();if(/^any\b/i.test(u))u="None";u=RT.MODS.find(x=>x.toLowerCase()===u.toLowerCase())||u;
       if(!mi){bad.push(mm[1]);return}if(!out.some(o=>o.m===mi))out.push({m:mi,u})})});
-  return {items:out,bad}}
+  return {items:out,bad,any}}
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13.5px;z-index:40";document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 let LAST=null;
 // lock: freeze the stops, their order and what goes where, so ticking items doesn't reshuffle the route
@@ -22,7 +22,7 @@ function render(){
   if(cm){const L=curList();items=customItems(L);got=L.got;lock=L.lock;drawCustom()}
   else{if(document.activeElement!==$("paste"))$("paste").value=S.txt;
     const p=parse(S.txt);items=p.items;got=S.got;lock=S.lock;
-    $("parseInfo").innerHTML=!S.txt.trim()?"":`Found ${items.length} mineral${items.length===1?"":"s"}.`+(p.bad.length?` <span data-lx="l-2067ae">Couldn't match: ${p.bad.map(esc).join(", ")}.</span>`:"")}
+    $("parseInfo").innerHTML=!S.txt.trim()?"":`Found ${items.length} mineral${items.length===1?"":"s"}.`+(p.bad.length?` <span data-lx="l-2067ae">Couldn't match: ${p.bad.map(esc).join(", ")}.</span>`:"")+(p.any?` ${p.any} display${p.any===1?" takes":"s take"} any mineral with the right modifier, so ${p.any===1?"it isn't":"they aren't"} on the route.`:"")}
   if(!items.length){$("specials").hidden=true;$("sum").innerHTML="";$("stops").innerHTML=cm?'<div class="empty">Tick some minerals above to build your custom route.</div>':'<div class="empty">Paste your museum above, or press Use my Museum planner board.</div>';$("issues").hidden=true;LAST=null;drawLock();return}
   const R=RT.plan(items.map(it=>({...it,c:got[it.key||it.m.n]?0:1})),{lock});LAST=R;
   drawLock();
@@ -84,12 +84,12 @@ document.addEventListener("change",e=>{const c=e.target.closest("[data-got]");if
 $("example").onclick=()=>{S.txt="Exotic: Vineheart (Iridescent)\nMythic: Inferlume (Iridescent), Chrysoberyl (Iridescent)\nLegendary: Diamond (Iridescent), Catseye (Iridescent), Firefly Stone (Iridescent)\nEpic: Emerald (Iridescent), Osmium (Iridescent), Ammonite Fossil (Iridescent)\nRare: Peridot (Iridescent), Jade (Iridescent), Diopside (Iridescent)\nUncommon: Coral (Iridescent), Malachite (Iridescent), Nickel (Iridescent)\nCommon: Copper (Iridescent), Obsidian (Iridescent), Pyrite (Iridescent)";S.got={};delete S.lock;save();render()};
 $("fromPlanner").onclick=()=>{let bd=null;try{bd=JSON.parse(localStorage.getItem("mp-board")||"null")}catch(e){}
   if(!bd){$("parseInfo").textContent="Your Museum planner board is empty. Fill it in on the Museum planner first.";return}
-  S.txt=RT.RARS.map(r=>r+": "+((bd[r]||[]).map(x=>x&&x.m?x.m+(x.u&&x.u!=="None"?" ("+x.u+")":""):"empty").join(", "))).join("\n");S.got={};delete S.lock;save();render()};
+  S.txt=window.parent.ptMuseumText(bd);S.got={};delete S.lock;save();render()};
 $("lockBtn").onclick=()=>{const o=S.mode==="custom"?curList():S;if(o.lock)delete o.lock;else if(LAST)o.lock=RT.lockOf(LAST);save();render()};
 // ---- save the route as an image (same dark style as the museum images) ----
 $("imgRoute").onclick=()=>{if(!LAST||!LAST.zones.length){toast("Paste your museum first");return}ptExportSave("My route",{toast})};
 $("copyRoute").onclick=async()=>{if(!LAST)return;const txt="Museum farm route\n"+RT.routeText(LAST);let ok=false;
   ok=await ptCopyText(txt);
   const b=$("copyRoute");const o=b.textContent;b.textContent=ok?"Copied!":"Couldn't copy";setTimeout(()=>b.textContent=o,1500)};
-window.ptLoadRoute=txt=>{S.txt=txt;S.got={};delete S.lock;save();render()};
+window.ptLoadRoute=txt=>{S.mode="museum";S.txt=txt;S.got={};delete S.lock;save();render()};
 render();

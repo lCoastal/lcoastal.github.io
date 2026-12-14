@@ -1,12 +1,17 @@
-// Dredge builds: two builds for every Dredge Master request, worked out from your skips when you calculate them
+// Dredge builds: four builds for every Dredge Master request, worked out from your skips when you calculate them
 
 const ORD=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"];
 const RC={Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
-// two builds; each is used two ways (variants A/B and C/D in the data)
-const BUILDS={"1":["A","B"],"2":["C","D"]};
-const BN={"1":["High luck","Exotics, Mythics and Legendaries. Totems on only for requests over your time limit."],"2":["Capped luck","Commons to Epics. Commons to Rares on a second shovel with Excavating (never Lifespring Oasis), Epics on the enchanted shovel."]};
-const VN={A:"with totems",B:"",C:"Excavating shovel",D:""};
-const BOF=k=>k==="A"||k==="B"?"1":"2";
+// four builds; build 4 is used with two shovels (D and E in the data)
+const BUILDS={"1":["A"],"2":["B"],"3":["C"],"4":["D","E"]};
+const BN={"1":["Uncapped luck, with totems","No luck cap, totems on, and one dig fills the pan. Only for requests over your time limit."],
+  "2":["Uncapped luck, no totems","No luck cap and no totems. For everything that doesn't want a luck cap."],
+  "3":["100k luck cap","Over 100k luck, everything else in capacity and speed. For requests that want a 50k or 100k luck cap, and Legendaries that go quicker with more minerals a pan."],
+  "4":["25k luck cap","Over 25k luck, everything else in capacity and speed. For luck caps of 25k and less. Commons to Rares on a second shovel with Excavating (never Lifespring Oasis), Epics on the enchanted shovel."]};
+// what a build has to do, for backups that would break it
+const BRK={"1":"more than one dig","3":"luck under 100k","4":"luck under 25k"};
+const SHORT={"1":"Couldn't fill the pan in one dig with what's left.","3":"Couldn't reach 100k luck with what's left, so the cap is lower.","4":"Couldn't reach 25k luck with what's left, so the cap is lower."};
+const BOF=k=>Object.keys(BUILDS).find(b=>BUILDS[b].includes(k));
 const BKEYS=()=>Object.keys(BUILDS);
 const PW=window.parent;
 const ico=(kind,n)=>{let p="";try{p=PW.ptIcon(kind,n)}catch(e){}return p?`<img src="${p}" alt="">`:"<i></i>"};
@@ -17,9 +22,9 @@ const he=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'
 const sm=()=>innerWidth<640;
 const cn=v=>sm()&&v>=1000?nf(v/1000,v<1e4?1:0)+"k":nf(v);
 const tm=m=>sm()?(m<1?nf(m*60)+"s":m<90?nf(m,m<10?1:0)+"m":nf(m/60,1)+"h"):m<1?nf(m*60)+" s":m<90?nf(m,m<10?1:0)+" min":nf(m/60,1)+" h";
-let S={v:3,fb:"",th:15,show:["1","2"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false,lim:false};
+let S={v:4,fb:"",th:15,show:["1","2","3","4"],q:"",x:"",rar:"",sort:"t",dir:-1,find:"",skip:D0.skip||[],data:null,thorough:false,lim:false};
 // nothing is filled in for you: older saves that had example quests, experience or skips start clean
-try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(o.v!==2&&o.v!==3){delete o.q;delete o.x;delete o.skip}if(o.v!==3){delete o.data;delete o.show;delete o.fb}Object.assign(S,o,{v:3})}catch(e){}
+try{const o=JSON.parse(localStorage.getItem("pt-dbuilds")||"{}");if(![2,3,4].includes(o.v)){delete o.q;delete o.x;delete o.skip}if(o.v!==4){delete o.data;delete o.show;delete o.fb;delete o.dur}Object.assign(S,o,{v:4})}catch(e){}
 const save=()=>{try{const o=Object.assign({},S);delete o.data;localStorage.setItem("pt-dbuilds",JSON.stringify(o))}catch(e){}};
 // builds only exist once you calculate them, and only until the page is reloaded
 let DATA=null;delete S.data;
@@ -30,8 +35,9 @@ const luckOf=k=>D().builds[k].t.Luck+D().builds[k].M*dFlat();
 function chance(L,lo,hi,sn,rb){const f=l=>Math.pow(1-lo,l)-Math.pow(1-hi,l);return (0.2891*f(1)+0.028*f(Math.max(1,0.04317*L))+0.1905*f(Math.max(1,0.40579*L))+0.4924*f(Math.max(1,1.74153*L)))/sn*rb}
 function on(m,k){const [z,zt,cap,items,sec,lo,hi,sn,rb]=m[k];if(!z)return {k,z:"",cap:0,p:0,items,per:0,pans:Infinity,min:Infinity,sec};const L0=Math.max(1,luckOf(k)),L=cap>0&&cap<L0?cap*0.56:L0;const p=chance(L,lo,hi,sn,rb),per=p*items;return {k,z,cap,L,p,items,per,pans:m.N/per,min:m.N/per*sec/60,sec}}
 // build A (totems) only when the best build without totems would take longer than your limit
-function pick(m){const o=KEYS().filter(k=>k!=="A").map(k=>on(m,k)).sort((a,b)=>a.min-b.min)[0];const th=S.th===""||S.th==null?15:+S.th;return !o||!isFinite(o.min)||o.min>th?on(m,"A"):o}
-function usedNames(){const set=new Set();Object.values(Object.assign({},D0.builds,DATA?Object.fromEntries(Object.entries(DATA.builds).map(([k,v])=>["x"+k,v])):{})).forEach(b=>{[b.pan,b.panEn,b.shovel,b.shEn,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
+// near ties go to the build made for that request, so the table matches what each build is for
+function pick(m){const L=KEYS().filter(k=>k!=="A").map(k=>on(m,k)).sort((a,b)=>a.min-b.min),own=L.find(x=>x.k===m.g),o=own&&isFinite(own.min)&&own.min<=L[0].min*1.05?own:L[0];const th=S.th===""||S.th==null?15:+S.th;return !o||!isFinite(o.min)||o.min>th?on(m,"A"):o}
+function usedNames(){const set=new Set(D0.used);Object.values(DATA?DATA.builds:{}).forEach(b=>{[b.pan,b.panEn,b.shovel,b.shEn,b.trinket].concat(b.slots.map(s=>s&&s.n),b.runes,Object.values(b.mus).flat().map(x=>x.m)).forEach(n=>{if(n&&n!=="Any")set.add(n)})});return [...set].sort()}
 // everything that can be skipped (the "Skip something else" list); saved skips that don't exist are dropped
 let NAMES=[];
 {const real=new Set((D0.names||[]).concat(P.equip.map(x=>x.n),P.gear.pans.map(x=>x.name),P.gear.shovels.map(x=>x.name),P.mins.map(x=>x.n),((P.x2||{}).trinkets||[]).map(x=>x.n),((P.x2||{}).runes||[]).map(x=>x.n)));S.skip=[...new Set(Array.isArray(S.skip)?S.skip:[])].filter(n=>real.has(n))}
@@ -75,73 +81,74 @@ function whyTxt(w){if(!w||!w.alt)return "";
   let body=one(w.v[0]);if(w.v[1]&&taps(w.v[1])!==taps(w.v[0]))body=(body?`${w.v[0].lab}: ${body}; `:"")+`${w.v[1].lab}: ${taps(w.v[1])}`;
   return body}
 // backup lines under a piece: the best swap (and the next best mutation), plus why this beats the backup
-const pct=l=>l>0.05?nf(l,1)+"% slower":"same";
+const pct=(l,brk)=>[brk,l>0.05?nf(l,1)+"% slower":l<-0.05?nf(-l,1)+"% faster":brk?"same speed":"same"].filter(Boolean).join(", ");
 function bkDiv(w,o){o=o||{};const L=[],lab=o.lab||"Backup";
   if(w&&w.alt){const alt=he(w.alt)+(w.altM&&w.altM!=="None"?" "+he(w.altM):"");
     if(!isFinite(w.loss)||w.loss>1000)L.push(`${lab}: none, ${o.zone||"no other shovel is tough enough for every zone these use"}`);
-    else if(w.loss<-0.05&&o.shared)L.push(`${lab}: ${alt} would be ${nf(-w.loss,1)}% faster for this build alone, but this is shared with build 1`);
-    else L.push(`${lab}: ${alt} (${pct(w.loss)})`);
+    else if(w.loss<-0.05&&o.shared&&!w.brk)L.push(`${lab}: ${alt} would be ${nf(-w.loss,1)}% faster for this build alone, but this is shared with build 1`);
+    else L.push(`${lab}: ${alt} (${pct(w.loss,w.brk&&o.brk)})`);
     if(S.why!==false&&isFinite(w.loss)&&w.loss<=1000&&w.loss>0.05&&w.v&&w.v.length){const r=whyTxt(w);if(r)L.push(`<span class="wy">Why not the backup: ${he(r)}</span>`)}}
-  if(o.mut)L.push(`Backup mutation: ${he(o.mut.m)} (${pct(o.mut.loss)})`);
+  if(o.mut)L.push(`Backup mutation: ${he(o.mut.m)} (${pct(o.mut.loss,o.mut.brk&&o.brk)})`);
   return L.length?`<div class="why">${L.join("<br>")}</div>`:""}
 function drawBuilds(){if(!DATA)return all();
-  const WH=k=>((D().why||{})[k])||{slots:{},runes:{}};const bs=BKEYS().filter(k=>S.show.includes(k)),V=k=>D().builds[BUILDS[k][0]],W=k=>D().builds[BUILDS[k][1]];
+  const WH=k=>((D().why||{})[k])||{slots:{},runes:{}};const bs=BKEYS().filter(k=>S.show.includes(k)),V=k=>D().builds[BUILDS[k][0]],W=k=>D().builds[BUILDS[k][1]||BUILDS[k][0]];
   const MS={Exotic:1,Mythic:2,Legendary:3,Epic:3,Rare:3,Uncommon:3,Common:3};
   const two=(k,a,b)=>a===b?a:`${a} <span class="muted">/ ${b}</span>`;
-  const rows=[["head","",j=>{const k=bs[j];return `<div class="bh"><span class="bk">${k}</span> <b>${BN[k][0]}</b></div><div class="use">${BN[k][1]}</div>`}]];
-  rows.push(["note","",()=>bs.map(k=>`<td class="hint">${k==="1"?"Stats: with totems / without":"Stats: Excavating shovel / enchanted shovel"}</td>`).join("")]);
-  const st=(l,f)=>rows.push(["stat",l,j=>{const k=bs[j];const [a,b]=BUILDS[k];return two(k,f(a),f(b))}]);
+  const rows=[["head","",j=>{const k=bs[j];return `<div class="bh"><span class="bk">${k}</span> <b>${BN[k][0]}</b></div><div class="use">${BN[k][1]}</div>${(D().short||{})[k]?`<div class="use" style="color:var(--warn,#d9a441)">${SHORT[k]}</div>`:""}`}]];
+  rows.push(["note","",()=>bs.map(k=>`<td class="hint">${k==="1"?"Stats with totems on":k==="4"?"Stats: Excavating shovel / enchanted shovel":"Stats without totems"}</td>`).join("")]);
+  const st=(l,f)=>rows.push(["stat",l,j=>{const k=bs[j];const [a,b]=BUILDS[k];return b?two(k,f(a),f(b)):f(a)}]);
   const T=(v,s)=>D().builds[v].t[s];
   st("Luck",v=>nf(luckOf(v)));st("Capacity",v=>nf(T(v,"Capacity")));st("Dig strength",v=>nf(T(v,"Dig Strength")));st("Shake strength",v=>nf(T(v,"Shake Strength")));
-  st("Dig speed",v=>nf(T(v,"Dig Speed"))+"%");st("Shake speed",v=>nf(T(v,"Shake Speed"))+"%");const GR={A:["Exotic","Mythic"],B:["Legendary"],C:["Common","Uncommon","Rare"],D:["Epic"]};
-  const ipp=v=>{const xs=D().mins.filter(m=>GR[v].includes(m.r)&&m[v]&&m[v][0]).map(m=>m[v][3]).sort((a,b)=>a-b);return xs.length?xs[xs.length>>1]:0};
-  st("Items per pan",v=>nf(ipp(v))+(v==="C"?" <span class=\"muted\">(Excavating ×1.75)</span>":""));
+  st("Dig speed",v=>nf(T(v,"Dig Speed"))+"%");st("Shake speed",v=>nf(T(v,"Shake Speed"))+"%");
+  const ipp=v=>{const xs=D().mins.filter(m=>m.g===v&&m[v]&&m[v][0]).map(m=>m[v][3]).sort((a,b)=>a-b);return xs.length?xs[xs.length>>1]:0};
+  st("Items per pan",v=>nf(ipp(v))+(v==="D"&&D().builds.D.shEn==="Excavating"?" <span class=\"muted\">(Excavating ×1.75)</span>":""));
   st("Digs / shakes",v=>`${nf(D().builds[v].digs,1)} / ${D().builds[v].shakes}`);st("Per pan",v=>nf(D().builds[v].sec,2)+" s");
   rows.push(["sec","Tools"]);
-  const TL=k=>(WH(k).tools||{}),sh=k=>k==="2";
-  rows.push(["item","Pan",j=>{const k=bs[j],b=V(k),t=TL(k);return it("Pan",b.pan,b.panEn||"no enchant")+bkDiv(t.pan,{lab:"Backup pan",shared:sh(k),zone:"nothing else works"})+bkDiv(t.panEn,{lab:"Backup enchant",shared:sh(k),zone:"nothing else works"})}]);
-  rows.push(["item","Shovel",j=>{const k=bs[j],a=V(k),b=W(k),t=TL(k);const enc=bkDiv(t.shovel,{lab:"Backup shovel",shared:sh(k)})+bkDiv(t.shEn,{lab:"Backup enchant",shared:sh(k),zone:"nothing else works"});
+  const TL=k=>(WH(k).tools||{}),sh=k=>k!=="1";
+  rows.push(["item","Pan",j=>{const k=bs[j],b=V(k),t=TL(k);return it("Pan",b.pan,b.panEn||"no enchant")+bkDiv(t.pan,{lab:"Backup pan",shared:sh(k),brk:BRK[k],zone:"nothing else works"})+bkDiv(t.panEn,{lab:"Backup enchant",shared:sh(k),brk:BRK[k],zone:"nothing else works"})}]);
+  rows.push(["item","Shovel",j=>{const k=bs[j],a=V(k),b=W(k),t=TL(k);const enc=bkDiv(t.shovel,{lab:"Backup shovel",shared:sh(k),brk:BRK[k]})+bkDiv(t.shEn,{lab:"Backup enchant",shared:sh(k),brk:BRK[k],zone:"nothing else works"});
     if(a.shovel===b.shovel&&a.shEn===b.shEn)return it("Shovel",a.shovel,a.shEn||"no enchant")+enc;
-    return it("Shovel",a.shovel,(a.shEn||"no enchant")+" · Commons to Rares")+bkDiv(t.exShovel,{lab:"Backup shovel for Excavating"})+it("Shovel",b.shovel,(b.shEn||"no enchant")+" · Epics")+enc}]);
-  rows.push(["item","Trinket",j=>{const b=V(bs[j]),W=WH(bs[j]);return b.trinket?`<div class="it noic"><span>${he(b.trinket)}</span></div>`+bkDiv(W.trinket):"-"}]);
+    return it("Shovel",a.shovel,(a.shEn||"no enchant")+" · Commons to Rares")+bkDiv(t.exShovel,{lab:"Backup shovel for Excavating",brk:BRK[k]})+it("Shovel",b.shovel,(b.shEn||"no enchant")+" · Epics")+enc}]);
+  rows.push(["item","Trinket",j=>{const b=V(bs[j]),W=WH(bs[j]);return b.trinket?`<div class="it noic"><span>${he(b.trinket)}</span></div>`+bkDiv(W.trinket,{brk:BRK[bs[j]]}):"-"}]);
   rows.push(["sec","Equipment"]);
-  rows.push(["item","Necklace",j=>{const x=V(bs[j]).slots[0];const w=WH(bs[j]).slots.neck||{};return x?it("Equipment",x.n,x.m)+bkDiv(w.alt,{mut:w.mut}):"-"}]);
-  rows.push(["item","Charm",j=>{const x=V(bs[j]).slots[1];const w=WH(bs[j]).slots.charm||{};return x?it("Equipment",x.n,x.m)+bkDiv(w.alt,{mut:w.mut}):"-"}]);
+  rows.push(["item","Necklace",j=>{const x=V(bs[j]).slots[0];const w=WH(bs[j]).slots.neck||{};return x?it("Equipment",x.n,x.m)+bkDiv(w.alt,{mut:w.mut,brk:BRK[bs[j]]}):"-"}]);
+  rows.push(["item","Charm",j=>{const x=V(bs[j]).slots[1];const w=WH(bs[j]).slots.charm||{};return x?it("Equipment",x.n,x.m)+bkDiv(w.alt,{mut:w.mut,brk:BRK[bs[j]]}):"-"}]);
   const grp=(label,lists,key,draw,N)=>{const R=alignRows(bs,lists,key,N);R.forEach((row,i)=>rows.push(["item",i===0?label:"",j=>row[j]?draw(row[j]):"-"]))};
   const lists={};bs.forEach(k=>lists[k]=V(k).slots.slice(2).map((x,i)=>x&&Object.assign({},x,{w:WH(k).slots["r"+i]||{}})));
   // each build's own order: the ring it would miss most first
-  for(let i=0;i<(D().rings||8);i++)rows.push(["item",i?"":"Rings",j=>{const x=lists[bs[j]][i];return x?it("Equipment",x.n,x.m)+bkDiv(x.w.alt,{mut:x.w.mut}):"-"}]);
+  for(let i=0;i<(D().rings||8);i++)rows.push(["item",i?"":"Rings",j=>{const x=lists[bs[j]][i];return x?it("Equipment",x.n,x.m)+bkDiv(x.w.alt,{mut:x.w.mut,brk:BRK[bs[j]]}):"-"}]);
   rows.push(["sec","Runes"]);
-  const rl={};bs.forEach(k=>rl[k]=V(k).runes.map(r=>({r,w:WH(k).runes[r]})));
-  grp("Runes",rl,x=>x.r,x=>it("Rune",x.r)+bkDiv(x.w),5);
+  const rl={};bs.forEach(k=>rl[k]=V(k).runes.map(r=>({r,k,w:WH(k).runes[r]})));
+  grp("Runes",rl,x=>x.r,x=>it("Rune",x.r)+bkDiv(x.w,{brk:BRK[x.k]}),5);
   rows.push(["sec","Museum"]);
+  rows.push(["raw","",()=>bs.map(k=>`<td data-noexport><span class="chips"><button type="button" class="chip" data-mroute="${k}">Open in Farm route</button><button type="button" class="chip" data-mcopy="${k}">Copy as text</button></span></td>`).join("")]);
   const MU=D().museums||{};
   const cell=(k,r,i)=>{const x=(V(k).mus[r]||[])[i];const bk=((MU[k]||{}).bk||{})[r];const b=bk&&bk[i];
     const anyU=x&&x.m==="Any"&&x.u&&x.u!=="None";
     const main=anyU?`<div class="it"><i></i><span>Any ${he(r)} <em>${he(x.u)}</em></span></div>`:x&&x.m!=="Any"?it("Mineral",x.m,x.u):`<div class="it"><i></i><span class="muted">Any ${he(r)} (none left that helps)</span></div>`;
-    const sub=[];if(b){if(b.mod&&x&&(x.m!=="Any"||anyU))sub.push(`Backup modifier: ${he(b.mod)}${b.modLoss>0.05?` (${nf(b.modLoss,1)}% slower)`:" (same)"}`);
-      if(b.alt)sub.push(`Backup: ${he(b.alt.m)} ${he(b.alt.u)}${b.altLoss>0.05?` (${nf(b.altLoss,1)}% slower)`:" (same)"}`);
+    const sub=[];if(b){if(b.mod&&x&&(x.m!=="Any"||anyU))sub.push(`Backup modifier: ${he(b.mod)} (${pct(b.modLoss,b.modBrk&&BRK[k])})`);
+      if(b.alt)sub.push(`Backup: ${he(b.alt.m)} ${he(b.alt.u)} (${pct(b.altLoss,b.altBrk&&BRK[k])})`);
 }
     return `<td class="mus">${main}${sub.length?`<div class="bku">${sub.join("<br>")}</div>`:""}</td>`};
   ORD.forEach(r=>{for(let i=0;i<MS[r];i++)rows.push(["raw",i===0?r:"",()=>bs.map(k=>cell(k,r,i)).join("")])});
   rows.push(["sec","Boosts"]);
-  rows.push(["item","Totems",j=>bs[j]==="1"?"Luck, Strength, Luminant: only for requests over your time limit":"None"]);
+  rows.push(["item","Totems",j=>bs[j]==="1"?"Luck, Strength, Luminant":"None"]);
   rows.push(["item","Potions",()=>"Every money potion"]);
   $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+bs.length*(sm()?220:260)}px"><colgroup><col style="width:${sm()?84:120}px">${bs.map(()=>"<col>").join("")}</colgroup><tbody>`+
     rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${bs.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${bs.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
     `</tbody></table></div><p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. Rings are in order of how much they help each build, the most important first. The same rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
 }
 function drawTable(){if(!DATA)return all();
-  const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?(S.fb==="A"?x.k==="A":BOF(x.k)===S.fb):S.show.includes(BOF(x.k)))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
+  const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?BOF(x.k)===S.fb:S.show.includes(BOF(x.k)))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
   const key={n:x=>x.m.n,r:x=>ORD.indexOf(x.m.r),b:x=>BOF(x.k)+x.k,z:x=>x.z,c:x=>x.cap,p:x=>x.per,pm:x=>1/x.per,pa:x=>x.pans,t:x=>x.min}[S.sort]||(x=>x.min);
   rows.sort((a,b)=>{const u=key(a),v=key(b);return (u<v?-1:u>v?1:0)*S.dir});
   const th=(k,l,c="",sh)=>`<th data-s="${k}" class="${c} w-${k}">${sh?`<span class="hl">${l}</span><span class="hs">${sh}</span>`:l}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`;
   $("tbl").innerHTML=`<thead><tr>${th("n","Mineral")}${th("r","Rarity","hide-sm")}${th("b","Build","","B")}${th("z","Zone")}${th("c","Luck cap","r","Cap")}${th("p","Found per pan","r hide-sm")}${th("pm","Pans per mineral","r hide-xs")}${th("pa","Pans","r")}${th("t","Time","r")}</tr></thead><tbody>`+
-  rows.map(x=>`<tr><td><div class="mn">${ico("Mineral",x.m.n)}<span>${he(x.m.n)}<small>×${nf(x.m.N)}</small></span></div></td><td class="hide-sm">${x.m.r}</td><td class="bc"><span class="bk">${BOF(x.k)}</span>${VN[x.k]?`<small class="vn">${VN[x.k]==="with totems"?(sm()?"Tot.":"Totems"):(sm()?"Exc.":"Excavating")}</small>`:""}</td><td>${he(x.z)}</td><td class="r">${x.cap?cn(x.cap):"-"}</td><td class="r hide-sm">${x.per<0.01?x.per.toExponential(2):nf(x.per,2)}</td><td class="r hide-xs">${nf(1/x.per,1/x.per<10?2:0)}</td><td class="r">${cn(x.pans)}</td><td class="r">${tm(x.min)}</td></tr>`).join("")+"</tbody>";
-  const by={},n={};BKEYS().forEach(k=>{by[k]=0;n[k]=0});let tot=0,nt=0;D().mins.map(pick).forEach(x=>{const k=BOF(x.k);by[k]+=x.min;n[k]++;if(x.k==="A")nt++});
-  $("out").innerHTML=`Flat luck from these: <b>${nf(3*(+S.q||0)+5*(+S.x||0))}</b> · Every request once: <b>${tm(by["1"]+by["2"])}</b> (build 1: ${tm(by["1"])} for ${n["1"]}, ${nt} of them with totems; build 2: ${tm(by["2"])} for ${n["2"]})`;
+  rows.map(x=>`<tr><td><div class="mn">${ico("Mineral",x.m.n)}<span>${he(x.m.n)}<small>×${nf(x.m.N)}</small></span></div></td><td class="hide-sm">${x.m.r}</td><td class="bc"><span class="bk">${BOF(x.k)}</span>${x.k==="D"?`<small class="vn">${D().builds.D.shEn!=="Excavating"?(sm()?"2nd":"2nd shovel"):sm()?"Exc.":"Excavating"}</small>`:""}</td><td>${he(x.z)}</td><td class="r">${x.cap?cn(x.cap):"-"}</td><td class="r hide-sm">${x.per<0.01?x.per.toExponential(2):nf(x.per,2)}</td><td class="r hide-xs">${nf(1/x.per,1/x.per<10?2:0)}</td><td class="r">${cn(x.pans)}</td><td class="r">${tm(x.min)}</td></tr>`).join("")+"</tbody>";
+  const by={},n={};BKEYS().forEach(k=>{by[k]=0;n[k]=0});D().mins.map(pick).forEach(x=>{const k=BOF(x.k);by[k]+=x.min;n[k]++});
+  $("out").innerHTML=`Flat luck from these: <b>${nf(3*(+S.q||0)+5*(+S.x||0))}</b> · Every request once: <b>${tm(BKEYS().reduce((a,k)=>a+by[k],0))}</b> (${BKEYS().filter(k=>n[k]).map(k=>`build ${k}: ${tm(by[k])} for ${n[k]}`).join(", ")})`;
 }
-function drawFb(){$("fb").innerHTML=`<span class="lab">Build</span>`+[["","All shown"],["1","1 · High luck"],["A","1 with totems"],["2","2 · Capped luck"]].map(([k,l])=>`<button type="button" class="chip" data-fb="${k}" aria-pressed="${S.fb===k}">${l}</button>`).join("")}
+function drawFb(){$("fb").innerHTML=`<span class="lab">Build</span>`+[["","All shown"]].concat(BKEYS().map(k=>[k,k+" · "+BN[k][0]])).map(([k,l])=>`<button type="button" class="chip" data-fb="${k}" aria-pressed="${S.fb===k}">${l}</button>`).join("")}
 function drawRar(){$("rar").innerHTML=[""].concat(ORD).map(r=>`<button type="button" class="chip" data-r="${r}" aria-pressed="${S.rar===r}">${r||"All"}</button>`).join("")}
 function all(){if(!S.show||!S.show.length||S.show.some(k=>!BUILDS[k]))S.show=BKEYS().slice();drawBsel();drawSkips();
   if(!DATA){const e=`<p class="empty">No builds yet. Fill in your quests and experience, skip what you don't have, then press <b>Calculate builds</b>.</p>`;$("builds").innerHTML=e;$("tbl").innerHTML=`<tbody><tr><td class="muted">Calculate your builds to see every mineral here.</td></tr></tbody>`;$("out").textContent="Flat luck from these: "+nf(3*(+S.q||0)+5*(+S.x||0));return}
@@ -172,7 +179,7 @@ function progShow(){const R=RUN;if(!R)return;const el=(performance.now()-R.t0)/1
   $("pfill").style.width=(f*100).toFixed(1)+"%";$("pbar").setAttribute("aria-valuenow",Math.round(f*100));$("ppct").textContent=Math.floor(f*100)+"%";
   $("plab").textContent=R.lab;$("pel").textContent=dur(el)+" so far";
   // until there's enough to go on, use how long the last run in this mode took (or a typical run)
-  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?60:20);let left;
+  const prev=(S.dur||{})[R.mode]||(R.mode==="thorough"?110:32);let left;
   if(f>0.08&&el>5){const est=el*(1-f)/f;R.eta=R.eta==null?est:R.eta*0.5+est*0.5;left=R.eta}else left=Math.max(5,prev-el);
   $("peta").textContent=f>=1?"finishing":left<10?"a few seconds left":"about "+dur(left<60?Math.ceil(left/5)*5:Math.ceil(left/15)*15)+" left"}
 function progSet(f,lab){if(!RUN)return;RUN.f=Math.max(RUN.f,f);if(lab)RUN.lab=lab;progShow()}
@@ -208,6 +215,9 @@ $("addSkip").addEventListener("change",()=>{const q=$("addSkip").value.trim(),n=
 $("recalc").addEventListener("click",recalc);
 const drawRings=()=>{$("rings").innerHTML=ptInv.ringOpts();drawSkips()};drawRings();window.ptInvChanged=drawRings;
 $("rings").addEventListener("change",()=>ptInv.setProg({rings:+$("rings").value}));
+$("builds").addEventListener("click",async e=>{const b=e.target.closest("[data-mroute],[data-mcopy]");if(!b||!DATA)return;const bd=D().builds[BUILDS[b.dataset.mroute||b.dataset.mcopy][0]].mus;
+  if(b.dataset.mroute){try{PW.ptSendMuseum("route",bd)}catch(err){ptToast("Couldn't reach Museum farm route")}return}
+  ptToast(await ptCopyText(PW.ptMuseumText(bd))?"Copied the museum as text":"Couldn't copy here")});
 $("bsel").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const k=b.dataset.b;let n=S.show.includes(k)?S.show.filter(x=>x!==k):S.show.concat([k]);if(!n.length)n=[k];S.show=BKEYS().filter(x=>n.includes(x));save();drawBsel();drawBuilds();drawTable()});
 $("rar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;S.rar=b.dataset.r;save();drawRar();drawTable()});
 $("tbl").addEventListener("click",e=>{const t=e.target.closest("[data-s]");if(!t)return;if(S.sort===t.dataset.s)S.dir*=-1;else{S.sort=t.dataset.s;S.dir=t.dataset.s==="n"||t.dataset.s==="z"?1:-1}save();drawTable()});

@@ -20,7 +20,6 @@ const GROUPS = [
       ["pansize", "Minerals per pan"],
       ["dredge", "Dredge Master"],
       ["dredgebuilds", "Dredge builds"],
-      ["itembuild", "Item farming build"],
     ], "What to farm, where, and how often you'll get it"],
   ["g-museum", "Museum", "#a78bfa", true, [
       ["museumopt", "Improve"],
