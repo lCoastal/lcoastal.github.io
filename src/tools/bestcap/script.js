@@ -82,7 +82,9 @@ const gain=(b,r)=>{if(b.cap==null){const L=Math.max(1,effLuck()),p=r&&peakLuck(r
     return `<span class="same">${noCapTxt(r,L)}</span>`}
   if(!(b.yours>0))return `<span class="gain">Only drops with a cap</span>`;const x=b.eff/b.yours;
   return x>=1.005?`<span class="gain">${times(x)} more often</span>`:`<span class="same">About the same</span>`};
-let LIMIT=60,VIEW={mins:[],by:new Map()};
+// each mineral takes about a screen on a phone, so fewer at a time there
+const STEP=matchMedia("(max-width:600px)").matches?10:60;
+let LIMIT=STEP,VIEW={mins:[],by:new Map()};
 function render(){
   document.querySelectorAll("[data-sort]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sort===S.sort)));
   const here=ORD.filter(r=>ROWS.some(x=>x.m.r===r));
@@ -110,7 +112,7 @@ function render(){
   $("rows").innerHTML=rows.length?shown.map(m=>{const zs=by.get(m);
     return zs.map(({r,b},i)=>`<tr class="${i?"":"first"}"><td class="mcell">${i?"":`<span class="mn mlink" data-mineral="${esc(m.n)}" title="Open ${esc(m.n)}">${m.ic?`<img src="${m.ic}" alt="" loading="lazy">`:""}<span><b>${esc(m.n)}</b><br><span class="rr" style="--rc:${rc(m.r)}">${m.r}</span>${enchTag(m.r)}</span></span>`}</td><td class="zcell" data-l="Zone"><span class="lk" data-location="${esc(baseLoc(r.loc))}">${esc(r.loc)}</span>${LTD.test(r.loc)?' <span class="ltd">limited time</span>':""}</td><td data-l="Best luck cap">${b.cap==null?`<span class="cap none">No cap</span>`:`<span class="cap">${fmt(b.cap,0)}</span>`}</td><td class="bl" data-l="Best luck">${peakCell(r)}</td><td class="num" data-l="Chance per mineral">${oneInT(b.eff)}</td><td data-l="Compared to your luck">${gain(b,r)}</td></tr>`).join("")}).join("")
     :`<tr><td colspan="6" class="hint">${S.desert===false?"Nothing matches outside the desert. Tick “Count the desert” to see desert and Pharaoh's Tomb zones too.":"Nothing matches. Try another search or turn a rarity back on."}</td></tr>`;
-  $("more").innerHTML=mins.length>LIMIT?`<button type="button" class="btn" id="moreBtn">Show ${fmt(Math.min(60,mins.length-LIMIT),0)} more minerals</button>`:"";
+  $("more").innerHTML=mins.length>LIMIT?`<button type="button" class="btn" id="moreBtn">Show ${fmt(Math.min(STEP,mins.length-LIMIT),0)} more minerals</button>`:"";
 }
 $("q").value=S.q;$("luck").value=S.luck;$("bestOnly").checked=!!S.bestOnly;
 $("bestOnly").addEventListener("change",()=>{S.bestOnly=$("bestOnly").checked;save();render()});
@@ -120,18 +122,18 @@ $("enchOn").checked=ENCH_ON;$("enchOn").addEventListener("change",()=>{ENCH_ON=$
 $("luck").addEventListener("input",()=>{const v=+$("luck").value;if(v>0){S.luck=v;save();render()}});
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}
   if(!t||!(t.Luck>0)){$("count").textContent="Couldn't read My setup. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);$("luck").value=S.luck;save();render()};
-$("q").addEventListener("input",()=>{S.q=$("q").value;LIMIT=60;render()});
+$("q").addEventListener("input",()=>{S.q=$("q").value;LIMIT=STEP;render()});
 // suggestions while you type: pick a mineral or zone, or just keep typing to filter
 const ZNS=[...new Set(ROWS.map(r=>r.loc))].sort((a,b)=>a.localeCompare(b));const MNS=[...new Set(ROWS.map(r=>r.m))];
 const ACB=makeAC({inp:$("q"),free:true,items:MNS.map(m=>({n:m.n,tag:"Mineral",ic:m.ic,col:rc(m.r)})).concat(ZNS.map(n=>({n,tag:"Zone"}))),
   icon:()=>{const m=MNS.find(m=>m.n.toLowerCase()===S.q.trim().toLowerCase());return m&&m.ic},
-  pick:x=>{S.q=x.n;LIMIT=60;render()}});
+  pick:x=>{S.q=x.n;LIMIT=STEP;render()}});
 document.addEventListener("click",e=>{
   const rb=e.target.closest("[data-r]");if(rb){const r=rb.dataset.r,here=[...document.querySelectorAll("#rarF [data-r]")].map(b=>b.dataset.r);let shown=here.filter(x=>!S.hideR.includes(x));shown=shown.length===here.length?[r]:(shown.includes(r)?shown.filter(x=>x!==r):[...shown,r]);S.hideR=(!shown.length||shown.length===here.length)?[]:ORD.filter(x=>!shown.includes(x));save();render();return}
   if(e.target.closest("[data-rall]")){S.hideR=[];save();render();return}
   if(e.target.closest("[data-rnone]")){S.hideR=ORD.slice();save();render();return}
   const sb=e.target.closest("[data-sort]");if(sb){S.sort=sb.dataset.sort;save();render();return}
-  if(e.target.closest("#moreBtn")){LIMIT+=60;render()}});
+  if(e.target.closest("#moreBtn")){LIMIT+=STEP;render()}});
 // ---- save what's listed (all of it, not just the first page) as an image ----
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 const HEX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
@@ -143,7 +145,7 @@ function imgName(){const q=S.q.trim();if(!q)return S.bestOnly?"Best zone for eac
   const bz=[...new Set(zs.map(baseLoc))];if(bz.length===1)return bz[0];
   return q.replace(/\b\w/g,ch=>ch.toUpperCase())}
 $("toImg").onclick=()=>ptExportSave((S.q.trim()?imgName()+" luck caps":"Luck caps"),{toast,empty:"Nothing to save. Change the search or filters."});
-window.ptOpenFor=(kind,name)=>{S.q=name;$("q").value=name;LIMIT=60;render()};
+window.ptOpenFor=(kind,name)=>{S.q=name;$("q").value=name;LIMIT=STEP;render()};
 window.ptRefresh=()=>{};
 render();
 
