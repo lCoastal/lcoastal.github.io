@@ -5,11 +5,12 @@ const PW = window.parent;
 const he = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const nf = (v, d = 0) => Number(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const ico = (kind, n) => { let p = ""; try { p = PW.ptIcon(kind, n); } catch (e) {} return p ? `<img src="${p}" alt="">` : "<i></i>"; };
-// minerals a minute: [what it's for, by hand, auto-pan], each [enchant, with Feather, with Krampus Coal], by ring slots. Critical I, Critical II (20% each)
+// minerals a minute: [what it's for, enchant, with Feather, with Krampus Coal], by ring slots. The same by hand and on auto-pan:
+// dig quality changes your luck, not how much a dig fills. Critical I, Critical II (20% each)
 // and Overdrive (60%) add up, so Overdrive always crits. Tempered is counted in a Toughness 8 deposit (+10%)
 const USE = {
-  8: [["Commons to Rares", ["Excavating", 10395, 10929], ["Excavating", 9653, 10145]], ["Epics and up", ["Overdrive", 6324, 6651], ["Mastered", 5940, 6245]], ["Epics and up, deposit Toughness 8 or less", ["Tempered", 6534, 6870], ["Tempered", 6067, 6377]]],
-  6: [["Commons to Rares", ["Excavating", 9355, 9820], ["Excavating", 8616, 9111]], ["Epics and up", ["Overdrive", 5734, 6026], ["Mastered", 5346, 5612]], ["Epics and up, deposit Toughness 8 or less", ["Tempered", 5881, 6173], ["Tempered", 5416, 5727]]],
+  8: [["Commons to Rares", "Excavating", 10395, 10929], ["Epics and up", "Overdrive", 6324, 6651], ["Epics and up, deposit Toughness 8 or less", "Tempered", 6534, 6870]],
+  6: [["Commons to Rares", "Excavating", 9355, 9820], ["Epics and up", "Overdrive", 5734, 6026], ["Epics and up, deposit Toughness 8 or less", "Tempered", 5881, 6173]],
 };
 // stats with Excavating on: [stat, with Feather, with Krampus Coal, unit]
 const STATS = {
@@ -60,8 +61,7 @@ function draw() {
     ? "About 5% more minerals per minute, but roughly 40% less Luck. Best for Commons to Rares. Krampus Coal only drops at the North Pole."
     : "Has more Luck, so it's the better pick for Epics and up. Krampus Coal gives about 5% more minerals per minute if you have one.";
   const pick = (f, c) => nf(K ? c : f);
-  const en = ([e, f, c]) => `<td>${he(e)} <b>${pick(f, c)}</b></td>`;
-  $("use").innerHTML = `<thead><tr><th>Farming</th><th>By hand</th><th>Auto-pan</th></tr></thead><tbody>` + USE[N].map(([l, h, a]) => `<tr><td>${he(l)}</td>${en(h)}${en(a)}</tr>`).join("") + "</tbody>";
+  $("use").innerHTML = `<thead><tr><th>Farming</th><th>Enchant</th><th>Minerals per minute</th></tr></thead><tbody>` + USE[N].map(([l, e, f, c]) => `<tr><td>${he(l)}</td><td>${he(e)}</td><td><b>${pick(f, c)}</b></td></tr>`).join("") + "</tbody>";
   $("st").innerHTML = STATS[N].map(([k, f, c, u]) => `<span><i style="color:${statVar(k)}">${k}</i> <b>${pick(f, c)}${u || ""}</b></span>`).join("");
   const grp = (l, a, c) => `<h3>${l}</h3><div class="ig${c || ""}">${a.join("")}</div>`;
   $("bt").innerHTML = grp("Tools and equipment", TOOLS.map(([, k, x]) => cell(k, x))) + grp("Rings", RINGS[N].map((x) => cell(E, x))) + grp("Runes", RUNES.map((x) => cell("Rune", [x])), " run") +

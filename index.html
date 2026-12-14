@@ -19537,7 +19537,6 @@
   :root[data-tool="itembuild"] table.bt thead th { font-weight:600; color:var(--fg); }
   :root[data-tool="itembuild"] table.bt :is(th,td) { height:32px; }
   :root[data-tool="itembuild"] table.bt :is(th,td):first-child { width:40%; padding-left:0; }
-  :root[data-tool="itembuild"] table.bt td b { margin-left:6px; }
   :root[data-tool="itembuild"] .st { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 4px; font-size:13px; font-variant-numeric:tabular-nums; }
   :root[data-tool="itembuild"] .st { color:var(--muted); } :root[data-tool="itembuild"] .st b { color:var(--fg); }
   :root[data-tool="itembuild"] .st i { font-style:normal; }
@@ -19552,7 +19551,6 @@
   @media (max-width:640px) {
     :root[data-tool="itembuild"] table.bt :is(th,td):first-child { width:30%; }
     :root[data-tool="itembuild"] table.bt td { padding-top:5px; padding-bottom:5px; }
-    :root[data-tool="itembuild"] table.bt td b { display:block; margin:0; }
     :root[data-tool="itembuild"] .ig, :root[data-tool="itembuild"] .ig.run { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
     :root[data-tool="itembuild"] .it { font-size:12px; gap:6px; }
     :root[data-tool="itembuild"] .it small { font-size:11px; }
@@ -30810,7 +30808,7 @@ let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640))
 
   <header>
     <h1>Item farming build<\/h1>
-    <p class="lede">The most minerals per minute, for big Dredge Master requests. One set of gear for hand panning and auto-pan; only the shovel enchant changes.<\/p>
+    <p class="lede">The most minerals per minute, for big Dredge Master requests. The same build works by hand and on auto-pan; only the shovel enchant changes with what you farm.<\/p>
   <\/header>
 
   <section class="card">
@@ -30818,7 +30816,7 @@ let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640))
     <div class="top"><div class="chips" id="rg" role="group" aria-label="Ring slots"><\/div><div class="chips" id="mu" role="group" aria-label="Exotic in the museum"><\/div><\/div>
     <p class="hint" id="muTxt"><\/p>
     <div class="tw"><table class="bt" id="use"><\/table><\/div>
-    <p class="hint">Numbers are minerals per minute of panning, every rarity together, without walking or selling. Tempered is for a Toughness 8 deposit; it gets better in easier ones.<\/p>
+    <p class="hint">Every rarity together, without walking or selling. The numbers are the same by hand and on auto-pan. Tempered is for a Toughness 8 deposit; it gets better in easier ones.<\/p>
   <\/section>
 
   <section class="card">
@@ -30833,7 +30831,8 @@ let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640))
     <ul class="hint">
       <li><b>Boosts:<\/b> every money potion, plus Strength and Luminant Totems. Without the Luminant Totem it's 10% slower; without either, 25%.<\/li>
       <li><b>Luck cap:<\/b> set one for the mineral you want (see Best luck cap). For Mythics and Exotics luck matters more, so use build 1 in Dredge builds.<\/li>
-      <li><b>Overdrive<\/b> (60%) and both Critical runes (20% each) make every dig crit, so one perfect dig fills the pan. Without Overdrive it takes two digs at most, which is fine.<\/li>
+      <li><b>Mastered<\/b> doesn't make digs fill more. It gives auto-pan 100% dig quality, so you keep your full luck (about two thirds without it). It's about 6% slower than Overdrive, so only use it on auto-pan, for a mineral that needs the extra luck.<\/li>
+      <li><b>Overdrive<\/b> (60%) and both Critical runes (20% each) make every dig crit, so one dig fills the pan. Without Overdrive it takes two digs at most, which is fine.<\/li>
       <li><b>Tempered<\/b> gives 5% more minerals for each Toughness you have above the deposit, up to 25%. This build has 10.<\/li>
       <li><b>Non Euclidean<\/b> at a full perfect-dig streak is about level with Overdrive.<\/li>
       <li><b>Pharaoh's Pan and Shovel<\/b>, used together, are 13% faster with Sun Blessing full, 5% at half, and slightly slower when it's empty.<\/li>
@@ -30842,7 +30841,7 @@ let lw=innerWidth;addEventListener('resize',()=>{if((lw<640)!==(innerWidth<640))
     <\/ul>
   <\/section>
 
-  <p class="foot">Last edited 13/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// Item farming build: a fixed build, worked out with the Dredge builds search for minerals per minute
 // (every money potion, Strength and Luminant Totems, 6★ Prismatic gear at 100%)
@@ -30851,11 +30850,12 @@ const PW = window.parent;
 const he = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const nf = (v, d = 0) => Number(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const ico = (kind, n) => { let p = ""; try { p = PW.ptIcon(kind, n); } catch (e) {} return p ? \`<img src="\${p}" alt="">\` : "<i><\/i>"; };
-// minerals a minute: [what it's for, by hand, auto-pan], each [enchant, with Feather, with Krampus Coal], by ring slots. Critical I, Critical II (20% each)
+// minerals a minute: [what it's for, enchant, with Feather, with Krampus Coal], by ring slots. The same by hand and on auto-pan:
+// dig quality changes your luck, not how much a dig fills. Critical I, Critical II (20% each)
 // and Overdrive (60%) add up, so Overdrive always crits. Tempered is counted in a Toughness 8 deposit (+10%)
 const USE = {
-  8: [["Commons to Rares", ["Excavating", 10395, 10929], ["Excavating", 9653, 10145]], ["Epics and up", ["Overdrive", 6324, 6651], ["Mastered", 5940, 6245]], ["Epics and up, deposit Toughness 8 or less", ["Tempered", 6534, 6870], ["Tempered", 6067, 6377]]],
-  6: [["Commons to Rares", ["Excavating", 9355, 9820], ["Excavating", 8616, 9111]], ["Epics and up", ["Overdrive", 5734, 6026], ["Mastered", 5346, 5612]], ["Epics and up, deposit Toughness 8 or less", ["Tempered", 5881, 6173], ["Tempered", 5416, 5727]]],
+  8: [["Commons to Rares", "Excavating", 10395, 10929], ["Epics and up", "Overdrive", 6324, 6651], ["Epics and up, deposit Toughness 8 or less", "Tempered", 6534, 6870]],
+  6: [["Commons to Rares", "Excavating", 9355, 9820], ["Epics and up", "Overdrive", 5734, 6026], ["Epics and up, deposit Toughness 8 or less", "Tempered", 5881, 6173]],
 };
 // stats with Excavating on: [stat, with Feather, with Krampus Coal, unit]
 const STATS = {
@@ -30906,8 +30906,7 @@ function draw() {
     ? "About 5% more minerals per minute, but roughly 40% less Luck. Best for Commons to Rares. Krampus Coal only drops at the North Pole."
     : "Has more Luck, so it's the better pick for Epics and up. Krampus Coal gives about 5% more minerals per minute if you have one.";
   const pick = (f, c) => nf(K ? c : f);
-  const en = ([e, f, c]) => \`<td>\${he(e)} <b>\${pick(f, c)}<\/b><\/td>\`;
-  $("use").innerHTML = \`<thead><tr><th>Farming<\/th><th>By hand<\/th><th>Auto-pan<\/th><\/tr><\/thead><tbody>\` + USE[N].map(([l, h, a]) => \`<tr><td>\${he(l)}<\/td>\${en(h)}\${en(a)}<\/tr>\`).join("") + "<\/tbody>";
+  $("use").innerHTML = \`<thead><tr><th>Farming<\/th><th>Enchant<\/th><th>Minerals per minute<\/th><\/tr><\/thead><tbody>\` + USE[N].map(([l, e, f, c]) => \`<tr><td>\${he(l)}<\/td><td>\${he(e)}<\/td><td><b>\${pick(f, c)}<\/b><\/td><\/tr>\`).join("") + "<\/tbody>";
   $("st").innerHTML = STATS[N].map(([k, f, c, u]) => \`<span><i style="color:\${statVar(k)}">\${k}<\/i> <b>\${pick(f, c)}\${u || ""}<\/b><\/span>\`).join("");
   const grp = (l, a, c) => \`<h3>\${l}<\/h3><div class="ig\${c || ""}">\${a.join("")}<\/div>\`;
   $("bt").innerHTML = grp("Tools and equipment", TOOLS.map(([, k, x]) => cell(k, x))) + grp("Rings", RINGS[N].map((x) => cell(E, x))) + grp("Runes", RUNES.map((x) => cell("Rune", [x])), " run") +
@@ -45385,7 +45384,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         ],
         itembuild: [
           ["fitted", "Minerals per minute come from the minerals per pan and pan speed models. All gear is counted at 6★ and 100% quality; at 95% it's about 3% slower."],
-          ["unverified", "Excavating is counted as 0.75 extra Common to Rare ores per find, from its description. Auto-pan without Mastered is counted as digs filling a third less, which is a guess on the safe side. Crit chances add up: 60% for Overdrive and 20% for each Critical rune, so all three make 100%."]
+          ["unverified", "Excavating is counted as 0.75 extra Common to Rare ores per find, from its description. Crit chances add up: 60% for Overdrive and 20% for each Critical rune, so all three make 100%."]
         ],
         craftquality: [
           ["fitted", "Whether a weight is in reach at your Size Boost comes from the fitted weight model."],
@@ -46261,7 +46260,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 919<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 920<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

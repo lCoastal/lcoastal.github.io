@@ -19511,7 +19511,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :root[data-tool="itembuild"] table.bt thead th { font-weight:600; color:var(--fg); }
 :root[data-tool="itembuild"] table.bt :is(th,td) { height:32px; }
 :root[data-tool="itembuild"] table.bt :is(th,td):first-child { width:40%; padding-left:0; }
-:root[data-tool="itembuild"] table.bt td b { margin-left:6px; }
 :root[data-tool="itembuild"] .st { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 4px; font-size:13px; font-variant-numeric:tabular-nums; }
 :root[data-tool="itembuild"] .st { color:var(--muted); } :root[data-tool="itembuild"] .st b { color:var(--fg); }
 :root[data-tool="itembuild"] .st i { font-style:normal; }
@@ -19526,7 +19525,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 @media (max-width:640px) {
   :root[data-tool="itembuild"] table.bt :is(th,td):first-child { width:30%; }
   :root[data-tool="itembuild"] table.bt td { padding-top:5px; padding-bottom:5px; }
-  :root[data-tool="itembuild"] table.bt td b { display:block; margin:0; }
   :root[data-tool="itembuild"] .ig, :root[data-tool="itembuild"] .ig.run { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
   :root[data-tool="itembuild"] .it { font-size:12px; gap:6px; }
   :root[data-tool="itembuild"] .it small { font-size:11px; }
