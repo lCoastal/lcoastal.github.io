@@ -4,7 +4,6 @@
 function ptSteadyInit() {
   const HOLD = {
     calc: "#toolsCard,#out,#musTxt,#upHint",
-    upgrade: "#hint",
     odds: "#sum",
     boosts: ".modsec",
     buildcmp: "#sum,#tbl,#blds",

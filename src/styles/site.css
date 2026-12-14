@@ -15557,7 +15557,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
     padding-top:0;
   }
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .rst {
+:where(:root[data-tool="calc"]) .rst {
   font:500 12px var(--f-body);
   margin-left:8px;
   padding:2px 9px;
@@ -15568,23 +15568,23 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   cursor:pointer;
   vertical-align:middle;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .rst.arm,
+:where(:root[data-tool="calc"]) .rst.arm,
 :where(:root[data-tool="calc"]) #resetAll.arm {
   border-color:var(--neg);
   color:var(--neg);
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .iso {
+:where(:root[data-tool="calc"]) .iso {
   display:flex;
   gap:8px;
   flex-wrap:wrap;
   align-items:center;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .isoc {
+:where(:root[data-tool="calc"]) .isoc {
   display:flex;
   gap:5px;
   flex-wrap:wrap;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .isoc .chip {
+:where(:root[data-tool="calc"]) .isoc .chip {
   font-size:12.5px;
   padding:3px 10px;
 }
@@ -15671,7 +15671,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   color:var(--muted);
   font-family:var(--f-mono);
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi {
+:where(:root[data-tool="calc"]) .upi {
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
   gap:4px 10px;
@@ -15679,44 +15679,44 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   padding:9px 2px;
   border-bottom:1px dashed var(--line);
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi:last-child {
+:where(:root[data-tool="calc"]) .upi:last-child {
   border-bottom:0;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upn {
+:where(:root[data-tool="calc"]) .upn {
   display:flex;
   flex-direction:column;
   gap:3px;
   min-width:0;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upn>b {
+:where(:root[data-tool="calc"]) .upn>b {
   font-size:14px;
   line-height:1.25;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .uph {
+:where(:root[data-tool="calc"]) .uph {
   font-size:11.5px;
   color:var(--muted);
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg {
+:where(:root[data-tool="calc"]) .upg {
   display:flex;
   flex-wrap:wrap;
   gap:2px 14px;
   font-size:12.5px;
   line-height:1.35;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg span {
+:where(:root[data-tool="calc"]) .upg span {
   white-space:nowrap;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg span b {
+:where(:root[data-tool="calc"]) .upg span b {
   font-family:var(--f-mono);
   font-weight:600;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg .gain {
+:where(:root[data-tool="calc"]) .upg .gain {
   color:var(--fg);
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg .neg {
+:where(:root[data-tool="calc"]) .upg .neg {
   color:var(--neg);
 }
 :where(:root[data-tool="calc"]) .upm,
@@ -15727,7 +15727,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   text-align:right;
   white-space:nowrap;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .uptoast {
+:where(:root[data-tool="calc"]) .uptoast {
   position:fixed;
   left:50%;
   bottom:18px;
@@ -15744,10 +15744,10 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-size:13.5px;
 }
 @media (max-width:420px) {
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi {
+  :where(:root[data-tool="calc"]) .upi {
     grid-template-columns:minmax(0,1fr) auto;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upn {
+  :where(:root[data-tool="calc"]) .upn {
     grid-row:1/3;
   }
   :where(:root[data-tool="calc"]) .upm,
@@ -15755,7 +15755,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
     grid-column:2;
     text-align:right;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi>.btn {
+  :where(:root[data-tool="calc"]) .upi>.btn {
     grid-column:1/-1;
     justify-self:start;
   }
@@ -15917,50 +15917,50 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   outline:2px solid var(--accent);
   outline-offset:1px;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw {
+:where(:root[data-tool="calc"]) .ucw {
   display:grid;
   grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
   gap:6px 16px;
   padding:4px 0 2px;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw label {
+:where(:root[data-tool="calc"]) .ucw label {
   display:grid;
   grid-template-columns:110px 1fr 34px;
   align-items:center;
   gap:8px;
   font-size:13px;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw input[type=range] {
+:where(:root[data-tool="calc"]) .ucw input[type=range] {
   width:100%;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw .v {
+:where(:root[data-tool="calc"]) .ucw .v {
   font-family:var(--mono,monospace);
   text-align:right;
   color:var(--muted);
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw .v.on {
+:where(:root[data-tool="calc"]) .ucw .v.on {
   color:var(--fg);
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw .hint {
+:where(:root[data-tool="calc"]) .ucw .hint {
   grid-column:1/-1;
   margin:2px 0 0;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth {
+:where(:root[data-tool="calc"]) .upi.pth {
   grid-template-columns:1.6em minmax(0,1fr) auto;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upnum {
+:where(:root[data-tool="calc"]) .upnum {
   font-family:var(--f-mono);
   font-size:13px;
   color:var(--muted);
   align-self:start;
   padding-top:1px;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upb {
+:where(:root[data-tool="calc"]) .upb {
   display:flex;
   gap:6px;
   justify-content:flex-end;
 }
-:where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .btn.ghost {
+:where(:root[data-tool="calc"]) .btn.ghost {
   background:transparent;
 }
 :where(:root[data-tool="calc"]) .uptot {
@@ -15973,21 +15973,21 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   border-top:1px solid var(--line);
 }
 @media (max-width:420px) {
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi:not(.pth)>.upb {
+  :where(:root[data-tool="calc"]) .upi:not(.pth)>.upb {
     grid-column:1/-1;
     justify-self:start;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth {
+  :where(:root[data-tool="calc"]) .upi.pth {
     grid-template-columns:1.4em minmax(0,1fr) auto;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upn {
+  :where(:root[data-tool="calc"]) .upi.pth .upn {
     grid-row:1/3;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upm,
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upp {
+  :where(:root[data-tool="calc"]) .upi.pth .upm,
+  :where(:root[data-tool="calc"]) .upi.pth .upp {
     grid-column:3;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth>.upb {
+  :where(:root[data-tool="calc"]) .upi.pth>.upb {
     grid-column:2/-1;
     justify-self:start;
   }
@@ -16216,11 +16216,11 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   margin-top:4px;
 }
 @media (max-width:420px) {
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upnum {
+  :where(:root[data-tool="calc"]) .upi.pth .upnum {
     grid-column:1;
     grid-row:1;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upn {
+  :where(:root[data-tool="calc"]) .upi.pth .upn {
     grid-column:2;
   }
   :where(:root[data-tool="calc"]) .uptot {
@@ -19572,56 +19572,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="dredgebuilds"]) .stale { margin:8px 0; padding:8px 12px; border:1px solid var(--warn, #d9a441); border-radius:8px; color:var(--warn, #d9a441); font-size:13px; }
 :where(:root[data-tool="dredgebuilds"]) .stale[hidden] { display:none; }
 
-/* ==== Tool: upgrade ===============================================
-    */
-:where(:root[data-tool="upgrade"]) #statBox {
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  margin-top:12px;
-}
-:where(:root[data-tool="upgrade"]) #statBox[hidden] {
-  display:none;
-}
-:where(:root[data-tool="upgrade"]) #statBox h3 {
-  margin:4px 0 0;
-  font-size:14px;
-}
-:where(:root[data-tool="upgrade"]) #statBox p {
-  margin:0;
-}
-:where(:root[data-tool="upgrade"]) #setBox p {
-  margin:12px 0 0;
-}
-:where(:root[data-tool="upgrade"]) .acts {
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px 12px;
-  align-items:center;
-  justify-content:space-between;
-}
-:where(:root[data-tool="upgrade"]) .grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
-  gap:10px 14px;
-}
-:where(:root[data-tool="upgrade"]) .fld {
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-  min-width:0;
-}
-:where(:root[data-tool="upgrade"]) .fld input,
-:where(:root[data-tool="upgrade"]) .fld select {
-  width:100%;
-  box-sizing:border-box;
-}
-:where(:root[data-tool="upgrade"]) .iso {
-  margin:8px 0;
-}
-:where(:root[data-tool="upgrade"]) .iso[hidden] {
-  display:none;
-}
 /* My setup: the line under Counting is always one row high, so the card doesn't jump */
 :where(:root[data-tool="calc"]) #isoNote {
   display:flex;
@@ -19673,7 +19623,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="buildcmp"]) .bsrc {
   min-height:36px;
 }
-:where(:root[data-tool="upgrade"]) #hint,
 :where(:root[data-tool="calc"]) #upHint {
   min-height:36px;
 }

@@ -79,8 +79,6 @@ function compute(S0){const S=S0||window.S;
   SLOTDEF.forEach(([k])=>{const v=S.slots[k];if(!v||!v.n)return;const x=EQB[v.n];if(!x)return;const entered=ptEnteredStats(v);if(entered){for(const [n,value] of Object.entries(entered))if(n in base)base[n]+=value;return}const mu=MUT[v.m||"None"]||MUTS[0];x.st.forEach(s=>{const n=s[0];if(!(n in base))return;base[n]+=eqVal(s,(v.l==="5"||v.l==="0"?"5":"6"),v.q??100,mu[1])});Object.entries(mu[2]).forEach(([n,a])=>base[n]+=a)});
   // at night, pieces with Night Luck (Dullahan's Curse) add it to their luck, scaled by stars, roll and mutation like any stat
   if(S.b.night)SLOTDEF.forEach(([k])=>{const v=S.slots[k];if(!v||!v.n)return;const x=EQB[v.n];if(!x)return;const s=x.st.find(s=>s[0]==="Night Luck");if(!s)return;const mu=MUT[v.m||"None"]||MUTS[0];base.Luck+=ptEnteredStats(v)?.["Night Luck"]??eqVal(s,(v.l==="5"||v.l==="0"?"5":"6"),v.q??100,mu[1])});
-  // What to upgrade, from typed stats: what unknown gear must be giving to reach those totals (ptUpgrade.solve)
-  if(S.given)Object.entries(S.given).forEach(([k,v])=>base[k]+=v);
   const flat=Object.fromEntries(STATS.map(s=>[s,0]));flat.Luck=Math.max(0,+S.n.flatLuck||0);
   // permanent quest luck (flat points): Lighthouse +3, Ancient +5, Spirits +50, Dredge Master +3 a quest, login Experience +5 a point
   flat.Luck+=(S.b.lighthouse?3:0)+(S.b.ancient?5:0)+(S.b.spirits?50:0)+3*Math.max(0,+S.n.dredge||0)+5*Math.max(0,+S.n.xp||0)+(TOMB[+S.n.tomb||0]||0);flat["Dig Strength"]=Math.max(0,+S.n.flatDig||0);
@@ -375,13 +373,11 @@ function upCandidates(){
     const d={};Object.keys(w).forEach(s=>{const v=(t[s]||0)-(now.tot[s]||0);if(Math.abs(v)>0.01)d[s]=v});
     if(c.kind==="Rune"&&c.name==="Volcanic"&&w["Size Boost"])d["Size Boost"]=sizeEff(t)-(t["Size Boost"]||0);
     if(!Object.keys(d).length)return;out.push({...c,gain,d,tot:t})};
-  // typed stats instead of gear (What to upgrade): every slot counts as empty, and tools only compare when yours is known
-  const given=!!base.given;
   // pans and shovels: straight from the shop
   const limited=p=>/limited/i.test(p.section||"")||!uMoney(p.price);
-  G.pans.forEach(p=>{if(p.name===S.pan||(given&&!S.pan))return;const st=clone(base);st.pan=p.name;
+  G.pans.forEach(p=>{if(p.name===S.pan)return;const st=clone(base);st.pan=p.name;
     add({kind:"Pan",name:p.name,where:p.location,money:uMoney(p.price),pans:0,limited:limited(p),state:st,apply:()=>{S.pan=p.name}})});
-  G.shovels.forEach(p=>{if(p.name===S.shovel||(given&&!S.shovel))return;const st=clone(base);st.shovel=p.name;
+  G.shovels.forEach(p=>{if(p.name===S.shovel)return;const st=clone(base);st.shovel=p.name;
     add({kind:"Shovel",name:p.name,where:p.location,money:uMoney(p.price),pans:0,limited:limited(p),state:st,apply:()=>{S.shovel=p.name}})});
   // equipment: the best slot for each piece. Rings can be worn more than once, so a ring you already wear
   // is still suggested for your other ring slots; only the slot that already holds it is skipped.
@@ -394,13 +390,12 @@ function upCandidates(){
       if(!best[x.n]||g>best[x.n].gain){const c=recipeCost(x);
         best[x.n]={kind:label,replaces:cur.n||"",name:x.n,rarity:x.r,money:x.cur==="$"?uMoney(x.price):0,
           other:x.cur!=="$"?fmt(uMoney(x.price),0)+" "+x.cur:"",limited:!!x.ev,pans:c.pans,unknown:c.unknown,gain:g,
-          raw:given?Object.fromEntries(x.st.map(s=>[s[0],eqVal(s,"6",100,1)])):null,
           state:st,apply:()=>{S.slots[k]=Object.assign({},S.slots[k],{n:x.n,l:"6",q:100})},
           recipe:(x.rec||[]).map(([q,n])=>q+"× "+n).join(", ")}}})});
   Object.values(best).forEach(c=>add(c));
   // the same ring in several slots: swap it into every ring slot it beats (weakest first) as one suggestion
   const ringK=SLOTDEF.filter(d=>d[2]==="Ring").map(d=>d[0]);
-  if(!given)EQ.filter(x=>x.slot==="Ring"&&best[x.n]&&!ONE_ONLY.has(x.n)).forEach(x=>{let st=clone(base),sc=s0;const used=[];
+  EQ.filter(x=>x.slot==="Ring"&&best[x.n]&&!ONE_ONLY.has(x.n)).forEach(x=>{let st=clone(base),sc=s0;const used=[];
     for(;;){let pick=null;ringK.forEach(k=>{const cur=st.slots[k]||{};if(cur.n===x.n)return;const t2=clone(st);t2.slots=Object.assign({},t2.slots,{[k]:{n:x.n,l:"6",q:100,m:cur.m||"None"}});
         const g=uGood(compute(t2).tot);if(g>sc+1e-9&&(!pick||g>pick.g))pick={k,g,t2,was:cur.n||"empty"}});
       if(!pick)break;st=pick.t2;sc=pick.g;used.push(pick)}
@@ -449,7 +444,7 @@ function upCandidates(){
   // museum: for each rarity row, the best mineral you don't display yet, in that row's emptiest or weakest slot
   // (at full size and no modifier; effort = pans to find one at your luck)
   // no museum yet (or "No museum"): start from an empty one, so its slots still get suggestions
-  const mb=given&&base.mus==="skip"?null:(base.mus&&base.mus!=="none"?musBoard(base):null)||blankBoard();
+  const mb=(base.mus&&base.mus!=="none"?musBoard(base):null)||blankBoard();
   const noMin=new Set(); // rarities with an empty display that no mineral left helps
   if(mb){const shown=new Set();MORDER.forEach(r=>(mb[r]||[]).forEach(sl=>{if(sl&&sl.m&&sl.m!=="Any")shown.add(String(sl.m).toLowerCase())}));
     MORDER.forEach(r=>{const row=Array.from({length:MSLOTS[r]},(_,i)=>(mb[r]||[])[i]||{m:null,u:"None"});
@@ -526,18 +521,6 @@ function renderUpList(){
   UPLAST=list}
 const fv2=(s,v)=>(v<0?"−":"+")+(PCT.has(s)?fmt(Math.abs(v),1)+"%":fmt(Math.abs(v),Math.abs(v)<10?1:0));
 let UPLAST=[],UPUNDO=null;
-// the same suggestions for the What to upgrade page: for My setup, or for a setup made from typed stats
-const upWith=(st,o,f)=>{const real=S;S=Object.assign(clone(st),{isoOff:[],only:null},o);try{return f()}finally{S=real}};
-window.ptUpgrade={goals:UGOALS,cats:UCAT,cat:c=>ucat(c),pans:G.pans.map(p=>p.name),shovels:G.shovels.map(p=>p.name),
-  museums:()=>musSources(),hasBoard:()=>Object.values(musBoard({mus:"board"})||{}).some(r=>(r||[]).some(sl=>sl&&sl.m)),
-  setup:()=>clone(S),totals:st=>compute(st).tot,
-  list:(st,o)=>upWith(st,o,upCandidates),tapNote:(st,o)=>upWith(st,o,tapNote),path:(st,o,n)=>upWith(st,o,()=>upPath(n)),
-  // gear points that bring the totals to the typed ones, under the boosts in st. Repeated because luck trinkets depend on other stats
-  solve:(st,t)=>{st=clone(st);st.mus=st.mus||"none";st.given={};if(S.museumBoard)st.museumBoard=clone(S.museumBoard);
-    for(let i=0;i<4;i++){const R=compute(st);Object.entries(t).forEach(([k,v])=>{const m=(1+R.pile[k])*(k==="Luck"?R.ev*R.luckMult:1);st.given[k]=(st.given[k]||0)+(v-R.tot[k])/m})}
-    return st},
-  use:(c,path)=>{if(path){const keep={};["upMode","upSkip","upGoal","upW","upEvent","upTap","isoOff","only"].forEach(k=>keep[k]=S[k]);Object.assign(S,clone(c.after),keep)}else c.apply();save();all()},
-  restore:st=>{Object.keys(S).forEach(k=>{if(!(k in st))delete S[k]});Object.assign(S,clone(st));save();all()}};
 $("showUp").addEventListener("change",()=>{S.showUp=$("showUp").checked;save();renderUp()});
 $("upTap").addEventListener("change",()=>{S.upTap=$("upTap").checked;save();renderUp()});
 document.addEventListener("click",e=>{

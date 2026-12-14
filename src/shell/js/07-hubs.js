@@ -8,7 +8,6 @@ const GROUPS = [
   ["g-build", "My build", "#14b8a6", true, [
       ["bestbuild", "Build advisor"],
       ["moneymaker", "Money maker"],
-      ["upgrade", "What to upgrade"],
       ["buildcmp", "Compare builds for a mineral"],
       ["loadcompare", "Compare museums & loadouts"],
       ["builds", "Build sheets"],

@@ -15583,7 +15583,7 @@
       padding-top:0;
     }
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .rst {
+  :where(:root[data-tool="calc"]) .rst {
     font:500 12px var(--f-body);
     margin-left:8px;
     padding:2px 9px;
@@ -15594,23 +15594,23 @@
     cursor:pointer;
     vertical-align:middle;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .rst.arm,
+  :where(:root[data-tool="calc"]) .rst.arm,
   :where(:root[data-tool="calc"]) #resetAll.arm {
     border-color:var(--neg);
     color:var(--neg);
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .iso {
+  :where(:root[data-tool="calc"]) .iso {
     display:flex;
     gap:8px;
     flex-wrap:wrap;
     align-items:center;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .isoc {
+  :where(:root[data-tool="calc"]) .isoc {
     display:flex;
     gap:5px;
     flex-wrap:wrap;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .isoc .chip {
+  :where(:root[data-tool="calc"]) .isoc .chip {
     font-size:12.5px;
     padding:3px 10px;
   }
@@ -15697,7 +15697,7 @@
     color:var(--muted);
     font-family:var(--f-mono);
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi {
+  :where(:root[data-tool="calc"]) .upi {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
     gap:4px 10px;
@@ -15705,44 +15705,44 @@
     padding:9px 2px;
     border-bottom:1px dashed var(--line);
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi:last-child {
+  :where(:root[data-tool="calc"]) .upi:last-child {
     border-bottom:0;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upn {
+  :where(:root[data-tool="calc"]) .upn {
     display:flex;
     flex-direction:column;
     gap:3px;
     min-width:0;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upn>b {
+  :where(:root[data-tool="calc"]) .upn>b {
     font-size:14px;
     line-height:1.25;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .uph {
+  :where(:root[data-tool="calc"]) .uph {
     font-size:11.5px;
     color:var(--muted);
     overflow:hidden;
     text-overflow:ellipsis;
     white-space:nowrap;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg {
+  :where(:root[data-tool="calc"]) .upg {
     display:flex;
     flex-wrap:wrap;
     gap:2px 14px;
     font-size:12.5px;
     line-height:1.35;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg span {
+  :where(:root[data-tool="calc"]) .upg span {
     white-space:nowrap;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg span b {
+  :where(:root[data-tool="calc"]) .upg span b {
     font-family:var(--f-mono);
     font-weight:600;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg .gain {
+  :where(:root[data-tool="calc"]) .upg .gain {
     color:var(--fg);
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upg .neg {
+  :where(:root[data-tool="calc"]) .upg .neg {
     color:var(--neg);
   }
   :where(:root[data-tool="calc"]) .upm,
@@ -15753,7 +15753,7 @@
     text-align:right;
     white-space:nowrap;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .uptoast {
+  :where(:root[data-tool="calc"]) .uptoast {
     position:fixed;
     left:50%;
     bottom:18px;
@@ -15770,10 +15770,10 @@
     font-size:13.5px;
   }
   @media (max-width:420px) {
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi {
+    :where(:root[data-tool="calc"]) .upi {
       grid-template-columns:minmax(0,1fr) auto;
     }
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upn {
+    :where(:root[data-tool="calc"]) .upn {
       grid-row:1/3;
     }
     :where(:root[data-tool="calc"]) .upm,
@@ -15781,7 +15781,7 @@
       grid-column:2;
       text-align:right;
     }
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi>.btn {
+    :where(:root[data-tool="calc"]) .upi>.btn {
       grid-column:1/-1;
       justify-self:start;
     }
@@ -15943,50 +15943,50 @@
     outline:2px solid var(--accent);
     outline-offset:1px;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw {
+  :where(:root[data-tool="calc"]) .ucw {
     display:grid;
     grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
     gap:6px 16px;
     padding:4px 0 2px;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw label {
+  :where(:root[data-tool="calc"]) .ucw label {
     display:grid;
     grid-template-columns:110px 1fr 34px;
     align-items:center;
     gap:8px;
     font-size:13px;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw input[type=range] {
+  :where(:root[data-tool="calc"]) .ucw input[type=range] {
     width:100%;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw .v {
+  :where(:root[data-tool="calc"]) .ucw .v {
     font-family:var(--mono,monospace);
     text-align:right;
     color:var(--muted);
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw .v.on {
+  :where(:root[data-tool="calc"]) .ucw .v.on {
     color:var(--fg);
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .ucw .hint {
+  :where(:root[data-tool="calc"]) .ucw .hint {
     grid-column:1/-1;
     margin:2px 0 0;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth {
+  :where(:root[data-tool="calc"]) .upi.pth {
     grid-template-columns:1.6em minmax(0,1fr) auto;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upnum {
+  :where(:root[data-tool="calc"]) .upnum {
     font-family:var(--f-mono);
     font-size:13px;
     color:var(--muted);
     align-self:start;
     padding-top:1px;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upb {
+  :where(:root[data-tool="calc"]) .upb {
     display:flex;
     gap:6px;
     justify-content:flex-end;
   }
-  :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .btn.ghost {
+  :where(:root[data-tool="calc"]) .btn.ghost {
     background:transparent;
   }
   :where(:root[data-tool="calc"]) .uptot {
@@ -15999,21 +15999,21 @@
     border-top:1px solid var(--line);
   }
   @media (max-width:420px) {
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi:not(.pth)>.upb {
+    :where(:root[data-tool="calc"]) .upi:not(.pth)>.upb {
       grid-column:1/-1;
       justify-self:start;
     }
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth {
+    :where(:root[data-tool="calc"]) .upi.pth {
       grid-template-columns:1.4em minmax(0,1fr) auto;
     }
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upn {
+    :where(:root[data-tool="calc"]) .upi.pth .upn {
       grid-row:1/3;
     }
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upm,
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upp {
+    :where(:root[data-tool="calc"]) .upi.pth .upm,
+    :where(:root[data-tool="calc"]) .upi.pth .upp {
       grid-column:3;
     }
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth>.upb {
+    :where(:root[data-tool="calc"]) .upi.pth>.upb {
       grid-column:2/-1;
       justify-self:start;
     }
@@ -16242,11 +16242,11 @@
     margin-top:4px;
   }
   @media (max-width:420px) {
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upnum {
+    :where(:root[data-tool="calc"]) .upi.pth .upnum {
       grid-column:1;
       grid-row:1;
     }
-    :where(:root:is([data-tool="calc"],[data-tool="upgrade"])) .upi.pth .upn {
+    :where(:root[data-tool="calc"]) .upi.pth .upn {
       grid-column:2;
     }
     :where(:root[data-tool="calc"]) .uptot {
@@ -19598,56 +19598,6 @@
   :where(:root[data-tool="dredgebuilds"]) .stale { margin:8px 0; padding:8px 12px; border:1px solid var(--warn, #d9a441); border-radius:8px; color:var(--warn, #d9a441); font-size:13px; }
   :where(:root[data-tool="dredgebuilds"]) .stale[hidden] { display:none; }
 
-  /* ==== Tool: upgrade ===============================================
-      */
-  :where(:root[data-tool="upgrade"]) #statBox {
-    display:flex;
-    flex-direction:column;
-    gap:12px;
-    margin-top:12px;
-  }
-  :where(:root[data-tool="upgrade"]) #statBox[hidden] {
-    display:none;
-  }
-  :where(:root[data-tool="upgrade"]) #statBox h3 {
-    margin:4px 0 0;
-    font-size:14px;
-  }
-  :where(:root[data-tool="upgrade"]) #statBox p {
-    margin:0;
-  }
-  :where(:root[data-tool="upgrade"]) #setBox p {
-    margin:12px 0 0;
-  }
-  :where(:root[data-tool="upgrade"]) .acts {
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px 12px;
-    align-items:center;
-    justify-content:space-between;
-  }
-  :where(:root[data-tool="upgrade"]) .grid {
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
-    gap:10px 14px;
-  }
-  :where(:root[data-tool="upgrade"]) .fld {
-    display:flex;
-    flex-direction:column;
-    gap:4px;
-    min-width:0;
-  }
-  :where(:root[data-tool="upgrade"]) .fld input,
-  :where(:root[data-tool="upgrade"]) .fld select {
-    width:100%;
-    box-sizing:border-box;
-  }
-  :where(:root[data-tool="upgrade"]) .iso {
-    margin:8px 0;
-  }
-  :where(:root[data-tool="upgrade"]) .iso[hidden] {
-    display:none;
-  }
   /* My setup: the line under Counting is always one row high, so the card doesn't jump */
   :where(:root[data-tool="calc"]) #isoNote {
     display:flex;
@@ -19699,7 +19649,6 @@
   :where(:root[data-tool="buildcmp"]) .bsrc {
     min-height:36px;
   }
-  :where(:root[data-tool="upgrade"]) #hint,
   :where(:root[data-tool="calc"]) #upHint {
     min-height:36px;
   }
@@ -23828,236 +23777,6 @@ document.addEventListener("click", (e) => {
 });
 const drawSkips = () => {};
 document.addEventListener("pt-skips", (e) => { try { drawBoosts(); } catch (err) {} if (e.detail && e.detail.rerun && LAST && !$("run").disabled) $("run").click(); });
-<\/script>
-<\/body>
-<\/html>
-`,
-    upgrade:
-      `<!doctype html>
-<html lang="en" data-tool="upgrade">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What to upgrade<\/title>
-
-%%COMMON%%
-<\/head>
-<body>
-<div class="wrap">
-  <header>
-    <h1>What to upgrade<\/h1>
-    <p class="lede">What to get next for the stat you want. Type your stats, or use the gear in My setup.<\/p>
-  <\/header>
-  <section class="card">
-    <div class="chips" id="mode" role="group" aria-label="Work it out from"><\/div>
-    <div id="statBox">
-      <div class="acts"><span class="hint">Type the totals the game shows you. Leave out what you don't know.<\/span><button type="button" class="btn sm" id="fill">Copy from My setup<\/button><\/div>
-      <div class="grid" id="stats"><\/div>
-      <h3>Optional, for a closer answer<\/h3>
-      <div class="grid">
-        <label class="fld"><span class="lab">Museum<\/span><select id="mus"><\/select><\/label>
-        <label class="fld"><span class="lab">Pan<\/span><select id="pan"><\/select><\/label>
-        <label class="fld"><span class="lab">Shovel<\/span><select id="shovel"><\/select><\/label>
-      <\/div>
-      <p class="hint" id="musH"><\/p>
-      <div class="iso"><span class="lab">Already in those stats<\/span><span id="on" class="isoc"><\/span><\/div>
-    <\/div>
-    <div id="setBox"><p class="hint">Uses the pan, shovel, equipment, museum and boosts in My setup. <button type="button" class="rst" id="openSet">Open My setup<\/button><\/p><\/div>
-  <\/section>
-  <section class="card">
-    <h2>What to get<\/h2>
-    <div class="iso"><span class="lab">Goal<\/span><span id="goal" class="isoc"><\/span><\/div>
-    <div id="custom" class="ucw" hidden><\/div>
-    <div class="iso" id="sortRow"><span class="lab">Show<\/span><span id="sort" class="isoc"><\/span><\/div>
-    <div class="iso" id="catRow"><span class="lab">Type<\/span><span id="cat" class="isoc"><\/span><\/div>
-    <div id="got" class="iso" hidden><\/div>
-    <div id="list"><p class="hint">Loading…<\/p><\/div>
-    <p class="hint" id="hint"><\/p>
-  <\/section>
-  <section class="card" id="worth" hidden>
-    <h2>Which stat to raise<\/h2>
-    <p class="hint">What 10% more of one stat does to your luck efficiency: luck × minerals per pan × pans per minute.<\/p>
-    <div class="tw"><table class="r"><thead><tr><th>Stat<\/th><th>10% more<\/th><th>Luck efficiency<\/th><\/tr><\/thead><tbody id="worthB"><\/tbody><\/table><\/div>
-    <p class="hint" id="worthH"><\/p>
-  <\/section>
-  <p class="foot">Equipment is shown at 6★ and 100% quality. Last edited 14/12/26, Made by @__coastal<\/p>
-<\/div>
-<script>// ---- What to upgrade: suggestions from typed stats alone, or from the gear in My setup ----
-// The suggestions themselves come from My setup's engine (ptUpgrade in calc/script.js), so both always agree.
-const $ = (id) => document.getElementById(id);
-const PW = window.parent;
-%%MONEYMODEL%%
-let S = { mode: "stats", goal: "Luck", w: { Luck: 1 }, cat: "all", sort: "list", event: false, tap: false, t: {}, mus: "", pan: "", shovel: "", got: [], skip: [] };
-try { Object.assign(S, JSON.parse(localStorage.getItem("pt-upgrade") || "{}")); } catch (e) {}
-const save = () => { try { localStorage.setItem("pt-upgrade", JSON.stringify(S)); } catch (e) {} };
-const STATS = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"];
-const PCTS = new Set(["Size Boost", "Modifier Boost", "Sell Boost", "Dig Speed", "Shake Speed"]);
-const fmtN = (n, d) => Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
-const val = (s, v) => fmtN(Math.abs(v), Math.abs(v) < 10 ? 1 : 0) + (PCTS.has(s) ? "%" : "");
-const signed = (s, v) => (v < 0 ? "−" : "+") + val(s, v);
-let U = null, LAST = [], UNDO = null;
-
-// ---- typed stats ----
-const typed = () => Object.fromEntries(STATS.filter((s) => S.t[s] !== "" && S.t[s] != null && isFinite(+S.t[s]) && +S.t[s] >= 0).map((s) => [s, +S.t[s]]));
-const TOTEMS = { "Luck Totem": "luckTotem", "Strength Totem": "strTotem", "Luminant Totem": "lumTotem", "XP Cookie": "cookie" };
-const RFLAG = { Sunblessed: "sun", Abyssal: "sun", Solitude: "solo", Purity: "purity", Veteran: "vet" };
-const gotKey = (c) => (/^(Ring|Necklace|Charm)/.test(c.kind) ? "Gear" : c.kind) + "|" + c.name;
-// a setup with no gear in it: only the things said to be on. The engine adds whatever is missing to reach the typed totals
-function typedState() {
-  const st = { pan: S.pan, shovel: S.shovel, slots: {}, mus: S.mus, b: { trader: true }, n: { friendTotem: -1, friends: 0, mastery: 0, flatLuck: 0, flatDig: 0 }, pots: [], runes: [], cons: [] };
-  S.got.forEach((g) => {
-    const [k, n] = g.split("|");
-    if (TOTEMS[n]) st.b[TOTEMS[n]] = true;
-    else if (k === "Potion") st.pots.push(n);
-    else if (k === "Consumable") st.cons.push(n);
-    else if (k === "Trinket") { st.trinket = n.replace(/ \\((max|average) roll\\)$/, ""); st.trkMax = /\\(max roll\\)/.test(n); }
-    else if (k === "Rune") { st.runes.push(n); if (RFLAG[n]) st.b[RFLAG[n]] = true; }
-  });
-  return U.solve(st, typed());
-}
-const NAMES = { "Dig Speed": "Dig Speed (%)", "Shake Speed": "Shake Speed (%)", "Size Boost": "Size Boost (%)", "Modifier Boost": "Modifier Boost (%)", "Sell Boost": "Sell Boost (%)" };
-const EX = { Luck: 120000, Capacity: 9000, "Size Boost": 600, "Modifier Boost": 400, "Sell Boost": 1200, "Dig Strength": 6000, "Dig Speed": 400, "Shake Strength": 900, "Shake Speed": 1200 };
-function drawInputs() {
-  $("stats").innerHTML = STATS.map((s) => \`<label class="fld"><span class="lab">\${NAMES[s] || s}<\/span><input type="number" min="0" inputmode="decimal" data-st="\${s}" value="\${esc(S.t[s] ?? "")}" placeholder="e.g. \${EX[s]}"><\/label>\`).join("");
-}
-function drawPicks() {
-  const opt = (l, cur) => l.map(([v, n]) => \`<option value="\${esc(v)}"\${v === cur ? " selected" : ""}>\${esc(n)}<\/option>\`).join("");
-  const src = [["skip", "Not sure, leave it out"], ...U.museums()];
-  if (!src.some((x) => x[0] === S.mus)) S.mus = U.hasBoard() ? "board" : "skip";
-  $("mus").innerHTML = opt(src, S.mus);
-  $("pan").innerHTML = opt([["", "Not picked"], ...U.pans.map((n) => [n, n])], S.pan);
-  $("shovel").innerHTML = opt([["", "Not picked"], ...U.shovels.map((n) => [n, n])], S.shovel);
-  $("musH").textContent = (S.mus === "skip" ? "Museum boosts multiply what your gear gives, so with no museum picked the gains shown for gear are lower than you'd really get. " : "") + (!S.pan || !S.shovel ? "Pans and shovels are only suggested once you pick the one you use." : "");
-  $("on").innerHTML = Object.keys(TOTEMS).slice(0, 3).map((n) => \`<button type="button" class="chip" data-on="\${n}" aria-pressed="\${S.got.includes("Totem|" + n)}">\${n}<\/button>\`).join("");
-}
-
-// ---- goal ----
-const chip = (a, v, n, on, t) => \`<button type="button" class="chip" data-\${a}="\${esc(v)}" aria-pressed="\${!!on}"\${t ? \` title="\${esc(t)}"\` : ""}>\${esc(n)}<\/button>\`;
-const customW = () => { const o = {}; STATS.forEach((s) => { if (+S.w[s] > 0) o[s] = +S.w[s]; }); return Object.keys(o).length ? o : { Luck: 1 }; };
-const goalW = () => (S.goal === "Custom" ? customW() : (U.goals.find((g) => g[0] === S.goal) || U.goals[0])[1]);
-function drawGoal() {
-  $("goal").innerHTML = [...U.goals.map((g) => g[0]), "Custom"].map((n) => chip("goal", n, n, S.goal === n)).join("");
-  $("custom").hidden = S.goal !== "Custom";
-  $("custom").innerHTML = S.goal !== "Custom" ? "" : STATS.map((s) => { const v = +S.w[s] || 0; return \`<label><span style="color:var(--pt-no-stat,\${statHex(s)})">\${s}<\/span><input type="range" min="0" max="5" step="0.5" value="\${v}" data-w="\${s}" aria-label="\${s} weight"><span class="v\${v ? " on" : ""}">\${v || "off"}<\/span><\/label>\`; }).join("") + \`<p class="hint">A higher number makes that stat count for more.<\/p>\`;
-  const path = S.mode === "setup" && S.sort === "path";
-  $("sort").innerHTML = (S.mode === "setup" ? chip("sort", "list", "Top 10", !path) + chip("sort", "path", "Upgrade path", path) : "") + chip("event", "1", "Include event gear", S.event, "Event and limited-time gear you can't just go and get") + chip("tap", "1", "Keep it one tap", S.tap, "Leaves out upgrades that would stop a full pan filling in one dig");
-  $("cat").innerHTML = U.cats.map(([v, n]) => chip("cat", v, n, S.cat === v)).join("");
-  // the path uses every type: the row stays, greyed out, so the list doesn't jump
-  $("cat").querySelectorAll("button").forEach((b) => { b.disabled = path; if (path) b.title = "The upgrade path uses every type"; });
-}
-
-// ---- the list ----
-function row(c, i, btns, w) {
-  const gains = Object.entries(c.d).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([s, v]) => \`<span class="\${v < 0 ? "neg" : "gain"}">\${esc(s)} <b>\${signed(s, v)}<\/b><\/span>\`).join("");
-  const gear = S.mode === "stats" && /^(Ring|Necklace|Charm)/.test(c.kind), kind = gear ? c.kind.replace(/ \\d+$/, "") : c.kind;
-  const one = Object.keys(w).length === 1 ? Object.keys(w)[0] : "";
-  const beats = gear && one && c.raw && c.raw[one] > 0 ? \`<span>Beats any \${kind.toLowerCase()} that gives under <b>\${val(one, c.raw[one])}<\/b><\/span>\` : "";
-  const meta = [kind + (c.replaces ? \` (instead of \${c.replaces})\` : ""), c.where, c.recipe, c.unknown && c.recipe ? "some materials aren't panned" : ""].filter(Boolean).join(", ");
-  return \`<div class="upi\${S.mode === "setup" && S.sort === "path" ? " pth" : ""}">\${S.mode === "setup" && S.sort === "path" ? \`<span class="upnum">\${i + 1}<\/span>\` : ""}<span class="upn"><b>\${esc(c.name)}<\/b><span class="uph" title="\${esc(meta)}">\${esc(meta)}<\/span><span class="upg">\${gains}\${beats}<\/span><\/span><span class="upb">\${btns}<\/span><\/div>\`;
-}
-const bare = (c) => c.kind.replace(/ \\d+$/, "") + "|" + c.name;
-function drawList() {
-  if (!U) return;
-  const all = goalW(); let w = all, st, none = [];
-  LAST = [];
-  $("got").hidden = true;
-  if (S.mode === "stats") {
-    const t = typed();
-    none = Object.keys(all).filter((s) => !(t[s] > 0));
-    w = Object.fromEntries(Object.entries(all).filter(([s]) => t[s] > 0));
-    const got = S.got.filter((g) => !/^Totem\\|(Luck|Strength|Luminant) Totem$/.test(g));
-    $("got").hidden = !got.length;
-    $("got").innerHTML = \`<span class="lab">You have<\/span><span class="isoc">\${got.map((g) => \`<button type="button" class="chip" data-ungot="\${esc(g)}" aria-pressed="true" title="Take it off this list">\${esc(g.split("|")[1])} ×<\/button>\`).join("")}<\/span>\`;
-    if (!Object.keys(w).length) { $("list").innerHTML = \`<p class="hint">Type your \${esc(none.join(" or "))} above to see what raises it.<\/p>\`; $("hint").textContent = ""; return; }
-    st = typedState();
-  } else st = U.setup();
-  // one tap needs both stats to judge by
-  const tt = S.tap && S.mode === "stats" ? typed() : null, noTap = tt ? ["Dig Strength", "Capacity"].filter((s) => !(tt[s] > 0)) : [];
-  const o = { upGoal: "Custom", upW: w, upEvent: S.event, upSkip: S.skip, upTap: S.tap && !noTap.length };
-  if (S.mode === "setup" && S.sort === "path") {
-    LAST = U.path(st, o, 8);
-    $("list").innerHTML = LAST.map((c, i) => row(c, i, \`<button type="button" class="btn sm" data-upto="\${i}">\${i ? "Do 1–" + (i + 1) : "Do it"}<\/button><button type="button" class="btn sm ghost" data-skip="\${i}" title="Leave this out and work the path out again">Skip<\/button>\`, w)).join("");
-    $("hint").innerHTML = "Each step is picked after the ones above it are done. Doing a step changes My setup." + (S.skip.length ? \` <button type="button" class="rst" data-unskip>Bring back \${S.skip.length} skipped<\/button>\` : "");
-  } else {
-    LAST = U.list(st, o).filter((c) => (S.cat === "all" || U.cat(c) === S.cat) && (S.mode === "setup" || !S.got.includes(gotKey(c)))).slice(0, 10);
-    $("list").innerHTML = LAST.map((c, i) => row(c, i, S.mode === "setup" ? \`<button type="button" class="btn sm" data-try="\${i}" title="Puts it in My setup">Try it<\/button>\` : U.cat(c) === "museum" || /^(Pan|Shovel)/.test(c.kind) ? "" : \`<button type="button" class="btn sm" data-have="\${i}" title="Leaves it out, and counts it as part of your stats">I have it<\/button>\`, w)).join("");
-    $("hint").textContent = S.mode === "setup" ? "These are alternatives, so try one at a time. Try it puts it in My setup." : "Gear gains are for an empty slot. If the slot is full, you gain the difference between the two pieces." + (none.length ? \` \${none.join(", ")} \${none.length > 1 ? "aren't" : "isn't"} counted until you type \${none.length > 1 ? "them" : "it"} in.\` : "");
-  }
-  if (S.tap) $("hint").insertAdjacentHTML("afterbegin", noTap.length ? \`<b>Keep it one tap needs your \${noTap.join(" and ")}.<\/b> Type \${noTap.length > 1 ? "them" : "it"} in above. \` : U.tapNote(st, o));
-  if (!LAST.length) $("list").innerHTML = \`<p class="hint">Nothing here beats what you already have for this goal\${o.upTap ? " and keeps it one tap" : ""}.<\/p>\`;
-}
-
-// ---- which stat to raise ----
-const NEED = ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"];
-function drawWorth() {
-  if (!U) return;
-  const t = S.mode === "stats" ? typed() : U.totals(U.setup());
-  const ok = NEED.every((s) => t[s] > 0);
-  $("worth").hidden = false;
-  if (!ok) { $("worthB").innerHTML = ""; $("worth").querySelector(".tw").hidden = true; $("worthH").textContent = \`Needs your \${NEED.filter((s) => !(t[s] > 0)).join(", ")}.\`; return; }
-  $("worth").querySelector(".tw").hidden = false;
-  const cr = t.crit || 0, eff = (x0) => { const x = { ...x0, crit: cr }; return (x.Luck * panItems(x.Capacity)) / panTime(x); }, e0 = eff(t);
-  const R = NEED.map((s) => ({ s, to: t[s] * 1.1, g: (eff({ ...t, [s]: t[s] * 1.1 }) / e0 - 1) * 100 })).sort((a, b) => b.g - a.g);
-  $("worthB").innerHTML = R.map((r) => \`<tr><td>\${r.s}<\/td><td>\${val(r.s, t[r.s])} → \${val(r.s, r.to)}<\/td><td>\${Math.abs(r.g) < 0.05 ? "no change" : (r.g < 0 ? "−" : "+") + fmtN(Math.abs(r.g), 1) + "%"}<\/td><\/tr>\`).join("");
-  // the next whole dig or shake you could save
-  const step = (n, f, s, name) => { if (n < 2) return ""; let lo = t[s], hi = t.Capacity * 2; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; f({ ...t, crit: cr, [s]: m }) < n ? (hi = m) : (lo = m); } const need = Math.ceil(hi - 1e-6); return \`\${fmtN(need, 0)} \${s} takes you from \${digsTxt(n)} \${name}s to \${digsTxt(f({ ...t, crit: cr, [s]: need }))} (+\${fmtN((eff({ ...t, [s]: need }) / e0 - 1) * 100, 1)}%).\`; };
-  const d = digsOf(t), k = shakesOf(t);
-  $("worthH").textContent = [\`You fill the pan in \${digsTxt(d)} dig\${d > 1 ? "s" : ""}\${d % 1 ? " on average" : ""} and empty it in \${k} shake\${k > 1 ? "s" : ""}.\`, step(d, digsOf, "Dig Strength", "dig"), step(k, shakesOf, "Shake Strength", "shake")].filter(Boolean).join(" ");
-}
-
-// ---- drawing and clicks ----
-function draw() {
-  $("mode").innerHTML = chip("mode", "stats", "Just my stats", S.mode === "stats") + chip("mode", "setup", "My setup", S.mode === "setup");
-  $("statBox").hidden = S.mode !== "stats"; $("setBox").hidden = S.mode !== "setup";
-  if (!U) return;
-  if (S.mode === "stats") drawPicks();
-  drawGoal(); drawList(); drawWorth();
-}
-let T = 0;
-const later = () => { clearTimeout(T); T = setTimeout(() => { drawList(); drawWorth(); }, 200); };
-const go = (p) => { Object.assign(S, p); save(); draw(); };
-function undoToast(msg) {
-  let d = document.querySelector(".uptoast"); if (!d) { d = document.createElement("div"); d.className = "uptoast"; document.body.appendChild(d); }
-  d.innerHTML = \`\${esc(msg)} <button type="button" class="btn sm" data-undo>Undo<\/button>\`; d.hidden = false;
-  clearTimeout(undoToast.t); undoToast.t = setTimeout(() => (d.hidden = true), 6000);
-}
-document.addEventListener("input", (e) => {
-  const a = e.target.closest("[data-st]"); if (a) { S.t[a.dataset.st] = a.value; save(); later(); return; }
-  const r = e.target.closest("[data-w]"); if (r) { S.w[r.dataset.w] = +r.value; const v = r.parentElement.querySelector(".v"); v.textContent = +r.value || "off"; v.classList.toggle("on", +r.value > 0); save(); later(); }
-});
-["mus", "pan", "shovel"].forEach((k) => $(k).addEventListener("change", () => go({ [k]: $(k).value })));
-$("openSet").onclick = () => PW.ptOpenTool("calc");
-$("fill").onclick = () => {
-  if (!U) return;
-  const t = U.totals(U.setup()); STATS.forEach((s) => (S.t[s] = t[s] > 0 ? String(Math.round(t[s] * 10) / 10) : "")); save(); drawInputs(); draw();
-};
-document.addEventListener("click", (e) => {
-  const at = (a) => { const b = e.target.closest(\`[data-\${a}]\`); return b ? b.dataset[a] : null; };
-  let v;
-  if ((v = at("mode")) != null) return go({ mode: v });
-  if (!U) return;
-  if ((v = at("goal")) != null) return go({ goal: v });
-  if ((v = at("cat")) != null) return go({ cat: v });
-  if ((v = at("sort")) != null) return go({ sort: v });
-  if (at("event") != null) return go({ event: !S.event });
-  if (at("tap") != null) return go({ tap: !S.tap });
-  if ((v = at("on")) != null) { const k = "Totem|" + v; return go({ got: S.got.includes(k) ? S.got.filter((x) => x !== k) : [...S.got, k] }); }
-  if ((v = at("ungot")) != null) return go({ got: S.got.filter((x) => x !== v) });
-  if ((v = at("have")) != null) { const c = LAST[+v]; if (!c) return; const k = gotKey(c); return go({ got: [...S.got.filter((x) => !(c.kind === "Trinket" && x.startsWith("Trinket|"))), k] }); }
-  if ((v = at("skip")) != null) { const c = LAST[+v]; if (c) go({ skip: [...S.skip, c.kind + "|" + c.name] }); return; }
-  if (at("unskip") != null) return go({ skip: [] });
-  if ((v = at("try")) != null) { const c = LAST[+v]; if (!c) return; UNDO = U.setup(); U.use(c); draw(); undoToast(\`\${c.name} is in My setup\`); return; }
-  if ((v = at("upto")) != null) { const c = LAST[+v]; if (!c) return; UNDO = U.setup(); U.use(c, true); draw(); undoToast(+v ? \`Steps 1–\${+v + 1} are in My setup\` : \`\${c.name} is in My setup\`); return; }
-  if (at("undo") != null && UNDO) { U.restore(UNDO); UNDO = null; document.querySelector(".uptoast").hidden = true; draw(); }
-});
-drawInputs(); draw();
-(async () => {
-  try { U = (await PW.ptCalcWin()).ptUpgrade; } catch (e) {}
-  if (!U) { $("list").innerHTML = '<p class="hint">Couldn\\'t load the suggestions. Reload the page to try again.<\/p>'; return; }
-  draw();
-})();
-// My setup or the museum may have changed while this page was in the background
-window.ptRefresh = () => { if (U) draw(); };
 <\/script>
 <\/body>
 <\/html>
@@ -32996,7 +32715,6 @@ render();
           <div class="iso"><span class="lab">Type<\/span><span id="upCat" class="isoc"><\/span><\/div>
           <div id="upList"><\/div>
           <p class="hint" id="upHint"><\/p>
-          <p class="hint">Don't want to enter your gear? <button type="button" class="rst" onclick="parent.ptOpenTool('upgrade')">What to upgrade<\/button> works from your stats alone.<\/p>
         <\/div><\/section>
       <section class="card"><div class="bkh"><h2>Stats breakdown<\/h2><div class="lvl"><input type="range" id="brkLvl" min="0" max="2" step="1" aria-label="How much detail" aria-valuetext=""><div class="lvlt" aria-hidden="true"><button type="button" data-lvl="0">Just stats<\/button><button type="button" data-lvl="1">Semi<\/button><button type="button" data-lvl="2">Full breakdown<\/button><\/div><\/div><\/div><div id="brkBody"><p class="hint">Every stat is <b>flat points × a multiplier<\/b>. Flat points come from your pan, shovel, rings and potions; the multiplier starts at ×1 and museum displays, totems and other boosts add to it. Each line is what that one source adds. Click a source to count only that part. Pick which stats show here with the Breakdown switches in Your stats.<\/p><div id="parts"><\/div><\/div><\/section>
       <section class="card"><div class="bkh"><h2>Stats spread<\/h2><button type="button" class="btn" id="spSet" hidden>Set as my stats<\/button><\/div>
@@ -33089,8 +32807,6 @@ function compute(S0){const S=S0||window.S;
   SLOTDEF.forEach(([k])=>{const v=S.slots[k];if(!v||!v.n)return;const x=EQB[v.n];if(!x)return;const entered=ptEnteredStats(v);if(entered){for(const [n,value] of Object.entries(entered))if(n in base)base[n]+=value;return}const mu=MUT[v.m||"None"]||MUTS[0];x.st.forEach(s=>{const n=s[0];if(!(n in base))return;base[n]+=eqVal(s,(v.l==="5"||v.l==="0"?"5":"6"),v.q??100,mu[1])});Object.entries(mu[2]).forEach(([n,a])=>base[n]+=a)});
   // at night, pieces with Night Luck (Dullahan's Curse) add it to their luck, scaled by stars, roll and mutation like any stat
   if(S.b.night)SLOTDEF.forEach(([k])=>{const v=S.slots[k];if(!v||!v.n)return;const x=EQB[v.n];if(!x)return;const s=x.st.find(s=>s[0]==="Night Luck");if(!s)return;const mu=MUT[v.m||"None"]||MUTS[0];base.Luck+=ptEnteredStats(v)?.["Night Luck"]??eqVal(s,(v.l==="5"||v.l==="0"?"5":"6"),v.q??100,mu[1])});
-  // What to upgrade, from typed stats: what unknown gear must be giving to reach those totals (ptUpgrade.solve)
-  if(S.given)Object.entries(S.given).forEach(([k,v])=>base[k]+=v);
   const flat=Object.fromEntries(STATS.map(s=>[s,0]));flat.Luck=Math.max(0,+S.n.flatLuck||0);
   // permanent quest luck (flat points): Lighthouse +3, Ancient +5, Spirits +50, Dredge Master +3 a quest, login Experience +5 a point
   flat.Luck+=(S.b.lighthouse?3:0)+(S.b.ancient?5:0)+(S.b.spirits?50:0)+3*Math.max(0,+S.n.dredge||0)+5*Math.max(0,+S.n.xp||0)+(TOMB[+S.n.tomb||0]||0);flat["Dig Strength"]=Math.max(0,+S.n.flatDig||0);
@@ -33385,13 +33101,11 @@ function upCandidates(){
     const d={};Object.keys(w).forEach(s=>{const v=(t[s]||0)-(now.tot[s]||0);if(Math.abs(v)>0.01)d[s]=v});
     if(c.kind==="Rune"&&c.name==="Volcanic"&&w["Size Boost"])d["Size Boost"]=sizeEff(t)-(t["Size Boost"]||0);
     if(!Object.keys(d).length)return;out.push({...c,gain,d,tot:t})};
-  // typed stats instead of gear (What to upgrade): every slot counts as empty, and tools only compare when yours is known
-  const given=!!base.given;
   // pans and shovels: straight from the shop
   const limited=p=>/limited/i.test(p.section||"")||!uMoney(p.price);
-  G.pans.forEach(p=>{if(p.name===S.pan||(given&&!S.pan))return;const st=clone(base);st.pan=p.name;
+  G.pans.forEach(p=>{if(p.name===S.pan)return;const st=clone(base);st.pan=p.name;
     add({kind:"Pan",name:p.name,where:p.location,money:uMoney(p.price),pans:0,limited:limited(p),state:st,apply:()=>{S.pan=p.name}})});
-  G.shovels.forEach(p=>{if(p.name===S.shovel||(given&&!S.shovel))return;const st=clone(base);st.shovel=p.name;
+  G.shovels.forEach(p=>{if(p.name===S.shovel)return;const st=clone(base);st.shovel=p.name;
     add({kind:"Shovel",name:p.name,where:p.location,money:uMoney(p.price),pans:0,limited:limited(p),state:st,apply:()=>{S.shovel=p.name}})});
   // equipment: the best slot for each piece. Rings can be worn more than once, so a ring you already wear
   // is still suggested for your other ring slots; only the slot that already holds it is skipped.
@@ -33404,13 +33118,12 @@ function upCandidates(){
       if(!best[x.n]||g>best[x.n].gain){const c=recipeCost(x);
         best[x.n]={kind:label,replaces:cur.n||"",name:x.n,rarity:x.r,money:x.cur==="$"?uMoney(x.price):0,
           other:x.cur!=="$"?fmt(uMoney(x.price),0)+" "+x.cur:"",limited:!!x.ev,pans:c.pans,unknown:c.unknown,gain:g,
-          raw:given?Object.fromEntries(x.st.map(s=>[s[0],eqVal(s,"6",100,1)])):null,
           state:st,apply:()=>{S.slots[k]=Object.assign({},S.slots[k],{n:x.n,l:"6",q:100})},
           recipe:(x.rec||[]).map(([q,n])=>q+"× "+n).join(", ")}}})});
   Object.values(best).forEach(c=>add(c));
   // the same ring in several slots: swap it into every ring slot it beats (weakest first) as one suggestion
   const ringK=SLOTDEF.filter(d=>d[2]==="Ring").map(d=>d[0]);
-  if(!given)EQ.filter(x=>x.slot==="Ring"&&best[x.n]&&!ONE_ONLY.has(x.n)).forEach(x=>{let st=clone(base),sc=s0;const used=[];
+  EQ.filter(x=>x.slot==="Ring"&&best[x.n]&&!ONE_ONLY.has(x.n)).forEach(x=>{let st=clone(base),sc=s0;const used=[];
     for(;;){let pick=null;ringK.forEach(k=>{const cur=st.slots[k]||{};if(cur.n===x.n)return;const t2=clone(st);t2.slots=Object.assign({},t2.slots,{[k]:{n:x.n,l:"6",q:100,m:cur.m||"None"}});
         const g=uGood(compute(t2).tot);if(g>sc+1e-9&&(!pick||g>pick.g))pick={k,g,t2,was:cur.n||"empty"}});
       if(!pick)break;st=pick.t2;sc=pick.g;used.push(pick)}
@@ -33459,7 +33172,7 @@ function upCandidates(){
   // museum: for each rarity row, the best mineral you don't display yet, in that row's emptiest or weakest slot
   // (at full size and no modifier; effort = pans to find one at your luck)
   // no museum yet (or "No museum"): start from an empty one, so its slots still get suggestions
-  const mb=given&&base.mus==="skip"?null:(base.mus&&base.mus!=="none"?musBoard(base):null)||blankBoard();
+  const mb=(base.mus&&base.mus!=="none"?musBoard(base):null)||blankBoard();
   const noMin=new Set(); // rarities with an empty display that no mineral left helps
   if(mb){const shown=new Set();MORDER.forEach(r=>(mb[r]||[]).forEach(sl=>{if(sl&&sl.m&&sl.m!=="Any")shown.add(String(sl.m).toLowerCase())}));
     MORDER.forEach(r=>{const row=Array.from({length:MSLOTS[r]},(_,i)=>(mb[r]||[])[i]||{m:null,u:"None"});
@@ -33536,18 +33249,6 @@ function renderUpList(){
   UPLAST=list}
 const fv2=(s,v)=>(v<0?"−":"+")+(PCT.has(s)?fmt(Math.abs(v),1)+"%":fmt(Math.abs(v),Math.abs(v)<10?1:0));
 let UPLAST=[],UPUNDO=null;
-// the same suggestions for the What to upgrade page: for My setup, or for a setup made from typed stats
-const upWith=(st,o,f)=>{const real=S;S=Object.assign(clone(st),{isoOff:[],only:null},o);try{return f()}finally{S=real}};
-window.ptUpgrade={goals:UGOALS,cats:UCAT,cat:c=>ucat(c),pans:G.pans.map(p=>p.name),shovels:G.shovels.map(p=>p.name),
-  museums:()=>musSources(),hasBoard:()=>Object.values(musBoard({mus:"board"})||{}).some(r=>(r||[]).some(sl=>sl&&sl.m)),
-  setup:()=>clone(S),totals:st=>compute(st).tot,
-  list:(st,o)=>upWith(st,o,upCandidates),tapNote:(st,o)=>upWith(st,o,tapNote),path:(st,o,n)=>upWith(st,o,()=>upPath(n)),
-  // gear points that bring the totals to the typed ones, under the boosts in st. Repeated because luck trinkets depend on other stats
-  solve:(st,t)=>{st=clone(st);st.mus=st.mus||"none";st.given={};if(S.museumBoard)st.museumBoard=clone(S.museumBoard);
-    for(let i=0;i<4;i++){const R=compute(st);Object.entries(t).forEach(([k,v])=>{const m=(1+R.pile[k])*(k==="Luck"?R.ev*R.luckMult:1);st.given[k]=(st.given[k]||0)+(v-R.tot[k])/m})}
-    return st},
-  use:(c,path)=>{if(path){const keep={};["upMode","upSkip","upGoal","upW","upEvent","upTap","isoOff","only"].forEach(k=>keep[k]=S[k]);Object.assign(S,clone(c.after),keep)}else c.apply();save();all()},
-  restore:st=>{Object.keys(S).forEach(k=>{if(!(k in st))delete S[k]});Object.assign(S,clone(st));save();all()}};
 $("showUp").addEventListener("change",()=>{S.showUp=$("showUp").checked;save();renderUp()});
 $("upTap").addEventListener("change",()=>{S.upTap=$("upTap").checked;save();renderUp()});
 document.addEventListener("click",e=>{
@@ -34026,7 +33727,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sj]");if(!
     if (C_.volc) { t.scorch = modChanceCalc("Scorching", t["Modifier Boost"], t.Luck); t.volc = 25 * (1 + PL_[iSZ]); }
     return t;
   }
-  const totOf = (st) => (st.given || st.sunKeep || st.totemKeep || st.trkFix != null ? compute(st).tot : fastTot(st));
+  const totOf = (st) => (st.sunKeep || st.totemKeep || st.trkFix != null ? compute(st).tot : fastTot(st));
   // the same build with some boosts switched (for "with your occasional buffs" and "without the Strength Totem")
   // (the boosts are kept, so the same switch on the same boosts is the same object and its stats are only worked out once)
   const VB = new WeakMap();
@@ -36016,7 +35717,6 @@ const TASKS = [
   ]],
   ["Get a better build", [
     ["Find my best build", "bestbuild"],
-    ["See what to upgrade next", "upgrade"],
     ["Make more money", "moneymaker"],
     ["Compare builds for a mineral", "buildcmp"],
     ["Write or share a build", "builds"],
@@ -45739,7 +45439,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     { id: "builds", name: "Build sheets", desc: "Write and share full builds" },
     { id: "bestbuild", name: "Build advisor", desc: "Pick your area and what you want to do, get the best build you can make" },
     { id: "moneymaker", name: "Money maker", desc: "The best build for making money: farming and selling" },
-    { id: "upgrade", name: "What to upgrade", desc: "What to get next, from just your stats or from My setup" },
     { id: "rpm", name: "Pan speed", desc: "Minerals and rolls per minute from your stats" },
     { id: "planner", name: "Museum planner", desc: "Pick minerals, see the totals" },
     { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and the weight for max boost" },
@@ -45882,7 +45581,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
   function ptSteadyInit() {
     const HOLD = {
       calc: "#toolsCard,#out,#musTxt,#upHint",
-      upgrade: "#hint",
       odds: "#sum",
       boosts: ".modsec",
       buildcmp: "#sum,#tbl,#blds",
@@ -46426,7 +46124,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 937<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 938<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -46908,7 +46606,6 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     ["g-build", "My build", "#14b8a6", true, [
         ["bestbuild", "Build advisor"],
         ["moneymaker", "Money maker"],
-        ["upgrade", "What to upgrade"],
         ["buildcmp", "Compare builds for a mineral"],
         ["loadcompare", "Compare museums & loadouts"],
         ["builds", "Build sheets"],
@@ -48026,9 +47723,8 @@ document.getElementById("jobs").addEventListener("click", (e) => {
   const KW = {
     home: "start begin",
     bestbuild: "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute",
-    calc: "stats stat panel total my stats luck capacity strength speed calculate",
+    calc: "stats stat panel total my stats luck capacity strength speed calculate what to upgrade next suggestions improve",
     moneymaker: "money maker make money best money build farming selling sell boost cash rich",
-    upgrade: "upgrade next suggestions suggest what should i get stats only no gear without setup improve best stat to raise luck capacity",
     rpm: "rolls per minute pans per minute digs shakes speed how fast time",
     builds: "build guide sheet write share image",
     buildcmp: "compare builds which build better versus vs",

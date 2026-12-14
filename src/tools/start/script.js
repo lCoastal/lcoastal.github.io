@@ -8,7 +8,6 @@ const TASKS = [
   ]],
   ["Get a better build", [
     ["Find my best build", "bestbuild"],
-    ["See what to upgrade next", "upgrade"],
     ["Make more money", "moneymaker"],
     ["Compare builds for a mineral", "buildcmp"],
     ["Write or share a build", "builds"],

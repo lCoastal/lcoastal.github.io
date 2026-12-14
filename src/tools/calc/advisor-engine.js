@@ -137,7 +137,7 @@
     if (C_.volc) { t.scorch = modChanceCalc("Scorching", t["Modifier Boost"], t.Luck); t.volc = 25 * (1 + PL_[iSZ]); }
     return t;
   }
-  const totOf = (st) => (st.given || st.sunKeep || st.totemKeep || st.trkFix != null ? compute(st).tot : fastTot(st));
+  const totOf = (st) => (st.sunKeep || st.totemKeep || st.trkFix != null ? compute(st).tot : fastTot(st));
   // the same build with some boosts switched (for "with your occasional buffs" and "without the Strength Totem")
   // (the boosts are kept, so the same switch on the same boosts is the same object and its stats are only worked out once)
   const VB = new WeakMap();
