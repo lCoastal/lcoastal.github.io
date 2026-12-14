@@ -14,7 +14,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-mo
 const drawRings = () => ($("rings").innerHTML = ptInv.ringOpts());
 drawRings();
 $("rings").addEventListener("change", () => ptInv.setProg({ rings: +$("rings").value }));
-window.ptInvChanged = drawRings;
+window.ptInvChanged = () => { drawRings(); drawMine(); };
 // ---- boosts and events: anything that adds money ----
 const X2 = P.x2 || {};
 const EXTRAS = [
@@ -76,18 +76,30 @@ function model() {
   return { zoneFor, parts, perMineral, perMin, farm: (t, st) => { const p = parts(t, st); return p.n * p.base * p.zf * p.size * p.mod; } };
 }
 const own = (n) => ptInv.status("item", n) === "own";
+// what My setup is wearing also counts as yours
+let CUR = null;
+const worn = (n) => Object.values((CUR || {}).slots || {}).filter((v) => v && v.n === n);
+const has = (n) => ptInv.status("item", n) !== "skip" && (own(n) || (!!CUR && (CUR.pan === n || CUR.shovel === n || CUR.trinket === n || (CUR.runes || []).includes(n) || worn(n).length > 0)));
+const hasMin = (n) => ptInv.status("min", n) !== "skip" && (ptInv.status("min", n) === "own" || Object.values((CUR || {}).museumBoardCur || {}).flat().some((x) => x && x.m === n));
+// more copies of a ring you have, when you can craft it
+const canMore = (n) => has(n) && P.equip.some((e) => e.n === n && !e.ev && (!ptNeedsBp(e) || own(n) || ptInv.bp(n) === true));
+const detailOf = (n) => { if (!has(n)) return null; const v = worn(n)[0]; return ptInv.detail(n) || (v ? { l: v.l || "6", m: v.m || "None", q: v.q ?? 100 } : { l: "6", m: "None", q: 100 }); };
+const drawMine = () => ($("mineNote").hidden = !S.mine || ptInv.counts().own > 0);
+drawMine();
+$("mine").addEventListener("change", drawMine);
+$("goInv").onclick = () => { try { PW.openHubTab("calc", "inv"); } catch (e) {} };
 function cfg(cw, extra) {
   const all = !S.mine;
   const noBoosts = { b: { luckTotem: false, strTotem: false, lumTotem: false, daily: false, dailyStr: false, meteor: false, weather: false }, n: { friendTotem: -1 }, pots: [], cons: [] };
   return Object.assign({
     buffs: S.boostMode === "none" ? noBoosts : buffSet(), perfect: true, streak: !!S.streak, sun: true, nomad: true, trkMax: false, night: S.boostMode === "mine" ? null : on("x:night"),
-    avail: all ? (n) => ptInv.status("item", n) !== "skip" : (n) => own(n) || (P.equip.some((e) => e.n === n && !e.ev && (!ptNeedsBp(e) || ptInv.bp(n) === true))),
-    availEn: all ? () => true : (n) => ptEnReach(n),
-    canNew: all ? null : (n) => P.equip.some((e) => e.n === n && !e.ev && (!ptNeedsBp(e) || ptInv.bp(n) === true)),
+    avail: all ? (n) => ptInv.status("item", n) !== "skip" : has,
+    availEn: all ? () => true : (n) => ptEnReach(n) || (!!CUR && (CUR.panEn === n || CUR.shEn === n)),
+    ...(all ? {} : { canNew: canMore, detail: detailOf, countOf: (n) => (has(n) ? Math.max(1, worn(n).length) : 0) }),
     reforge: true, muts: ["None", "Silver", "Gold", "Diamond", "Granite", "Overclocked", "Sunforged", "Prismatic"],
     ringSlots: +ptInv.prog().rings || 8, runeSlots: all ? 5 : +ptInv.prog().runes || 0,
-    runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || own(r)),
-    museum: true, musAvail: all ? null : (n) => ptInv.status("min", n) === "own",
+    runes: ((P.x2 || {}).runes || []).map((r) => r.n).filter((r) => all || has(r)),
+    museum: true, musAvail: all ? null : hasMin,
     reqs: S.tap ? [{ k: "onetap" }] : [], skip: ptSkipSet(),
   }, extra || {});
 }
@@ -102,7 +114,7 @@ $("run").onclick = async () => {
   try { cw = await PW.ptCalcWin(); } catch (e) {}
   if (!cw || !cw.ptAdv) { btn.disabled = false; $("prog").textContent = ""; ptToast("Couldn't load My setup"); return; }
   const A = cw.ptAdv;
-  try { nightMine = !!(A.snapshot().b || {}).night; } catch (e) {}
+  try { CUR = A.snapshot(); CUR.museumBoardCur = A.currentBoard(); nightMine = !!(CUR.b || {}).night; } catch (e) {}
   const M = model();
   // money per second is what counts: money per pan (before selling) over the time a pan takes
   const rate = (t, st) => lg(M.farm(t, st)) - lg(panTime(t));
@@ -159,7 +171,7 @@ function show() {
     ${ptBuildCards(L.SL, L.cw, { skip: true, rings: L.cS.ringSlots, stats: ["Sell Boost"] })}
     <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button>${musBtns("S")}</div>`}
     <details class="advd"><summary><b>What this assumes</b></summary><ul class="bfas">
-      <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}; ${L.cF.ringSlots} ring slots, rings in order of how much they help</li>
+      <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup, counted at 6★ with a 100% roll and its best mutation. More copies of a ring you have count if you can craft it" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}; ${L.cF.ringSlots} ring slots, rings in order of how much they help</li>
       <li>${S.boostMode === "mine" ? "Your boosts from My setup" : S.boostMode === "pick" ? "Boosts and events: " + (EXTRAS.flatMap(([, l]) => l).filter(([k]) => on(k)).map((x) => x[1]).join(", ") || "none") : "No totems, potions, relics or events"}; perfect digs${S.streak ? " with a full streak" : ", but no streak, so Rhythmic and Non Euclidean count as nothing"}; Tempered: +5% minerals per pan for each point of Toughness above the zone's, up to +25%</li>
       <li>Picked for the most money per hour${L.one ? "" : ". The farming build ignores Sell Boost and the selling build counts nothing else, so each has its own museum"}</li>
       <li>${L.tap ? "One tap: every pan fills in one dig (Dig Strength × 1.5 at least Capacity)" : "Any number of digs per pan, whichever makes the most per hour; each dig's time comes from the Pan speed model"}</li>
