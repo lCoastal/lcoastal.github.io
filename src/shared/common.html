@@ -8,10 +8,10 @@ const MIN=Object.assign(Object.create(null),Object.fromEntries(P.mins.map(m=>[m.
 const oneIn=s=>parseFloat(String(s).split("=")[0].replace(/1 in\s*/,"").replace(/,/g,""))||Infinity;
 const baseLoc=n=>n.replace(/\s*\((inside|outside) Firefly Zones\)/,"").replace(/\s*\(when in the loot pool\)/,"");
 // equipment stats a mutation never multiplies: they stay at their unmutated amount
-const PT_NO_MUT=new Set(["Vein Pans","Tomb Jar Finds"]);
-// how much a mutation of ×mult multiplies this stat
+const PT_NO_MUT=new Set(["Vein Pans","Tomb Jar Finds","Duplicate Chance"]);
 // stats where a lower number is better (status timers that tick slower make your buffs last longer): which way a difference counts
 const PT_LOWER=new Set(["Status Timer Speed"]),ptGood=(stat,d)=>PT_LOWER.has(stat)?-d:d;
+// how much a mutation of ×mult multiplies this stat
 const ptMutMul=(stat,mult)=>PT_NO_MUT.has(stat)?1:mult;
 // shared favourite/owned store lives in the toolkit shell so every tool sees the same marks
 const Store={get:n=>{try{return window.parent.ptStore.get(n)}catch(e){return {}}},toggle:(n,k)=>{try{window.parent.ptStore.toggle(n,k)}catch(e){}},all:()=>{try{return window.parent.ptStore.all()}catch(e){return {}}}};
