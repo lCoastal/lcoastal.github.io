@@ -156,7 +156,7 @@ function show() {
     <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button></div>
     <h2>Selling build</h2>
     <p class="hint">Only Sell Boost counts here. Swap it in just before you sell, museum included.</p>
-    ${ptBuildCards(L.SL, L.cw, { skip: true, rings: L.cS.ringSlots })}
+    ${ptBuildCards(L.SL, L.cw, { skip: true, rings: L.cS.ringSlots, stats: ["Sell Boost"] })}
     <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button></div>`}
     <details class="advd"><summary><b>What this assumes</b></summary><ul class="bfas">
       <li>${S.mine ? "Only what you marked in What I have, plus what's in My setup" : "Anything in the game: every piece at 6★ with a 100% roll and its best mutation"}; ${L.cF.ringSlots} ring slots, rings in order of how much they help</li>

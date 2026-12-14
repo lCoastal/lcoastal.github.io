@@ -113,8 +113,19 @@ function alignRings(a, b) {
   const s = Object.assign({}, b.slots); ks.forEach((k) => { if (got[k]) s[k] = got[k]; else delete s[k]; });
   return Object.assign({}, b, { slots: s });
 }
+// the same goes for the order of a museum row: minerals both have keep a's display
+function alignMuseum(a, b) {
+  const A0 = a.museumBoard || {}, B0 = b.museumBoard; if (!B0) return b;
+  const bd = Object.fromEntries(Object.entries(B0).map(([r, row]) => {
+    const ra = A0[r] || [], left = (row || []).slice(), n = Math.max(ra.length, left.length), out = new Array(n).fill(null), got = new Array(n).fill(false);
+    [(x, y) => x.m === y.m && (x.u || "None") === (y.u || "None"), (x, y) => x.m === y.m].forEach((f) => ra.forEach((x, i) => { if (got[i] || !x || !x.m) return; const j = left.findIndex((y) => y && y.m && f(x, y)); if (j >= 0) { out[i] = left.splice(j, 1)[0]; got[i] = true; } }));
+    out.forEach((_, i) => { if (!got[i] && left.length) out[i] = left.shift(); });
+    return [r, out];
+  }));
+  return Object.assign({}, b, { museumBoard: bd });
+}
 function diffParts(a, b) {
-  b = alignRings(a, b);
+  b = alignMuseum(a, alignRings(a, b));
   const P0 = [];
   if (a.pan !== b.pan || (a.panEn || "") !== (b.panEn || "")) P0.push({ k: "pan", tool: "Pan", n: b.pan, en: b.panEn !== a.panEn ? b.panEn : "", nw: a.pan !== b.pan, apply: (s) => Object.assign(s, { pan: b.pan, panEn: b.panEn || "" }), txt: () => (a.pan !== b.pan ? `Get the ${b.pan}` : "Pan enchant") + (b.panEn && b.panEn !== a.panEn ? ` with ${b.panEn}` : ""), cost: () => (a.pan !== b.pan && !owns(b.pan) ? costOf(b.pan) : ""), names: [b.pan] });
   if (a.shovel !== b.shovel || (a.shEn || "") !== (b.shEn || "")) P0.push({ k: "shovel", tool: "Shovel", n: b.shovel, en: b.shEn !== a.shEn ? b.shEn : "", nw: a.shovel !== b.shovel, apply: (s) => Object.assign(s, { shovel: b.shovel, shEn: b.shEn || "" }), txt: () => (a.shovel !== b.shovel ? `Get the ${b.shovel}` : "Shovel enchant") + (b.shEn && b.shEn !== a.shEn ? ` with ${b.shEn}` : ""), cost: () => (a.shovel !== b.shovel && !owns(b.shovel) ? costOf(b.shovel) : ""), names: [b.shovel] });
@@ -183,6 +194,9 @@ function showRes() {
   if (L.O) L.builds.owned = A.orderRings(L.builds.owned, L.cO, gv);
   if (L.U) L.builds.up = A.orderRings(L.builds.up, L.cU, gv);
   if (L.B) L.B.st = A.orderRings(L.B.st, L.cB, gv);
+  // museum rows from the biggest boost to the smallest, "Any" last
+  const us = usefulOf();
+  [L.builds.owned, L.builds.up, L.B && L.B.st].forEach((b) => { if (b && b.museumBoard) b.museumBoard = ptSortBoard(b.museumBoard, us); });
   // every main stat, so nothing that matters is missing (the goal's own stats first)
   const MAIN = ["Luck", "Capacity", "Size Boost", "Modifier Boost", "Sell Boost", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"].concat(extraStats());
   const keyStats = [...new Set(usefulOf().filter((k) => MAIN.includes(k)).concat(MAIN))];
@@ -237,7 +251,7 @@ function showRes() {
       }
       bSec = `<div class="advb"><h3 class="sec">A different build while your occasional buffs are on</h3>
         <p class="hint">With ${esc(someNames().join(", "))} active, this build scores ${pctTxt(pct(nb.v, nc.v))} more than the one above.${needStr ? ` It only fills the pan in one dig with the Strength Totem: <b>${fmt(nb.margin, 0)} spare</b> with it, <b>${fmt(-nbA.margin, 0)} short</b> once it runs out. ${fb}` : ""}</p>
-        ${ptBuildCards(L.B.st, L.cw, { skip: false, rings: L.cB.ringSlots })}
+        ${ptBuildCards(L.B.st, L.cw, { skip: false, rings: L.cB.ringSlots, stats: usefulOf() })}
         <div class="acts"><button type="button" class="btn" data-usebuild="B">Load this one into My setup…</button><button type="button" class="btn" data-shot="B">Save as image</button></div></div>`;
     }
   }
@@ -260,7 +274,7 @@ function showRes() {
     ${L.O ? `<p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>` : ""}${S.simple ? "</details>" : ""}
     ${failsOf(R)}
     ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">${S.budget === "few" ? "With upgrades" : esc(upTo())}</button></div>` : ""}
-    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots })}
+    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots, stats: usefulOf() })}
     <p class="hint">Rings are in order of how much they help this goal, the most important first.${S.simple ? " Mutations like Prismatic and museum modifiers like Treasured are the best case: the same piece or mineral without them still works, it just gives less." : ""}</p>
     ${L.O ? unownBar() : ""}
     ${S.simple ? (L.plan && (!L.O || !hideOwn) ? planHTML() : "") + checklistHTML() : whyHTML()}
@@ -543,7 +557,7 @@ function shotHTML(st, c, both) {
   const tiles = shotList().filter(shotShows).map(([k]) => (k === SHOT_GOAL ? tile(fns.g.lab, fns.g.fmt(n.v), "main") : k === SHOT_DIGS ? tile(k, `${n.digs} / ${n.shakes}`) : k === SHOT_PPM ? tile(k, fmt(n.perMin, 2)) : tile(k, fv(k, n.t[k]))));
   const runes = st.advRunes || st.runes || [];
   return `${tiles.length ? `<div class="shstats">${tiles.join("")}</div>` : ""}
-    ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots })}
+    ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots, stats: usefulOf() })}
     ${runes.length ? `<h3 class="sec">Runes</h3><div class="shrunes">${runes.map((r) => `<span>${ptBkPic(ptBkIC("Rune", r), r)}${esc(r)}</span>`).join("")}</div>` : ""}
     ${shotCons(st, c, both)}
     ${checklistHTML(st, c, true)}`;
