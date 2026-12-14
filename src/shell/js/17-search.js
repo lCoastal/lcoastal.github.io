@@ -275,13 +275,19 @@ function search() {
     hits = ask.concat(hits.filter((h) => !seen.has(h.x)));
   }
   if (!hits.length && (hits = closeHits(q)).length) guess = "Nothing spelled like that. Closest:";
+  // still nothing: say what to try, with a few pages to start from (Enter doesn't open one by accident)
+  const lost = !hits.length;
+  if (lost) {
+    guess = `Nothing found for “${ESC(sIn.value.trim())}”. Try one word, like a mineral, an item or a place. Or open one of these:`;
+    hits = ["bestbuild", "minerals", "equipment", "locations", "mechanics"].map((id) => ({ x: IDX.find((x) => x.type === "Tool" && x.name === (LIST.find((t) => t.id === id) || {}).name) })).filter((h) => h.x);
+  }
   // group by type, groups ordered by their best match
   const order = [];
   hits.forEach((h) => {
     if (!order.includes(h.x.type)) order.push(h.x.type);
   });
   hits = order.flatMap((t) => hits.filter((h) => h.x.type === t)).map((h) => h.x);
-  sel = 0;
+  sel = lost ? -1 : 0;
   let html = guess ? `<div class="guess" role="presentation">${guess}</div>` : "",
     last = "";
   hits.forEach((x, i) => {
@@ -292,7 +298,7 @@ function search() {
     html += `<button type="button" role="option" id="sr${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ri">${x.img ? `<img src="${x.img}" alt="">` : ""}</span><span class="rt"><b>${ESC(x.name)}</b><span>${ESC(x.sub || "")}</span></span>${window.ptStore.get(x.name).fav ? '<span class="st" aria-label="favourite">★</span>' : ""}</button>`;
   });
   // keep groups in first-seen order but list order must match index order for arrow keys
-  sRes.innerHTML = html || '<div class="none">Nothing found.</div>';
+  sRes.innerHTML = html;
   sRes.hidden = false;
   sIn.setAttribute("aria-expanded", "true");
   mark();
@@ -303,7 +309,7 @@ function mark() {
   if (b) {
     b.scrollIntoView({ block: "nearest" });
     sIn.setAttribute("aria-activedescendant", b.id);
-  }
+  } else sIn.removeAttribute("aria-activedescendant");
 }
 function pick(i) {
   const x = hits[i];

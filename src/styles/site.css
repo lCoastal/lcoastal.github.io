@@ -413,11 +413,6 @@ html:where([data-shell]),
   color: var(--muted);
   font-size: 13px;
 }
-:where(:root[data-shell]) .res .none {
-  padding: 14px;
-  color: var(--muted);
-  font-size: 13.5px;
-}
 @media (max-width: 640px) {
   :where(:root[data-shell]) .srch {
     display: none;
