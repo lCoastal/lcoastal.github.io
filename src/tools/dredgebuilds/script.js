@@ -92,7 +92,9 @@ function whyTxt(w){if(!w||!w.alt)return "";
   return body}
 // backup lines under a piece: the best swap (and the next best mutation), plus why this beats the backup
 const pct=(l,brk)=>[brk,l>0.05?nf(l,1)+"% slower":l<-0.05?nf(-l,1)+"% faster":brk?"same speed":"same"].filter(Boolean).join(", ");
-function bkDiv(w,o){o=o||{};const L=[],lab=o.lab||"Backup";
+// S.bk off: no backups, no reasons, no notes, so the builds take far less room
+const bkOn=()=>S.bk!==false;
+function bkDiv(w,o){if(!bkOn())return "";o=o||{};const L=[],lab=o.lab||"Backup";
   if(w&&w.alt){const alt=he(w.alt)+(w.altM&&w.altM!=="None"?" "+he(w.altM):"");
     if(!isFinite(w.loss)||w.loss>1000)L.push(`${lab}: none, ${o.zone||"no other shovel is tough enough for every zone these use"}`);
     else if(w.loss<-0.05&&o.shared&&!w.brk)L.push(`${lab}: ${alt} would be ${nf(-w.loss,1)}% faster for this build alone, but this is shared with build 1`);
@@ -136,7 +138,7 @@ function drawBuilds(){if(!DATA)return all();
   const cell=(k,r,i)=>{const x=(V(k).mus[r]||[])[i];const bk=((MU[k]||{}).bk||{})[r];const b=bk&&bk[i];
     const anyU=x&&x.m==="Any"&&x.u&&x.u!=="None";
     const main=anyU?`<div class="it"><i></i><span>Any ${he(r)} <em>${he(x.u)}</em></span></div>`:x&&x.m!=="Any"?it("Mineral",x.m,x.u):`<div class="it"><i></i><span class="muted">Any ${he(r)} (none left that helps)</span></div>`;
-    const sub=[];if(b){if(b.mod&&x&&(x.m!=="Any"||anyU))sub.push(`Backup modifier: ${he(b.mod)} (${pct(b.modLoss,b.modBrk&&BRK[k])})`);
+    const sub=[];if(b&&bkOn()){if(b.mod&&x&&(x.m!=="Any"||anyU))sub.push(`Backup modifier: ${he(b.mod)} (${pct(b.modLoss,b.modBrk&&BRK[k])})`);
       if(b.alt)sub.push(`Backup: ${he(b.alt.m)} ${he(b.alt.u)} (${pct(b.altLoss,b.altBrk&&BRK[k])})`);
 }
     return `<td class="mus">${main}${sub.length?`<div class="bku">${sub.join("<br>")}</div>`:""}</td>`};
@@ -144,9 +146,9 @@ function drawBuilds(){if(!DATA)return all();
   rows.push(["sec","Boosts"]);
   rows.push(["item","Totems",j=>bs[j]==="1"?"Luck, Strength, Luminant":"None"]);
   rows.push(["item","Potions",()=>"Every money potion"]);
-  $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+bs.length*(sm()?220:260)}px"><colgroup><col style="width:${sm()?84:120}px">${bs.map(()=>"<col>").join("")}</colgroup><tbody>`+
+  $("builds").innerHTML=`<div class="tw"><table class="bt" style="min-width:${(sm()?84:120)+bs.length*(bkOn()?(sm()?220:260):sm()?160:170)}px"><colgroup><col style="width:${sm()?84:120}px">${bs.map(()=>"<col>").join("")}</colgroup><tbody>`+
     rows.map(([t,l,f])=>t==="sec"?`<tr class="sec"><th colspan="${bs.length+1}">${l}</th></tr>`:(t==="raw"||t==="note")?`<tr class="${t==="raw"?"item":"note"}"><th>${he(l)}</th>${f()}</tr>`:`<tr class="${t}"><th>${he(l)}</th>${bs.map((k,j)=>`<td>${f(j)}</td>`).join("")}</tr>`).join("")+
-    `</tbody></table></div><p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. Rings are in order of how much they help each build, the most important first. The same rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`;
+    `</tbody></table></div>`+(!bkOn()?"":`<p class="hint">Items per pan is capacity with every drop boost added, for the requests that variant is used on. The Excavating shovel has less of every stat, but Excavating gives 1.75× items on Commons to Rares, and their luck caps mean the lower luck costs nothing, so those requests finish about a third faster. All gear 6★ at 100%. Rings are in order of how much they help each build, the most important first. The same rune sits in the same row wherever it fits. Digs are an average where Critical runes give some digs 2× strength.</p>`);
 }
 function drawTable(){if(!DATA)return all();
   const rows=D().mins.map(m=>Object.assign({m},pick(m))).filter(x=>(S.fb?BOF(x.k)===S.fb:S.show.includes(BOF(x.k)))&&(!S.rar||x.m.r===S.rar)&&(!S.find||(x.m.n+" "+x.z).toLowerCase().includes(S.find.toLowerCase())));
@@ -218,6 +220,7 @@ $("x").addEventListener("input",()=>{S.x=$("x").value;save();drawBuilds();drawTa
 $("find").addEventListener("input",()=>{S.find=$("find").value;save();drawTable()});
 $("thorough").addEventListener("change",()=>{S.thorough=$("thorough").checked;save()});
 $("lim").addEventListener("change",()=>{S.lim=$("lim").checked;save();drawSkips()});
+const bkUI=()=>{$("bkOn").checked=bkOn();$("whyRow").hidden=$("bkHint").hidden=!bkOn()};bkUI();$("bkOn").addEventListener("change",()=>{S.bk=$("bkOn").checked;save();bkUI();drawBuilds()});
 $("whyOn").checked=S.why!==false;$("whyOn").addEventListener("change",()=>{S.why=$("whyOn").checked;save();drawBuilds()});
 $("skips").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;const n=b.dataset.n;S.skip=S.skip.includes(n)?S.skip.filter(x=>x!==n):S.skip.concat([n]);save();drawSkips()});
 $("addSkip").addEventListener("change",()=>{const q=$("addSkip").value.trim(),n=NAMES.find(x=>x.toLowerCase()===q.toLowerCase());
