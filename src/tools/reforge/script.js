@@ -9,9 +9,9 @@ const EQ={};(P.equip||[]).forEach(x=>EQ[x.n]=x);
 const eqImg=n=>{const x=EQ[n];return x&&x.img?(P.eimg||{})[x.img]||"":""};
 const BY={};RF.forEach(x=>BY[x.n]=x);
 const ITEMS=RF.slice().sort((a,b)=>a.n.localeCompare(b.n));
-let S={item:"Sun's Gift",done:"",goal:"max",pct:95,bud:"",star:5,mast:0,cl:false,clm:"stat",floor:"",rise:1};
+let S={item:"",done:"",goal:"max",pct:95,bud:"",star:5,mast:0,cl:false,clm:"stat",floor:"",rise:1};
 try{Object.assign(S,JSON.parse(localStorage.getItem("rf-s")||"{}"))}catch(e){}
-if(!BY[S.item])S.item=ITEMS[0].n;
+if(!BY[S.item])S.item="";
 const save=()=>{try{localStorage.setItem("rf-s",JSON.stringify(S))}catch(e){}};
 // at N stars a stat rolls from its minimum up to (1★ max + (N-1) × quality step), in roll steps; every value equally likely
 const bound=s=>s[2]+(Math.min(6,Math.max(1,+S.star||5))-1)*s[4];
@@ -85,6 +85,7 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-goal]");if
 function render(){const it=BY[S.item];$("item").value=S.item;if(document.activeElement!==$("done"))$("done").value=S.done;if(document.activeElement!==$("pct"))$("pct").value=S.pct;if(document.activeElement!==$("bud"))$("bud").value=S.bud;if(document.activeElement!==$("floor"))$("floor").value=S.floor;if(document.activeElement!==$("rise"))$("rise").value=S.rise;
   document.querySelectorAll("[data-goal]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.goal===S.goal)));document.querySelectorAll("[data-mast]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mast===+S.mast)));document.querySelectorAll("[data-clm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.clm===S.clm)));$("cl").checked=!!S.cl;$("clmW").querySelectorAll("button").forEach(b=>b.disabled=!S.cl);
   document.querySelectorAll("[data-star]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.star===+S.star)));{const on=S.goal==="pct";$("pct").disabled=!on;$("pctF").classList.toggle("ptoff",!on)}
+  if(!it){$("res").innerHTML='<p class="hint">Pick the ring, necklace or charm you want to reforge above to see your chances and what it costs.</p>';return}
   const r0=Math.max(0,Math.floor(+S.done||0)),pc=Math.min(100,Math.max(0,+S.pct||0));
   const all=it.st.reduce((a,s)=>a*steps(s),1),PL=plan(it,pc),q=PL.q(0);
   const goalTxt=S.goal==="max"?"a 100% roll (every stat maxed)":`a roll of ${fmt(pc,1)}% or better`;
