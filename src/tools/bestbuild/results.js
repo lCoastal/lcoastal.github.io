@@ -24,6 +24,7 @@ function numbers(A, st, c, fns, both) {
   if (fns.each) { const e = fns.each(effL(t, st)); r.finds = e.p * panKept(panItems(t.Capacity), st && st.trinket) * fns.perMin(t); r.cap = e.cap; }
   r.mus = fns.musShare(t, st);
   if (S.goal === "modifier") r.modP = modChance(S.mod, t, st, nightOn());
+  if (S.goal === "shards") r.shard = shardFind(st);
   if (S.goal === "hybrid") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
@@ -47,8 +48,8 @@ $("run").onclick = async () => {
   const mkSf = (c, scn) => {
     const w = scn === "always" ? +S.pSome || 0 : 0;
     return (t, st) => {
-      let v = lg(fns.g.val(t, st));
-      if (w > 0 && sbBoth) { const t2 = A.evalBuild(st, c, sbBoth.b, { n: sbBoth.n, pots: sbBoth.pots, cons: sbBoth.cons }); v = (1 - w) * v + w * lg(fns.g.val(t2, st)); }
+      let v = goalLg(fns.g, t, st);
+      if (w > 0 && sbBoth) { const t2 = A.evalBuild(st, c, sbBoth.b, { n: sbBoth.n, pots: sbBoth.pots, cons: sbBoth.cons }); v = (1 - w) * v + w * goalLg(fns.g, t2, st); }
       if (S.pCheap) Object.values(st.slots || {}).forEach((x) => { if (x && x.n && !owns(x.n)) { const e = EQB[x.n]; if (e && e.cur === "$") v -= 0.004 * Math.log10(1 + e.price / 1e4); } });
       return v;
     };
@@ -72,7 +73,7 @@ $("run").onclick = async () => {
   let B = null, cB = null;
   if (some) {
     cB = cfg(S.budget === "owned" ? "owned" : "up", "both");
-    const sfB = (t, st) => lg(fns.g.val(t, st));
+    const sfB = (t, st) => goalLg(fns.g, t, st);
     B = await A.search(cB, sfB, prog("With your occasional buffs"));
   }
   const cNow = Object.assign({}, cO, { runes: null });
@@ -210,8 +211,10 @@ function showRes() {
     ${S.goal === "hybrid" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
+    ${S.goal === "shards" ? row("Shard Find", (n) => fmt(n.shard, 2) + "%") : ""}
     ${row("Digs and shakes per pan", (n) => `${digsTxt(n.digs)} / ${n.shakes}`)}
     ${row("One-tap margin", (n) => tap(n.margin))}
+    ${S.goal === "shards" ? row("One-shake margin", (n) => { const m = n.t["Shake Strength"] - n.t.Capacity; return m >= 0 ? `<span class="pos">One shake</span> <small>+${fmt(m, 0)} spare</small>` : `<span class="neg">${fmt(-m, 0)} short</span>`; }) : ""}
     ${row("Without the Strength Totem", (n) => tap(n.marginNoStr), "sub")}
     ${row("Pans per minute", (n) => fmt(n.perMin, 2))}
   </tbody>${NB ? `<tbody class="both"><tr><th colspan="${cols.length + 1}">With your occasional buffs on too: ${esc(someNames().join(", "))}</th></tr>${goalRow(NB)}${keyStats.slice(0, 5).map((k) => `<tr><th>${esc(k)}</th>${NB.map((n) => `<td>${fv(k, n.t[k])}</td>`).join("")}</tr>`).join("")}<tr><th>One-tap margin</th>${NB.map((n) => `<td>${tap(n.margin)}</td>`).join("")}</tr></tbody>` : ""}</table>`;
@@ -247,7 +250,7 @@ function showRes() {
     const a = numbers(A, L.nowSt, L.cO, fns, false), b = numbers(A, sel, curCfg(), fns, false), x = b.v / a.v, t = b.t;
     const gain = !L.O || !(x > 0) || !isFinite(x) ? "" : x >= 50 ? "<b>Far better</b> for this goal than what's in My setup now. " : x >= 2 ? `<b>${fmt(x, x < 10 ? 1 : 0)}× as good</b> for this goal as what's in My setup now. ` : x > 1.005 ? `<b>${fmt((x - 1) * 100, 0)}% better</b> for this goal than what's in My setup now. ` : "About as good as what's in My setup now. ";
     const hunt = S.goal === "modifier" ? `${esc(fns.g.lab.replace(/ per minute$/, ""))}: <b>${fns.g.fmt(b.v)}${b.v >= 0.1 ? " per minute" : ""}</b>${fns.m ? `. One ${esc(fns.m.n)} in ${b.modP > 0 ? fmt(1 / b.modP, b.modP > 0.1 ? 1 : 0) : "-"} is ${esc(huntLab())}` : ""}. ` : "";
-    return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set(["Luck", "Capacity"].concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
+    return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((S.goal === "shards" ? ["Dig Speed", "Shake Speed"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
@@ -308,7 +311,10 @@ function keyDiff(t, t0, summit, cur) {
   const parts = ks.map((k) => show(k, own(k)));
   if (viaWalk && Math.abs(viaWalk) >= 0.5) parts.push(`Walk Speed ${(dW > 0 ? "+" : "") + fmt(dW, 2)}, which Summit Seeker turns into Dig and Shake Speed ${(viaWalk > 0 ? "+" : "") + fv("Dig Speed", viaWalk)}`);
   let s = parts.length ? ": " + parts.join(", ") : "";
-  if (ks.length && ks.every((k) => own(k) > 0) && !(viaWalk < 0)) s += ` (all better, but it loses what ${cur} does that isn't a stat)`;
+  // a swap that only looks better because the fuller pan takes another dig or shake
+  const d1 = digsOf(t), k1 = shakesOf(t);
+  if (S.goal !== "tomb" && S.goal !== "persell" && (d1 > digsOf(t0) + 1e-6 || k1 > shakesOf(t0))) s += ` (takes ${digsTxt(d1)} dig${d1 === 1 ? "" : "s"} and ${k1} shake${k1 === 1 ? "" : "s"} per pan)`;
+  else if (ks.length && ks.every((k) => own(k) > 0) && !(viaWalk < 0)) s += ` (all better, but it loses what ${cur} does that isn't a stat)`;
   return s;
 }
 // how to run the build
@@ -322,6 +328,7 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   else if (fns.Z) items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${fmt(n.cap, 0)}` : ""));
   if (PROG().play === "auto") items.push(st.shEn === "Mastered" ? "Auto-pan with Mastered on the shovel" : "Auto-pan (about two thirds of your luck without Mastered)");
   else if (S.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || "")) items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
+  if (S.goal === "shards") { items.push("Farm during Meteor Showers: shards drop more often then"); if (!n.shard) items.push(["own", "want"].includes(ptInv.status("item", "Frostbound Band")) ? "No Shard Find in this build: it does better without the Frostbound Band, whose Capacity would cost more digs or shakes" : "No Shard Find in this build: mark the Frostbound Band as owned or wanted in What I have to use it"); }
   if (S.goal === "modifier" && S.mod === "Lunar") items.push("Only pan at night: Lunar can't drop during the day");
   const crit = n.t.crit || 0, critBy = [st.shEn === "Overdrive" ? "Overdrive" : "", (st.runes || []).includes("Critical I") && (st.runes || []).includes("Critical II") ? "both Critical runes" : (st.runes || []).some((r) => /^Critical/.test(r)) ? "the Critical rune" : ""].filter(Boolean).join(" and ");
   const oneCrit = digFill(n.t["Dig Strength"]) * 2 >= n.t.Capacity;
@@ -347,6 +354,7 @@ function assumeHTML() {
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
   if (S.goal === "modifier") out.push("Modifier chances come from the same model as Modifier odds, a rough guess since the December update. The Alchemist's Crucible can upgrade modifiers, but its order isn't known, so it isn't counted");
+  if (S.goal === "shards") out.push("Every pan counts as the same chance of shards, and Shard Find multiplies it: the game doesn't say how often they drop. Whether a mutation raises Shard Find isn't known, so it isn't counted. The Frostbound Band's 6★ numbers are an estimate");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");
   out.push("Luck, size, speed and money are estimates from the toolkit's fitted formulas (Formulas, How it works)");
   out.push("The search tries each part in turn from a few starting points, so it's the best build found, not every combination");

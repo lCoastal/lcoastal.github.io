@@ -16,6 +16,7 @@
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   useful, musUseful          stats worth spending a slot on
+//   keepN                      pieces the goal scores by more than their stats, never left out early
 //   runs, n, again             how hard to look: random builds, changes tried on each, and times the best one is warmed up and improved again
 (function () {
   const RUNE_FX = {
@@ -400,7 +401,7 @@
     V.forEach((v) => {
       if (FR[v.g]) { v.A = FR[v.g]; return; }
       let L = v.L;
-      if (v.L[0] && v.L[0].o) { const one = v.L.filter((x) => x.o); L = front(one, (x) => dense(pieceVec(x.o, night)), 1, (a, b) => (!a.one && !a.have) || a.n === b.n); }
+      if (v.L[0] && v.L[0].o) { const one = v.L.filter((x) => x.o); L = front(one, (x) => dense(pieceVec(x.o, night)), 1, (a, b) => (!a.one && !a.have) || a.n === b.n); if (c.keepN) one.forEach((x) => { if (c.keepN.includes(x.n) && !L.includes(x)) L.push(x); }); }
       else if (v.g === "pan") { const sp = new Set(G.pans.filter(set2).map((x) => x.name)); L = front(v.L, (x) => { const p = panPart(x.p, x.e, 0); return dense(p.b, p.p); }, 1, (a, b) => a.p === b.p || !sp.has(b.p)); }
       else if (v.g === "shovel") { const sp = new Set(G.shovels.filter((x) => set2(x) || /totem/i.test(x.passive || "")).map((x) => x.name)); L = front(v.L, (x) => { const p = shPart(x.p, x.e, 0, st0.rhy !== false); return dense(p.b, p.p); }, 1, (a, b) => a.e === b.e && !sp.has(b.p)); }
       else if (/^mus/.test(v.g)) { const r = v.g.slice(3); L = front(v.L, (x) => dense(musVec(r, x)), MSLOTS[r], () => true); if (!L.length) L = v.L; }

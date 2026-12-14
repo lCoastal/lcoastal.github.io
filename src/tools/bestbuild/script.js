@@ -34,6 +34,7 @@ const GOALS = [
   ["modifier", "Modifier hunting", "Most finds per minute with the modifier you pick: minerals per minute × the chance one gets it. Pick a mineral too, and only that one counts. More Modifier Boost isn't always better: it turns common modifiers like Shiny into rarer ones."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
+  ["shards", "Farm shards", "Meteor Shards: the most pans per minute, times Shard Find, with one dig and one shake per pan when that's possible. How often a pan gives shards isn't known, so this counts every pan as the same chance and picks the bigger pan when speeds are nearly equal. The Frostbound Band is the only piece with Shard Find: it counts if you marked it as owned or wanted in What I have, or with Everything in the game."],
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests and each loadout is built to finish the ones it's for in the least time, in their best zones and with their best luck caps."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
@@ -50,6 +51,7 @@ const GOAL_STATS = {
   onetap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   money: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"],
   sell: ["Sell Boost"],
+  shards: ["Dig Speed", "Shake Speed", "Shake Strength", "Dig Strength", "Capacity"],
   hybrid: ["Modifier Boost", "Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   size: ["Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   items: ["Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Luck"],
@@ -105,6 +107,22 @@ const rateFmt = (v) => { if (!(v > 1e-9)) return "Out of reach"; if (v >= 0.1) r
 const PCT_STATS = ["Size Boost", "Modifier Boost", "Sell Boost", "Dig Speed", "Shake Speed", "Walk Speed"];
 // what a stat is held at when its slider is moved down to 0 (a strong build's values)
 const W_REF = { Luck: 80000, Capacity: 4000, "Dig Strength": 3000, "Shake Strength": 600, "Size Boost": 2000, "Modifier Boost": 3000, "Sell Boost": 1000, "Dig Speed": 1500, "Shake Speed": 1500 };
+// a build's Shard Find in %, at each piece's stars and quality (whether a mutation raises it isn't known, so it isn't counted)
+const SHARDEQ = P.equip.map((e) => ({ n: e.n, s: e.st.find((x) => x[0] === "Shard Find") })).filter((x) => x.s);
+const shardFind = (st) => {
+  let a = 0; const sl = (st && st.slots) || {};
+  for (const k in sl) {
+    const v = sl[k]; if (!v || !v.n) continue;
+    for (let i = 0; i < SHARDEQ.length; i++) {
+      if (SHARDEQ[i].n !== v.n) continue;
+      const s = SHARDEQ[i].s, m = v.manualRoll, lo = v.l === "5" || v.l === "0" ? 1 : 3;
+      a += m && m.values && m.values["Shard Find"] != null && m.key === JSON.stringify([v.n, v.m || "None", v.l || "6"]) ? +m.values["Shard Find"] || 0 : s[lo] + ((s[lo + 1] - s[lo]) * (v.q ?? 100)) / 100;
+    }
+  }
+  return a;
+};
+// the goal's score as the search sees it
+const goalLg = (g, t, st) => { const v = lg(g.val(t, st)); return g.tune ? g.tune(v, t) : v; };
 function goalFns(raw) {
   AUTO = null;
   const m = minObj(), Z = zoneInfo().z;
@@ -174,7 +192,14 @@ function goalFns(raw) {
   const DRM = DR.filter((d) => needsCap(d) === (S.drMode === "capped"));
   const drMin = (t, st) => DRM.reduce((a, d) => a + d.c / Math.max(1e-12, drBest(d, t, st).r), 0);
   const timeFmt = (mins) => (!isFinite(mins) ? "-" : mins < 1 ? fmt(mins * 60, mins < 1 / 6 ? 1 : 0) + " s" : mins < 90 ? fmt(mins, mins < 10 ? 1 : 0) + " min" : mins < 60 * 48 ? fmt(mins / 60, 1) + " h" : fmt(mins / 1440, 1) + " days");
+  // shards: pans per minute × (1 + Shard Find). My setup doesn't track Shard Find, so it's read from the pieces themselves.
+  // tune is only for the search: most of a pan is fixed time, so real gains are small and would look like ties, and Dig or Shake Strength
+  // only pays off once it reaches one dig or one shake, so getting closer already counts a little. Near-equal speeds go to the pan that
+  // holds more (about 0.35% of speed for twice the Capacity), in case shards depend on how many minerals you pan
+  const short1 = (need, have) => Math.max(0, need - have) / Math.max(1, need);
+  const shardTune = (v, t) => 8 * v + 0.04 * lg(t.Capacity) - 0.3 * (short1(t.Capacity / digFill(1) / ptCritX(t), t["Dig Strength"]) + short1(t.Capacity, t["Shake Strength"]));
   const F = {
+    shards: { val: (t, st) => perMin(t) * (1 + shardFind(st) / 100), lab: "Pans per minute × Shard Find", fmt: (v) => fmt(v, 1), tune: shardTune },
     onetap: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t) * spare(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => rarePM(t, st) * spare(t), lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
     dredge: DRM.length ? { val: (t, st) => 1 / drMin(t, st), lab: `Time for ${DRM.length === 1 ? "the request" : `these ${DRM.length} requests`}`, fmt: (v) => timeFmt(1 / v), time: true } : S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * PI(t, st) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
@@ -375,9 +400,11 @@ function cfg(kind, scn) {
     museum: true,
     musPairs: owned ? ownedPairs() : null,
     musAvail: owned ? null : canGetMin,
-    reqs, useful, musUseful: useful,
+    reqs, useful, musUseful: useful, keepN: S.goal === "shards" ? SHARDEQ.map((x) => x.n) : null,
     tieW: curW(),
     skip: ptSkipSet(),
+    // the shard score is stretched for the search (shardTune), so its random steps are too
+    ...(S.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
@@ -389,6 +416,7 @@ const EASY = [
   ["money", "Make money", "The most money per minute from everything you pan."],
   ["items", "Get lots of minerals", "As many minerals per minute as possible, for crafting materials and Dredge Master requests."],
   ["modifier", "Hunt a modifier", "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one."],
+  ["shards", "Farm shards", "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower."],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
 ];
@@ -420,7 +448,7 @@ function drawForm() {
   $("custom").hidden = false;
   $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider up to lean the preset towards that stat, or down to make it count less (0 ignores it); it keeps its own score.";
   $("kgFld").hidden = S.goal !== "size";
-  $("minFld").hidden = (S.simple && (S.goal === "money" || S.goal === "hybrid")) || S.goal === "sell" || S.goal === "custom" || S.goal === "dredge";
+  $("minFld").hidden = (S.simple && (S.goal === "money" || S.goal === "hybrid")) || S.goal === "sell" || S.goal === "custom" || S.goal === "dredge" || S.goal === "shards";
   $("drRow").hidden = S.goal !== "dredge";
   $("drMode").innerHTML = [["capped", "Capped luck loadout"], ["uncapped", "Uncapped loadout"]].map(([k, l]) => `<button type="button" class="chip" data-drm="${k}" aria-pressed="${S.drMode === k}">${l}</button>`).join("");
   if (document.activeElement !== $("drLuck")) $("drLuck").value = S.drLuck;
@@ -538,6 +566,7 @@ const PRESET_W = {
   hybrid: { "Rare finds per minute": 2, "Modifier Boost": 5, "Size Boost": 2.5 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
+  shards: { "Dig Speed": 5, "Shake Speed": 4, "Shake Strength": 2, "Dig Strength": 2 },
   modifier: { "Minerals per minute": 5, "Modifier Boost": 3 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
   tomb: { Luck: 1, Capacity: 0.6 },
