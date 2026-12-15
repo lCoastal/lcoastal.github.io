@@ -53,6 +53,13 @@ $("run").onclick = async () => {
   CUR = A.snapshot();
   CUR.museumBoardCur = A.currentBoard();
   const fns = goalFns();
+  // a boost that makes the goal worse (like Dig Strength for treasure) is left off: tried one at a time on your current build
+  HURT = new Set();
+  { const c0 = cfg("owned", "both"), s0 = A.base(Object.assign({}, c0, { runes: null })), v0 = goalLg(fns.g, A.evalBuild(s0, c0), s0), bs = c0.buffs;
+    const tryOff = (k, mod) => { const s2 = clone(s0); mod(s2); if (goalLg(fns.g, A.evalBuild(s2, c0), s2) > v0 + 1e-6) HURT.add(k); };
+    Object.keys(bs.b).filter((k) => bs.b[k]).forEach((k) => tryOff(k, (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
+    bs.pots.forEach((p) => tryOff("pot:" + p, (s2) => { s2.pots = (s2.pots || []).filter((x) => x !== p); }));
+    bs.cons.forEach((p) => tryOff("cons:" + p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); })); }
   if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 3)"); return; }
   const some = someOn();
   const sbBoth = some ? buffSet("both") : null;
@@ -352,7 +359,7 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   // why Toughened: it only adds Toughness, which counts for the zone's Toughness rule
   if (st.shEn === "Toughened" || st.panEn === "Toughened") { const zt = fns.Z ? toughOf(fns.Z) : 0, tt = +n.t.Toughness || 0; items.push(S.rTough && zt > 0 ? `Toughened is there for ${fns.Z}'s Toughness ${zt}: you'd have ${fmt(tt - 2, 0)} without it` : "Toughened only adds Toughness, which this goal doesn't use: any other enchant does the same here"); }
   if (st.trinket === "Nomad's Compass") items.push("Stack Nomad's Compass before you start");
-  if (/Pharaoh/.test(st.pan + st.shovel)) items.push("Keep Sun Blessing charged");
+  if (/Pharaoh/.test(st.pan + st.shovel)) items.push(S.goal === "treasure" ? "Sun Blessing only adds Dig and Shake Speed here, so there is no need to charge it" : "Keep Sun Blessing charged");
   return items.length ? `<div class="advrun"><h3 class="sec">${shot ? "Running it" : "How to use it"}</h3><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
 }
 function assumeHTML() {
@@ -508,7 +515,7 @@ function consOf(st, c, both) {
   const isOn = (x) => (x.k === "friendTotem" ? !!bs.n && bs.n.friendTotem >= 0 : x.k.startsWith("pot:") ? bs.pots.includes(x.n) : x.k.startsWith("cons:") ? bs.cons.includes(x.n) : bs.b[x.k]);
   const all = every.filter(isOn);
   const use = (x) => !picked.has(x.n) || SH.state[x.k] === "always" || (both && SH.state[x.k] === "some") || helps.has(x.n);
-  return { on: all.filter(use), idle: all.filter((x) => !use(x)), some: both ? [] : every.filter((x) => SH.state[x.k] === "some" && !isOn(x)) };
+  return { on: all.filter(use), idle: all.filter((x) => !use(x)), some: both ? [] : every.filter((x) => SH.state[x.k] === "some" && !isOn(x) && !HURT.has(x.k)) };
 }
 // a boost's effect as text: stat names take their colour
 function fxText(t) {
@@ -533,7 +540,7 @@ function boostsHTML(st, c, o = {}) {
   const on = C.on.slice().sort((a, b) => (gs[b.n] || 0) - (gs[a.n] || 0)).map((x) => card("In these stats", "Consumable", x.n, x.fx, x.k === "friendTotem" ? null : gs[x.n] || 0, sk(x))).join("");
   const so = C.some.map((x) => card("When you have it", "Consumable", x.n, x.fx, null, sk(x))).join("");
   const none = S.pick && !on ? (C.idle.length ? "None of the consumables you ticked helps this goal." : S.budget === "all" ? "Tick at least one kind of consumable for the advisor to pick from." : "You don't own any of the consumables you ticked (mark them in What I have).") : !on && !so ? "None: these stats are without potions, totems or events." : "";
-  h += `<h3 class="sec">Potions, totems and boosts</h3>${on || so ? `<div class="bgrid2">${on}${so}</div>` : ""}${none ? `<p class="hint">${none}</p>` : ""}${so ? '<p class="hint">“When you have it” boosts are set to Sometimes, so the main stats don\'t count them.</p>' : ""}${C.idle.length ? `<p class="hint">Also counted, but no help for this goal: ${esc(C.idle.map((x) => x.n).join(", "))}</p>` : ""}${o.skip ? '<p><button type="button" class="lnk" data-toboosts>Change which boosts count</button></p>' : ""}`;
+  h += `<h3 class="sec">Potions, totems and boosts</h3>${on || so ? `<div class="bgrid2">${on}${so}</div>` : ""}${none ? `<p class="hint">${none}</p>` : ""}${so ? '<p class="hint">“When you have it” boosts are set to Sometimes, so the main stats don\'t count them.</p>' : ""}${HURT.size ? `<p class="hint">Left out, because they make this goal worse: ${esc([...HURT].map((k) => (k.startsWith("pot:") || k.startsWith("cons:") ? k.replace(/^\w+:/, "") : buffName(k))).join(", "))}</p>` : ""}${C.idle.length ? `<p class="hint">Also counted, but no help for this goal: ${esc(C.idle.map((x) => x.n).join(", "))}</p>` : ""}${o.skip ? '<p><button type="button" class="lnk" data-toboosts>Change which boosts count</button></p>' : ""}`;
   return h;
 }
 function shotCons(st, c, both) {

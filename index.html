@@ -22248,7 +22248,7 @@ start();
       <label class="ck adv"><input type="checkbox" id="streak"> <span><b>I can hold a full perfect-dig streak<\/b><small>Rhythmic up to 1.3× luck, Non Euclidean up to 2× capacity<\/small><\/span><\/label>
       <label class="ck"><input type="checkbox" id="extras"> <span><b>Count mutations and museum modifiers<\/b><small>Off: plain gear and plain minerals, which is easier to get when you're starting out<\/small><\/span><\/label>
       <label class="ck" id="masteredFld"><input type="checkbox" id="mastered"> <span><b>I have Mastered for auto-pan<\/b><small>The shovel enchant that gives auto-pan your full luck<\/small><\/span><\/label>
-      <label class="ck adv"><input type="checkbox" id="sun"> <span><b>I keep Sun Blessing charged<\/b><small>Pharaoh Set passive (Pan and Shovel): up to +2× Luck, +100% Dig and Shake Speed, +0.4× Capacity<\/small><\/span><\/label>
+      <label class="ck adv"><input type="checkbox" id="sun"> <span><b>I keep Sun Blessing charged<\/b><small>Pharaoh Set passive (Pan and Shovel): up to +2× Luck, +100% Dig and Shake Speed, +0.4× Capacity. One piece alone: up to +50% Dig and Shake Speed<\/small><\/span><\/label>
       <label class="ck adv"><input type="checkbox" id="nomad"> <span><b>I keep Nomad's Compass stacked<\/b><small>×1.9 luck once stacked<\/small><\/span><\/label>
       <label class="ck adv"><input type="checkbox" id="night"> <span><b>I mostly play at night<\/b><small>Counts Night Luck and the Abyssal rune<\/small><\/span><\/label>
       <label class="ck adv" id="bzFld"><input type="checkbox" id="bestZone"> <span><b>Pick the best zone<\/b><small>For each build, the richest zone you've unlocked and its shovel can dig. Off: the zone above<\/small><\/span><\/label>
@@ -22607,9 +22607,11 @@ function pickedSet() {
   if (K.other && canUseC("XP Cookie")) out.b.push("cookie");
   return out;
 }
+// boosts that make this goal worse (worked out at the start of each search): left off even when set to always
+let HURT = new Set();
 function buffSet(scn) {
   const PK = pickedSet();
-  const on = (k) => PK.b.includes(k) || PK.pots.includes(k.replace(/^pot:/, "")) && k.startsWith("pot:") || PK.cons.includes(k.replace(/^cons:/, "")) && k.startsWith("cons:") || bState(k) === "always" || (scn === "both" && bState(k) === "some");
+  const on = (k) => !HURT.has(k) && (PK.b.includes(k) || PK.pots.includes(k.replace(/^pot:/, "")) && k.startsWith("pot:") || PK.cons.includes(k.replace(/^cons:/, "")) && k.startsWith("cons:") || bState(k) === "always" || (scn === "both" && bState(k) === "some"));
   const b = {}; BUFF_B.forEach(([k]) => { if (k !== "friendTotem") b[k] = on(k); });
   return {
     b, n: { friendTotem: on("friendTotem") && !soloForced() ? 0 : -1 },
@@ -23110,6 +23112,13 @@ $("run").onclick = async () => {
   CUR = A.snapshot();
   CUR.museumBoardCur = A.currentBoard();
   const fns = goalFns();
+  // a boost that makes the goal worse (like Dig Strength for treasure) is left off: tried one at a time on your current build
+  HURT = new Set();
+  { const c0 = cfg("owned", "both"), s0 = A.base(Object.assign({}, c0, { runes: null })), v0 = goalLg(fns.g, A.evalBuild(s0, c0), s0), bs = c0.buffs;
+    const tryOff = (k, mod) => { const s2 = clone(s0); mod(s2); if (goalLg(fns.g, A.evalBuild(s2, c0), s2) > v0 + 1e-6) HURT.add(k); };
+    Object.keys(bs.b).filter((k) => bs.b[k]).forEach((k) => tryOff(k, (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
+    bs.pots.forEach((p) => tryOff("pot:" + p, (s2) => { s2.pots = (s2.pots || []).filter((x) => x !== p); }));
+    bs.cons.forEach((p) => tryOff("cons:" + p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); })); }
   if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 3)"); return; }
   const some = someOn();
   const sbBoth = some ? buffSet("both") : null;
@@ -23409,7 +23418,7 @@ function checklistHTML(st = curBuild(), c = curCfg(), shot = false) {
   // why Toughened: it only adds Toughness, which counts for the zone's Toughness rule
   if (st.shEn === "Toughened" || st.panEn === "Toughened") { const zt = fns.Z ? toughOf(fns.Z) : 0, tt = +n.t.Toughness || 0; items.push(S.rTough && zt > 0 ? \`Toughened is there for \${fns.Z}'s Toughness \${zt}: you'd have \${fmt(tt - 2, 0)} without it\` : "Toughened only adds Toughness, which this goal doesn't use: any other enchant does the same here"); }
   if (st.trinket === "Nomad's Compass") items.push("Stack Nomad's Compass before you start");
-  if (/Pharaoh/.test(st.pan + st.shovel)) items.push("Keep Sun Blessing charged");
+  if (/Pharaoh/.test(st.pan + st.shovel)) items.push(S.goal === "treasure" ? "Sun Blessing only adds Dig and Shake Speed here, so there is no need to charge it" : "Keep Sun Blessing charged");
   return items.length ? \`<div class="advrun"><h3 class="sec">\${shot ? "Running it" : "How to use it"}<\/h3><ul>\${items.map((x) => \`<li>\${esc(x)}<\/li>\`).join("")}<\/ul><\/div>\` : "";
 }
 function assumeHTML() {
@@ -23565,7 +23574,7 @@ function consOf(st, c, both) {
   const isOn = (x) => (x.k === "friendTotem" ? !!bs.n && bs.n.friendTotem >= 0 : x.k.startsWith("pot:") ? bs.pots.includes(x.n) : x.k.startsWith("cons:") ? bs.cons.includes(x.n) : bs.b[x.k]);
   const all = every.filter(isOn);
   const use = (x) => !picked.has(x.n) || SH.state[x.k] === "always" || (both && SH.state[x.k] === "some") || helps.has(x.n);
-  return { on: all.filter(use), idle: all.filter((x) => !use(x)), some: both ? [] : every.filter((x) => SH.state[x.k] === "some" && !isOn(x)) };
+  return { on: all.filter(use), idle: all.filter((x) => !use(x)), some: both ? [] : every.filter((x) => SH.state[x.k] === "some" && !isOn(x) && !HURT.has(x.k)) };
 }
 // a boost's effect as text: stat names take their colour
 function fxText(t) {
@@ -23590,7 +23599,7 @@ function boostsHTML(st, c, o = {}) {
   const on = C.on.slice().sort((a, b) => (gs[b.n] || 0) - (gs[a.n] || 0)).map((x) => card("In these stats", "Consumable", x.n, x.fx, x.k === "friendTotem" ? null : gs[x.n] || 0, sk(x))).join("");
   const so = C.some.map((x) => card("When you have it", "Consumable", x.n, x.fx, null, sk(x))).join("");
   const none = S.pick && !on ? (C.idle.length ? "None of the consumables you ticked helps this goal." : S.budget === "all" ? "Tick at least one kind of consumable for the advisor to pick from." : "You don't own any of the consumables you ticked (mark them in What I have).") : !on && !so ? "None: these stats are without potions, totems or events." : "";
-  h += \`<h3 class="sec">Potions, totems and boosts<\/h3>\${on || so ? \`<div class="bgrid2">\${on}\${so}<\/div>\` : ""}\${none ? \`<p class="hint">\${none}<\/p>\` : ""}\${so ? '<p class="hint">“When you have it” boosts are set to Sometimes, so the main stats don\\'t count them.<\/p>' : ""}\${C.idle.length ? \`<p class="hint">Also counted, but no help for this goal: \${esc(C.idle.map((x) => x.n).join(", "))}<\/p>\` : ""}\${o.skip ? '<p><button type="button" class="lnk" data-toboosts>Change which boosts count<\/button><\/p>' : ""}\`;
+  h += \`<h3 class="sec">Potions, totems and boosts<\/h3>\${on || so ? \`<div class="bgrid2">\${on}\${so}<\/div>\` : ""}\${none ? \`<p class="hint">\${none}<\/p>\` : ""}\${so ? '<p class="hint">“When you have it” boosts are set to Sometimes, so the main stats don\\'t count them.<\/p>' : ""}\${HURT.size ? \`<p class="hint">Left out, because they make this goal worse: \${esc([...HURT].map((k) => (k.startsWith("pot:") || k.startsWith("cons:") ? k.replace(/^\\w+:/, "") : buffName(k))).join(", "))}<\/p>\` : ""}\${C.idle.length ? \`<p class="hint">Also counted, but no help for this goal: \${esc(C.idle.map((x) => x.n).join(", "))}<\/p>\` : ""}\${o.skip ? '<p><button type="button" class="lnk" data-toboosts>Change which boosts count<\/button><\/p>' : ""}\`;
   return h;
 }
 function shotCons(st, c, both) {
@@ -30365,7 +30374,7 @@ const PERM=["trader","lighthouse","ancient","spirits"];
 const TOMB=[0,50,100,200,350,500];
 // limited-time consumables: kept apart from potions. Values from the Relics list.
 const CONS=[{n:"Luck Booster",fx:"2× Luck, 15 min",p:{Luck:1}},{n:"Candy Corn",fx:"+0.5× Luck, 10 min",p:{Luck:.5}},{n:"Gingerbread Cookie",fx:"+0.5× Luck, 10 min",p:{Luck:.5}},{n:"Ghost Gummy",fx:"+0.5× Dig and Shake Strength, 10 min",p:{"Dig Strength":.5,"Shake Strength":.5}}];
-// Sun Blessing, the Pharaoh Set passive (Pharaoh's Pan and Shovel): one charge bar, filled in the sun or by Luminant Totems, counted once and only with both pieces on
+// Sun Blessing, the Pharaoh Set passive (Pharaoh's Pan and Shovel): one charge bar, filled in the sun or by Luminant Totems, counted once; luck and capacity need both pieces, one piece alone gives half the speed
 const sunGear=S=>{const pan=G.pans.find(x=>x.name===S.pan),sh=G.shovels.find(x=>x.name===S.shovel);const has=x=>x&&/Sun Blessing/i.test((x.passive||"")+" "+(x.description||""));return [has(pan)?S.pan:"",has(sh)?S.shovel:""].filter(Boolean)};
 // the bar only fills with both Pharaoh pieces on (pan and shovel)
 const sunOn=S=>!S.noSun&&(sunGear(S).length>1||!!S.sunKeep);
@@ -30414,9 +30423,11 @@ function compute(S0){const S=S0||window.S;
   const ft=Math.min(19,Math.floor(+S.n.friendTotem));if(ft>=0)pile.Luck+=(0.4+0.2*ft)*totemMult;
   pile.Luck+=Math.max(0,Math.min(.5,.1*(+S.n.friends||0)))+(b.sun?.2:0)+(b.solo?.2:0)+(+S.n.mastery||0);
   // Sun Blessing at full charge (assumed): +2× luck, +100% dig/shake speed, +0.4× capacity
-  if(!S.noSun&&!S.sunKeep&&sunGear(S).length===1)notes.push("Sun Blessing is the Pharaoh Set passive: it needs both the Pharaoh's Pan and the Pharaoh's Shovel, so it isn't counted with just one.");
+  if(!S.noSun&&!S.sunKeep&&sunGear(S).length===1)notes.push("Sun Blessing with one Pharaoh piece: up to +50% Dig and Shake Speed as the bar fills. Its luck and capacity need both the Pharaoh's Pan and the Pharaoh's Shovel.");
   // Pharaoh Set passive: up to +2× luck and +100% dig and shake speed as the bar fills (counted in step with the charge)
   if(sunOn(S)){const c=sunC(S);pile.Luck+=2*c;pile["Dig Speed"]+=c;pile["Shake Speed"]+=c;pile.Capacity+=.4*Math.max(0,(c-.5)/.5)}
+  // one Pharaoh piece alone still charges the bar: up to +50% dig and shake speed (each piece gives half of the set's +100%)
+  else if(!S.noSun&&sunGear(S).length===1){const c=sunC(S);pile["Dig Speed"]+=.5*c;pile["Shake Speed"]+=.5*c}
   // Rhythmic shovel enchant at a full perfect-dig streak (assumed when ticked)
   if(rhyOn(S)){const [st,v]=STREAK[S.shEn];pile[st]+=v}
   if(b.daily)pile.Luck+=1;if(b.dailyStr)pile["Dig Strength"]+=1;
@@ -43210,7 +43221,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 988<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 990<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

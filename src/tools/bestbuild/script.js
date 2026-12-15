@@ -287,9 +287,11 @@ function pickedSet() {
   if (K.other && canUseC("XP Cookie")) out.b.push("cookie");
   return out;
 }
+// boosts that make this goal worse (worked out at the start of each search): left off even when set to always
+let HURT = new Set();
 function buffSet(scn) {
   const PK = pickedSet();
-  const on = (k) => PK.b.includes(k) || PK.pots.includes(k.replace(/^pot:/, "")) && k.startsWith("pot:") || PK.cons.includes(k.replace(/^cons:/, "")) && k.startsWith("cons:") || bState(k) === "always" || (scn === "both" && bState(k) === "some");
+  const on = (k) => !HURT.has(k) && (PK.b.includes(k) || PK.pots.includes(k.replace(/^pot:/, "")) && k.startsWith("pot:") || PK.cons.includes(k.replace(/^cons:/, "")) && k.startsWith("cons:") || bState(k) === "always" || (scn === "both" && bState(k) === "some"));
   const b = {}; BUFF_B.forEach(([k]) => { if (k !== "friendTotem") b[k] = on(k); });
   return {
     b, n: { friendTotem: on("friendTotem") && !soloForced() ? 0 : -1 },
