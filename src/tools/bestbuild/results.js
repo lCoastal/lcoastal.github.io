@@ -117,8 +117,12 @@ function rollNote(st, c) {
     const lo = v.l === "5" || v.l === "0" ? s[1] : s[3], hi = v.l === "5" || v.l === "0" ? s[2] : s[4];
     const ok = (m, q) => { const s2 = clone(st); s2.slots[k] = Object.assign({}, v, { m, q }); return A.evalBuild(s2, c)["Dig Speed"] <= 10 + 1e-9; };
     const need = (m) => { if (!ok(m, 0)) return null; if (ok(m, 100)) return 100; let a = 0, b = 100; while (b - a > 0.5) { const q = (a + b) / 2; if (ok(m, q)) a = q; else b = q; } return a; };
-    const txt = (q) => (q == null ? "not even the lowest roll is enough" : q >= 100 ? "any roll" : `Dig Speed −${fmt(Math.abs(lo + ((hi - lo) * q) / 100), 1)}% or lower`);
-    return `<small class="hint">Get the lowest roll you can. Still at the 10% Dig Speed minimum with: ${txt(need("None"))} (no mutation), ${txt(need("Prismatic"))} (Prismatic)</small>`;
+    const roll = (q) => lo + ((hi - lo) * q) / 100, pct = (x) => "−" + fmt(Math.abs(x), 1) + "%";
+    const m = v.m && v.m !== "None" ? v.m : "", mx = m ? (P.ench.muts.find((x) => x.n === m) || { x: 1 }).x : 1;
+    const qm = need(m || "None"), q0 = m ? need("None") : null;
+    const main = qm == null ? `No Dig Speed roll is low enough${m ? " even with " + m : ""}.` : qm >= 100 ? "Any Dig Speed roll is low enough." : `Needs a base Dig Speed roll of ${pct(roll(qm))} or lower${m ? ` (${pct(roll(qm) * mx)} once ${m} boosts it)` : ""}.`;
+    const plain = !m ? "" : q0 == null ? " Without a mutation, no roll is low enough." : q0 >= 100 ? " Without a mutation, any roll works." : ` Without a mutation it needs ${pct(roll(q0))} or lower.`;
+    return `<small class="hint">${main}${plain}</small>`;
   };
 }
 // no zone or mineral picked: name your highest area instead of one zone ("" when that's the last one in the game). null: there is a zone to name
