@@ -10747,6 +10747,8 @@ html:where([data-tool]):has(.picker:not([hidden])) {
     grid-template-columns:1fr;
   }
 }
+:where(:root[data-tool="odds"]) #zoneF { margin-top:8px; }
+:where(:root[data-tool="odds"]) .simz { max-width:320px; margin:0 0 10px; }
 :where(:root[data-tool="odds"]) .simb {
   display:flex;
   gap:8px;
