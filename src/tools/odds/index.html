@@ -20,6 +20,15 @@
       <label class="fld"><span class="lab" title="Leave empty to skip the time estimate">Pans per hour (optional)</span><input type="number" id="pph" min="0" placeholder="Leave empty to skip the time"></label>
       <button type="button" class="btn" id="fromCalc">Use my setup</button>
     </div>
+    <details class="more" id="spdBox"><summary>Pan speed (optional): work out the time from your digs and shakes</summary>
+      <div class="inputs spd">
+        <label class="fld"><span class="lab">Dig Strength</span><input type="number" id="dstr" min="0" inputmode="decimal" placeholder="e.g. 2700"></label>
+        <label class="fld"><span class="lab">Dig Speed (%)</span><input type="number" id="dspd" min="0" inputmode="decimal" placeholder="e.g. 400"></label>
+        <label class="fld"><span class="lab">Shake Strength</span><input type="number" id="sstr" min="0" inputmode="decimal" placeholder="e.g. 900"></label>
+        <label class="fld"><span class="lab">Shake Speed (%)</span><input type="number" id="sspd" min="0" inputmode="decimal" placeholder="e.g. 1200"></label>
+      </div>
+      <p class="hint" id="spdNote"></p>
+    </details>
     <p class="hint" id="perPan"></p>
   </section>
   <section class="card">
@@ -43,6 +52,7 @@
       <li>So rarer minerals gain share as luck grows. The starting chances are the drop chances listed for each location.</li>
       <li>How many minerals a pan holds comes from your capacity (see Minerals per pan), which is how per-pan chances are worked out. Minerals with exactly the same odds share their chance evenly.</li>
       <li>Shovel enchants that change drops (like Mythical) and zone events aren't counted. Size Boost only changes how heavy minerals are (see Weight range), not which ones you find.</li>
+      <li>Time: pans needed on average ÷ pans per hour. With all four pan speed boxes filled in, pans per hour is worked out like Pan speed does it: digs (Capacity ÷ Dig Strength × 1.5, rounded up), shakes (Capacity ÷ Shake Strength, rounded up), the community-tested time per dig and per shake, and 1.15 s per pan for the pan settling. Critical runes' extra-strong digs aren't counted. No walking, selling or ping, so real play is slower.</li>
     </ul>
     <div class="fx">
       <h3>The formula</h3>

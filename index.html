@@ -10576,6 +10576,11 @@
     align-items:end;
   }
 
+  :where(:root[data-tool="odds"]) #spdBox { margin-top:12px; }
+  :where(:root[data-tool="odds"]) #spdBox summary { cursor:pointer; color:var(--muted); font-size:13px; padding:6px 0; }
+  :where(:root[data-tool="odds"]) #spdBox .inputs { margin-top:8px; }
+  :where(:root[data-tool="odds"]) #spdBox .hint { margin:8px 0 0; }
+  :where(:root[data-tool="odds"]) #pph:disabled { opacity:1; color:var(--fg); }
   :where(:root[data-tool="odds"]) #pph::placeholder {
     font-size:11px;
     opacity:.85;
@@ -26152,6 +26157,15 @@ render();
       <label class="fld"><span class="lab" title="Leave empty to skip the time estimate">Pans per hour (optional)<\/span><input type="number" id="pph" min="0" placeholder="Leave empty to skip the time"><\/label>
       <button type="button" class="btn" id="fromCalc">Use my setup<\/button>
     <\/div>
+    <details class="more" id="spdBox"><summary>Pan speed (optional): work out the time from your digs and shakes<\/summary>
+      <div class="inputs spd">
+        <label class="fld"><span class="lab">Dig Strength<\/span><input type="number" id="dstr" min="0" inputmode="decimal" placeholder="e.g. 2700"><\/label>
+        <label class="fld"><span class="lab">Dig Speed (%)<\/span><input type="number" id="dspd" min="0" inputmode="decimal" placeholder="e.g. 400"><\/label>
+        <label class="fld"><span class="lab">Shake Strength<\/span><input type="number" id="sstr" min="0" inputmode="decimal" placeholder="e.g. 900"><\/label>
+        <label class="fld"><span class="lab">Shake Speed (%)<\/span><input type="number" id="sspd" min="0" inputmode="decimal" placeholder="e.g. 1200"><\/label>
+      <\/div>
+      <p class="hint" id="spdNote"><\/p>
+    <\/details>
     <p class="hint" id="perPan"><\/p>
   <\/section>
   <section class="card">
@@ -26175,12 +26189,13 @@ render();
       <li>So rarer minerals gain share as luck grows. The starting chances are the drop chances listed for each location.<\/li>
       <li>How many minerals a pan holds comes from your capacity (see Minerals per pan), which is how per-pan chances are worked out. Minerals with exactly the same odds share their chance evenly.<\/li>
       <li>Shovel enchants that change drops (like Mythical) and zone events aren't counted. Size Boost only changes how heavy minerals are (see Weight range), not which ones you find.<\/li>
+      <li>Time: pans needed on average ÷ pans per hour. With all four pan speed boxes filled in, pans per hour is worked out like Pan speed does it: digs (Capacity ÷ Dig Strength × 1.5, rounded up), shakes (Capacity ÷ Shake Strength, rounded up), the community-tested time per dig and per shake, and 1.15 s per pan for the pan settling. Critical runes' extra-strong digs aren't counted. No walking, selling or ping, so real play is slower.<\/li>
     <\/ul>
     <div class="fx">
       <h3>The formula<\/h3>
       <div class="row"><span>Chance per pan<\/span><code>about chance per mineral × minerals per pan<\/code><\/div>
     <\/div><\/section>
-  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 15/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>
 // luck events and autopan, shared by the luck tools: the luck you type is multiplied by these
@@ -26226,16 +26241,23 @@ const perPan=()=>panItems(S.cap);
 const pctTxt=p=>{const v=p*100;return (v>=10?fmt(v,1):v>=1?fmt(v,2):v>=0.01?fmt(v,3):Number(v.toPrecision(2)).toLocaleString("en-US",{maximumFractionDigits:20}))+"%"};
 const oneTxt=p=>{const n=1/p;return \`~1 in \${n<10?fmt(n,1):fmt(Math.round(n),0)}\`};
 const oneInTxt=p=>{if(!(p>0))return "-";const m=S.fmt||"one";if(m==="pct")return pctTxt(p);if(m==="both")return \`\${oneTxt(p)}<span class="pc2">\${pctTxt(p)}<\/span>\`;return oneTxt(p)};
-const hrs=pans=>{const pph=+S.pph;if(!(pph>0))return "-";const h=pans/pph;return h*60<1?"under 1 min":h<1?fmt(h*60,0)+" min":h<48?fmt(h,1)+" h":fmt(h/24,1)+" days"};
+// pans per hour: worked out from the four speed stats when they're all filled in (the same timing as Pan speed), otherwise what you typed
+const SPD=["dstr","dspd","sstr","sspd"];
+const spdPan=()=>{const v=SPD.map(k=>+S[k]),C=+S.cap;if(!(C>0)||v.some(x=>!(x>0)))return null;const [ds,dv,ss,sv]=v,digs=Math.min(Math.ceil(C),Math.ceil(C/digFill(ds))),shakes=Math.min(Math.ceil(C),Math.ceil(C/ss)),T=digs*143.9*Math.pow(dv,-0.9324)+shakes/(23.514*sv/(442.88+sv))+1.15;return {digs,shakes,T,pph:3600/T}};
+const pphNow=()=>{const p=spdPan();return p?p.pph:+S.pph};
+const hrs=pans=>{const pph=pphNow();if(!(pph>0))return "-";const h=pans/pph;return h*60<1?"under 1 min":h<1?fmt(h*60,0)+" min":h<48?fmt(h,1)+" h":fmt(h/24,1)+" days"};
 function row(name,img,r,s){const pp=1-Math.pow(1-s.eff,perPan());const pans=pp>0?1/pp:Infinity;
-  return \`<tr><td>\${name}<\/td><td data-l="Base">\${oneInTxt(s.base)}<\/td><td data-l="Per ore" class="\${s.eff>s.base?"up":""}">\${oneInTxt(s.eff)}<\/td><td data-l="Per pan">\${oneInTxt(pp)}<\/td>\${+S.pph>0?\`<td data-l="Time">\${isFinite(pans)?hrs(pans):"-"}<\/td>\`:""}<\/tr>\`}
+  return \`<tr><td>\${name}<\/td><td data-l="Base">\${oneInTxt(s.base)}<\/td><td data-l="Per ore" class="\${s.eff>s.base?"up":""}">\${oneInTxt(s.eff)}<\/td><td data-l="Per pan">\${oneInTxt(pp)}<\/td>\${pphNow()>0?\`<td data-l="Time">\${isFinite(pans)?hrs(pans):"-"}<\/td>\`:""}<\/tr>\`}
 function render(){
-  $("luck").value=S.luck;$("cap").value=S.cap;$("pph").value=S.pph;
+  $("luck").value=S.luck;$("cap").value=S.cap;SPD.forEach(k=>$(k).value=S[k]||"");
+  {const p=spdPan(),f=SPD.filter(k=>+S[k]>0).length,i=$("pph");i.disabled=!!p;i.value=p?Math.round(p.pph):S.pph;i.title=p?"Worked out from your pan speed below. Clear a speed box to type your own":"";
+    $("spdNote").innerHTML=p?\`<b>\${fmt(p.digs,0)} dig\${p.digs===1?"":"s"} and \${fmt(p.shakes,0)} shake\${p.shakes===1?"":"s"}<\/b>, about \${fmt(p.T,2)} s a pan: <b>\${fmt(p.pph,0)} pans per hour<\/b>, used for the Time column. No walking, selling or ping, so real play is slower.\`:f?"Fill in all four, and your pan capacity, to work out the time.":"Fill in all four to get the time without typing your pans per hour. The same timing as Pan speed.";
+    if(p||f)$("spdBox").open=true}
   document.querySelectorAll("[data-fmt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.fmt===(S.fmt||"one"))));document.body.classList.toggle("fmt-both",S.fmt==="both");
   if(S.by!=="min")S.by="loc";if(!LOCS.includes(S.loc))S.loc=LOCS[0];if(!MINS.includes(S.min))S.min=MINS[0];
   try{AC.sync()}catch(e){}
   $("perPan").textContent=+S.cap>0?\`About \${fmt(perPan(),1)} mineral\${+perPan().toFixed(1)===1?"":"s"} per pan at \${fmt(+S.cap,0)} capacity.\`:"Type your pan capacity above. Until then, per pan counts 1 mineral.";
-  const L=Math.max(1,effLuck());const head=\`<thead><tr><th>\${S.by==="loc"?"Mineral":"Location"}<\/th><th>Base chance<\/th><th>Per mineral<\/th><th>Per pan<\/th>\${+S.pph>0?"<th>Time<\/th>":""}<\/tr><\/thead>\`;
+  const L=Math.max(1,effLuck());const head=\`<thead><tr><th>\${S.by==="loc"?"Mineral":"Location"}<\/th><th>Base chance<\/th><th>Per mineral<\/th><th>Per pan<\/th>\${pphNow()>0?"<th>Time<\/th>":""}<\/tr><\/thead>\`;
   $("rarF").hidden=S.by!=="loc";
   if(S.by==="loc"){const all=shares(S.loc,L);const here=ORD.filter(r=>all.some(x=>x.m.r===r));
     {const allOn=!here.some(r=>S.hideR.includes(r));$("rarF").innerHTML=\`<span class="lab">Rarity<\/span><button type="button" class="chip" data-rall aria-pressed="\${allOn}">All<\/button>\`+here.map(r=>\`<button type="button" class="chip r" data-r="\${r}" style="--rc:\${rc(r)}" aria-pressed="\${!allOn&&!S.hideR.includes(r)}">\${r}<\/button>\`).join("")}
@@ -26246,7 +26268,7 @@ function render(){
     $("tbl").innerHTML=\`<table class="o">\${head}<tbody>\${rows.length?"":\`<tr><td colspan="5" class="hint">No rarities picked. Turn one on above.<\/td><\/tr>\`}\${rows.map(s=>row(\`<span class="mn mlink" data-mineral="\${esc(s.m.n)}" title="Open \${esc(s.m.n)}">\${s.m.ic?\`<img src="\${s.m.ic}" alt="" loading="lazy">\`:""}<span><b>\${esc(s.m.n)}<\/b><br><span class="rr" style="--rc:\${rc(s.m.r)}">\${s.m.r}<\/span><\/span><\/span>\`,"",s.m.r,s)).join("")}<\/tbody><\/table>\`}
   else{const m=MIN[S.min.toLowerCase()];const rows=(m.ch||[]).map(c=>c[0]).filter(l=>LOC[l]).map(l=>({l,s:shares(l,L).find(x=>x.m===m)})).filter(x=>x.s).sort((a,b)=>/Void/.test(a.l)-/Void/.test(b.l)||b.s.eff-a.s.eff);
     const best=rows.find(x=>!/Void/.test(x.l))||rows[0];
-    $("sum").innerHTML=best?(()=>{const pp=1-Math.pow(1-best.s.eff,perPan());const pans=pp>0?1/pp:Infinity;return \`<div><span class="lab">Best place<\/span><b data-lx="l-6e7c5a">\${esc(best.l)}<\/b><\/div><div><span class="lab">Per pan there<\/span><b>\${oneInTxt(pp)}<\/b>\${+S.pph>0&&isFinite(pans)?\`<span class="hint">about \${hrs(pans)}<\/span>\`:""}<\/div>\`})():"";
+    $("sum").innerHTML=best?(()=>{const pp=1-Math.pow(1-best.s.eff,perPan());const pans=pp>0?1/pp:Infinity;return \`<div><span class="lab">Best place<\/span><b data-lx="l-6e7c5a">\${esc(best.l)}<\/b><\/div><div><span class="lab">Per pan there<\/span><b>\${oneInTxt(pp)}<\/b>\${pphNow()>0&&isFinite(pans)?\`<span class="hint">about \${hrs(pans)}<\/span>\`:""}<\/div>\`})():"";
     $("tbl").innerHTML=\`<table class="o">\${head}<tbody>\${rows.map(x=>row(\`<span class="lk" data-location="\${esc(baseLoc(x.l))}">\${esc(x.l)}<\/span>\${/Void/.test(x.l)?' <span class="hint">(loot pool changes)<\/span>':""}\`,"","",x.s)).join("")}<\/tbody><\/table>\`}
   try{simDraw()}catch(e){}
 }
@@ -26277,9 +26299,9 @@ $("simN").addEventListener("keydown",e=>{if(e.key==="Enter")simCustom()});
 const AC=makeAC({inp:$("pick"),items:LOCS.map(n=>({k:"loc",n,tag:"Location"})).concat(MINS.map(n=>{const m=MIN[n.toLowerCase()];return {k:"min",n,tag:"Mineral",ic:m&&m.ic,col:m&&rc(m.r)}})),
   cur:()=>S.by==="loc"?S.loc:S.min,icon:()=>{if(S.by!=="min")return null;const m=MIN[S.min.toLowerCase()];return m&&m.ic},
   pick:x=>{if(x.k==="loc"){S.by="loc";S.loc=x.n}else{S.by="min";S.min=x.n}save();render()}});
-["luck","cap","pph"].forEach(k=>$(k).addEventListener("input",()=>{S[k]=$(k).value;save();render()}));
+["luck","cap","pph",...SPD].forEach(k=>$(k).addEventListener("input",()=>{S[k]=$(k).value;save();render()}));
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}
-  if(!t){$("perPan").textContent="Couldn't read My setup. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);S.cap=Math.round(t.Capacity)||S.cap;save();render()};
+  if(!t){$("perPan").textContent="Couldn't read My setup. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);S.cap=Math.round(t.Capacity)||S.cap;[["dstr","Dig Strength"],["dspd","Dig Speed"],["sstr","Shake Strength"],["sspd","Shake Speed"]].forEach(([k,n])=>{if(+t[n]>0)S[k]=Math.round(t[n])});save();render()};
 // ---- save the current table as an image (no page controls, just the results) ----
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 const HEX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};
@@ -43137,7 +43159,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 978<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 979<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

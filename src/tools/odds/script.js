@@ -42,16 +42,23 @@ const perPan=()=>panItems(S.cap);
 const pctTxt=p=>{const v=p*100;return (v>=10?fmt(v,1):v>=1?fmt(v,2):v>=0.01?fmt(v,3):Number(v.toPrecision(2)).toLocaleString("en-US",{maximumFractionDigits:20}))+"%"};
 const oneTxt=p=>{const n=1/p;return `~1 in ${n<10?fmt(n,1):fmt(Math.round(n),0)}`};
 const oneInTxt=p=>{if(!(p>0))return "-";const m=S.fmt||"one";if(m==="pct")return pctTxt(p);if(m==="both")return `${oneTxt(p)}<span class="pc2">${pctTxt(p)}</span>`;return oneTxt(p)};
-const hrs=pans=>{const pph=+S.pph;if(!(pph>0))return "-";const h=pans/pph;return h*60<1?"under 1 min":h<1?fmt(h*60,0)+" min":h<48?fmt(h,1)+" h":fmt(h/24,1)+" days"};
+// pans per hour: worked out from the four speed stats when they're all filled in (the same timing as Pan speed), otherwise what you typed
+const SPD=["dstr","dspd","sstr","sspd"];
+const spdPan=()=>{const v=SPD.map(k=>+S[k]),C=+S.cap;if(!(C>0)||v.some(x=>!(x>0)))return null;const [ds,dv,ss,sv]=v,digs=Math.min(Math.ceil(C),Math.ceil(C/digFill(ds))),shakes=Math.min(Math.ceil(C),Math.ceil(C/ss)),T=digs*143.9*Math.pow(dv,-0.9324)+shakes/(23.514*sv/(442.88+sv))+1.15;return {digs,shakes,T,pph:3600/T}};
+const pphNow=()=>{const p=spdPan();return p?p.pph:+S.pph};
+const hrs=pans=>{const pph=pphNow();if(!(pph>0))return "-";const h=pans/pph;return h*60<1?"under 1 min":h<1?fmt(h*60,0)+" min":h<48?fmt(h,1)+" h":fmt(h/24,1)+" days"};
 function row(name,img,r,s){const pp=1-Math.pow(1-s.eff,perPan());const pans=pp>0?1/pp:Infinity;
-  return `<tr><td>${name}</td><td data-l="Base">${oneInTxt(s.base)}</td><td data-l="Per ore" class="${s.eff>s.base?"up":""}">${oneInTxt(s.eff)}</td><td data-l="Per pan">${oneInTxt(pp)}</td>${+S.pph>0?`<td data-l="Time">${isFinite(pans)?hrs(pans):"-"}</td>`:""}</tr>`}
+  return `<tr><td>${name}</td><td data-l="Base">${oneInTxt(s.base)}</td><td data-l="Per ore" class="${s.eff>s.base?"up":""}">${oneInTxt(s.eff)}</td><td data-l="Per pan">${oneInTxt(pp)}</td>${pphNow()>0?`<td data-l="Time">${isFinite(pans)?hrs(pans):"-"}</td>`:""}</tr>`}
 function render(){
-  $("luck").value=S.luck;$("cap").value=S.cap;$("pph").value=S.pph;
+  $("luck").value=S.luck;$("cap").value=S.cap;SPD.forEach(k=>$(k).value=S[k]||"");
+  {const p=spdPan(),f=SPD.filter(k=>+S[k]>0).length,i=$("pph");i.disabled=!!p;i.value=p?Math.round(p.pph):S.pph;i.title=p?"Worked out from your pan speed below. Clear a speed box to type your own":"";
+    $("spdNote").innerHTML=p?`<b>${fmt(p.digs,0)} dig${p.digs===1?"":"s"} and ${fmt(p.shakes,0)} shake${p.shakes===1?"":"s"}</b>, about ${fmt(p.T,2)} s a pan: <b>${fmt(p.pph,0)} pans per hour</b>, used for the Time column. No walking, selling or ping, so real play is slower.`:f?"Fill in all four, and your pan capacity, to work out the time.":"Fill in all four to get the time without typing your pans per hour. The same timing as Pan speed.";
+    if(p||f)$("spdBox").open=true}
   document.querySelectorAll("[data-fmt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.fmt===(S.fmt||"one"))));document.body.classList.toggle("fmt-both",S.fmt==="both");
   if(S.by!=="min")S.by="loc";if(!LOCS.includes(S.loc))S.loc=LOCS[0];if(!MINS.includes(S.min))S.min=MINS[0];
   try{AC.sync()}catch(e){}
   $("perPan").textContent=+S.cap>0?`About ${fmt(perPan(),1)} mineral${+perPan().toFixed(1)===1?"":"s"} per pan at ${fmt(+S.cap,0)} capacity.`:"Type your pan capacity above. Until then, per pan counts 1 mineral.";
-  const L=Math.max(1,effLuck());const head=`<thead><tr><th>${S.by==="loc"?"Mineral":"Location"}</th><th>Base chance</th><th>Per mineral</th><th>Per pan</th>${+S.pph>0?"<th>Time</th>":""}</tr></thead>`;
+  const L=Math.max(1,effLuck());const head=`<thead><tr><th>${S.by==="loc"?"Mineral":"Location"}</th><th>Base chance</th><th>Per mineral</th><th>Per pan</th>${pphNow()>0?"<th>Time</th>":""}</tr></thead>`;
   $("rarF").hidden=S.by!=="loc";
   if(S.by==="loc"){const all=shares(S.loc,L);const here=ORD.filter(r=>all.some(x=>x.m.r===r));
     {const allOn=!here.some(r=>S.hideR.includes(r));$("rarF").innerHTML=`<span class="lab">Rarity</span><button type="button" class="chip" data-rall aria-pressed="${allOn}">All</button>`+here.map(r=>`<button type="button" class="chip r" data-r="${r}" style="--rc:${rc(r)}" aria-pressed="${!allOn&&!S.hideR.includes(r)}">${r}</button>`).join("")}
@@ -62,7 +69,7 @@ function render(){
     $("tbl").innerHTML=`<table class="o">${head}<tbody>${rows.length?"":`<tr><td colspan="5" class="hint">No rarities picked. Turn one on above.</td></tr>`}${rows.map(s=>row(`<span class="mn mlink" data-mineral="${esc(s.m.n)}" title="Open ${esc(s.m.n)}">${s.m.ic?`<img src="${s.m.ic}" alt="" loading="lazy">`:""}<span><b>${esc(s.m.n)}</b><br><span class="rr" style="--rc:${rc(s.m.r)}">${s.m.r}</span></span></span>`,"",s.m.r,s)).join("")}</tbody></table>`}
   else{const m=MIN[S.min.toLowerCase()];const rows=(m.ch||[]).map(c=>c[0]).filter(l=>LOC[l]).map(l=>({l,s:shares(l,L).find(x=>x.m===m)})).filter(x=>x.s).sort((a,b)=>/Void/.test(a.l)-/Void/.test(b.l)||b.s.eff-a.s.eff);
     const best=rows.find(x=>!/Void/.test(x.l))||rows[0];
-    $("sum").innerHTML=best?(()=>{const pp=1-Math.pow(1-best.s.eff,perPan());const pans=pp>0?1/pp:Infinity;return `<div><span class="lab">Best place</span><b data-lx="l-6e7c5a">${esc(best.l)}</b></div><div><span class="lab">Per pan there</span><b>${oneInTxt(pp)}</b>${+S.pph>0&&isFinite(pans)?`<span class="hint">about ${hrs(pans)}</span>`:""}</div>`})():"";
+    $("sum").innerHTML=best?(()=>{const pp=1-Math.pow(1-best.s.eff,perPan());const pans=pp>0?1/pp:Infinity;return `<div><span class="lab">Best place</span><b data-lx="l-6e7c5a">${esc(best.l)}</b></div><div><span class="lab">Per pan there</span><b>${oneInTxt(pp)}</b>${pphNow()>0&&isFinite(pans)?`<span class="hint">about ${hrs(pans)}</span>`:""}</div>`})():"";
     $("tbl").innerHTML=`<table class="o">${head}<tbody>${rows.map(x=>row(`<span class="lk" data-location="${esc(baseLoc(x.l))}">${esc(x.l)}</span>${/Void/.test(x.l)?' <span class="hint">(loot pool changes)</span>':""}`,"","",x.s)).join("")}</tbody></table>`}
   try{simDraw()}catch(e){}
 }
@@ -93,9 +100,9 @@ $("simN").addEventListener("keydown",e=>{if(e.key==="Enter")simCustom()});
 const AC=makeAC({inp:$("pick"),items:LOCS.map(n=>({k:"loc",n,tag:"Location"})).concat(MINS.map(n=>{const m=MIN[n.toLowerCase()];return {k:"min",n,tag:"Mineral",ic:m&&m.ic,col:m&&rc(m.r)}})),
   cur:()=>S.by==="loc"?S.loc:S.min,icon:()=>{if(S.by!=="min")return null;const m=MIN[S.min.toLowerCase()];return m&&m.ic},
   pick:x=>{if(x.k==="loc"){S.by="loc";S.loc=x.n}else{S.by="min";S.min=x.n}save();render()}});
-["luck","cap","pph"].forEach(k=>$(k).addEventListener("input",()=>{S[k]=$(k).value;save();render()}));
+["luck","cap","pph",...SPD].forEach(k=>$(k).addEventListener("input",()=>{S[k]=$(k).value;save();render()}));
 $("fromCalc").onclick=async()=>{let t=null;try{t=await window.parent.ptGetTotals()}catch(e){}
-  if(!t){$("perPan").textContent="Couldn't read My setup. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);S.cap=Math.round(t.Capacity)||S.cap;save();render()};
+  if(!t){$("perPan").textContent="Couldn't read My setup. Open it once and set up your gear.";return}S.luck=Math.round(t.Luck);S.cap=Math.round(t.Capacity)||S.cap;[["dstr","Dig Strength"],["dspd","Dig Speed"],["sstr","Shake Strength"],["sspd","Shake Speed"]].forEach(([k,n])=>{if(+t[n]>0)S[k]=Math.round(t[n])});save();render()};
 // ---- save the current table as an image (no page controls, just the results) ----
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 const HEX={Ascended:"#ffd36b",Exotic:"#f17ad6",Mythic:"#f0687f",Legendary:"#f2b53a",Epic:"#b880ee",Rare:"#68a6f0",Uncommon:"#6cc46e",Common:"#a3adb8"};

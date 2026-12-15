@@ -10550,6 +10550,11 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   align-items:end;
 }
 
+:where(:root[data-tool="odds"]) #spdBox { margin-top:12px; }
+:where(:root[data-tool="odds"]) #spdBox summary { cursor:pointer; color:var(--muted); font-size:13px; padding:6px 0; }
+:where(:root[data-tool="odds"]) #spdBox .inputs { margin-top:8px; }
+:where(:root[data-tool="odds"]) #spdBox .hint { margin:8px 0 0; }
+:where(:root[data-tool="odds"]) #pph:disabled { opacity:1; color:var(--fg); }
 :where(:root[data-tool="odds"]) #pph::placeholder {
   font-size:11px;
   opacity:.85;
