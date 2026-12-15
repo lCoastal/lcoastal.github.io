@@ -124,6 +124,8 @@ function compute(S0){const S=S0||window.S;
   const tot={};STATS.forEach(s=>{tot[s]=["Toughness","Inventory Size"].includes(s)?base[s]+flat[s]:(base[s]+flat[s])*(1+pile[s])});
   tot.Luck*=ev*luckMult;
   if((S.runes||[]).includes("Equalizer")){const a=(tot["Dig Speed"]+tot["Shake Speed"])/2;tot["Dig Speed"]=a;tot["Shake Speed"]=a}
+  // the game doesn't let Dig Speed go below 10%
+  tot["Dig Speed"]=Math.max(10,tot["Dig Speed"]);
   // Volcanic rune: +25% Size Boost on Scorching ores, multiplied like the rest of the Size Boost. Kept beside the totals (the other ores don't get it):
   // the share of ores that are Scorching, and the Size Boost they get
   const sc=RU.includes("Volcanic")&&!b.purity?modChanceCalc("Scorching",tot["Modifier Boost"],tot.Luck):0;const vu=sc?25*(1+pile["Size Boost"]):0;Object.defineProperty(tot,"scorch",{value:sc});Object.defineProperty(tot,"volc",{value:vu});Object.defineProperty(tot,"crit",{value:ptCrit(RU,S.shEn)});

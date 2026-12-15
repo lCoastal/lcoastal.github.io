@@ -138,6 +138,7 @@
     const t = { Luck: B[iL], Capacity: B[iC], "Shake Strength": B[iSH], "Shake Speed": B[iSS], "Dig Strength": B[iDG], "Dig Speed": B[iDS], "Size Boost": B[iSZ], "Modifier Boost": B[iM], "Sell Boost": B[iSE], "Inventory Size": B[iI], "Walk Speed": B[iW], "Jump Power": B[iJ], Toughness: B[iT], scorch: 0, volc: 0, crit: C_.crit + ptCrit(null, se) };
     t.Luck *= C_.ev * T_.lm;
     if (C_.equal) t["Dig Speed"] = t["Shake Speed"] = (t["Dig Speed"] + t["Shake Speed"]) / 2;
+    t["Dig Speed"] = Math.max(10, t["Dig Speed"]); // the game doesn't let Dig Speed go below 10%
     if (C_.volc) { t.scorch = modChanceCalc("Scorching", t["Modifier Boost"], t.Luck); t.volc = 25 * (1 + PL_[iSZ]); }
     return t;
   }

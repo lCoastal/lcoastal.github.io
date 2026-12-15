@@ -36,7 +36,7 @@ const GOALS = [
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
   ["shards", "Farm shards", "Meteor Shards: the most pans per minute, times Shard Find, with one dig and one shake per pan when that's possible. How often a pan gives shards isn't known, so this counts every pan as the same chance and picks the bigger pan when speeds are nearly equal. The Frostbound Band is the only piece with Shard Find: it counts if you marked it as owned or wanted in What I have, or with Everything in the game."],
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests and each loadout is built to finish the ones it's for in the least time, in their best zones and with their best luck caps."],
-  ["treasure", "Treasure hunting", "Treasure maps, in this order: the most Treasure Map Chance, then Dig Speed down to 10% or less (with pieces that lower it, like a low-roll Venomshank), then as many digs and as few shakes per pan as possible, with enough Toughness to dig in more zones. Treasure Hunter on the shovel doubles the chance. Pan speed doesn't count."],
+  ["treasure", "Treasure hunting", "Treasure maps, in this order: the most Treasure Map Chance, then Dig Speed down to its 10% minimum (with pieces that lower it, like a low-roll Venomshank), then as many digs and as few shakes per pan as possible, with enough Toughness to dig in more zones. Treasure Hunter on the shovel doubles the chance. Pan speed doesn't count."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
@@ -444,7 +444,7 @@ const EASY = [
   ["items", "Get lots of minerals", "As many minerals per minute as possible, for crafting materials and Dredge Master requests."],
   ["modifier", "Hunt a modifier", "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one."],
   ["shards", "Farm shards", "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower."],
-  ["treasure", "Hunt treasure", "The most Treasure Map Chance, then Dig Speed at 10% or less, then many digs, few shakes and enough Toughness for more zones."],
+  ["treasure", "Hunt treasure", "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones."],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
 ];
