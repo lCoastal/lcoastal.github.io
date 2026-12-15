@@ -36,7 +36,7 @@ const GOALS = [
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
   ["shards", "Farm shards", "Meteor Shards: the most pans per minute, times Shard Find, with one dig and one shake per pan when that's possible. How often a pan gives shards isn't known, so this counts every pan as the same chance and picks the bigger pan when speeds are nearly equal. The Frostbound Band is the only piece with Shard Find: it counts if you marked it as owned or wanted in What I have, or with Everything in the game."],
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests and each loadout is built to finish the ones it's for in the least time, in their best zones and with their best luck caps."],
-  ["treasure", "Treasure hunting", "Treasure maps: Dig Speed held at 10% or less (with pieces that lower it, like a low-roll Venomshank), then the most Treasure Map Chance, and after that the most digs to fill a pan. Treasure Hunter on the shovel doubles the chance. Pan speed doesn't count."],
+  ["treasure", "Treasure hunting", "Treasure maps, in this order: the most Treasure Map Chance, then Dig Speed down to 10% or less (with pieces that lower it, like a low-roll Venomshank), then the most digs to fill a pan. Treasure Hunter on the shovel doubles the chance. Pan speed doesn't count."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
@@ -222,7 +222,7 @@ function goalFns(raw) {
     // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
     dredge: DRM.length ? { val: (t, st) => 1 / drMin(t, st), lab: `Time for ${DRM.length === 1 ? "the request" : `these ${DRM.length} requests`}`, fmt: (v) => timeFmt(1 / v), time: true } : S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * PI(t, st) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, PI(t, st)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * PI(t, st), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
-    treasure: { val: (t, st) => digsOf(t) * tmMult(st), lab: "Digs per pan × treasure chance", fmt: (v) => fmt(v, 1), tune: (v, t, st) => 40 * lg(tmMult(st)) + lg(digsOf(t)) },
+    treasure: { val: (t, st) => digsOf(t) * tmMult(st), lab: "Digs per pan × treasure chance", fmt: (v) => fmt(v, 1), tune: (v, t, st) => 1000 * lg(tmMult(st)) - 0.3 * Math.max(0, t["Dig Speed"] - 10) + lg(digsOf(t)) },
     persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
@@ -386,7 +386,6 @@ function cfg(kind, scn) {
   if (S.rTough && Z && toughOf(Z) > 0 && !(S.bestZone !== false && (S.goal === "money" || S.goal === "persell"))) reqs.push({ k: "tough", v: toughOf(Z) });
   if (S.rRings) reqs.push({ k: "rings", n: +prog.rings || 8 });
   (S.must || []).forEach((n) => reqs.push({ k: "must", n }));
-  if (S.goal === "treasure") reqs.push({ k: "stat", s: "Dig Speed", max: 10 });
   (S.lims || []).forEach((l) => { if (l.s && (l.min !== "" || l.max !== "")) reqs.push({ k: "stat", s: l.s, min: l.min === "" ? null : +l.min, max: l.max === "" ? null : +l.max }); });
   const owned = kind === "owned";
   const needEn = S.goal === "modifier" && MOD_ENCH[S.mod] ? MOD_ENCH[S.mod][0] : "";
@@ -441,7 +440,7 @@ const EASY = [
   ["items", "Get lots of minerals", "As many minerals per minute as possible, for crafting materials and Dredge Master requests."],
   ["modifier", "Hunt a modifier", "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one."],
   ["shards", "Farm shards", "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower."],
-  ["treasure", "Hunt treasure", "Dig Speed at 10% or less, with the most Treasure Map Chance and the most digs to fill a pan."],
+  ["treasure", "Hunt treasure", "The most Treasure Map Chance, then Dig Speed at 10% or less, then the most digs to fill a pan."],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
 ];
