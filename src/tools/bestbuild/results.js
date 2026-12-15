@@ -55,6 +55,8 @@ $("run").onclick = async () => {
   const fns = goalFns();
   // a boost that makes the goal worse (like Dig Strength for treasure) is left off: tried one at a time on your current build
   HURT = new Set();
+  // treasure: the Strength Totem only adds Dig Strength, which means fewer digs, so it is never part of a treasure build
+  if (S.goal === "treasure") HURT.add("strTotem");
   { const c0 = cfg("owned", "both"), s0 = A.base(Object.assign({}, c0, { runes: null })), v0 = goalLg(fns.g, A.evalBuild(s0, c0), s0), bs = c0.buffs;
     const tryOff = (k, mod) => { const s2 = clone(s0); mod(s2); if (goalLg(fns.g, A.evalBuild(s2, c0), s2) > v0 + 1e-6) HURT.add(k); };
     Object.keys(bs.b).filter((k) => bs.b[k]).forEach((k) => tryOff(k, (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
@@ -519,7 +521,7 @@ function shotHTML(st, c, both) {
   const tiles = shotList().filter(shotShows).map(([k]) => (k === SHOT_GOAL ? tile(fns.g.lab, fns.g.fmt(n.v), "main") : k === SHOT_DIGS ? tile(k, `${digsTxt(n.digs)} / ${n.shakes}`) : k === SHOT_PPM ? tile(k, fmt(n.perMin, 2)) : tile(k, fv(k, n.t[k]))));
   const runes = st.advRunes || st.runes || [];
   return `${tiles.length ? `<div class="shstats">${tiles.join("")}</div>` : ""}
-    ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots, stats: usefulOf() })}
+    ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots, stats: usefulOf(), note: rollNote(st, c) })}
     ${runes.length ? `<h3 class="sec">Runes</h3><div class="shrunes">${runes.map((r) => `<span>${ptBkPic(ptBkIC("Rune", r), r)}${esc(r)}</span>`).join("")}</div>` : ""}
     ${shotCons(st, c, both)}
     ${checklistHTML(st, c, true)}`;
