@@ -222,7 +222,8 @@ function goalFns(raw) {
     // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
     dredge: DRM.length ? { val: (t, st) => 1 / drMin(t, st), lab: `Time for ${DRM.length === 1 ? "the request" : `these ${DRM.length} requests`}`, fmt: (v) => timeFmt(1 / v), time: true } : S.drMode === "capped" ? { val: (t, st) => Math.pow(Math.min(1, effL(t, st) / Math.max(1, +S.drLuck || 75000)), 6) * PI(t, st) * perMin(t), lab: `Minerals per minute at ${fmt(+S.drLuck || 75000, 0)} luck`, fmt: (v) => fmt(v, 1) } : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => fmt(v, 0) },
     tomb: ef ? { val: (t, st) => 1 - Math.pow(1 - each(effL(t, st)).p, PI(t, st)), lab: `${m.n} chance per pan`, fmt: (v) => (v >= 0.01 ? fmt(v * 100, 1) + "%" : "1 in " + fmt(1 / Math.max(1e-12, v), 0)) } : { val: (t, st) => effL(t, st) * PI(t, st), lab: "Rare finds per pan", fmt: (v) => fmt(v, 0) },
-    treasure: { val: (t, st) => digsOf(t) * tmMult(st), lab: "Digs per pan × treasure chance", fmt: (v) => fmt(v, 1), tune: (v, t, st) => 1000 * lg(tmMult(st)) - 0.3 * Math.max(0, t["Dig Speed"] - 10) + lg(digsOf(t)) },
+    treasure: { val: (t, st) => digsOf(t) * tmMult(st), lab: "Digs per pan × treasure chance", fmt: (v) => fmt(v, 1), // digs counted smoothly (Capacity ÷ what a dig fills), so every bit of Capacity counts, not only what adds a whole dig
+    tune: (v, t, st) => 1000 * lg(tmMult(st)) - 0.3 * Math.max(0, t["Dig Speed"] - 10) + lg(Math.max(1, t.Capacity / digFill(t["Dig Strength"]) / ptCritX(t))) },
     persell: { val: (t, st) => perMineral(t, st), lab: "Average value per mineral sold", fmt: (v) => "$" + fmt(v, 0) },
     money: { val: (t, st) => moneyPerPan(t, st) * perMin(t), lab: "Money per minute (estimate)", fmt: (v) => "$" + fmt(v, 0) + "/min" },
     sell: { val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effL(t, st), 0.001), lab: "Sell multiplier", fmt: (v) => "×" + fmt(v, 2) },
