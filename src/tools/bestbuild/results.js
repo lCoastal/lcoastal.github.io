@@ -25,6 +25,7 @@ function numbers(A, st, c, fns, both) {
   r.mus = fns.musShare(t, st);
   if (S.goal === "modifier") r.modP = modChance(S.mod, t, st, nightOn());
   if (S.goal === "shards") r.shard = shardFind(st);
+  if (S.goal === "treasure") { r.tm = tmChance(st); r.th = st && st.shEn === "Treasure Hunter"; }
   if (S.goal === "hybrid") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
@@ -136,7 +137,7 @@ function diffParts(a, b) {
     const same = (x && y && x.n === y.n && x.m === y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100)) || (!x && !y);
     if (same) return;
     P0.push({ apply: (s) => { s.slots = Object.assign({}, s.slots); if (y) s.slots[k] = Object.assign({}, y); else delete s.slots[k]; },
-      txt: () => { if (!y) return `Take off ${itemLabel(x)}`; if (x && x.n === y.n) return x.m !== y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100) ? `Switch your ${y.n} to ${y.m}` : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`; return (owns(y.n) ? `Put on your ${y.n}` : ptNeedsBp(EQB[y.n]) && ptInv.bp(y.n) !== true ? `Get the ${y.n} blueprint and craft it` : `Craft ${y.n}`) + (y.m && y.m !== "None" ? `, ${y.m}` : "") + `, ${y.l}★ ${y.q ?? 100}%` + (x && x.n ? ` instead of ${itemLabel(x)}` : ""); } });
+      txt: () => { if (!y) return `Take off ${itemLabel(x)}`; if (x && x.n === y.n) return x.m !== y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100) ? `Switch your ${y.n} to ${y.m}` : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`; return (owns(y.n) ? `Put on your ${y.n}` : ptNeedsBp(EQB[y.n]) && ptInv.bp(y.n) !== true ? `Get the ${y.n} blueprint and craft it` : `Craft ${y.n}`) + (y.m && y.m !== "None" ? `, ${y.m}` : "") + `, ${y.l}★ ${y.q ?? 100}%${y.q === 0 ? " (lowest roll)" : ""}` + (x && x.n ? ` instead of ${itemLabel(x)}` : ""); } });
   });
   const ra = (a.advRunes || []).slice().sort().join(","), rb = (b.advRunes || []).slice().sort().join(",");
   if (ra !== rb) P0.push({ apply: (s) => Object.assign(s, { b: Object.assign({}, s.b, { sun: b.b.sun, solo: b.b.solo, purity: b.b.purity, vet: b.b.vet }), runes: (b.runes || []).slice(), advRunes: (b.advRunes || []).slice() }), txt: () => `Runes: ${(b.advRunes || []).join(", ") || "none"}` });
@@ -222,6 +223,7 @@ function showRes() {
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
     ${S.goal === "shards" ? row("Shard Find", (n) => fmt(n.shard, 2) + "%") : ""}
+    ${S.goal === "treasure" ? row("Treasure Map Chance", (n) => "+" + fmt(n.tm, 1) + "%" + (n.th ? " <small>× 2 (Treasure Hunter)</small>" : "")) : ""}
     ${row("Digs and shakes per pan", (n) => `${digsTxt(n.digs)} / ${n.shakes}`)}
     ${row("One-tap margin", (n) => tap(n.margin))}
     ${S.goal === "shards" ? row("One-shake margin", (n) => { const m = n.t["Shake Strength"] - n.t.Capacity; return m >= 0 ? `<span class="pos">One shake</span> <small>+${fmt(m, 0)} spare</small>` : `<span class="neg">${fmt(-m, 0)} short</span>`; }) : ""}
@@ -260,7 +262,7 @@ function showRes() {
     const a = numbers(A, L.nowSt, L.cO, fns, false), b = numbers(A, sel, curCfg(), fns, false), x = b.v / a.v, t = b.t;
     const gain = !L.O || !(x > 0) || !isFinite(x) ? "" : x >= 50 ? "<b>Far better</b> for this goal than what's in My setup now. " : x >= 2 ? `<b>${fmt(x, x < 10 ? 1 : 0)}× as good</b> for this goal as what's in My setup now. ` : x > 1.005 ? `<b>${fmt((x - 1) * 100, 0)}% better</b> for this goal than what's in My setup now. ` : "About as good as what's in My setup now. ";
     const hunt = S.goal === "modifier" ? `${esc(fns.g.lab.replace(/ per minute$/, ""))}: <b>${fns.g.fmt(b.v)}${b.v >= 0.1 ? " per minute" : ""}</b>${fns.m ? `. One ${esc(fns.m.n)} in ${b.modP > 0 ? fmt(1 / b.modP, b.modP > 0.1 ? 1 : 0) : "-"} is ${esc(huntLab())}` : ""}. ` : "";
-    return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((S.goal === "shards" ? ["Dig Speed", "Shake Speed"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
+    return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((S.goal === "shards" ? ["Dig Speed", "Shake Speed"] : S.goal === "treasure" ? ["Dig Speed", "Capacity", "Dig Strength"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
@@ -368,6 +370,7 @@ function assumeHTML() {
   out.push(S.reforge ? "New pieces at 6★ with a 100% roll (reforged)" : "New pieces at 5★ with a 50% roll (no reforging)");
   if (S.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
   if (S.goal === "modifier") out.push("Modifier chances come from the same model as Modifier odds, a rough guess since the December update. The Alchemist's Crucible can upgrade modifiers, but its order isn't known, so it isn't counted");
+  if (S.goal === "treasure") out.push("Treasure Map Chance adds up from the pieces (Excalibur, Scarab Signet), and the Treasure Hunter shovel enchant doubles it. Every dig counts as one chance at a map, so more digs per pan is better. How the game rolls maps isn't known, so this is a guess. Pieces that lower Dig Speed can be counted at their lowest roll (0%)");
   if (S.goal === "shards") out.push("Every pan counts as the same chance of shards, and Shard Find multiplies it: the game doesn't say how often they drop. Whether a mutation raises Shard Find isn't known, so it isn't counted. The Frostbound Band's 6★ numbers are an estimate");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");
   out.push("Luck, size, speed and money are estimates from the toolkit's fitted formulas (Formulas, How it works)");

@@ -289,6 +289,8 @@
     if (!c.canNew || c.canNew(n)) {
       const nr = c.reforge ? { l: "6", q: 100 } : c.newRoll || { l: "5", q: 50 };
       muts.forEach((m) => out.push({ n, l: nr.l, m, q: nr.q }));
+      // c.lowRoll: pieces whose worst roll helps the goal (a treasure build lowering Dig Speed)
+      if (c.lowRoll && c.lowRoll.has(n) && nr.q !== 0) muts.forEach((m) => out.push({ n, l: nr.l, m, q: 0 }));
     }
     return out;
   }
