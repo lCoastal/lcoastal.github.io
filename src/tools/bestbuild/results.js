@@ -105,6 +105,22 @@ $("run").onclick = async () => {
   $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
+// a treasure build counts pieces that lower Dig Speed at their lowest roll, which is rarely what you get: say which roll is enough
+// (the weakest Dig Speed roll that still keeps the build at the 10% minimum, on a plain piece and on a Prismatic one)
+function rollNote(st, c) {
+  if (S.goal !== "treasure" || !LAST) return null;
+  const A = LAST.A;
+  return (k, v) => {
+    if (v.q !== 0) return "";
+    const s = ((EQB[v.n] || {}).st || []).find((x) => x[0] === "Dig Speed");
+    if (!s) return "";
+    const lo = v.l === "5" || v.l === "0" ? s[1] : s[3], hi = v.l === "5" || v.l === "0" ? s[2] : s[4];
+    const ok = (m, q) => { const s2 = clone(st); s2.slots[k] = Object.assign({}, v, { m, q }); return A.evalBuild(s2, c)["Dig Speed"] <= 10 + 1e-9; };
+    const need = (m) => { if (!ok(m, 0)) return null; if (ok(m, 100)) return 100; let a = 0, b = 100; while (b - a > 0.5) { const q = (a + b) / 2; if (ok(m, q)) a = q; else b = q; } return a; };
+    const txt = (q) => (q == null ? "not even the lowest roll is enough" : q >= 100 ? "any roll" : `Dig Speed −${fmt(Math.abs(lo + ((hi - lo) * q) / 100), 1)}% or lower`);
+    return `<small class="hint">Get the lowest roll you can. Still at the 10% Dig Speed minimum with: ${txt(need("None"))} (no mutation), ${txt(need("Prismatic"))} (Prismatic)</small>`;
+  };
+}
 // no zone or mineral picked: name your highest area instead of one zone ("" when that's the last one in the game). null: there is a zone to name
 const highestArea = (fns) => { if (fns.m || fns.useBest || farmZone()) return null; const A = ptAreas(), i = ptLastIdx(); return S.budget === "all" || i < 0 || i >= A.length - 1 ? "" : A[i]; };
 const upTo = () => (S.budget === "all" ? "Anything in the game" : "Up to " + (ptAreas()[ptLastIdx()] || "my area"));
@@ -144,7 +160,7 @@ function diffParts(a, b) {
     const same = (x && y && x.n === y.n && x.m === y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100)) || (!x && !y);
     if (same) return;
     P0.push({ apply: (s) => { s.slots = Object.assign({}, s.slots); if (y) s.slots[k] = Object.assign({}, y); else delete s.slots[k]; },
-      txt: () => { if (!y) return `Take off ${itemLabel(x)}`; if (x && x.n === y.n) return x.m !== y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100) ? `Switch your ${y.n} to ${y.m}` : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`; return (owns(y.n) ? `Put on your ${y.n}` : ptNeedsBp(EQB[y.n]) && ptInv.bp(y.n) !== true ? `Get the ${y.n} blueprint and craft it` : `Craft ${y.n}`) + (y.m && y.m !== "None" ? `, ${y.m}` : "") + `, ${y.l}★ ${y.q ?? 100}%${y.q === 0 ? " (lowest roll)" : ""}` + (x && x.n ? ` instead of ${itemLabel(x)}` : ""); } });
+      txt: () => { if (!y) return `Take off ${itemLabel(x)}`; if (x && x.n === y.n) return x.m !== y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100) ? `Switch your ${y.n} to ${y.m}` : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`; return (owns(y.n) ? `Put on your ${y.n}` : ptNeedsBp(EQB[y.n]) && ptInv.bp(y.n) !== true ? `Get the ${y.n} blueprint and craft it` : `Craft ${y.n}`) + (y.m && y.m !== "None" ? `, ${y.m}` : "") + `, ${y.l}★ ${y.q === 0 ? "with the lowest Dig Speed roll you can get" : (y.q ?? 100) + "%"}` + (x && x.n ? ` instead of ${itemLabel(x)}` : ""); } });
   });
   const ra = (a.advRunes || []).slice().sort().join(","), rb = (b.advRunes || []).slice().sort().join(",");
   if (ra !== rb) P0.push({ apply: (s) => Object.assign(s, { b: Object.assign({}, s.b, { sun: b.b.sun, solo: b.b.solo, purity: b.b.purity, vet: b.b.vet }), runes: (b.runes || []).slice(), advRunes: (b.advRunes || []).slice() }), txt: () => `Runes: ${(b.advRunes || []).join(", ") || "none"}` });
@@ -284,7 +300,7 @@ function showRes() {
     ${failsOf(R)}
     ${S.plain ? `<p class="hint">This build has no mutations and no museum modifiers. <button type="button" class="lnk" data-plain="0">Show the best case with them</button></p>` : S.simple ? `<p class="hint"><b>This is the best case, so don't worry about matching all of it.</b> Mutations like Prismatic and museum modifiers like Treasured take a long time to get. The same pieces and minerals work without them, they just give less. <button type="button" class="lnk" data-plain="1">Show it without them</button></p>` : ""}
     ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">${S.budget === "few" ? "With upgrades" : esc(upTo())}</button></div>` : ""}
-    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots, stats: usefulOf() }, boostsHTML(sel, curCfg(), { skip: true, unown: L.sel === "owned" }))}
+    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots, stats: usefulOf(), note: rollNote(sel, curCfg()) }, boostsHTML(sel, curCfg(), { skip: true, unown: L.sel === "owned" }))}
     <p class="hint">Rings are in order of how much they help this goal, the most important first.</p>
     ${L.O ? unownBar() : ""}
     ${S.simple ? checklistHTML() : whyHTML()}
