@@ -6,11 +6,11 @@ const X2 = P.x2 || {};
 let S = {
   goal: "onetap", mod: "Cosmic", min: "", kg: "", bestZone: true, drMode: "capped", drLuck: 75000, dr: [{ n: "", c: 1 }, { n: "", c: 1 }, { n: "", c: 1 }], useCap: true, w: { Luck: 1, Capacity: 0.6 },
   perfect: true, streak: true, mastered: false, trkMax: false, sun: true, nomad: true, night: false,
-  curOwned: true, pick: false, pickK: { tot: true, money: true, other: false, relic: false }, showCons: true, budget: "few", nUp: 3, musMax: "Exotic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"],
+  curOwned: true, pick: false, pickK: { tot: true, money: true, other: false, relic: false }, showCons: true, budget: "few", nUp: 3, musMax: "Exotic", craft: true, reforge: true, muts: ["Sunforged", "Prismatic"], mutsSet: 1,
   buffs: { luckTotem: "some", strTotem: "some" }, unown: [], rOneTap: false, rNoStr: false, rTough: true, rRings: false, must: [], locks: {}, lims: [], pSome: 0, pCheap: false,
 };
 S.simple = true; // the short version of the page
-try { const sv = localStorage.getItem("pt-advisor"); if (sv) Object.assign(S, JSON.parse(sv)); else Object.assign(S, { budget: "long", reforge: false }); } catch (e) {}
+try { const sv = localStorage.getItem("pt-advisor"); if (sv) Object.assign(S, JSON.parse(sv)); else Object.assign(S, { budget: "long" }); } catch (e) {}
 if (S.goal === "museum") S.goal = "hybrid";
 // counting your own gear is optional: off unless you'd picked a choice that needs it
 delete S.ticks; // the ticks of the old step-by-step list
