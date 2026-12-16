@@ -141,7 +141,9 @@ const tmChance = (st) => {
 // the share of zones a build's Toughness can dig (for treasure: more zones to hunt maps in)
 const TZ = LOCS.map((l) => parseFloat(l.t)).filter((x) => isFinite(x) && x > 0);
 const toughShare = (t) => TZ.filter((x) => x <= (+t.Toughness || 0)).length / Math.max(1, TZ.length);
-const tmMult = (st) => (1 + tmChance(st) / 100) * (st && st.shEn === "Treasure Hunter" ? 2 : 1);
+// the Golden Chalice trinket: 20% of dug-up maps give a Legendary Treasure Chest worth 2 chests, so 1.2 chests per map on average
+const CHALICE = "Golden Chalice";
+const tmMult = (st) => (1 + tmChance(st) / 100) * (st && st.shEn === "Treasure Hunter" ? 2 : 1) * (st && st.trinket === CHALICE ? 1.2 : 1);
 // the goal's score as the search sees it
 const goalLg = (g, t, st) => { const v = lg(g.val(t, st)); return g.tune ? g.tune(v, t, st) : v; };
 function goalFns(raw) {
