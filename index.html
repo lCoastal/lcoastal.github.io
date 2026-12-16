@@ -22227,7 +22227,7 @@ start();
   <div class="chips modeb" id="mode" role="group" aria-label="How much to show"><\/div>
   <div class="foldbar adv"><button type="button" class="btn sm" id="foldAll">Collapse all<\/button><\/div>
   <section class="card step">
-    <h2><span class="stn">1<\/span> Which areas have you unlocked?<\/h2>
+    <h2>Which areas have you unlocked?<\/h2>
     <p class="hint">Pick the newest one. The build only uses gear you can get up to there.<\/p>
     <div class="areas" id="areas" role="group" aria-label="Newest area you've unlocked"><\/div>
     <p class="hint" id="topTxt"><\/p>
@@ -22236,7 +22236,7 @@ start();
   <\/section>
 
   <section class="card step">
-    <h2><span class="stn">2<\/span> What do you want to do?<\/h2>
+    <h2>What do you want to do?<\/h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"><\/div>
     <p class="hint" id="goalTxt"><\/p>
     <div class="row" id="tgtRow">
@@ -22263,7 +22263,7 @@ start();
   <\/section>
 
   <section class="card step">
-    <h2><span class="stn">3<\/span> How do you pan?<\/h2>
+    <h2>How do you pan?<\/h2>
     <div class="qgrid">
       <label class="fld"><span class="lab">How you pan<\/span><select id="play"><option value="manual">By hand<\/option><option value="auto">Auto-pan<\/option><\/select><small class="hint">Auto-pan gets about two thirds of your luck unless the shovel has Mastered.<\/small><\/label>
       <label class="fld"><span class="lab">Ring slots<\/span><select id="rings"><\/select><small class="hint">Pick 6 if you didn't buy the two Robux slots.<\/small><\/label>
@@ -22283,7 +22283,7 @@ start();
   <\/section>
 
   <section class="card step">
-    <h2><span class="stn">4<\/span> Gear you already have <small class="opt">optional<\/small><\/h2>
+    <h2>Gear you already have <small class="opt">optional<\/small><\/h2>
     <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have<\/b><small>Off: you don't select anything. On: counts what you own and compares the build with it<\/small><\/span><\/label>
     <div id="gearBox" hidden>
       <div class="chips" id="budget" role="group" aria-label="How much to change"><\/div>
@@ -22308,10 +22308,10 @@ start();
   <\/section>
 
   <section class="card step adv">
-    <h2><span class="stn">5<\/span> Boosts and consumables<\/h2>
+    <h2>Boosts and consumables<\/h2>
     <p class="hint"><b>Can you keep the Strength and Luck Totems going in a normal session?<\/b> Always counts in the build's normal stats. Sometimes gets a second set of stats with it on. Never leaves it out.<\/p>
     <div class="pickbox">
-      <label class="ck"><input type="checkbox" id="pick"> <span><b>Let the advisor pick consumables<\/b><small>It counts every one of the kinds you tick (only ones you own, unless step 1 is "Everything in the game" without "Everything but consumables") and tells you which are worth using<\/small><\/span><\/label>
+      <label class="ck"><input type="checkbox" id="pick"> <span><b>Let the advisor pick consumables<\/b><small>It counts every one of the kinds you tick (only ones you own, unless your area is set to "Everything in the game" without "Everything but consumables") and tells you which are worth using<\/small><\/span><\/label>
       <div class="chips" id="pickK" role="group" aria-label="Kinds to pick from"><\/div>
       <label class="ck"><input type="checkbox" id="showCons"> <span><b>Show consumables in the result<\/b><small>Off: the result only shows the gear and runes<\/small><\/span><\/label>
     <\/div>
@@ -22319,7 +22319,7 @@ start();
   <\/section>
 
   <section class="card step adv">
-    <details id="rulesBox"><summary><h2><span class="stn">6<\/span> Rules and preferences <small class="opt">optional<\/small><\/h2><\/summary>
+    <details id="rulesBox"><summary><h2>Rules and preferences <small class="opt">optional<\/small><\/h2><\/summary>
       <p class="hint">Rules must be met. If no build meets them all, you get the closest one and what it misses. Preferences only rank the builds that pass.<\/p>
       <div class="asl">
         <label class="ck"><input type="checkbox" id="rOneTap"> <span><b>One dig per pan<\/b><small>Dig Strength × 1.5 at least Capacity with the buffs you keep up<\/small><\/span><\/label>
@@ -22867,7 +22867,7 @@ function drawForm() {
   $("budget").innerHTML = BUD.map(([k, l]) => \`<button type="button" class="chip" data-bud="\${k}" aria-pressed="\${S.budget === k}">\${l}<\/button>\`).join("");
   $("noConsFld").hidden = S.budget !== "all"; $("budget").hidden = S.budget === "all";
   $("allNoCons").checked = !!S.allNoCons;
-  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "Step 1 is set to everything in the game, so your gear is only used to show what to change." : "The best build you can work towards without unlocking a new area.";
+  $("budgetTxt").textContent = S.budget === "owned" ? "Just the best way to use what you have." : S.budget === "few" ? "The best build with what you have, plus the few upgrades that help most." : S.budget === "all" ? "Your area is set to everything in the game, so your gear is only used to show what to change." : "The best build you can work towards without unlocking a new area.";
   $("budgetN").hidden = S.budget !== "few";
   $("nUp").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => \`<option\${+S.nUp === n ? " selected" : ""}>\${n}<\/option>\`).join("");
   if (!S.musExV) { S.musMax = "Exotic"; S.musExV = 1; save(); } // the default became Exotic: switch everyone once
@@ -23144,7 +23144,7 @@ let KEEP_POS = null;
 const rerunHere = () => { let py = null; try { py = parent.scrollY; } catch (e) {} KEEP_POS = [scrollY, py]; $("run").click(); };
 $("run").onclick = async () => {
   const btn = $("run");
-  if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your area first (step 1)"); $("areas").scrollIntoView({ block: "center" }); $("areas").firstElementChild.focus({ preventScroll: true }); return; }
+  if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your area first"); $("areas").scrollIntoView({ block: "center" }); $("areas").firstElementChild.focus({ preventScroll: true }); return; }
   btn.disabled = true;
   setProg("Loading My setup…");
   let cw = null;
@@ -23163,7 +23163,7 @@ $("run").onclick = async () => {
     Object.keys(bs.b).filter((k) => bs.b[k]).forEach((k) => tryOff(k, (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
     bs.pots.forEach((p) => tryOff("pot:" + p, (s2) => { s2.pots = (s2.pots || []).filter((x) => x !== p); }));
     bs.cons.forEach((p) => tryOff("cons:" + p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); })); }
-  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; setProg(""); ptToast("Pick the zone you farm first (step 3)"); return; }
+  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; setProg(""); ptToast("Pick the zone you farm first (under How do you pan?)"); return; }
   const some = someOn();
   const sbBoth = some ? buffSet("both") : null;
   const mkSf = (c, scn) => {
@@ -23662,7 +23662,7 @@ function boostsHTML(st, c, o = {}) {
   const RB = Object.fromEntries((X2.runes || []).map((r) => [r.n, r.d]));
   const rGain = (i) => { const s2 = L.A.withRunes(st, runes.filter((_, j) => j !== i)); const v = goal.val(L.A.evalBuild(s2, c), s2); return v0 > 0 ? v0 / Math.max(1e-300, v) - 1 : 0; };
   const rs = runes.map((r, i) => [r, rGain(i)]).sort((a, b) => b[1] - a[1]).map(([r, g]) => card("Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : "")).join("");
-  const noRune = !S.gear && S.budget !== "all" ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” in step 4 to use yours." : !c.runeSlots ? "You have no rune slots." : !(c.runes || []).length ? "No runes to pick from. Mark the ones you have in What I have." : "No rune you can use helps this goal.";
+  const noRune = !S.gear && S.budget !== "all" ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” under Gear you already have to use yours." : !c.runeSlots ? "You have no rune slots." : !(c.runes || []).length ? "No runes to pick from. Mark the ones you have in What I have." : "No rune you can use helps this goal.";
   let h = \`<h3 class="sec">Runes<\/h3>\${rs ? \`<div class="bgrid2">\${rs}<\/div>\` : \`<p class="hint">\${noRune}<\/p>\`}\${rs && !kept && (c.runes || []).length > runes.length && runes.length < (c.runeSlots || 0) ? \`<p class="hint">Nothing else helps this goal, so any rune can go in the other \${c.runeSlots - runes.length === 1 ? "slot" : c.runeSlots - runes.length + " slots"}.<\/p>\` : ""}\`;
   if (S.showCons === false) return h;
   const C = consOf(st, c, false), gs = Object.fromEntries(consGains(L.A, st, c, L.fns, { b: C.on.filter((x) => !/^(pot|cons):|^friendTotem$/.test(x.k)).map((x) => x.k), pots: C.on.filter((x) => x.k.startsWith("pot:")).map((x) => x.n), cons: C.on.filter((x) => x.k.startsWith("cons:")).map((x) => x.n) }).map((u) => [u.n, u.g]));
@@ -43605,7 +43605,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1010<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1011<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

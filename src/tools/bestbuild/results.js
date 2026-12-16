@@ -55,7 +55,7 @@ let KEEP_POS = null;
 const rerunHere = () => { let py = null; try { py = parent.scrollY; } catch (e) {} KEEP_POS = [scrollY, py]; $("run").click(); };
 $("run").onclick = async () => {
   const btn = $("run");
-  if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your area first (step 1)"); $("areas").scrollIntoView({ block: "center" }); $("areas").firstElementChild.focus({ preventScroll: true }); return; }
+  if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your area first"); $("areas").scrollIntoView({ block: "center" }); $("areas").firstElementChild.focus({ preventScroll: true }); return; }
   btn.disabled = true;
   setProg("Loading My setup…");
   let cw = null;
@@ -74,7 +74,7 @@ $("run").onclick = async () => {
     Object.keys(bs.b).filter((k) => bs.b[k]).forEach((k) => tryOff(k, (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
     bs.pots.forEach((p) => tryOff("pot:" + p, (s2) => { s2.pots = (s2.pots || []).filter((x) => x !== p); }));
     bs.cons.forEach((p) => tryOff("cons:" + p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); })); }
-  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; setProg(""); ptToast("Pick the zone you farm first (step 3)"); return; }
+  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; setProg(""); ptToast("Pick the zone you farm first (under How do you pan?)"); return; }
   const some = someOn();
   const sbBoth = some ? buffSet("both") : null;
   const mkSf = (c, scn) => {
@@ -573,7 +573,7 @@ function boostsHTML(st, c, o = {}) {
   const RB = Object.fromEntries((X2.runes || []).map((r) => [r.n, r.d]));
   const rGain = (i) => { const s2 = L.A.withRunes(st, runes.filter((_, j) => j !== i)); const v = goal.val(L.A.evalBuild(s2, c), s2); return v0 > 0 ? v0 / Math.max(1e-300, v) - 1 : 0; };
   const rs = runes.map((r, i) => [r, rGain(i)]).sort((a, b) => b[1] - a[1]).map(([r, g]) => card("Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : "")).join("");
-  const noRune = !S.gear && S.budget !== "all" ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” in step 4 to use yours." : !c.runeSlots ? "You have no rune slots." : !(c.runes || []).length ? "No runes to pick from. Mark the ones you have in What I have." : "No rune you can use helps this goal.";
+  const noRune = !S.gear && S.budget !== "all" ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” under Gear you already have to use yours." : !c.runeSlots ? "You have no rune slots." : !(c.runes || []).length ? "No runes to pick from. Mark the ones you have in What I have." : "No rune you can use helps this goal.";
   let h = `<h3 class="sec">Runes</h3>${rs ? `<div class="bgrid2">${rs}</div>` : `<p class="hint">${noRune}</p>`}${rs && !kept && (c.runes || []).length > runes.length && runes.length < (c.runeSlots || 0) ? `<p class="hint">Nothing else helps this goal, so any rune can go in the other ${c.runeSlots - runes.length === 1 ? "slot" : c.runeSlots - runes.length + " slots"}.</p>` : ""}`;
   if (S.showCons === false) return h;
   const C = consOf(st, c, false), gs = Object.fromEntries(consGains(L.A, st, c, L.fns, { b: C.on.filter((x) => !/^(pot|cons):|^friendTotem$/.test(x.k)).map((x) => x.k), pots: C.on.filter((x) => x.k.startsWith("pot:")).map((x) => x.n), cons: C.on.filter((x) => x.k.startsWith("cons:")).map((x) => x.n) }).map((u) => [u.n, u.g]));

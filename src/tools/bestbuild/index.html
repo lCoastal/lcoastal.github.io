@@ -34,7 +34,7 @@
   <div class="chips modeb" id="mode" role="group" aria-label="How much to show"></div>
   <div class="foldbar adv"><button type="button" class="btn sm" id="foldAll">Collapse all</button></div>
   <section class="card step">
-    <h2><span class="stn">1</span> Which areas have you unlocked?</h2>
+    <h2>Which areas have you unlocked?</h2>
     <p class="hint">Pick the newest one. The build only uses gear you can get up to there.</p>
     <div class="areas" id="areas" role="group" aria-label="Newest area you've unlocked"></div>
     <p class="hint" id="topTxt"></p>
@@ -43,7 +43,7 @@
   </section>
 
   <section class="card step">
-    <h2><span class="stn">2</span> What do you want to do?</h2>
+    <h2>What do you want to do?</h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"></div>
     <p class="hint" id="goalTxt"></p>
     <div class="row" id="tgtRow">
@@ -70,7 +70,7 @@
   </section>
 
   <section class="card step">
-    <h2><span class="stn">3</span> How do you pan?</h2>
+    <h2>How do you pan?</h2>
     <div class="qgrid">
       <label class="fld"><span class="lab">How you pan</span><select id="play"><option value="manual">By hand</option><option value="auto">Auto-pan</option></select><small class="hint">Auto-pan gets about two thirds of your luck unless the shovel has Mastered.</small></label>
       <label class="fld"><span class="lab">Ring slots</span><select id="rings"></select><small class="hint">Pick 6 if you didn't buy the two Robux slots.</small></label>
@@ -90,7 +90,7 @@
   </section>
 
   <section class="card step">
-    <h2><span class="stn">4</span> Gear you already have <small class="opt">optional</small></h2>
+    <h2>Gear you already have <small class="opt">optional</small></h2>
     <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have</b><small>Off: you don't select anything. On: counts what you own and compares the build with it</small></span></label>
     <div id="gearBox" hidden>
       <div class="chips" id="budget" role="group" aria-label="How much to change"></div>
@@ -115,10 +115,10 @@
   </section>
 
   <section class="card step adv">
-    <h2><span class="stn">5</span> Boosts and consumables</h2>
+    <h2>Boosts and consumables</h2>
     <p class="hint"><b>Can you keep the Strength and Luck Totems going in a normal session?</b> Always counts in the build's normal stats. Sometimes gets a second set of stats with it on. Never leaves it out.</p>
     <div class="pickbox">
-      <label class="ck"><input type="checkbox" id="pick"> <span><b>Let the advisor pick consumables</b><small>It counts every one of the kinds you tick (only ones you own, unless step 1 is "Everything in the game" without "Everything but consumables") and tells you which are worth using</small></span></label>
+      <label class="ck"><input type="checkbox" id="pick"> <span><b>Let the advisor pick consumables</b><small>It counts every one of the kinds you tick (only ones you own, unless your area is set to "Everything in the game" without "Everything but consumables") and tells you which are worth using</small></span></label>
       <div class="chips" id="pickK" role="group" aria-label="Kinds to pick from"></div>
       <label class="ck"><input type="checkbox" id="showCons"> <span><b>Show consumables in the result</b><small>Off: the result only shows the gear and runes</small></span></label>
     </div>
@@ -126,7 +126,7 @@
   </section>
 
   <section class="card step adv">
-    <details id="rulesBox"><summary><h2><span class="stn">6</span> Rules and preferences <small class="opt">optional</small></h2></summary>
+    <details id="rulesBox"><summary><h2>Rules and preferences <small class="opt">optional</small></h2></summary>
       <p class="hint">Rules must be met. If no build meets them all, you get the closest one and what it misses. Preferences only rank the builds that pass.</p>
       <div class="asl">
         <label class="ck"><input type="checkbox" id="rOneTap"> <span><b>One dig per pan</b><small>Dig Strength × 1.5 at least Capacity with the buffs you keep up</small></span></label>
