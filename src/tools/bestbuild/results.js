@@ -304,6 +304,7 @@ function showRes() {
     <div class="tw">${tbl}</div>
     ${L.O ? `<p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.</p>` : ""}${S.simple ? "</details>" : ""}
     ${failsOf(R)}
+    ${thinTap(A, sel, curCfg(), fns)}
     ${S.plain ? `<p class="hint">This build has no mutations and no museum modifiers. <button type="button" class="lnk" data-plain="0">Show the best case with them</button></p>` : S.simple ? `<p class="hint"><b>This is the best case, so don't worry about matching all of it.</b> Mutations like Prismatic and museum modifiers like Treasured take a long time to get. The same pieces and minerals work without them, they just give less. <button type="button" class="lnk" data-plain="1">Show it without them</button></p>` : ""}
     ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">${S.budget === "few" ? "With upgrades" : esc(upTo())}</button></div>` : ""}
     ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots, stats: usefulOf(), note: rollNote(sel, curCfg()) }, boostsHTML(sel, curCfg(), { skip: true, unown: L.sel === "owned" }))}
@@ -762,3 +763,13 @@ function buildText() {
   return out.join("\n");
 }
 document.addEventListener("click", async (e) => { if (!e.target.closest("#copyTxt") || !LAST) return; let ok = false; try { ok = await ptCopyText(buildText()); } catch (err) {} ptToast(ok ? "Build copied as text" : "Couldn't copy, your browser blocked it"); });
+
+// a build that fills the pan in one dig with almost nothing to spare: a slightly bigger pan (another pan enchant, a museum swap,
+// Sun Blessing at full) and it takes two. Warn below 2% spare, and say how much more Dig Strength gives a safe margin (5%)
+function thinTap(A, st, c, fns) {
+  if (S.goal === "treasure") return "";
+  const n = numbers(A, st, c, fns, false), need = n.t.Capacity / digFill(1) / ptCritX(n.t);
+  if (!(need > 0) || n.margin < 0 || n.margin >= 0.02 * need) return "";
+  const more = Math.max(0, Math.ceil(need * 1.05 - n.t["Dig Strength"]));
+  return `<div class="pt-warnbox"><b>Only just one dig.</b> This build fills the pan in one dig with just <b>${fmt(n.margin, 0)} Dig Strength to spare</b> (${fmt((n.margin / need) * 100, 1)}%). Anything that makes the pan a little bigger will make it take two digs: ${st.panEn ? `a pan enchant other than ${esc(st.panEn)}` : "a pan enchant"}, a museum swap, more Capacity on a ring, or a fuller Sun Blessing. Keep the parts exactly as shown, or add about ${fmt(more, 0)} Dig Strength for a safe margin.</div>`;
+}
