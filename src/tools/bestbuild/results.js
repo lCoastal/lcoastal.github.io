@@ -648,8 +648,8 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-towhy]")
 // build sheets (yours, or someone else's share link) scored the same way as the advisor's build: same goal, zone, boosts and runes,
 // with only the pan, shovel, enchants, trinket, equipment and museum taken from the sheet
 const CMP = { open: false, list: [] };
-try { const s = JSON.parse(localStorage.getItem("pt-advcmp") || "null"); if (s && Array.isArray(s.list)) CMP.list = s.list.filter((x) => x && x.st).slice(0, 8); } catch (e) {}
-const cmpSave = () => { try { localStorage.setItem("pt-advcmp", JSON.stringify({ list: CMP.list })); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem("pt-advcmp") || "null"); if (s && Array.isArray(s.list)) CMP.list = s.list.filter((x) => x && x.st).slice(0, 8); if (s && s.pending) CMP.pending = s.pending; } catch (e) {}
+const cmpSave = () => { try { localStorage.setItem("pt-advcmp", JSON.stringify({ list: CMP.list, pending: CMP.pending || null })); } catch (e) {} };
 let CMPB = [];
 async function cmpSheets() { try { const bw = await window.parent.ptBuildsWin(); CMPB = bw && bw.ptBuildsList ? bw.ptBuildsList() : []; } catch (e) { CMPB = []; } }
 function cmpState(A, c, g) {
@@ -661,8 +661,16 @@ function cmpState(A, c, g) {
 }
 async function drawCmp() {
   const el = $("cmp"); if (!el || !LAST) return;
-  if (!CMPB.length) await cmpSheets();
+  await cmpSheets();
   const L = LAST, A = L.A, fns = L.fns, c = curCfg();
+  // sheets added from here are read again each time, so edits to them show up; a sheet written from here is added once it has gear
+  try {
+    const bw = await window.parent.ptBuildsWin();
+    const has = (g) => g && (g.pan || g.shovel || Object.values(g.slots || {}).some((v) => v && v.n));
+    CMP.list.forEach((x) => { if (x.src) { const g = bw.ptCalcStateAny(x.src); if (g) { x.st = g; const nm = (CMPB.find((b) => b.id === x.src) || {}).name; if (nm) x.name = nm; } } });
+    if (CMP.pending) { const g = bw.ptCalcStateAny(CMP.pending); if (!g) CMP.pending = null; else if (has(g)) { CMP.list = CMP.list.filter((x) => x.src !== CMP.pending); CMP.list.push({ name: (CMPB.find((b) => b.id === CMP.pending) || {}).name || "My build", st: g, src: CMP.pending }); CMP.pending = null; CMP.open = true; const bx = $("cmpBox"); if (bx) bx.open = true; } }
+    cmpSave();
+  } catch (e) {}
   const rows = [{ name: "Advisor's build", st: curBuild(), me: true }];
   if (L.nowSt) rows.push({ name: "My setup now", st: L.nowSt });
   CMP.list.forEach((x, i) => rows.push({ name: x.name, st: cmpState(A, c, x.st), i }));
@@ -672,15 +680,21 @@ async function drawCmp() {
   const best = N.reduce((b, n, i) => (n && (b < 0 || n.v > N[b].v) ? i : b), -1);
   el.innerHTML = `<p class="hint">Add your own build sheets, or paste a share link someone sent you. Each one is scored for <b>${esc(fns.g.lab)}</b> with the same zone, boosts and runes as the advisor's build, so only the gear and museum differ.</p>
     <div class="cmpadd"><select id="cmpSel" aria-label="Add one of your build sheets"><option value="">Add one of your build sheets…</option>${CMPB.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select>
-    <input type="text" id="cmpLink" placeholder="…or paste a share link" aria-label="Share link of a build" autocomplete="off"><button type="button" class="btn" id="cmpGo">Add</button></div>
+    <input type="text" id="cmpLink" placeholder="…or paste a share link" aria-label="Share link of a build" autocomplete="off"><button type="button" class="btn" id="cmpGo">Add</button><button type="button" class="btn" id="cmpNew" title="Opens a blank build sheet. Fill in the gear, then come back here and it's in the table">Write a new build</button></div>
+    ${CMP.pending ? `<p class="hint">Your new build sheet shows up here once it has a pan, shovel or equipment. <button type="button" class="lnk" id="cmpOpen">Open it</button></p>` : ""}
     <div class="tw"><table class="advt cmpt"><thead><tr><th>Build</th><th>${esc(fns.g.lab)}</th><th>Compared</th>${stats.map((k) => `<th>${esc(k)}</th>`).join("")}<th>Digs / shakes</th><th></th></tr></thead><tbody>${rows.map((r, i) => { const n = N[i];
       if (!n) return `<tr><td>${esc(r.name)}</td><td colspan="${stats.length + 4}" class="neg">Couldn't score this build</td></tr>`;
       const p = pct(n.v, base);
       return `<tr${i === best ? ' class="win"' : ""}><td><b>${esc(r.name)}</b>${i === best ? ' <span class="tag">Best</span>' : ""}</td><td><b>${fns.g.fmt(n.v)}</b></td><td>${r.me ? "-" : `<span class="${p > 0.05 ? "pos" : p < -0.05 ? "neg" : ""}">${pctTxt(p)}</span>`}</td>${stats.map((k) => `<td>${fv(k, n.t[k])}</td>`).join("")}<td>${digsTxt(n.digs)} / ${n.shakes}</td><td>${r.i != null ? `<button type="button" class="x" data-cmprm="${r.i}" aria-label="Remove ${esc(r.name)}" title="Remove">×</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
     <p class="hint">"Compared" is against the advisor's build. A build sheet's "Any" slots count as empty.</p>`;
-  $("cmpSel").onchange = async (e) => { const id = e.target.value; if (!id) return; let st = null; try { const bw = await window.parent.ptBuildsWin(); st = bw.ptCalcStateAny(id); } catch (err) {} if (!st) { ptToast("Couldn't load that build"); return; } CMP.list.push({ name: (CMPB.find((b) => b.id === id) || {}).name || "Build", st }); cmpSave(); drawCmp(); };
+  const toSheets = () => { try { window.parent.show("builds"); } catch (err) {} };
+  $("cmpNew").onclick = async () => { let id = null; try { const bw = await window.parent.ptBuildsWin(); id = bw.ptNewBlankBuild("My build"); } catch (err) {} if (!id) { ptToast("Couldn't open Build sheets"); return; } CMP.pending = id; cmpSave(); toSheets(); };
+  if ($("cmpOpen")) $("cmpOpen").onclick = async () => { try { const bw = await window.parent.ptBuildsWin(); bw.ptOpenBuild && bw.ptOpenBuild(CMP.pending); } catch (err) {} toSheets(); };
+  $("cmpSel").onchange = async (e) => { const id = e.target.value; if (!id) return; let st = null; try { const bw = await window.parent.ptBuildsWin(); st = bw.ptCalcStateAny(id); } catch (err) {} if (!st) { ptToast("Couldn't load that build"); return; } CMP.list.push({ name: (CMPB.find((b) => b.id === id) || {}).name || "Build", st, src: id }); cmpSave(); drawCmp(); };
   const add = async () => { const s = $("cmpLink").value.trim(); if (!s) { ptToast("Paste a share link first"); return; } let r = null; try { const bw = await window.parent.ptBuildsWin(); r = await bw.ptCalcStateFromShare(s); } catch (err) {} if (!r) { ptToast("That doesn't look like a build share link"); return; } CMP.list.push(r); cmpSave(); drawCmp(); };
   $("cmpGo").onclick = add; $("cmpLink").onkeydown = (e) => { if (e.key === "Enter") add(); };
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-cmprm]"); if (!b) return; CMP.list.splice(+b.dataset.cmprm, 1); cmpSave(); drawCmp(); });
 document.addEventListener("toggle", (e) => { if (e.target.id === "cmpBox") CMP.open = e.target.open; }, true);
+// back from Build sheets: pick up the new or edited build
+{ const r0 = window.ptRefresh; window.ptRefresh = () => { if (r0) r0(); if (LAST && $("cmp")) drawCmp(); }; }

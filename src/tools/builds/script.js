@@ -829,6 +829,9 @@ document.addEventListener("focusout",e=>{if(e.target===SGI)setTimeout(()=>{if(do
 window.addEventListener("scroll",e=>{if(!SGI||!SGX||SGX.contains(e.target))return;const rc=SGI.getBoundingClientRect();SGX.style.top=(rc.bottom+scrollY+4)+"px";SGX.style.left=Math.max(8,Math.min(rc.left+scrollX,window.innerWidth-SGX.offsetWidth-8+scrollX))+"px"},true);
 window.ptSetRunes=names=>{const b=getB();b.runeSlots=Array.from({length:5},(_,i)=>(names||[])[i]||"");syncRunes(b);touch();renderEditor();toast(`Added ${names.length} rune${names.length===1?"":"s"} to “${b.name||"this build"}”`)};
 window.ptAddBuild=src=>{const nb=Object.assign(tidyBuild(src),{id:uid(),updated:Date.now()});B.push(nb);cur=nb.id;armDel=false;persist();renderAll();toast(`Added “${nb.name}” from My setup`)};
+// a blank sheet to write a build into (the Build advisor's "Write a new build"), opened for editing
+window.ptOpenBuild=id=>{if(!B.some(b=>b.id===id))return;cur=id;viewMode="edit";renderAll()};
+window.ptNewBlankBuild=name=>{const b=blankBuild(name||"");B.push(b);cur=b.id;armDel=false;persist();viewMode="edit";renderAll();setTimeout(()=>{const n=document.getElementById("f-name");if(n)n.select()},50);return b.id};
 window.ptAddBuildText=txt=>{const {b}=fromText(String(txt||""),blankBuild());window.ptAddBuild(b)};
 window.ptListBuilds=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build"}));
 // "Non Euclidean or Rhythmic" / "Abyssal/Sunblessed": the first one is what gets counted

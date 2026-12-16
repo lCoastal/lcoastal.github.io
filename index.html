@@ -21848,6 +21848,9 @@ document.addEventListener("focusout",e=>{if(e.target===SGI)setTimeout(()=>{if(do
 window.addEventListener("scroll",e=>{if(!SGI||!SGX||SGX.contains(e.target))return;const rc=SGI.getBoundingClientRect();SGX.style.top=(rc.bottom+scrollY+4)+"px";SGX.style.left=Math.max(8,Math.min(rc.left+scrollX,window.innerWidth-SGX.offsetWidth-8+scrollX))+"px"},true);
 window.ptSetRunes=names=>{const b=getB();b.runeSlots=Array.from({length:5},(_,i)=>(names||[])[i]||"");syncRunes(b);touch();renderEditor();toast(\`Added \${names.length} rune\${names.length===1?"":"s"} to “\${b.name||"this build"}”\`)};
 window.ptAddBuild=src=>{const nb=Object.assign(tidyBuild(src),{id:uid(),updated:Date.now()});B.push(nb);cur=nb.id;armDel=false;persist();renderAll();toast(\`Added “\${nb.name}” from My setup\`)};
+// a blank sheet to write a build into (the Build advisor's "Write a new build"), opened for editing
+window.ptOpenBuild=id=>{if(!B.some(b=>b.id===id))return;cur=id;viewMode="edit";renderAll()};
+window.ptNewBlankBuild=name=>{const b=blankBuild(name||"");B.push(b);cur=b.id;armDel=false;persist();viewMode="edit";renderAll();setTimeout(()=>{const n=document.getElementById("f-name");if(n)n.select()},50);return b.id};
 window.ptAddBuildText=txt=>{const {b}=fromText(String(txt||""),blankBuild());window.ptAddBuild(b)};
 window.ptListBuilds=()=>B.map(b=>({id:b.id,name:plainC(b.name)||"Untitled build"}));
 // "Non Euclidean or Rhythmic" / "Abyssal/Sunblessed": the first one is what gets counted
@@ -23722,8 +23725,8 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-towhy]")
 // build sheets (yours, or someone else's share link) scored the same way as the advisor's build: same goal, zone, boosts and runes,
 // with only the pan, shovel, enchants, trinket, equipment and museum taken from the sheet
 const CMP = { open: false, list: [] };
-try { const s = JSON.parse(localStorage.getItem("pt-advcmp") || "null"); if (s && Array.isArray(s.list)) CMP.list = s.list.filter((x) => x && x.st).slice(0, 8); } catch (e) {}
-const cmpSave = () => { try { localStorage.setItem("pt-advcmp", JSON.stringify({ list: CMP.list })); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem("pt-advcmp") || "null"); if (s && Array.isArray(s.list)) CMP.list = s.list.filter((x) => x && x.st).slice(0, 8); if (s && s.pending) CMP.pending = s.pending; } catch (e) {}
+const cmpSave = () => { try { localStorage.setItem("pt-advcmp", JSON.stringify({ list: CMP.list, pending: CMP.pending || null })); } catch (e) {} };
 let CMPB = [];
 async function cmpSheets() { try { const bw = await window.parent.ptBuildsWin(); CMPB = bw && bw.ptBuildsList ? bw.ptBuildsList() : []; } catch (e) { CMPB = []; } }
 function cmpState(A, c, g) {
@@ -23735,8 +23738,16 @@ function cmpState(A, c, g) {
 }
 async function drawCmp() {
   const el = $("cmp"); if (!el || !LAST) return;
-  if (!CMPB.length) await cmpSheets();
+  await cmpSheets();
   const L = LAST, A = L.A, fns = L.fns, c = curCfg();
+  // sheets added from here are read again each time, so edits to them show up; a sheet written from here is added once it has gear
+  try {
+    const bw = await window.parent.ptBuildsWin();
+    const has = (g) => g && (g.pan || g.shovel || Object.values(g.slots || {}).some((v) => v && v.n));
+    CMP.list.forEach((x) => { if (x.src) { const g = bw.ptCalcStateAny(x.src); if (g) { x.st = g; const nm = (CMPB.find((b) => b.id === x.src) || {}).name; if (nm) x.name = nm; } } });
+    if (CMP.pending) { const g = bw.ptCalcStateAny(CMP.pending); if (!g) CMP.pending = null; else if (has(g)) { CMP.list = CMP.list.filter((x) => x.src !== CMP.pending); CMP.list.push({ name: (CMPB.find((b) => b.id === CMP.pending) || {}).name || "My build", st: g, src: CMP.pending }); CMP.pending = null; CMP.open = true; const bx = $("cmpBox"); if (bx) bx.open = true; } }
+    cmpSave();
+  } catch (e) {}
   const rows = [{ name: "Advisor's build", st: curBuild(), me: true }];
   if (L.nowSt) rows.push({ name: "My setup now", st: L.nowSt });
   CMP.list.forEach((x, i) => rows.push({ name: x.name, st: cmpState(A, c, x.st), i }));
@@ -23746,18 +23757,24 @@ async function drawCmp() {
   const best = N.reduce((b, n, i) => (n && (b < 0 || n.v > N[b].v) ? i : b), -1);
   el.innerHTML = \`<p class="hint">Add your own build sheets, or paste a share link someone sent you. Each one is scored for <b>\${esc(fns.g.lab)}<\/b> with the same zone, boosts and runes as the advisor's build, so only the gear and museum differ.<\/p>
     <div class="cmpadd"><select id="cmpSel" aria-label="Add one of your build sheets"><option value="">Add one of your build sheets…<\/option>\${CMPB.map((b) => \`<option value="\${esc(b.id)}">\${esc(b.name)}<\/option>\`).join("")}<\/select>
-    <input type="text" id="cmpLink" placeholder="…or paste a share link" aria-label="Share link of a build" autocomplete="off"><button type="button" class="btn" id="cmpGo">Add<\/button><\/div>
+    <input type="text" id="cmpLink" placeholder="…or paste a share link" aria-label="Share link of a build" autocomplete="off"><button type="button" class="btn" id="cmpGo">Add<\/button><button type="button" class="btn" id="cmpNew" title="Opens a blank build sheet. Fill in the gear, then come back here and it's in the table">Write a new build<\/button><\/div>
+    \${CMP.pending ? \`<p class="hint">Your new build sheet shows up here once it has a pan, shovel or equipment. <button type="button" class="lnk" id="cmpOpen">Open it<\/button><\/p>\` : ""}
     <div class="tw"><table class="advt cmpt"><thead><tr><th>Build<\/th><th>\${esc(fns.g.lab)}<\/th><th>Compared<\/th>\${stats.map((k) => \`<th>\${esc(k)}<\/th>\`).join("")}<th>Digs / shakes<\/th><th><\/th><\/tr><\/thead><tbody>\${rows.map((r, i) => { const n = N[i];
       if (!n) return \`<tr><td>\${esc(r.name)}<\/td><td colspan="\${stats.length + 4}" class="neg">Couldn't score this build<\/td><\/tr>\`;
       const p = pct(n.v, base);
       return \`<tr\${i === best ? ' class="win"' : ""}><td><b>\${esc(r.name)}<\/b>\${i === best ? ' <span class="tag">Best<\/span>' : ""}<\/td><td><b>\${fns.g.fmt(n.v)}<\/b><\/td><td>\${r.me ? "-" : \`<span class="\${p > 0.05 ? "pos" : p < -0.05 ? "neg" : ""}">\${pctTxt(p)}<\/span>\`}<\/td>\${stats.map((k) => \`<td>\${fv(k, n.t[k])}<\/td>\`).join("")}<td>\${digsTxt(n.digs)} / \${n.shakes}<\/td><td>\${r.i != null ? \`<button type="button" class="x" data-cmprm="\${r.i}" aria-label="Remove \${esc(r.name)}" title="Remove">×<\/button>\` : ""}<\/td><\/tr>\`; }).join("")}<\/tbody><\/table><\/div>
     <p class="hint">"Compared" is against the advisor's build. A build sheet's "Any" slots count as empty.<\/p>\`;
-  $("cmpSel").onchange = async (e) => { const id = e.target.value; if (!id) return; let st = null; try { const bw = await window.parent.ptBuildsWin(); st = bw.ptCalcStateAny(id); } catch (err) {} if (!st) { ptToast("Couldn't load that build"); return; } CMP.list.push({ name: (CMPB.find((b) => b.id === id) || {}).name || "Build", st }); cmpSave(); drawCmp(); };
+  const toSheets = () => { try { window.parent.show("builds"); } catch (err) {} };
+  $("cmpNew").onclick = async () => { let id = null; try { const bw = await window.parent.ptBuildsWin(); id = bw.ptNewBlankBuild("My build"); } catch (err) {} if (!id) { ptToast("Couldn't open Build sheets"); return; } CMP.pending = id; cmpSave(); toSheets(); };
+  if ($("cmpOpen")) $("cmpOpen").onclick = async () => { try { const bw = await window.parent.ptBuildsWin(); bw.ptOpenBuild && bw.ptOpenBuild(CMP.pending); } catch (err) {} toSheets(); };
+  $("cmpSel").onchange = async (e) => { const id = e.target.value; if (!id) return; let st = null; try { const bw = await window.parent.ptBuildsWin(); st = bw.ptCalcStateAny(id); } catch (err) {} if (!st) { ptToast("Couldn't load that build"); return; } CMP.list.push({ name: (CMPB.find((b) => b.id === id) || {}).name || "Build", st, src: id }); cmpSave(); drawCmp(); };
   const add = async () => { const s = $("cmpLink").value.trim(); if (!s) { ptToast("Paste a share link first"); return; } let r = null; try { const bw = await window.parent.ptBuildsWin(); r = await bw.ptCalcStateFromShare(s); } catch (err) {} if (!r) { ptToast("That doesn't look like a build share link"); return; } CMP.list.push(r); cmpSave(); drawCmp(); };
   $("cmpGo").onclick = add; $("cmpLink").onkeydown = (e) => { if (e.key === "Enter") add(); };
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-cmprm]"); if (!b) return; CMP.list.splice(+b.dataset.cmprm, 1); cmpSave(); drawCmp(); });
 document.addEventListener("toggle", (e) => { if (e.target.id === "cmpBox") CMP.open = e.target.open; }, true);
+// back from Build sheets: pick up the new or edited build
+{ const r0 = window.ptRefresh; window.ptRefresh = () => { if (r0) r0(); if (LAST && $("cmp")) drawCmp(); }; }
 <\/script>
 <\/body>
 <\/html>
@@ -43393,7 +43410,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 999<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1000<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
