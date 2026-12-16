@@ -26,7 +26,7 @@ function numbers(A, st, c, fns, both) {
   if (S.goal === "modifier") r.modP = modChance(S.mod, t, st, nightOn());
   if (S.goal === "shards") r.shard = shardFind(st);
   if (S.goal === "treasure") { r.tm = tmChance(st); r.th = st && st.shEn === "Treasure Hunter"; r.gc = st && st.trinket === CHALICE; }
-  if (S.goal === "hybrid") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
+  if (S.goal === "hybrid" || S.goal === "tombhy") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
 }
@@ -262,7 +262,7 @@ function showRes() {
     ${fns.useBest ? row("Best zone", (n) => esc(n.zone || "-")) : ""}
     ${S.goal === "persell" && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
     ${S.goal === "modifier" ? row(`Chance a find is ${esc(huntLab())}`, (n) => modP(n.modP)) : ""}
-    ${S.goal === "hybrid" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
+    ${S.goal === "hybrid" || S.goal === "tombhy" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
     ${S.goal === "shards" ? row("Shard Find", (n) => fmt(n.shard, 2) + "%") : ""}
@@ -305,7 +305,7 @@ function showRes() {
     const a = numbers(A, L.nowSt, L.cO, fns, false), b = numbers(A, sel, curCfg(), fns, false), x = b.v / a.v, t = b.t;
     const gain = !L.O || !(x > 0) || !isFinite(x) ? "" : x >= 50 ? "<b>Far better</b> for this goal than what's in My setup now. " : x >= 2 ? `<b>${fmt(x, x < 10 ? 1 : 0)}× as good</b> for this goal as what's in My setup now. ` : x > 1.005 ? `<b>${fmt((x - 1) * 100, 0)}% better</b> for this goal than what's in My setup now. ` : "About as good as what's in My setup now. ";
     const hunt = S.goal === "modifier" ? `${esc(fns.g.lab.replace(/ per minute$/, ""))}: <b>${fns.g.fmt(b.v)}${b.v >= 0.1 ? " per minute" : ""}</b>${fns.m ? `. One ${esc(fns.m.n)} in ${b.modP > 0 ? fmt(1 / b.modP, b.modP > 0.1 ? 1 : 0) : "-"} is ${esc(huntLab())}` : ""}. ` : "";
-    return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((S.goal === "shards" ? ["Dig Speed", "Shake Speed"] : S.goal === "treasure" ? ["Dig Speed", "Capacity", "Toughness"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
+    return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((S.goal === "shards" ? ["Dig Speed", "Shake Speed"] : S.goal === "treasure" ? ["Dig Speed", "Capacity", "Toughness"] : S.goal === "geode" ? ["Luck", "Size Boost"] : S.goal === "walk" ? ["Walk Speed"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" id="copyTxt">Copy as text</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
@@ -375,7 +375,7 @@ function keyDiff(t, t0, summit, cur) {
   let s = parts.length ? ": " + parts.join(", ") : "";
   // a swap that only looks better because the fuller pan takes another dig or shake
   const d1 = digsOf(t), k1 = shakesOf(t);
-  if (S.goal !== "tomb" && S.goal !== "persell" && (d1 > digsOf(t0) + 1e-6 || k1 > shakesOf(t0))) s += ` (takes ${digsTxt(d1)} dig${d1 === 1 ? "" : "s"} and ${k1} shake${k1 === 1 ? "" : "s"} per pan)`;
+  if (!["tomb", "tombhy", "persell", "geode", "walk"].includes(S.goal) && (d1 > digsOf(t0) + 1e-6 || k1 > shakesOf(t0))) s += ` (takes ${digsTxt(d1)} dig${d1 === 1 ? "" : "s"} and ${k1} shake${k1 === 1 ? "" : "s"} per pan)`;
   else if (ks.length && ks.every((k) => own(k) > 0) && !(viaWalk < 0)) s += ` (all better, but it loses what ${cur} does that isn't a stat)`;
   return s;
 }
@@ -419,6 +419,8 @@ function assumeHTML() {
   if (S.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
   if (S.goal === "modifier") out.push("Modifier chances come from the same model as Modifier odds, a rough guess since the December update. The Alchemist's Crucible can upgrade modifiers, but its order isn't known, so it isn't counted");
   if (S.goal === "treasure") out.push("Treasure Map Chance counts first, then Dig Speed down to its 10% minimum (the game doesn't go lower), then many digs and few shakes per pan, and Toughness for more zones. Treasure Map Chance adds up from the pieces (Excalibur, Scarab Signet), and the Treasure Hunter shovel enchant doubles it. The Golden Chalice trinket makes 20% of maps a Legendary Treasure Chest worth 2 chests, so it counts as 1.2 chests per map. Every dig counts as one chance at a map, so more digs per pan is better. How the game rolls maps isn't known, so this is a guess. Pieces that lower Dig Speed can be counted at their lowest roll (0%)");
+  if (S.goal === "geode") out.push("Geode opening only counts Luck and Size Boost: speed and Capacity don't change what a geode gives");
+  if (S.goal === "tombhy") out.push("Scored per pan, not per minute: each tomb vein only gives 6 pans, so potions and other boosts matter more than speed");
   if (S.goal === "shards") out.push("Every pan counts as the same chance of shards, and Shard Find multiplies it: the game doesn't say how often they drop. Whether a mutation raises Shard Find isn't known, so it isn't counted. The Frostbound Band's 6★ numbers are an estimate");
   out.push("Museum minerals at their full boost (the weight shown in Museum options)");
   out.push("Luck, size, speed and money are estimates from the toolkit's fitted formulas (Formulas, How it works)");

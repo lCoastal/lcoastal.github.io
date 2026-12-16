@@ -38,6 +38,9 @@ const GOALS = [
   ["dredge", "Dredge Master", "Two loadouts for the Dredge Master's requests. Capped: for minerals a luck cap helps, it gets your luck to the target and pours everything else into Dig Strength and Capacity. Uncapped: for the rarer minerals, luck, capacity and speed evenly. Enter the requests and each loadout is built to finish the ones it's for in the least time, in their best zones and with their best luck caps."],
   ["treasure", "Treasure hunting", "Treasure maps, in this order: the most Treasure Map Chance, then Dig Speed down to its 10% minimum (with pieces that lower it, like a low-roll Venomshank), then as many digs and as few shakes per pan as possible, with enough Toughness to dig in more zones. Treasure Hunter on the shovel doubles the chance. Pan speed doesn't count."],
   ["tomb", "Tomb (best per pan)", "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count."],
+  ["tombhy", "Tomb Raider hybrid", "Hybrid for the Pharaoh's Tomb, where each vein only gives 6 pans: rare finds per pan (not per minute) with a strong modifier (Cosmic or better) at museum weight, for Entombed minerals and crafting. Speed doesn't count. Charge your Nomad's Compass before a run."],
+  ["geode", "Geode opening", "For opening geodes: as much Luck and Size Boost as possible, for rarer and bigger Crystalline minerals. Speed and Capacity don't count. Not for Treasure Chests: luck doesn't change what's in them."],
+  ["walk", "Walk speed", "The most Walk Speed, for getting around the map."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
 // the modifiers a build can go for: [value, label]
@@ -49,6 +52,9 @@ const GOAL_STATS = {
   persell: ["Size Boost", "Modifier Boost", "Sell Boost", "Luck", "Capacity", "Inventory Size"],
   dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tomb: ["Luck", "Capacity"],
+  tombhy: ["Modifier Boost", "Size Boost", "Luck", "Capacity"],
+  geode: ["Luck", "Size Boost"],
+  walk: ["Walk Speed"],
   treasure: ["Dig Speed", "Capacity", "Dig Strength", "Shake Strength", "Toughness"],
   onetap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   money: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"],
@@ -237,6 +243,12 @@ function goalFns(raw) {
     // one modifier, on one mineral or on anything (the whisker for finds keeps the search moving before the enchant it needs is on)
     modifier: { val: (t, st) => (modChance(S.mod, t, st, nightOn()) + 1e-7) * (ef ? each(effL(t, st)).p : 1) * PI(t, st) * perMin(t), lab: `${huntLab()} ${m ? m.n : "finds"} per minute`.replace(/^./, (c) => c.toUpperCase()), fmt: rateFmt },
     hybrid: { val: (t, st) => 1000 * Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.5) * Math.pow(musAvg(t, st), 2) * Math.pow(musMod(t, st) + 1e-9, 1.5), lab: ef ? `${m.n} hybrid score` : "Hybrid score", fmt: (v) => (v >= 10 ? fmt(v, 0) : v >= 0.01 ? fmt(v, 2) : v > 0 ? "Under 0.01" : "0") },
+    // Tomb Raider hybrid: Hybrid per pan (the tomb limits pans, not time)
+    tombhy: { val: (t, st) => 1000 * Math.pow(ef ? 1 - Math.pow(1 - each(effL(t, st)).p, PI(t, st)) : effL(t, st) * PI(t, st) / 1e6, 0.5) * Math.pow(musAvg(t, st), 2) * Math.pow(musMod(t, st) + 1e-9, 1.5), lab: ef ? `${m.n} tomb hybrid score` : "Tomb hybrid score", fmt: (v) => (v >= 10 ? fmt(v, 0) : v >= 0.01 ? fmt(v, 2) : v > 0 ? "Under 0.01" : "0") },
+    // geodes: luck sets how rare, Size Boost how big; nothing about panning counts
+    geode: { val: (t) => Math.max(1, +t.Luck || 0) * (1 + Math.max(0, +t["Size Boost"] || 0) / 100), lab: "Luck × Size Boost", fmt: (v) => fmt(v, 0) },
+    // walk speed, with a whisker of luck so ties go to the luckier build
+    walk: { val: (t, st) => (1 + Math.max(0, +t["Walk Speed"] || 0)) * Math.pow(effL(t, st), 1e-5), lab: "Walk Speed", fmt: (v) => fmt(v - 1, 1) },
     size: m && kg && ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * reach(t, st) * perMin(t), lab: `${m.n} at ${fmt(kg, 1)} kg+ per minute`, fmt: rateFmt } : { val: (t, st) => sizeX(st, Z) * volcSize(t) * (1 + t["Size Boost"] / 100) * wt(t.Capacity).mean * Math.pow(effL(t, st), 0.01), lab: "Average size score", fmt: (v) => fmt(v, 2) },
     items: ef ? { val: (t, st) => each(effL(t, st)).p * PI(t, st) * perMin(t), lab: `${m.n} per minute`, fmt: rateFmt } : { val: (t, st) => PI(t, st) * perMin(t), lab: "Minerals per minute", fmt: (v) => fmt(v, 1) },
     custom: { val: (t, st) => Math.exp(Object.entries(S.w).reduce((a, [s, w]) => a + (w > 0 ? w * Math.log(1 + Math.max(0, s === "Minerals per minute" ? PI(t, st) * perMin(t) : s === "Rare finds per minute" ? rarePM(t, st) / 1e6 : s === "Size Boost" ? sizeEff(t) : s === "Modifier Boost" && st && st.b && st.b.purity ? 0 : +t[s] || 0)) : 0), 0)), lab: "Custom score", fmt: (v) => fmt(lg(v), 2) },
@@ -480,7 +492,7 @@ function drawForm() {
   $("custom").hidden = false;
   $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider up to lean the preset towards that stat, or down to make it count less (0 ignores it); it keeps its own score.";
   $("kgFld").hidden = S.goal !== "size";
-  $("minFld").hidden = (S.simple && (S.goal === "money" || S.goal === "hybrid")) || S.goal === "sell" || S.goal === "custom" || S.goal === "dredge" || S.goal === "shards" || S.goal === "treasure";
+  $("minFld").hidden = (S.simple && (S.goal === "money" || S.goal === "hybrid")) || S.goal === "sell" || S.goal === "custom" || S.goal === "dredge" || S.goal === "shards" || S.goal === "treasure" || S.goal === "geode" || S.goal === "walk";
   $("drRow").hidden = S.goal !== "dredge";
   $("drMode").innerHTML = [["capped", "Capped luck loadout"], ["uncapped", "Uncapped loadout"]].map(([k, l]) => `<button type="button" class="chip" data-drm="${k}" aria-pressed="${S.drMode === k}">${l}</button>`).join("");
   if (document.activeElement !== $("drLuck")) $("drLuck").value = S.drLuck;
@@ -490,7 +502,7 @@ function drawForm() {
   (S.dr || []).forEach((d, i) => { const q = $("dq" + i), c = $("dc" + i); if (q && document.activeElement !== q) q.value = d.n || ""; if (c && document.activeElement !== c) c.value = d.c || 1; });
   $("bzFld").hidden = !(S.goal === "money" || S.goal === "persell");
   $("bestZone").checked = S.bestZone !== false;
-  $("capFld").hidden = !["onetap", "items", "size", "tomb", "modifier"].includes(S.goal);
+  $("capFld").hidden = !["onetap", "items", "size", "tomb", "tombhy", "modifier"].includes(S.goal);
   $("modFld").hidden = S.goal !== "modifier";
   $("mod").innerHTML = HUNT.map(([k, l]) => `<option value="${k}"${S.mod === k ? " selected" : ""}>${l}</option>`).join("");
   $("modTxt").textContent = S.mod === "Voidtorn" ? "Counts the 5% from the Void Touched shovel enchant. Galactic tools give some too, but how many isn't known." : S.mod === "Crystalline" ? "Counts the 10% from the Crystal Touch shovel enchant. Every mineral from a geode is Crystalline too." : S.mod === "Lunar" ? "Only at night, so this counts as playing at night." : "Treasured and Entombed only come from chests and the Tomb, so no build helps with them.";
@@ -603,6 +615,9 @@ const PRESET_W = {
   modifier: { "Minerals per minute": 5, "Modifier Boost": 3 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
   tomb: { Luck: 1, Capacity: 0.6 },
+  tombhy: { "Modifier Boost": 5, "Size Boost": 2.5, Luck: 1, Capacity: 0.6 },
+  geode: { Luck: 5, "Size Boost": 5 },
+  walk: { "Walk Speed": 5 },
   treasure: { Capacity: 3 },
 };
 // what each stat really weighs in a preset: how much the score moves when the stat moves, at your build in My setup
@@ -618,7 +633,7 @@ async function formulaW() {
   let g; try { g = goalFns(true).g; } catch (e) { return; }
   const t0 = Object.assign({}, tot);
   // with hardly any Modifier Boost, every bit of it changes the odds so much that all other weights would read 0: read Hybrid from 800% up
-  if (S.goal === "hybrid") t0["Modifier Boost"] = Math.max(800, +t0["Modifier Boost"] || 0);
+  if (S.goal === "hybrid" || S.goal === "tombhy") t0["Modifier Boost"] = Math.max(800, +t0["Modifier Boost"] || 0);
   const v0 = g.val(t0, st);
   if (!(v0 > 0) || !isFinite(v0)) return;
   const e = {};
