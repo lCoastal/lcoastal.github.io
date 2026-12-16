@@ -6,8 +6,10 @@ const uniq=a=>[...new Set(a.filter(Boolean))];
 // the event a limited item comes from, from its shop currency; items bought with money have no event on record yet
 const EVCUR={Candy:"Halloween",Ornaments:"Christmas"};
 const UNK="Event not known";
+// items bought with money, by name (from the user)
+const EVNAME={"Bunny Ears":"Easter","Shell Necklace":"Summer","Waverider":"Summer","Pumpkin Lord":"Halloween"};
 const CATS=(P.ench&&P.ench.cat)||{};
-const ROWS=P.equip.filter(x=>CATS[x.n]).map(x=>{const c=CATS[x.n],m=MIN[c.toLowerCase()]||{};return {e:x.n,er:x.r||"",slot:x.slot||"",c,cr:m.r||"",ic:m.ic||"",lim:!!x.ev,ev:x.ev?(EVCUR[x.cur]||UNK):""}});
+const ROWS=P.equip.filter(x=>CATS[x.n]).map(x=>{const c=CATS[x.n],m=MIN[c.toLowerCase()]||{};return {e:x.n,er:x.r||"",slot:x.slot||"",c,cr:m.r||"",ic:m.ic||"",lim:!!x.ev,ev:x.ev?(EVNAME[x.n]||EVCUR[x.cur]||UNK):""}});
 const slots=uniq(ROWS.map(r=>r.slot)).sort(),ers=uniq(ROWS.map(r=>r.er)).sort((a,b)=>ri(a)-ri(b)),crs=uniq(ROWS.map(r=>r.cr)).sort((a,b)=>ri(a)-ri(b));
 const evs=uniq(ROWS.map(r=>r.ev)).sort((a,b)=>(a===UNK)-(b===UNK)||a.localeCompare(b));
 const catNames=uniq(ROWS.map(r=>r.c)).sort((a,b)=>a.localeCompare(b));
