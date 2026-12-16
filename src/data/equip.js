@@ -1611,7 +1611,7 @@ export default [
     n: "Krampus Chains",
     r: "Exotic",
     slot: "Necklace",
-    d: "A Christmas event item. Can only be crafted at Santa's Workshop. Its 6★ numbers are an estimate, not checked in game yet.",
+    d: "A Christmas event item. Can only be crafted at Santa's Workshop.",
     ev: true,
     price: 2500.0,
     cur: "Ornaments",
