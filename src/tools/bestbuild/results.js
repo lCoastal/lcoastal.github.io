@@ -294,7 +294,7 @@ function showRes() {
     return `<p class="easy">${hunt}${gain}${(S.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((S.goal === "shards" ? ["Dig Speed", "Shake Speed"] : S.goal === "treasure" ? ["Dig Speed", "Capacity", "Toughness"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${fv(k, t[k])}`).join(", ")}, ${b.digs} dig${b.digs === 1 ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
-  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
+  const head = `<div class="advhead"><h2>${L.sel === "up" ? (S.budget === "few" ? "Your build with a few upgrades" : S.budget === "all" ? "The best build in the game" : "Your build: " + esc(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" id="copyTxt">Copy as text</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${S.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
   $("res").innerHTML = `${head}<label class="fld bname"><span class="lab">Build name (optional)</span><input type="text" id="bName" maxlength="60" autocomplete="off" placeholder="${esc(L.shot.title)}" value="${esc(ownName())}"></label>
     <div class="chips colsh" id="shotPick" role="group" aria-label="Stats in the picture"${shotPickOpen ? "" : " hidden"}>${shotPickHTML()}</div>
     ${emptyBox}
@@ -308,6 +308,7 @@ function showRes() {
     ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">${S.budget === "few" ? "With upgrades" : esc(upTo())}</button></div>` : ""}
     ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: curCfg().ringSlots, stats: usefulOf(), note: rollNote(sel, curCfg()) }, boostsHTML(sel, curCfg(), { skip: true, unown: L.sel === "owned" }))}
     <p class="hint">Rings are in order of how much they help this goal, the most important first.</p>
+    <div id="picks"></div>
     ${L.O ? unownBar() : ""}
     ${S.simple ? checklistHTML() : whyHTML()}
     <div class="acts"><button type="button" class="btn pri" data-usebuild="sel">Load into My setup…</button><button type="button" class="btn" id="toSheet">Save as build sheet</button><button type="button" class="btn" id="toPlanner">Open its museum in Museum planner</button><button type="button" class="btn" id="toRoute">Open its museum in Farm route</button><button type="button" class="btn" id="cpMus">Copy its museum as text</button>${L.U ? `<button type="button" class="btn" id="toCheck">Add materials to the Crafting checklist</button>` : ""}</div>
@@ -318,6 +319,7 @@ function showRes() {
     <details class="advd" id="musBox"><summary><b>Museum options</b> <span class="hint">whole boards and single displays</span></summary><div id="mus"></div></details>
     <details class="advd"><summary><b>What this assumes</b></summary>${assumeHTML()}</details>`;
   drawCmp();
+  setTimeout(drawPicks, 0);
 }
 function failTxt(f) {
   const r = f.r;
@@ -698,3 +700,65 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-cm
 document.addEventListener("toggle", (e) => { if (e.target.id === "cmpBox") CMP.open = e.target.open; }, true);
 // back from Build sheets: pick up the new or edited build
 { const r0 = window.ptRefresh; window.ptRefresh = () => { if (r0) r0(); if (LAST && $("cmp")) drawCmp(); }; }
+
+// ---- parts that give the same boost: "pick x from y" ----
+// a swap counts as the same boost when the goal and every stat it uses come out exactly the same, and no rule is missed.
+// Slots whose same-boost options overlap are one group: pick as many as the build has slots for, from all of them
+let PICKS = null;
+function pickGroups(st, c) {
+  const L = LAST, A = L.A, sf = (t, s) => lg(L.fns.g.val(t, s));
+  const KS = [...new Set(usefulOf().concat(GOAL_STATS[S.goal] || []))];
+  const same = (a, b) => KS.every((k) => Math.abs((+a[k] || 0) - (+b[k] || 0)) <= 1e-6 * Math.max(1, Math.abs(+b[k] || 0)));
+  const merge = (items) => {
+    const G = [];
+    items.forEach((it) => { const hit = G.filter((g) => [...it.cands].some((x) => g.cands.has(x))); const g = { n: it.n, cands: new Set(it.cands) }; hit.forEach((h) => { g.n += h.n; h.cands.forEach((x) => g.cands.add(x)); G.splice(G.indexOf(h), 1); }); G.push(g); });
+    return G.filter((g) => g.cands.size > g.n);
+  };
+  const out = [];
+  // gear and equipment
+  const rk = A.rankParts(st, c, sf, 12), tot0 = rk.tot;
+  const tied = (p) => p.alts.filter((a) => Math.abs(a.d) < 1e-9 && !(a.fails || []).length && a.label !== "Empty" && same(a.tot, tot0)).map((a) => a.label.replace(/, yours$/, ""));
+  const slotCount = (p) => { const v = st.slots[p.slotKey]; if (!v || !v.n) return 1; return Object.values(st.slots).filter((x) => x && x.n === v.n && x.m === v.m).length; };
+  const byPart = {};
+  rk.parts.forEach((p) => { const tl = tied(p); if (!tl.length || p.cur === "Empty") return; (byPart[p.part] = byPart[p.part] || []).push({ n: p.key.startsWith("slot:") ? slotCount(p) : 1, cands: new Set([p.cur, ...tl]) }); });
+  Object.entries(byPart).forEach(([part, items]) => merge(items).forEach((g) => out.push({ part: part === "Ring" ? "Rings" : part, n: g.n, cands: [...g.cands] })));
+  // museum displays
+  const sw = A.museumSwaps(st, c, sf, 12), byR = {};
+  const mlab = (x) => x.m + (x.u && x.u !== "None" ? ` (${x.u})` : "");
+  sw.slots.forEach((s) => { if (!s.cur || s.cur.m === "Any") return; const tl = s.alts.filter((a) => a.m !== "Any" && Math.abs(a.d) < 1e-9 && same(a.tot, tot0)).map(mlab); if (!tl.length) return; (byR[s.r] = byR[s.r] || []).push({ n: 1, cands: new Set([mlab(s.cur), ...tl]) }); });
+  A.morder().forEach((r) => (byR[r] ? merge(byR[r]) : []).forEach((g) => out.push({ part: r + " museum", n: g.n, cands: [...g.cands] })));
+  return out;
+}
+// the same piece with different modifiers or mutations is one entry: "Rose Gold (Treasured or Entombed)"
+const pickList = (cands) => { const M = new Map(); cands.forEach((s) => { const m = s.match(/^(.*) \((.*)\)$/), k = m ? m[1] : s; if (!M.has(k)) M.set(k, []); if (m) M.get(k).push(m[2]); else M.get(k).push(""); }); return [...M].map(([k, v]) => { const u = v.filter(Boolean); return k + (u.length ? ` (${u.join(" or ")}${v.includes("") ? " or none" : ""})` : ""); }); };
+const pickTxt = (g) => { const L = pickList(g.cands); return L.length === 1 ? L[0] : g.n === 1 && L.length === 2 ? L.join(" or ") : `pick ${g.n} from ${L.join(", ")}`; };
+function picksFor(st, c) { const k = JSON.stringify([S.goal, LAST.sel, st.pan, st.shovel, st.panEn, st.shEn, st.trinket, st.slots, st.museumBoard]); if (!PICKS || PICKS.k !== k) { let g = []; try { g = pickGroups(st, c); } catch (e) {} PICKS = { k, g }; } return PICKS.g; }
+function drawPicks() {
+  const el = $("picks"); if (!el || !LAST) return;
+  const g = picksFor(curBuild(), curCfg());
+  el.innerHTML = g.length ? `<div class="advpick"><h3 class="sec">Same boost for this goal</h3><p class="hint">These give exactly the same stats for this goal, so use whichever you have.</p><ul>${g.map((x) => `<li><b>${esc(x.part)}:</b> ${esc(pickTxt(x))}</li>`).join("")}</ul></div>` : "";
+}
+// ---- copy as text: the build in plain words, to paste anywhere ----
+function buildText() {
+  const L = LAST, st = curBuild(), c = curCfg(), n = numbers(L.A, st, c, L.fns, false), g = GOALS.find((x) => x[0] === S.goal);
+  const it = (v) => { const ex = [v.m && v.m !== "None" ? v.m : "", v.l ? v.l + "★" : ""].filter(Boolean); return v.n + (ex.length ? " (" + ex.join(", ") + ")" : ""); };
+  const picks = picksFor(st, c);
+  const ttl = ownName() || L.shot.title, out = [ttl + (g && !ttl.toLowerCase().includes(g[1].toLowerCase()) ? " — " + g[1] : "") + (L.fns.m && !ttl.includes(L.fns.m.n) ? ", " + L.fns.m.n : "")];
+  out.push("Pan: " + [st.pan, st.panEn].filter(Boolean).join(", ") + (st.trinket ? " | Trinket: " + st.trinket : ""));
+  out.push("Shovel: " + [st.shovel, st.shEn].filter(Boolean).join(", "));
+  const sl = st.slots || {};
+  if (sl.neck && sl.neck.n) out.push("Necklace: " + it(sl.neck));
+  if (sl.charm && sl.charm.n) out.push("Charm: " + it(sl.charm));
+  const rc = {}; Object.keys(sl).filter((k) => /^r\d/.test(k)).forEach((k) => { if (sl[k] && sl[k].n) { const s = it(sl[k]); rc[s] = (rc[s] || 0) + 1; } });
+  if (Object.keys(rc).length) out.push("Rings: " + Object.entries(rc).map(([s, k]) => (k > 1 ? k + "× " : "") + s).join(", "));
+  const runes = st.advRunes || st.runes || []; if (runes.length) out.push("Runes: " + runes.join(", "));
+  const mb = st.museumBoard || {}, rows = L.A.morder().filter((r) => (mb[r] || []).some((x) => x && x.m && x.m !== "Any"));
+  if (rows.length) { out.push("Museum:"); rows.forEach((r) => out.push(`  ${r}: ${(mb[r] || []).filter((x) => x && x.m && x.m !== "Any").map((x) => x.m + (x.u && x.u !== "None" ? ` (${x.u})` : "")).join(", ")}`)); }
+  if (picks.length) { out.push("Same boost, use whichever you have:"); picks.forEach((x) => out.push(`  ${x.part}: ${pickTxt(x)}`)); }
+  const MAIN = [...new Set((GOAL_STATS[S.goal] || []).concat(["Luck", "Capacity"]))].slice(0, 6);
+  out.push("Stats: " + MAIN.map((k) => k + " " + String(fv(k, n.t[k])).replace(/<[^>]*>/g, "")).join(" · "));
+  out.push(L.fns.g.lab + ": " + String(L.fns.g.fmt(n.v)).replace(/<[^>]*>/g, ""));
+  out.push("Made with the Build advisor: https://lcoastal.github.io/#bestbuild");
+  return out.join("\n");
+}
+document.addEventListener("click", async (e) => { if (!e.target.closest("#copyTxt") || !LAST) return; let ok = false; try { ok = await ptCopyText(buildText()); } catch (err) {} ptToast(ok ? "Build copied as text" : "Couldn't copy, your browser blocked it"); });
