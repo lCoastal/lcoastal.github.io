@@ -13,6 +13,15 @@
 .cmpt .tag{font-size:.72rem;padding:1px 6px;border-radius:999px;background:var(--accent,#3cc2a8);color:#000;margin-left:4px}
 .cmpt th:first-child,.cmpt td:first-child{text-align:left}
 .cmpt .x{background:none;border:0;color:var(--muted);font-size:1.1rem;cursor:pointer}
+/* while a build is being worked out: a spinner by the button, and over an old result a bar that stays in view while it's dimmed */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:bbspin .7s linear infinite;vertical-align:-2px;flex:none}
+@keyframes bbspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+.runbar .spin{color:var(--accent,#3cc2a8);margin-right:-2px}
+#busyBar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin:0 auto 10px;padding:8px 16px;border-radius:999px;background:var(--accent,#3cc2a8);color:#04201b;font-weight:600;box-shadow:0 4px 18px #0005}
+#busyBar[hidden]{display:none}
+#busyBar small{font-weight:500;opacity:.9}
+#resCard.busy #res{opacity:.4;filter:saturate(.6);pointer-events:none;transition:opacity .2s}
 </style>
 </head>
 <body>
@@ -135,10 +144,11 @@
   </section>
 
   <p class="hint" id="hidOn" hidden></p>
-  <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build</button><span class="hint" id="prog" aria-live="polite"></span></div>
+  <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build</button><span class="spin" id="runSpin" hidden></span><span class="hint" id="prog" aria-live="polite"></span></div>
   <div id="skipBar"></div>
 
   <section class="card" id="resCard" hidden>
+    <div id="busyBar" role="status" hidden><span class="spin"></span><span id="busyTxt">Redoing your build…</span><small id="busyProg"></small></div>
     <div id="res"></div>
   </section>
   <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited %%EDITED%%, Made by @__coastal</p>

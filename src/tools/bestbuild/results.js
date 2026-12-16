@@ -41,14 +41,26 @@ async function findBuild(A, c, sf, prog) {
   return b.viol < a.viol - 1e-9 || (b.viol < a.viol + 1e-9 && b.sc > a.sc) ? b : a;
 }
 
+// busy state: spinner next to the button; with a result already showing, it dims and a bar says it's being redone
+const setProg = (t) => {
+  $("prog").textContent = t;
+  const on = !!t && $("run").disabled, card = $("resCard"), redo = on && !card.hidden;
+  $("runSpin").hidden = !on;
+  card.classList.toggle("busy", redo);
+  $("busyBar").hidden = !redo;
+  if (redo) $("busyProg").textContent = t.replace(/^.*?…\s*/, "");
+};
+// a skip reruns the build: remember where you were scrolled so the new result doesn't jump you back to the top
+let KEEP_POS = null;
+const rerunHere = () => { let py = null; try { py = parent.scrollY; } catch (e) {} KEEP_POS = [scrollY, py]; $("run").click(); };
 $("run").onclick = async () => {
   const btn = $("run");
   if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your area first (step 1)"); $("areas").scrollIntoView({ block: "center" }); $("areas").firstElementChild.focus({ preventScroll: true }); return; }
   btn.disabled = true;
-  $("prog").textContent = "Loading My setup…";
+  setProg("Loading My setup…");
   let cw = null;
   try { cw = await PW.ptCalcWin(); } catch (e) {}
-  if (!cw || !cw.ptAdv) { btn.disabled = false; $("prog").textContent = ""; ptToast("Couldn't load My setup"); return; }
+  if (!cw || !cw.ptAdv) { btn.disabled = false; setProg(""); ptToast("Couldn't load My setup"); return; }
   const A = cw.ptAdv;
   CUR = A.snapshot();
   CUR.museumBoardCur = A.currentBoard();
@@ -62,7 +74,7 @@ $("run").onclick = async () => {
     Object.keys(bs.b).filter((k) => bs.b[k]).forEach((k) => tryOff(k, (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
     bs.pots.forEach((p) => tryOff("pot:" + p, (s2) => { s2.pots = (s2.pots || []).filter((x) => x !== p); }));
     bs.cons.forEach((p) => tryOff("cons:" + p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); })); }
-  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 3)"); return; }
+  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; setProg(""); ptToast("Pick the zone you farm first (step 3)"); return; }
   const some = someOn();
   const sbBoth = some ? buffSet("both") : null;
   const mkSf = (c, scn) => {
@@ -74,7 +86,7 @@ $("run").onclick = async () => {
       return v;
     };
   };
-  const prog = (lab) => (i, n) => ($("prog").textContent = `${lab}… ${i + 1} of ${n}`);
+  const prog = (lab) => (i, n) => setProg(`${lab}… ${i + 1} of ${n}`);
   const cO = cfg("owned", "always"), sfO = mkSf(cO, "always");
   const O = S.gear ? await findBuild(A, cO, sfO, prog("With what you own")) : null;
   let U = null, cU = null, sfU = null, UB = null, nUB = 0;
@@ -82,7 +94,7 @@ $("run").onclick = async () => {
     cU = cfg("up", "always"); sfU = mkSf(cU, "always");
     U = await findBuild(A, cU, sfU, prog(S.gear ? "With upgrades" : "Finding your build"));
     if (S.budget === "few") {
-      $("prog").textContent = "Picking the upgrades that help most…";
+      setProg("Picking the upgrades that help most…");
       await new Promise((r) => setTimeout(r, 10));
       const ups = upgradeOrder(A, O.st, U.st, cU, sfU);
       nUB = Math.min(+S.nUp || 3, ups.length);
@@ -99,12 +111,14 @@ $("run").onclick = async () => {
   const cNow = Object.assign({}, cO, { runes: null });
   const nowSt = A.base(cNow);
   btn.disabled = false;
-  $("prog").textContent = "";
+  setProg("");
   const chosen = U ? (UB || U.st) : O.st;
   const keepSel = LAST && LAST.keepSel;
   LAST = { A, cw, fns, O, U, UB, nUB, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" ? O : U) ? keepSel : U ? "up" : "owned", builds: { owned: O && clone(O.st), up: clone(chosen) }, some, highest: highestArea(fns), shot: shotName(fns), goal: S.goal };
+  const pos = KEEP_POS; KEEP_POS = null;
   showRes();
-  $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (pos) { scrollTo(0, pos[0]); try { if (pos[1] != null) parent.scrollTo(0, pos[1]); } catch (e) {} }
+  else $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 // a treasure build counts pieces that lower Dig Speed at their lowest roll, which is rarely what you get: say which roll is enough
@@ -618,14 +632,14 @@ function unownBar() {
 }
 document.addEventListener("click", (e) => {
   const u = e.target.closest("[data-bunown]");
-  if (u) { e.preventDefault(); e.stopPropagation(); S.unown = [...new Set((S.unown || []).concat([u.dataset.bunown]))]; save(); if (LAST) LAST.keepSel = "owned"; $("run").click(); return; }
+  if (u) { e.preventDefault(); e.stopPropagation(); S.unown = [...new Set((S.unown || []).concat([u.dataset.bunown]))]; save(); if (LAST) LAST.keepSel = "owned"; rerunHere(); return; }
   const r = e.target.closest("[data-reown]");
-  if (r) { S.unown = r.dataset.reown === "*" ? [] : (S.unown || []).filter((x) => x !== r.dataset.reown); save(); if (LAST) LAST.keepSel = LAST.sel; $("run").click(); }
+  if (r) { S.unown = r.dataset.reown === "*" ? [] : (S.unown || []).filter((x) => x !== r.dataset.reown); save(); if (LAST) LAST.keepSel = LAST.sel; rerunHere(); }
 }, true);
 // a skipped part reruns the search
 const drawSkips = () => { const b = $("skipBar"); if (b) b.innerHTML = ptSkipBar(); };
 drawSkips();
-document.addEventListener("pt-skips", (e) => { drawSkips(); drawForm(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) { LAST.keepSel = LAST.sel; $("run").click(); } });
+document.addEventListener("pt-skips", (e) => { drawSkips(); drawForm(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) { LAST.keepSel = LAST.sel; rerunHere(); } });
 // from the result to the boosts step (only All options has it)
 document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-toboosts]")) return;

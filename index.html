@@ -22206,6 +22206,15 @@ start();
 .cmpt .tag{font-size:.72rem;padding:1px 6px;border-radius:999px;background:var(--accent,#3cc2a8);color:#000;margin-left:4px}
 .cmpt th:first-child,.cmpt td:first-child{text-align:left}
 .cmpt .x{background:none;border:0;color:var(--muted);font-size:1.1rem;cursor:pointer}
+/* while a build is being worked out: a spinner by the button, and over an old result a bar that stays in view while it's dimmed */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:bbspin .7s linear infinite;vertical-align:-2px;flex:none}
+@keyframes bbspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+.runbar .spin{color:var(--accent,#3cc2a8);margin-right:-2px}
+#busyBar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin:0 auto 10px;padding:8px 16px;border-radius:999px;background:var(--accent,#3cc2a8);color:#04201b;font-weight:600;box-shadow:0 4px 18px #0005}
+#busyBar[hidden]{display:none}
+#busyBar small{font-weight:500;opacity:.9}
+#resCard.busy #res{opacity:.4;filter:saturate(.6);pointer-events:none;transition:opacity .2s}
 <\/style>
 <\/head>
 <body>
@@ -22328,10 +22337,11 @@ start();
   <\/section>
 
   <p class="hint" id="hidOn" hidden><\/p>
-  <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build<\/button><span class="hint" id="prog" aria-live="polite"><\/span><\/div>
+  <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build<\/button><span class="spin" id="runSpin" hidden><\/span><span class="hint" id="prog" aria-live="polite"><\/span><\/div>
   <div id="skipBar"><\/div>
 
   <section class="card" id="resCard" hidden>
+    <div id="busyBar" role="status" hidden><span class="spin"><\/span><span id="busyTxt">Redoing your build…<\/span><small id="busyProg"><\/small><\/div>
     <div id="res"><\/div>
   <\/section>
   <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 16/12/26, Made by @__coastal<\/p>
@@ -23120,14 +23130,26 @@ async function findBuild(A, c, sf, prog) {
   return b.viol < a.viol - 1e-9 || (b.viol < a.viol + 1e-9 && b.sc > a.sc) ? b : a;
 }
 
+// busy state: spinner next to the button; with a result already showing, it dims and a bar says it's being redone
+const setProg = (t) => {
+  $("prog").textContent = t;
+  const on = !!t && $("run").disabled, card = $("resCard"), redo = on && !card.hidden;
+  $("runSpin").hidden = !on;
+  card.classList.toggle("busy", redo);
+  $("busyBar").hidden = !redo;
+  if (redo) $("busyProg").textContent = t.replace(/^.*?…\\s*/, "");
+};
+// a skip reruns the build: remember where you were scrolled so the new result doesn't jump you back to the top
+let KEEP_POS = null;
+const rerunHere = () => { let py = null; try { py = parent.scrollY; } catch (e) {} KEEP_POS = [scrollY, py]; $("run").click(); };
 $("run").onclick = async () => {
   const btn = $("run");
   if (ptLastIdx() < 0 && S.budget !== "all") { ptToast("Pick your area first (step 1)"); $("areas").scrollIntoView({ block: "center" }); $("areas").firstElementChild.focus({ preventScroll: true }); return; }
   btn.disabled = true;
-  $("prog").textContent = "Loading My setup…";
+  setProg("Loading My setup…");
   let cw = null;
   try { cw = await PW.ptCalcWin(); } catch (e) {}
-  if (!cw || !cw.ptAdv) { btn.disabled = false; $("prog").textContent = ""; ptToast("Couldn't load My setup"); return; }
+  if (!cw || !cw.ptAdv) { btn.disabled = false; setProg(""); ptToast("Couldn't load My setup"); return; }
   const A = cw.ptAdv;
   CUR = A.snapshot();
   CUR.museumBoardCur = A.currentBoard();
@@ -23141,7 +23163,7 @@ $("run").onclick = async () => {
     Object.keys(bs.b).filter((k) => bs.b[k]).forEach((k) => tryOff(k, (s2) => { s2.b = Object.assign({}, s2.b, { [k]: false }); }));
     bs.pots.forEach((p) => tryOff("pot:" + p, (s2) => { s2.pots = (s2.pots || []).filter((x) => x !== p); }));
     bs.cons.forEach((p) => tryOff("cons:" + p, (s2) => { s2.cons = (s2.cons || []).filter((x) => x !== p); })); }
-  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; $("prog").textContent = ""; ptToast("Pick the zone you farm first (step 3)"); return; }
+  if ((S.goal === "money" || S.goal === "persell") && !fns.Z && !fns.useBest) { btn.disabled = false; setProg(""); ptToast("Pick the zone you farm first (step 3)"); return; }
   const some = someOn();
   const sbBoth = some ? buffSet("both") : null;
   const mkSf = (c, scn) => {
@@ -23153,7 +23175,7 @@ $("run").onclick = async () => {
       return v;
     };
   };
-  const prog = (lab) => (i, n) => ($("prog").textContent = \`\${lab}… \${i + 1} of \${n}\`);
+  const prog = (lab) => (i, n) => setProg(\`\${lab}… \${i + 1} of \${n}\`);
   const cO = cfg("owned", "always"), sfO = mkSf(cO, "always");
   const O = S.gear ? await findBuild(A, cO, sfO, prog("With what you own")) : null;
   let U = null, cU = null, sfU = null, UB = null, nUB = 0;
@@ -23161,7 +23183,7 @@ $("run").onclick = async () => {
     cU = cfg("up", "always"); sfU = mkSf(cU, "always");
     U = await findBuild(A, cU, sfU, prog(S.gear ? "With upgrades" : "Finding your build"));
     if (S.budget === "few") {
-      $("prog").textContent = "Picking the upgrades that help most…";
+      setProg("Picking the upgrades that help most…");
       await new Promise((r) => setTimeout(r, 10));
       const ups = upgradeOrder(A, O.st, U.st, cU, sfU);
       nUB = Math.min(+S.nUp || 3, ups.length);
@@ -23178,12 +23200,14 @@ $("run").onclick = async () => {
   const cNow = Object.assign({}, cO, { runes: null });
   const nowSt = A.base(cNow);
   btn.disabled = false;
-  $("prog").textContent = "";
+  setProg("");
   const chosen = U ? (UB || U.st) : O.st;
   const keepSel = LAST && LAST.keepSel;
   LAST = { A, cw, fns, O, U, UB, nUB, B, cO, cU, cB, sfO, sfU, nowSt, sel: keepSel && (keepSel === "owned" ? O : U) ? keepSel : U ? "up" : "owned", builds: { owned: O && clone(O.st), up: clone(chosen) }, some, highest: highestArea(fns), shot: shotName(fns), goal: S.goal };
+  const pos = KEEP_POS; KEEP_POS = null;
   showRes();
-  $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (pos) { scrollTo(0, pos[0]); try { if (pos[1] != null) parent.scrollTo(0, pos[1]); } catch (e) {} }
+  else $("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 // a treasure build counts pieces that lower Dig Speed at their lowest roll, which is rarely what you get: say which roll is enough
@@ -23697,14 +23721,14 @@ function unownBar() {
 }
 document.addEventListener("click", (e) => {
   const u = e.target.closest("[data-bunown]");
-  if (u) { e.preventDefault(); e.stopPropagation(); S.unown = [...new Set((S.unown || []).concat([u.dataset.bunown]))]; save(); if (LAST) LAST.keepSel = "owned"; $("run").click(); return; }
+  if (u) { e.preventDefault(); e.stopPropagation(); S.unown = [...new Set((S.unown || []).concat([u.dataset.bunown]))]; save(); if (LAST) LAST.keepSel = "owned"; rerunHere(); return; }
   const r = e.target.closest("[data-reown]");
-  if (r) { S.unown = r.dataset.reown === "*" ? [] : (S.unown || []).filter((x) => x !== r.dataset.reown); save(); if (LAST) LAST.keepSel = LAST.sel; $("run").click(); }
+  if (r) { S.unown = r.dataset.reown === "*" ? [] : (S.unown || []).filter((x) => x !== r.dataset.reown); save(); if (LAST) LAST.keepSel = LAST.sel; rerunHere(); }
 }, true);
 // a skipped part reruns the search
 const drawSkips = () => { const b = $("skipBar"); if (b) b.innerHTML = ptSkipBar(); };
 drawSkips();
-document.addEventListener("pt-skips", (e) => { drawSkips(); drawForm(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) { LAST.keepSel = LAST.sel; $("run").click(); } });
+document.addEventListener("pt-skips", (e) => { drawSkips(); drawForm(); if (e.detail && e.detail.rerun && LAST && !$("run").disabled) { LAST.keepSel = LAST.sel; rerunHere(); } });
 // from the result to the boosts step (only All options has it)
 document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-toboosts]")) return;
@@ -43580,7 +43604,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1008<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1009<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
