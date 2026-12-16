@@ -34,7 +34,9 @@ const PT_RESET = {
   mutations: { keys: ["pmu-catf", "pmu-hide", "pmu-ofmt", "pmu-pan", "pmu-tab"] },
   equipment: { keys: ["pe-f"] },
   mechanics: { keys: ["pmc-s"] },
-  calc: { keys: ["pcalc", "pc-hidepots"], what: "your gear setup and view (saved loadouts stay)" },
+  calc: { keys: ["pcalc", "pc-hidepots", "pt-bm-skip"], what: "your gear setup, view and skipped items (saved loadouts and owned ticks stay)" },
+  moneymaker: { keys: ["pt-moneymaker", "pt-bm-skip", "pt-skiphide"], what: "the inputs, choices and skipped items (your owned ticks stay)" },
+  loot: { keys: ["pl-loottab"] },
   tierlist: { keys: ["pt-tier"], what: "your tier list arrangement" },
   testlog: { keys: ["tl-s"] },
   checklist: { keys: ["pc-list"], what: "everything on the checklist" },
@@ -98,6 +100,11 @@ function ptAddReset(f, id) {
         } else localStorage.removeItem(k);
       } catch (e) {}
     });
+    if (R.keys.includes("pt-bm-skip")) {
+      try {
+        window.ptInvBroadcast && window.ptInvBroadcast();
+      } catch (e) {}
+    }
     if (R.reloadAll) {
       location.reload();
       return;
