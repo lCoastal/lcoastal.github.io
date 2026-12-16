@@ -125,6 +125,7 @@ function compute(S0){const S=S0||window.S;
   let ev=1;if(b.meteor)ev*=2;if(b.weather)ev*=1.5;
   const tot={};STATS.forEach(s=>{tot[s]=["Toughness","Inventory Size"].includes(s)?base[s]+flat[s]:(base[s]+flat[s])*(1+pile[s])});
   tot.Luck*=ev*luckMult;
+  if(b.mbEv)tot["Modifier Boost"]*=1.5;
   if((S.runes||[]).includes("Equalizer")){const a=(tot["Dig Speed"]+tot["Shake Speed"])/2;tot["Dig Speed"]=a;tot["Shake Speed"]=a}
   // the game doesn't let Dig Speed go below 10%
   tot["Dig Speed"]=Math.max(10,tot["Dig Speed"]);

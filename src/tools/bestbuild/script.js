@@ -167,7 +167,7 @@ function goalFns(raw) {
   // events kept up (Always): Solar Flare ×1.5 weight (digging in its patches); Volcanic Eruption ×1.5 size and 1.5× items, in its zones only
   const ez = (z) => !!z && ERUPT_ZONES.has(baseLoc(z));
   const sizeX = (st, z) => ((st && st.b && st.b.flare) ? 1.5 : 1) * ((st && st.b && st.b.erupt && ez(z)) ? ERUPT_X : 1);
-  const itemX = (st, z) => ((st && st.b && st.b.erupt && ez(z)) ? 1.5 : 1);
+  const itemX = (st, z) => ((st && st.b && st.b.erupt && ez(z)) ? 1.5 : 1) * WX.reduce((a, w) => a * (st && st.b && st.b[w.k] && wxIn(w, z) ? w.items : 1), 1);
   // minerals per pan, with the eruption and Tempered (+5% per Toughness above the zone's, up to 5)
   const TZ = newestZone(); // Tempered's zone when there's none
   const PI = (t, st, z) => { const zz = z === undefined ? Z : z; return panKept(panItems(t.Capacity) * itemX(st, zz) * temperedX(st, t, zz || TZ), st && st.trinket); };
@@ -268,7 +268,13 @@ function goalFns(raw) {
 }
 
 // ---- buffs: Always counts in the normal stats, Sometimes gets a second set, Never stays off ----
-const BUFF_B = [["luckTotem", "Luck Totem", "+1× Luck"], ["strTotem", "Strength Totem", "+1× Dig and Shake Strength"], ["lumTotem", "Luminant Totem", "+0.5× Capacity, +50% Dig and Shake Speed"], ["cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"], ["friendTotem", "Friendship Totem", "Luck from players nearby"], ["daily", "Daily login luck", "2× Luck"], ["dailyStr", "Daily login strength", "2× Dig Strength"], ["meteor", "Meteor Shower", "×2 Luck"], ["weather", "Weather event", "×1.5 Luck"], ["flare", "Solar Flare", "×1.5 weight digging in its patches; its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]];
+// regular weather events: each only counts when the zone you farm is one of theirs (zones from the events data)
+const WX = [["blizzard", "Blizzard", 1.5, 1.5, false], ["nimue", "Nimue's Blessing", 1.5, 1, false], ["fog", "Swamp Fog", 1.5, 1, false], ["starfall", "Starfall", 1.5, 1, true], ["sandstorm", "Sandstorm", 1.5, 1, true], ["rapids", "River Rapids", 1, 2, false]]
+  .map(([k, n, luck, items, mb]) => { const e = ((P.x2 && P.x2.events) || []).find((x) => x.n === n); return { k, n, luck, items, mb, zones: e ? e.fx.filter((t) => /^\s{2}/.test(t)).map((t) => t.trim()) : [] }; })
+  .filter((w) => w.zones.length);
+const wxIn = (w, z) => !!z && w.zones.includes(baseLoc(z));
+const wxFx = (w) => [w.luck > 1 && "×" + w.luck + " Luck", w.mb && "×1.5 Modifier Boost", w.items > 1 && w.items + "× items"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1") + " in " + w.zones.join(", ").replace(/, ([^,]*)$/, " and $1") + (w.k === "nimue" ? "; its extra modifier chance isn't counted" : "");
+const BUFF_B = [["luckTotem", "Luck Totem", "+1× Luck"], ["strTotem", "Strength Totem", "+1× Dig and Shake Strength"], ["lumTotem", "Luminant Totem", "+0.5× Capacity, +50% Dig and Shake Speed"], ["cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"], ["friendTotem", "Friendship Totem", "Luck from players nearby"], ["daily", "Daily login luck", "2× Luck"], ["dailyStr", "Daily login strength", "2× Dig Strength"], ["meteor", "Meteor Shower", "×2 Luck"], ["flare", "Solar Flare", "×1.5 weight digging in its patches; its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]].concat(WX.map((w) => [w.k, w.n, wxFx(w)]));
 const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
 // potions you buy with money (their cost is in $), as one row
 const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
@@ -307,6 +313,7 @@ function buffSet(scn) {
   const PK = pickedSet();
   const on = (k) => !HURT.has(k) && (PK.b.includes(k) || PK.pots.includes(k.replace(/^pot:/, "")) && k.startsWith("pot:") || PK.cons.includes(k.replace(/^cons:/, "")) && k.startsWith("cons:") || bState(k) === "always" || (scn === "both" && bState(k) === "some"));
   const b = {}; BUFF_B.forEach(([k]) => { if (k !== "friendTotem") b[k] = on(k); });
+  const z = zoneInfo().z; b.weather = WX.some((w) => b[w.k] && w.luck > 1 && wxIn(w, z)); b.mbEv = WX.some((w) => b[w.k] && w.mb && wxIn(w, z));
   return {
     b, n: { friendTotem: on("friendTotem") && !soloForced() ? 0 : -1 },
     pots: potList().map(([n]) => n).filter((n) => on("pot:" + n)),
