@@ -850,6 +850,12 @@ window.ptCalcStateAny=(id,ringCount)=>{
   const build=B.find(b=>b.id===String(id||""));
   return build?calcState(build,ringCount):null;
 };
+// someone else's build, from a share link (or the ?b= code, or the build's text): its gear for the advisor to score
+window.ptCalcStateFromShare=async(s)=>{s=String(s||"").trim();if(!s)return null;let q=null;
+  try{const u=new URL(s);q=u.searchParams.get("b")}catch(e){const m=s.match(/[?&]b=([^&#\s]+)/);if(m)q=m[1];else if(/^[a-z][A-Za-z0-9_-]{20,}$/.test(s))q=s}
+  let txt=s;if(q){try{txt=await window.ptUnpackText(q)}catch(e){return null}}
+  let b;try{b=fromText(txt,blankBuild()).b}catch(e){return null}
+  const st=calcState(b);if(!st||(!st.pan&&!st.shovel&&!Object.keys(st.slots||{}).length))return null;return {name:plainC(b.name)||"Shared build",st}};
 window.ptCalcState=id=>{const b=B.find(x=>x.id===id)||getB();return calcState(b)};
 // a build as spreadsheet rows: every museum slot, piece of gear and note, plus luck and capacity with your boosts
 async function sheetRows(b0){const b=withAny(b0);const P_=v=>plainC(String(v||""));const R=[["Build",P_(b.name)],["Subtitle",P_(b.subtitle)],["Author",b.author||""],[]];

@@ -314,8 +314,10 @@ function showRes() {
     <div id="usePrev"></div>
     ${S.simple ? `<details class="advd"><summary><b>Why this build</b> <span class="hint">what each piece does for it</span></summary>${whyHTML()}</details>` + (bSec ? `<details class="advd"><summary><b>A better build while your totems are on</b></summary>${bSec}</details>` : "") : bSec + checklistHTML()}
     <details class="advd" id="altBox"><summary><b>Show alternatives</b> <span class="hint">the best swaps for every part, one at a time</span></summary><div id="alts"></div></details>
+    <details class="advd" id="cmpBox"${CMP.open ? " open" : ""}><summary><b>Compare other builds</b> <span class="hint">your build sheets or someone's share link, scored for this goal</span></summary><div id="cmp"></div></details>
     <details class="advd" id="musBox"><summary><b>Museum options</b> <span class="hint">whole boards and single displays</span></summary><div id="mus"></div></details>
     <details class="advd"><summary><b>What this assumes</b></summary>${assumeHTML()}</details>`;
+  drawCmp();
 }
 function failTxt(f) {
   const r = f.r;
@@ -641,3 +643,44 @@ function consGains(A, st, c, fns, PK = pickedSet()) {
 }
 
 document.addEventListener("click", (e) => { if (e.target.closest("[data-towhy]")) { const w = $("whyBox"); if (w) w.scrollIntoView({ block: "start", behavior: "smooth" }); } });
+
+// ---- compare other builds for this goal ----
+// build sheets (yours, or someone else's share link) scored the same way as the advisor's build: same goal, zone, boosts and runes,
+// with only the pan, shovel, enchants, trinket, equipment and museum taken from the sheet
+const CMP = { open: false, list: [] };
+try { const s = JSON.parse(localStorage.getItem("pt-advcmp") || "null"); if (s && Array.isArray(s.list)) CMP.list = s.list.filter((x) => x && x.st).slice(0, 8); } catch (e) {}
+const cmpSave = () => { try { localStorage.setItem("pt-advcmp", JSON.stringify({ list: CMP.list })); } catch (e) {} };
+let CMPB = [];
+async function cmpSheets() { try { const bw = await window.parent.ptBuildsWin(); CMPB = bw && bw.ptBuildsList ? bw.ptBuildsList() : []; } catch (e) { CMPB = []; } }
+function cmpState(A, c, g) {
+  const s = Object.assign(A.base(c), { pan: g.pan || "", panEn: g.panEn || "", shovel: g.shovel || "", shEn: g.shEn || "", trinket: g.trinket || "", slots: clone(g.slots || {}), mus: "custom", museumBoard: clone(g.museumBoard || {}) });
+  // the advisor's runes too (and what they switch on), so only gear and museum differ
+  const ref = curBuild();
+  if (ref) { s.runes = clone(ref.runes || []); if (ref.advRunes) s.advRunes = clone(ref.advRunes); s.b = Object.assign({}, s.b); ["sun", "solo", "purity", "vet"].forEach((k) => (s.b[k] = !!(ref.b && ref.b[k]))); }
+  return s;
+}
+async function drawCmp() {
+  const el = $("cmp"); if (!el || !LAST) return;
+  if (!CMPB.length) await cmpSheets();
+  const L = LAST, A = L.A, fns = L.fns, c = curCfg();
+  const rows = [{ name: "Advisor's build", st: curBuild(), me: true }];
+  if (L.nowSt) rows.push({ name: "My setup now", st: L.nowSt });
+  CMP.list.forEach((x, i) => rows.push({ name: x.name, st: cmpState(A, c, x.st), i }));
+  const N = rows.map((r) => { try { return numbers(A, r.st, c, fns, false); } catch (e) { return null; } });
+  const base = N[0] ? N[0].v : 0;
+  const stats = [...new Set((GOAL_STATS[S.goal] || usefulOf()).concat(["Luck", "Capacity"]))].slice(0, 5);
+  const best = N.reduce((b, n, i) => (n && (b < 0 || n.v > N[b].v) ? i : b), -1);
+  el.innerHTML = `<p class="hint">Add your own build sheets, or paste a share link someone sent you. Each one is scored for <b>${esc(fns.g.lab)}</b> with the same zone, boosts and runes as the advisor's build, so only the gear and museum differ.</p>
+    <div class="cmpadd"><select id="cmpSel" aria-label="Add one of your build sheets"><option value="">Add one of your build sheets…</option>${CMPB.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select>
+    <input type="text" id="cmpLink" placeholder="…or paste a share link" aria-label="Share link of a build" autocomplete="off"><button type="button" class="btn" id="cmpGo">Add</button></div>
+    <div class="tw"><table class="advt cmpt"><thead><tr><th>Build</th><th>${esc(fns.g.lab)}</th><th>Compared</th>${stats.map((k) => `<th>${esc(k)}</th>`).join("")}<th>Digs / shakes</th><th></th></tr></thead><tbody>${rows.map((r, i) => { const n = N[i];
+      if (!n) return `<tr><td>${esc(r.name)}</td><td colspan="${stats.length + 4}" class="neg">Couldn't score this build</td></tr>`;
+      const p = pct(n.v, base);
+      return `<tr${i === best ? ' class="win"' : ""}><td><b>${esc(r.name)}</b>${i === best ? ' <span class="tag">Best</span>' : ""}</td><td><b>${fns.g.fmt(n.v)}</b></td><td>${r.me ? "-" : `<span class="${p > 0.05 ? "pos" : p < -0.05 ? "neg" : ""}">${pctTxt(p)}</span>`}</td>${stats.map((k) => `<td>${fv(k, n.t[k])}</td>`).join("")}<td>${digsTxt(n.digs)} / ${n.shakes}</td><td>${r.i != null ? `<button type="button" class="x" data-cmprm="${r.i}" aria-label="Remove ${esc(r.name)}" title="Remove">×</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="hint">"Compared" is against the advisor's build. A build sheet's "Any" slots count as empty.</p>`;
+  $("cmpSel").onchange = async (e) => { const id = e.target.value; if (!id) return; let st = null; try { const bw = await window.parent.ptBuildsWin(); st = bw.ptCalcStateAny(id); } catch (err) {} if (!st) { ptToast("Couldn't load that build"); return; } CMP.list.push({ name: (CMPB.find((b) => b.id === id) || {}).name || "Build", st }); cmpSave(); drawCmp(); };
+  const add = async () => { const s = $("cmpLink").value.trim(); if (!s) { ptToast("Paste a share link first"); return; } let r = null; try { const bw = await window.parent.ptBuildsWin(); r = await bw.ptCalcStateFromShare(s); } catch (err) {} if (!r) { ptToast("That doesn't look like a build share link"); return; } CMP.list.push(r); cmpSave(); drawCmp(); };
+  $("cmpGo").onclick = add; $("cmpLink").onkeydown = (e) => { if (e.key === "Enter") add(); };
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-cmprm]"); if (!b) return; CMP.list.splice(+b.dataset.cmprm, 1); cmpSave(); drawCmp(); });
+document.addEventListener("toggle", (e) => { if (e.target.id === "cmpBox") CMP.open = e.target.open; }, true);

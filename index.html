@@ -21014,7 +21014,7 @@ const temperedX = (st, t, z) => (st && st.shEn === "Tempered" ? 1 + 0.05 * Math.
     <div class="previewcol"><div class="vtoggle" role="group" aria-label="Show the build as"><span>Show as<\/span><button type="button" data-view="table">Sheet<\/button><button type="button" data-view="text">Text<\/button><button type="button" data-view="edit">Edit as text<\/button><button type="button" data-view="tut">Tutorial<\/button><\/div><div id="sheet"><\/div><\/div>
   <\/div>
 
-  <p class="foot">Last edited 14/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 16/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>// the shared game data (src/data/)
@@ -21869,6 +21869,12 @@ window.ptCalcStateAny=(id,ringCount)=>{
   const build=B.find(b=>b.id===String(id||""));
   return build?calcState(build,ringCount):null;
 };
+// someone else's build, from a share link (or the ?b= code, or the build's text): its gear for the advisor to score
+window.ptCalcStateFromShare=async(s)=>{s=String(s||"").trim();if(!s)return null;let q=null;
+  try{const u=new URL(s);q=u.searchParams.get("b")}catch(e){const m=s.match(/[?&]b=([^&#\\s]+)/);if(m)q=m[1];else if(/^[a-z][A-Za-z0-9_-]{20,}$/.test(s))q=s}
+  let txt=s;if(q){try{txt=await window.ptUnpackText(q)}catch(e){return null}}
+  let b;try{b=fromText(txt,blankBuild()).b}catch(e){return null}
+  const st=calcState(b);if(!st||(!st.pan&&!st.shovel&&!Object.keys(st.slots||{}).length))return null;return {name:plainC(b.name)||"Shared build",st}};
 window.ptCalcState=id=>{const b=B.find(x=>x.id===id)||getB();return calcState(b)};
 // a build as spreadsheet rows: every museum slot, piece of gear and note, plus luck and capacity with your boosts
 async function sheetRows(b0){const b=withAny(b0);const P_=v=>plainC(String(v||""));const R=[["Build",P_(b.name)],["Subtitle",P_(b.subtitle)],["Author",b.author||""],[]];
@@ -22190,6 +22196,14 @@ start();
 <title>Build advisor<\/title>
 
 %%COMMON%%
+<style>
+.cmpadd{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cmpadd select,.cmpadd input{flex:1 1 220px}
+.cmpt tr.win td{background:color-mix(in srgb,var(--accent,#3cc2a8) 10%,transparent)}
+.cmpt .tag{font-size:.72rem;padding:1px 6px;border-radius:999px;background:var(--accent,#3cc2a8);color:#000;margin-left:4px}
+.cmpt th:first-child,.cmpt td:first-child{text-align:left}
+.cmpt .x{background:none;border:0;color:var(--muted);font-size:1.1rem;cursor:pointer}
+<\/style>
 <\/head>
 <body>
 <div class="wrap">
@@ -22317,7 +22331,7 @@ start();
   <section class="card" id="resCard" hidden>
     <div id="res"><\/div>
   <\/section>
-  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 15/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 16/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
 const $ = (id) => document.getElementById(id);
@@ -23374,8 +23388,10 @@ function showRes() {
     <div id="usePrev"><\/div>
     \${S.simple ? \`<details class="advd"><summary><b>Why this build<\/b> <span class="hint">what each piece does for it<\/span><\/summary>\${whyHTML()}<\/details>\` + (bSec ? \`<details class="advd"><summary><b>A better build while your totems are on<\/b><\/summary>\${bSec}<\/details>\` : "") : bSec + checklistHTML()}
     <details class="advd" id="altBox"><summary><b>Show alternatives<\/b> <span class="hint">the best swaps for every part, one at a time<\/span><\/summary><div id="alts"><\/div><\/details>
+    <details class="advd" id="cmpBox"\${CMP.open ? " open" : ""}><summary><b>Compare other builds<\/b> <span class="hint">your build sheets or someone's share link, scored for this goal<\/span><\/summary><div id="cmp"><\/div><\/details>
     <details class="advd" id="musBox"><summary><b>Museum options<\/b> <span class="hint">whole boards and single displays<\/span><\/summary><div id="mus"><\/div><\/details>
     <details class="advd"><summary><b>What this assumes<\/b><\/summary>\${assumeHTML()}<\/details>\`;
+  drawCmp();
 }
 function failTxt(f) {
   const r = f.r;
@@ -23701,6 +23717,47 @@ function consGains(A, st, c, fns, PK = pickedSet()) {
 }
 
 document.addEventListener("click", (e) => { if (e.target.closest("[data-towhy]")) { const w = $("whyBox"); if (w) w.scrollIntoView({ block: "start", behavior: "smooth" }); } });
+
+// ---- compare other builds for this goal ----
+// build sheets (yours, or someone else's share link) scored the same way as the advisor's build: same goal, zone, boosts and runes,
+// with only the pan, shovel, enchants, trinket, equipment and museum taken from the sheet
+const CMP = { open: false, list: [] };
+try { const s = JSON.parse(localStorage.getItem("pt-advcmp") || "null"); if (s && Array.isArray(s.list)) CMP.list = s.list.filter((x) => x && x.st).slice(0, 8); } catch (e) {}
+const cmpSave = () => { try { localStorage.setItem("pt-advcmp", JSON.stringify({ list: CMP.list })); } catch (e) {} };
+let CMPB = [];
+async function cmpSheets() { try { const bw = await window.parent.ptBuildsWin(); CMPB = bw && bw.ptBuildsList ? bw.ptBuildsList() : []; } catch (e) { CMPB = []; } }
+function cmpState(A, c, g) {
+  const s = Object.assign(A.base(c), { pan: g.pan || "", panEn: g.panEn || "", shovel: g.shovel || "", shEn: g.shEn || "", trinket: g.trinket || "", slots: clone(g.slots || {}), mus: "custom", museumBoard: clone(g.museumBoard || {}) });
+  // the advisor's runes too (and what they switch on), so only gear and museum differ
+  const ref = curBuild();
+  if (ref) { s.runes = clone(ref.runes || []); if (ref.advRunes) s.advRunes = clone(ref.advRunes); s.b = Object.assign({}, s.b); ["sun", "solo", "purity", "vet"].forEach((k) => (s.b[k] = !!(ref.b && ref.b[k]))); }
+  return s;
+}
+async function drawCmp() {
+  const el = $("cmp"); if (!el || !LAST) return;
+  if (!CMPB.length) await cmpSheets();
+  const L = LAST, A = L.A, fns = L.fns, c = curCfg();
+  const rows = [{ name: "Advisor's build", st: curBuild(), me: true }];
+  if (L.nowSt) rows.push({ name: "My setup now", st: L.nowSt });
+  CMP.list.forEach((x, i) => rows.push({ name: x.name, st: cmpState(A, c, x.st), i }));
+  const N = rows.map((r) => { try { return numbers(A, r.st, c, fns, false); } catch (e) { return null; } });
+  const base = N[0] ? N[0].v : 0;
+  const stats = [...new Set((GOAL_STATS[S.goal] || usefulOf()).concat(["Luck", "Capacity"]))].slice(0, 5);
+  const best = N.reduce((b, n, i) => (n && (b < 0 || n.v > N[b].v) ? i : b), -1);
+  el.innerHTML = \`<p class="hint">Add your own build sheets, or paste a share link someone sent you. Each one is scored for <b>\${esc(fns.g.lab)}<\/b> with the same zone, boosts and runes as the advisor's build, so only the gear and museum differ.<\/p>
+    <div class="cmpadd"><select id="cmpSel" aria-label="Add one of your build sheets"><option value="">Add one of your build sheets…<\/option>\${CMPB.map((b) => \`<option value="\${esc(b.id)}">\${esc(b.name)}<\/option>\`).join("")}<\/select>
+    <input type="text" id="cmpLink" placeholder="…or paste a share link" aria-label="Share link of a build" autocomplete="off"><button type="button" class="btn" id="cmpGo">Add<\/button><\/div>
+    <div class="tw"><table class="advt cmpt"><thead><tr><th>Build<\/th><th>\${esc(fns.g.lab)}<\/th><th>Compared<\/th>\${stats.map((k) => \`<th>\${esc(k)}<\/th>\`).join("")}<th>Digs / shakes<\/th><th><\/th><\/tr><\/thead><tbody>\${rows.map((r, i) => { const n = N[i];
+      if (!n) return \`<tr><td>\${esc(r.name)}<\/td><td colspan="\${stats.length + 4}" class="neg">Couldn't score this build<\/td><\/tr>\`;
+      const p = pct(n.v, base);
+      return \`<tr\${i === best ? ' class="win"' : ""}><td><b>\${esc(r.name)}<\/b>\${i === best ? ' <span class="tag">Best<\/span>' : ""}<\/td><td><b>\${fns.g.fmt(n.v)}<\/b><\/td><td>\${r.me ? "-" : \`<span class="\${p > 0.05 ? "pos" : p < -0.05 ? "neg" : ""}">\${pctTxt(p)}<\/span>\`}<\/td>\${stats.map((k) => \`<td>\${fv(k, n.t[k])}<\/td>\`).join("")}<td>\${digsTxt(n.digs)} / \${n.shakes}<\/td><td>\${r.i != null ? \`<button type="button" class="x" data-cmprm="\${r.i}" aria-label="Remove \${esc(r.name)}" title="Remove">×<\/button>\` : ""}<\/td><\/tr>\`; }).join("")}<\/tbody><\/table><\/div>
+    <p class="hint">"Compared" is against the advisor's build. A build sheet's "Any" slots count as empty.<\/p>\`;
+  $("cmpSel").onchange = async (e) => { const id = e.target.value; if (!id) return; let st = null; try { const bw = await window.parent.ptBuildsWin(); st = bw.ptCalcStateAny(id); } catch (err) {} if (!st) { ptToast("Couldn't load that build"); return; } CMP.list.push({ name: (CMPB.find((b) => b.id === id) || {}).name || "Build", st }); cmpSave(); drawCmp(); };
+  const add = async () => { const s = $("cmpLink").value.trim(); if (!s) { ptToast("Paste a share link first"); return; } let r = null; try { const bw = await window.parent.ptBuildsWin(); r = await bw.ptCalcStateFromShare(s); } catch (err) {} if (!r) { ptToast("That doesn't look like a build share link"); return; } CMP.list.push(r); cmpSave(); drawCmp(); };
+  $("cmpGo").onclick = add; $("cmpLink").onkeydown = (e) => { if (e.key === "Enter") add(); };
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-cmprm]"); if (!b) return; CMP.list.splice(+b.dataset.cmprm, 1); cmpSave(); drawCmp(); });
+document.addEventListener("toggle", (e) => { if (e.target.id === "cmpBox") CMP.open = e.target.open; }, true);
 <\/script>
 <\/body>
 <\/html>
@@ -43336,7 +43393,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 998<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 999<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
