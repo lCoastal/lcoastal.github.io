@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalysts</title>
+
+%%COMMON%%
+<style>
+.cfr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}
+.cfr .lab{min-width:110px;color:var(--muted);font-size:.85rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tool{display:flex;flex-wrap:wrap;gap:8px}
+.tool input[type=search]{flex:1 1 220px}
+.mat{display:inline-flex;align-items:center;gap:6px}
+.nm{display:flex;align-items:center;gap:8px}
+.ev{font-size:.85rem}
+.ev.no{color:var(--muted)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Catalysts</h1>
+    <p class="lede">The catalyst every ring, necklace and charm needs at the Mutation Forge. Search and filter by equipment, rarity, catalyst and event.</p>
+  </header>
+  <section class="card" id="catCard"><div class="top"><h2>Which catalyst each item needs</h2><button type="button" class="btn" id="imgCat">Save as image</button></div>
+    <div class="tool"><input type="search" id="q" placeholder="Search equipment or catalyst…" aria-label="Search equipment or catalyst" autocomplete="off"><select id="cm" aria-label="Catalyst"></select><select id="srt" aria-label="Sort by"><option value="er">Sort: item rarity</option><option value="en">Sort: item name</option><option value="cn">Sort: catalyst</option><option value="cr">Sort: catalyst rarity</option><option value="ev">Sort: event</option></select></div>
+    <div class="cfr"><span class="lab">Slot</span><span class="chips" id="fSlot"></span></div>
+    <div class="cfr"><span class="lab">Item rarity</span><span class="chips" id="fER"></span></div>
+    <div class="cfr"><span class="lab">Catalyst rarity</span><span class="chips" id="fCR"></span></div>
+    <div class="cfr"><span class="lab">Limited</span><span class="chips" id="fEv"></span></div>
+    <div class="cfr"><span class="muted" id="cnt"></span><button type="button" class="btn" id="clr">Clear filters</button></div>
+    <div class="tw"><table class="t cards" id="cats"></table></div>
+    <p class="muted small">Limited items only come from an event. The event is worked out from the shop currency: Candy is Halloween, Ornaments is Christmas.</p>
+  </section>
+  <p class="foot">Last edited %%EDITED%%, Made by @__coastal</p>
+</div>
+<script data-file="script.js"></script>
+
+</body>
+</html>

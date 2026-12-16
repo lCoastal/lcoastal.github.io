@@ -44,6 +44,7 @@ const PT_RESET = {
   formulas: { keys: [], what: "the search" },
   testdata: { keys: [], what: "the loaded file and results (nothing was saved)" },
   codes: { keys: [], what: "the view" },
+  catalysts: { keys: ["pt-catalysts"], what: "the search and filters" },
   settings: { keys: ["pt-settings", "pt-compact"], reloadAll: true, what: "theme, accent and display settings (your stats stay)" },
 };
 function ptAddReset(f, id) {

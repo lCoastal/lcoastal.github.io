@@ -53,6 +53,7 @@ const GROUPS = [
       ["items", "Potions", "pot", "Potions", "Every potion, its effect and where to get it"],
       ["items", "Totems", "tot", "Totems", "Every totem, its effect and where to get it"],
       ["items", "Trinkets", "trn", "Trinkets", "Every trinket and what it does"],
+      ["catalysts", "Catalysts"],
       ["runes", "Runes"],
       ["minmuts", "Modifiers"],
       ["locations", "Locations"],

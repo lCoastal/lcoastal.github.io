@@ -55,6 +55,7 @@ const KW = {
   npcs: "npc who where quests",
   events: "event clock timer next meteor shower timed area",
   codes: "codes free redeem meteor shards money luck",
+  catalysts: "catalyst catalysts mutation forge reroll material limited event halloween christmas",
   mechanics: "how it works explain mechanics luck capacity modifiers weight",
   formulas: "formula formulas math equation digs shakes weight museum size reforge cost star quality chest chance",
   testlog: "tests evidence data proof",
@@ -92,7 +93,7 @@ D.locs.forEach((l) =>
 ((D.ench || {}).shovel || []).forEach((e) =>
   add(e.n + " (shovel enchant)", "Enchant", "Shovel enchant", "", () => callTool("mutations", "ptOpenTab", "sh")),
 );
-add("Catalysts for each equipment", "Catalyst", "The full list: which mineral each ring, necklace and charm needs to roll a mutation", "", () => callTool("mutations", "ptCatalysts"), "mutation forge material reroll list what which");
+add("Catalysts for each equipment", "Catalyst", "The full list: which mineral each ring, necklace and charm needs to roll a mutation", "", () => show("catalysts"), "mutation forge material reroll list what which");
 ((D.ench || {}).muts || []).forEach((m) => {
   if (m.cat) add(m.cat, "Catalyst", "Gives equipment the " + m.n + " mutation", ptIcon("Relic", m.cat), () => callTool("mutations", "ptOpenTab", "mut"));
 });

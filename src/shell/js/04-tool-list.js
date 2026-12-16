@@ -36,6 +36,7 @@ const LIST = [
   { id: "npcs", name: "NPCs", desc: "Who's where and which quests they give" },
   { id: "minmuts", name: "Modifiers", desc: "Sell value, chance and museum boost of each" },
   { id: "mutations", name: "Mutations & Enchants", desc: "Equipment mutations, pan and shovel enchants" },
+  { id: "catalysts", name: "Catalysts", desc: "The catalyst every piece of equipment needs, with search and filters" },
   { id: "equipment", name: "Equipment", desc: "Every ring, necklace and charm" },
   { id: "gear", name: "Pans, Shovels & Sluices", desc: "Every pan, shovel and sluice with its stats" },
   { id: "calc", name: "My setup", desc: "Your gear, equipment, museum and boosts. Every page uses it" },
