@@ -11,6 +11,7 @@ const PT_RESET = {
   weightrange: { keys: ["wr-s"] },
   sizefinder: { keys: ["sf-s"] },
   museumsize: { keys: ["ms-s"] },
+  museumcheck: { keys: ["pt-muscheck"] },
   pansize: { keys: ["ps-s"] },
   rpm: { keys: ["rpm-s"] },
   farmroute: { keys: ["pfr-s"], keep: { "pfr-s": ["cl", "cc"] }, what: "inputs and ticks (saved lists stay)" },

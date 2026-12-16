@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Museum piece check</title>
+%%COMMON%%
+<style>
+.inputs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.inputs .fld{flex:1 1 180px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:6px}
+.box{border:1px solid var(--line,#333);border-radius:10px;padding:12px}
+.box h3{margin:0 0 8px;font-size:1rem}
+.box .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.box .row b{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--line,#333);overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent,#3cc2a8)}
+.pct{font-size:1.6rem;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Museum piece check</h1>
+    <p class="lede">Type a mineral, its weight and its modifier. See what it gives in the museum, how close it is to its max boost, and what the modifier adds on top.</p>
+  </header>
+  <section class="card">
+    <div class="inputs">
+      <label class="fld"><span class="lab">Mineral</span><input type="text" id="min" placeholder="e.g. Krampus Coal" autocomplete="off"></label>
+      <label class="fld"><span class="lab">Weight (kg)</span><input type="number" id="kg" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 42.5"></label>
+      <label class="fld"><span class="lab">Modifier</span><select id="mod" aria-label="Modifier"></select></label>
+    </div>
+  </section>
+  <section class="card" id="out">
+    <div class="acts"><button type="button" class="btn" id="toImg">Save as image</button></div>
+    <div id="res" data-export></div>
+  </section>
+  <section class="card"><h2>How it works</h2>
+    <ul class="hint">
+      <li>A mineral's museum boost grows with weight: <b>max boost × (weight ÷ max-boost weight)<sup>0.42</sup></b>, and stops at the max once it reaches that weight. Half the max-boost weight already gives about 75%.</li>
+      <li>The game shows boosts rounded down to 2 decimals, so the numbers here are shown the same way.</li>
+      <li>A modifier's museum bonus doesn't depend on weight. It's set by the mineral's rarity (Exotic +0.08×, Mythic +0.05×, Legendary +0.03×, Epic +0.02×, Rare +0.0125×, Uncommon +0.0075×, Common +0.005×) for each stat the modifier boosts, doubled for Treasured and Entombed.</li>
+    </ul>
+  </section>
+  <p class="foot">Last edited %%EDITED%%, Made by @__coastal</p>
+</div>
+<script data-file="script.js"></script>
+
+</body>
+</html>

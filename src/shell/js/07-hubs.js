@@ -27,6 +27,7 @@ const GROUPS = [
       ["planner", "Planner"],
       ["farmroute", "Farm route"],
       ["boosts", "Museum boosts"],
+      ["museumcheck", "Piece check"],
     ], "Fill and improve your museum"],
   ["g-weight", "Weight", "#f97316", true, [
       ["weightrange", "Weight range"],

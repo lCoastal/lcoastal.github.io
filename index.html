@@ -24813,6 +24813,98 @@ render();
 <\/body>
 <\/html>
 `,
+    museumcheck:
+      `<!doctype html>
+<html lang="en" data-tool="museumcheck">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Museum piece check<\/title>
+%%COMMON%%
+<style>
+.inputs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.inputs .fld{flex:1 1 180px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:6px}
+.box{border:1px solid var(--line,#333);border-radius:10px;padding:12px}
+.box h3{margin:0 0 8px;font-size:1rem}
+.box .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.box .row b{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--line,#333);overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent,#3cc2a8)}
+.pct{font-size:1.6rem;font-weight:700}
+<\/style>
+<\/head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Museum piece check<\/h1>
+    <p class="lede">Type a mineral, its weight and its modifier. See what it gives in the museum, how close it is to its max boost, and what the modifier adds on top.<\/p>
+  <\/header>
+  <section class="card">
+    <div class="inputs">
+      <label class="fld"><span class="lab">Mineral<\/span><input type="text" id="min" placeholder="e.g. Krampus Coal" autocomplete="off"><\/label>
+      <label class="fld"><span class="lab">Weight (kg)<\/span><input type="number" id="kg" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 42.5"><\/label>
+      <label class="fld"><span class="lab">Modifier<\/span><select id="mod" aria-label="Modifier"><\/select><\/label>
+    <\/div>
+  <\/section>
+  <section class="card" id="out">
+    <div class="acts"><button type="button" class="btn" id="toImg">Save as image<\/button><\/div>
+    <div id="res" data-export><\/div>
+  <\/section>
+  <section class="card"><h2>How it works<\/h2>
+    <ul class="hint">
+      <li>A mineral's museum boost grows with weight: <b>max boost × (weight ÷ max-boost weight)<sup>0.42<\/sup><\/b>, and stops at the max once it reaches that weight. Half the max-boost weight already gives about 75%.<\/li>
+      <li>The game shows boosts rounded down to 2 decimals, so the numbers here are shown the same way.<\/li>
+      <li>A modifier's museum bonus doesn't depend on weight. It's set by the mineral's rarity (Exotic +0.08×, Mythic +0.05×, Legendary +0.03×, Epic +0.02×, Rare +0.0125×, Uncommon +0.0075×, Common +0.005×) for each stat the modifier boosts, doubled for Treasured and Entombed.<\/li>
+    <\/ul>
+  <\/section>
+  <p class="foot">Last edited 16/12/26, Made by @__coastal<\/p>
+<\/div>
+<script>const $=id=>document.getElementById(id);
+// one museum display: the mineral's boost at a weight (same curve as Formulas), how much of its max that is, and the modifier's bonus
+const MULT={Common:.005,Uncommon:.0075,Rare:.0125,Epic:.02,Legendary:.03,Mythic:.05,Exotic:.08};
+const MODS=(P.mods||[]).filter(m=>m&&m[0]&&m[0]!=="None");
+const MINS=P.mins.filter(m=>m.mu&&m.mu.b&&m.mu.b.length&&m.mu.kg>0);
+let S={min:"",kg:"",mod:"None"};try{Object.assign(S,JSON.parse(localStorage.getItem("pt-muscheck")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("pt-muscheck",JSON.stringify(S))}catch(e){}};
+const curMin=()=>MINS.find(m=>m.n.toLowerCase()===String(S.min||"").trim().toLowerCase())||null;
+const down2=v=>Math.floor(v*100+1e-9)/100;
+const sx=v=>(v<0?"−":"+")+fmt(Math.abs(v),2)+"×";
+const col=s=>window.ptK&&ptK(s)?\` style="color:\${ptK(s)}"\`:"";
+$("mod").innerHTML=\`<option value="None">No modifier<\/option>\`+MODS.map(m=>\`<option value="\${esc(m[0])}">\${esc(m[0])}\${m[1]&&m[1].length?"":" (no museum boost)"}<\/option>\`).join("");
+$("min").value=S.min;$("kg").value=S.kg;$("mod").value=MODS.some(m=>m[0]===S.mod)?S.mod:"None";
+function render(){
+  const m=curMin(),kg=parseFloat(S.kg);
+  if(!m){$("res").innerHTML=\`<p class="hint">\${S.min?"No mineral with a museum boost by that name. Pick one from the list.":"Pick a mineral to start."}<\/p>\`;return}
+  const K=m.mu.kg,has=kg>=0&&isFinite(kg),part=has?Math.pow(Math.min(1,Math.max(0,kg/K)),0.42):1;
+  const md=MODS.find(x=>x[0]===S.mod),mstats=md?md[1]||[]:[],mv=md?(MULT[m.r]||0)*(md[2]||1):0;
+  const own=m.mu.b.map(([s,v])=>({s,v:v*part,max:v}));
+  const modRows=mstats.map(s=>({s,v:mv}));
+  const tot={};own.forEach(x=>tot[x.s]=(tot[x.s]||0)+down2(x.v));modRows.forEach(x=>tot[x.s]=(tot[x.s]||0)+x.v);
+  const pct=part*100;
+  $("res").innerHTML=\`<div class="res">
+    <div class="box"><h3>\${m.ic?\`<img src="\${m.ic}" alt="" width="22" height="22" style="vertical-align:middle;margin-right:6px">\`:""}<span class="lk" data-mineral="\${esc(m.n)}">\${esc(m.n)}<\/span> <span class="rr" style="--rc:\${rc(m.r)}">\${esc(m.r)}<\/span><\/h3>
+      \${own.map(x=>\`<div class="row"><span\${col(x.s)}>\${esc(x.s)}<\/span><b>\${sx(down2(x.v))} <small class="hint">of \${sx(x.max)}<\/small><\/b><\/div>\`).join("")}
+      <div class="hint">\${has?\`At \${fmt(kg,2)} kg\`:"At max-boost weight (no weight typed)"}<\/div><\/div>
+    <div class="box"><h3>% of max boost<\/h3><div class="pct">\${fmt(pct,pct>=99.95?0:1)}%<\/div><div class="bar"><i style="width:\${Math.min(100,pct)}%"><\/i><\/div>
+      <div class="hint">\${pct>=99.999?\`Maxed: \${esc(m.n)} reaches its max boost at \${fmt(K,2)} kg.\`:\`Max boost at <b>\${fmt(K,2)} kg<\/b>\${has?\`, \${fmt(Math.max(0,K-kg),2)} kg more than this one\`:""}.\`}<\/div><\/div>
+    <div class="box"><h3>Modifier: \${esc(md?md[0]:"none")}<\/h3>
+      \${!md?'<p class="hint">No modifier, so nothing on top.<\/p>':mstats.length?modRows.map(x=>\`<div class="row"><span\${col(x.s)}>\${esc(x.s)}<\/span><b>\${sx(x.v)}<\/b><\/div>\`).join("")+\`<div class="hint">The same at any weight: \${esc(m.r)} \${fmt(MULT[m.r]||0,4).replace(/0+$/,"")}×\${(md[2]||1)>1?\` × \${md[2]}\`:""} for each stat.<\/div>\`:'<p class="hint">This modifier gives no museum boost.<\/p>'}<\/div>
+    <div class="box"><h3>The display in total<\/h3>\${Object.entries(tot).map(([s,v])=>\`<div class="row"><span\${col(s)}>\${esc(s)}<\/span><b>\${sx(v)}<\/b><\/div>\`).join("")}<div class="hint">Mineral boost plus modifier, added into your museum total for each stat.<\/div><\/div>
+  <\/div>\`;
+}
+makeAC({inp:$("min"),items:MINS.map(m=>({n:m.n,tag:m.r,ic:m.ic,col:rc(m.r)})),cur:()=>{const m=curMin();return m?m.n:""},icon:()=>{const m=curMin();return m&&m.ic},pick:x=>{$("min").value=x.n;$("min").dispatchEvent(new Event("input"))}});
+$("min").addEventListener("input",()=>{S.min=$("min").value;save();render()});
+$("kg").addEventListener("input",()=>{S.kg=$("kg").value;save();render()});
+$("mod").addEventListener("change",()=>{S.mod=$("mod").value;save();render()});
+$("toImg").onclick=()=>{const m=curMin();if(!m){ptToast("Pick a mineral first");return}ptExportSave(\`\${m.n} museum piece\`)};
+window.ptOpenFor=(kind,name)=>{if(kind==="mineral"){S.min=name;$("min").value=name;save();render()}};
+render();
+<\/script>
+
+<\/body>
+<\/html>
+`,
     minerals:
       `<!doctype html>
 <html lang="en" data-tool="minerals">
@@ -42802,6 +42894,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     { id: "moneymaker", name: "Money maker", desc: "The best build for making money: farming and selling" },
     { id: "rpm", name: "Pan speed", desc: "Minerals and rolls per minute from your stats" },
     { id: "planner", name: "Museum planner", desc: "Pick minerals, see the totals" },
+    { id: "museumcheck", name: "Museum piece check", desc: "A mineral's museum boost at its weight, % of max, and its modifier" },
     { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and the weight for max boost" },
     { id: "minerals", name: "Minerals", desc: "Value, drop rates, recipes and museum boost" },
     { id: "locations", name: "Locations", desc: "Toughness, NPCs and every mineral that drops there" },
@@ -43485,7 +43578,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     })();
   }
   const PRE0 =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1004<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1005<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -43759,6 +43852,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     weightrange: { keys: ["wr-s"] },
     sizefinder: { keys: ["sf-s"] },
     museumsize: { keys: ["ms-s"] },
+    museumcheck: { keys: ["pt-muscheck"] },
     pansize: { keys: ["ps-s"] },
     rpm: { keys: ["rpm-s"] },
     farmroute: { keys: ["pfr-s"], keep: { "pfr-s": ["cl", "cc"] }, what: "inputs and ticks (saved lists stay)" },
@@ -43987,6 +44081,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
         ["planner", "Planner"],
         ["farmroute", "Farm route"],
         ["boosts", "Museum boosts"],
+        ["museumcheck", "Piece check"],
       ], "Fill and improve your museum"],
     ["g-weight", "Weight", "#f97316", true, [
         ["weightrange", "Weight range"],
@@ -45111,6 +45206,7 @@ document.getElementById("jobs").addEventListener("click", (e) => {
     pansize: "pan size how many minerals per pan capacity fit",
     planner: "museum plan slots totals boosts",
     boosts: "museum boost each mineral max weight value",
+    museumcheck: "museum piece check display boost weight kg percent of max modifier mutation cosmic perfect treasured my mineral",
     museumfind: "best museum fill goal optimise optimize",
     museumopt: "improve museum better upgrade",
     farmroute: "farm route where to farm zones museum order",

@@ -29,6 +29,7 @@ const KW = {
   pansize: "pan size how many minerals per pan capacity fit",
   planner: "museum plan slots totals boosts",
   boosts: "museum boost each mineral max weight value",
+  museumcheck: "museum piece check display boost weight kg percent of max modifier mutation cosmic perfect treasured my mineral",
   museumfind: "best museum fill goal optimise optimize",
   museumopt: "improve museum better upgrade",
   farmroute: "farm route where to farm zones museum order",

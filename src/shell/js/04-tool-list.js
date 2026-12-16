@@ -7,6 +7,7 @@ const LIST = [
   { id: "moneymaker", name: "Money maker", desc: "The best build for making money: farming and selling" },
   { id: "rpm", name: "Pan speed", desc: "Minerals and rolls per minute from your stats" },
   { id: "planner", name: "Museum planner", desc: "Pick minerals, see the totals" },
+  { id: "museumcheck", name: "Museum piece check", desc: "A mineral's museum boost at its weight, % of max, and its modifier" },
   { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and the weight for max boost" },
   { id: "minerals", name: "Minerals", desc: "Value, drop rates, recipes and museum boost" },
   { id: "locations", name: "Locations", desc: "Toughness, NPCs and every mineral that drops there" },
