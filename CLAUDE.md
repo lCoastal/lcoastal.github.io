@@ -74,11 +74,12 @@ http.createServer((req, res) => {
 
 `script.js` = form, goals, scoring (`goalFns`), search config (`cfg`), boosts; `results.js` = running, results, skips, pictures, copy as text.
 
-- **Goals** (`GOALS`): One-tap luck efficiency, Money farming, Money per sell, Sell Boost, Hybrid, Modifier hunting, Maximum size,
+- **Goals** (`GOALS`): One-tap luck efficiency, Money farming, Money per sell, Sell Boost, Hybrid (luck), Hybrid (modifiers & size), Modifier hunting, Maximum size,
   Items farming, Farm shards, Dredge Master, Treasure hunting, Tomb (best per pan), Tomb Raider hybrid, Geode opening, Walk speed, Custom.
   Each goal also needs entries in `GOAL_STATS` and `PRESET_W`; the score is in `goalFns` → `F`.
   - Treasure hunting: Treasure Map Chance first, then Dig Speed down to its 10 % minimum, then many digs / few shakes, Toughness for more zones.
     Golden Chalice trinket = 20 % of maps give 2 chests (×1.2 chests per map).
+  - Hybrid (luck) = rare finds^0.5 × museum weight^2 × Cosmic+ chance^1.5; Hybrid (modifiers & size) (`hybmod`) = ^0.25 × ^3 × ^2.5.
   - Tomb Raider hybrid = the Hybrid score per pan instead of per minute (each tomb vein gives only 6 pans).
   - Geode opening = Luck × (1 + Size Boost); speed and capacity ignored. Not for Treasure Chests (luck doesn't affect them).
   - Walk speed = Walk Speed is a flat stat (not a %).

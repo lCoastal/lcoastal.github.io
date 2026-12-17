@@ -26,7 +26,7 @@ function numbers(A, st, c, fns, both) {
   if (S.goal === "modifier") r.modP = modChance(S.mod, t, st, nightOn());
   if (S.goal === "shards") r.shard = shardFind(st);
   if (S.goal === "treasure") { r.tm = tmChance(st); r.th = st && st.shEn === "Treasure Hunter"; r.gc = st && st.trinket === CHALICE; }
-  if (S.goal === "hybrid" || S.goal === "tombhy") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
+  if (S.goal === "hybrid" || S.goal === "hybmod" || S.goal === "tombhy") { r.musA = fns.musAvg(t, st); r.musM = fns.musMod(t, st); }
   if ((fns.Z || fns.useBest) && fns.mixN) { r.money = fns.moneyPerPan(t, st); r.sell1 = fns.perMineral(t, st); r.zone = fns.zoneFor(t, st).z; }
   return r;
 }
@@ -262,7 +262,7 @@ function showRes() {
     ${fns.useBest ? row("Best zone", (n) => esc(n.zone || "-")) : ""}
     ${S.goal === "persell" && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + fmt(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
     ${S.goal === "modifier" ? row(`Chance a find is ${esc(huntLab())}`, (n) => modP(n.modP)) : ""}
-    ${S.goal === "hybrid" || S.goal === "tombhy" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
+    ${S.goal === "hybrid" || S.goal === "hybmod" || S.goal === "tombhy" ? row("Finds with Cosmic or better", (n) => fmt(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => fmt(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => fmt(n.mus * 100, 1) + "%") : ""}
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + fmt(n.money, 0)) : ""}
     ${keyStats.map((k) => row(esc(k), (n) => fv(k, n.t[k]))).join("")}
     ${S.goal === "shards" ? row("Shard Find", (n) => fmt(n.shard, 2) + "%") : ""}

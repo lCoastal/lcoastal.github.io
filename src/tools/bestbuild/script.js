@@ -30,7 +30,8 @@ const GOALS = [
   ["money", "Money farming", "Estimated money per minute: money per pan (how many minerals a pan holds × the zone's mineral mix at your luck × sell value × average size × what modifiers add × Sell Boost) times pans per minute, so a faster build can beat a slightly richer one. Rough, but fair for comparing builds."],
   ["persell", "Money per sell", "The average value of what you sell: the zone's mineral mix at your luck, times sell value, average size (Size Boost and how your capacity spreads the rolls), the average modifier increase (how often you get one and which) and Sell Boost. Also shows a full backpack's worth."],
   ["sell", "Sell Boost", "The highest Sell Boost, to put on just before selling ores you already have."],
-  ["hybrid", "Hybrid", "For museum hunting: finds that are rare, have a strong modifier (Cosmic or better) and are heavy enough for a good museum boost. Modifier Boost counts most. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel), then luck, capacity and speed take over."],
+  ["hybrid", "Hybrid (luck)", "For museum hunting, leaning on luck: finds that are rare, have a strong modifier (Cosmic or better) and are heavy enough for a good museum boost. Modifier Boost counts most. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel), then luck, capacity and speed take over."],
+  ["hybmod", "Hybrid (modifiers & size)", "For museum hunting, leaning on modifiers and weight: the same as Hybrid (luck), but Modifier Boost and Size Boost count much more and luck less. Picks builds with more Cosmic-or-better finds at full museum weight, even if they're a bit less rare."],
   ["modifier", "Modifier hunting", "Most finds per minute with the modifier you pick: minerals per minute × the chance one gets it. Pick a mineral too, and only that one counts. More Modifier Boost isn't always better: it turns common modifiers like Shiny into rarer ones."],
   ["size", "Maximum size", "The biggest minerals. With a target mineral and weight, it scores your chance per minute of a find at least that heavy; otherwise Size Boost."],
   ["items", "Items farming", "Most minerals per minute, or most of your target mineral per minute (for Dredge Master requests). Luck only counts for a target."],
@@ -61,6 +62,7 @@ const GOAL_STATS = {
   sell: ["Sell Boost"],
   shards: ["Dig Speed", "Shake Speed", "Shake Strength", "Dig Strength", "Capacity"],
   hybrid: ["Modifier Boost", "Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
+  hybmod: ["Modifier Boost", "Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   size: ["Size Boost", "Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   items: ["Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed", "Luck"],
 };
@@ -243,6 +245,8 @@ function goalFns(raw) {
     // one modifier, on one mineral or on anything (the whisker for finds keeps the search moving before the enchant it needs is on)
     modifier: { val: (t, st) => (modChance(S.mod, t, st, nightOn()) + 1e-7) * (ef ? each(effL(t, st)).p : 1) * PI(t, st) * perMin(t), lab: `${huntLab()} ${m ? m.n : "finds"} per minute`.replace(/^./, (c) => c.toUpperCase()), fmt: rateFmt },
     hybrid: { val: (t, st) => 1000 * Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.5) * Math.pow(musAvg(t, st), 2) * Math.pow(musMod(t, st) + 1e-9, 1.5), lab: ef ? `${m.n} hybrid score` : "Hybrid score", fmt: (v) => (v >= 10 ? fmt(v, 0) : v >= 0.01 ? fmt(v, 2) : v > 0 ? "Under 0.01" : "0") },
+    // Hybrid (modifiers & size): rare finds count less, museum weight and Cosmic-or-better odds more
+    hybmod: { val: (t, st) => 1000 * Math.pow(ef ? each(effL(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.25) * Math.pow(musAvg(t, st), 3) * Math.pow(musMod(t, st) + 1e-9, 2.5), lab: ef ? `${m.n} hybrid score` : "Hybrid score", fmt: (v) => (v >= 10 ? fmt(v, 0) : v >= 0.01 ? fmt(v, 2) : v > 0 ? "Under 0.01" : "0") },
     // Tomb Raider hybrid: Hybrid per pan (the tomb limits pans, not time)
     tombhy: { val: (t, st) => 1000 * Math.pow(ef ? 1 - Math.pow(1 - each(effL(t, st)).p, PI(t, st)) : effL(t, st) * PI(t, st) / 1e6, 0.5) * Math.pow(musAvg(t, st), 2) * Math.pow(musMod(t, st) + 1e-9, 1.5), lab: ef ? `${m.n} tomb hybrid score` : "Tomb hybrid score", fmt: (v) => (v >= 10 ? fmt(v, 0) : v >= 0.01 ? fmt(v, 2) : v > 0 ? "Under 0.01" : "0") },
     // geodes: luck sets how rare, Size Boost how big; nothing about panning counts
@@ -513,7 +517,7 @@ function drawForm() {
   $("custom").hidden = false;
   $("wHint").textContent = S.goal === "custom" ? "How much each stat matters, 0 to 5. Doubling a stat on weight 2 counts twice as much as on weight 1." : "What this preset really weighs at your build in My setup: how much each stat moves its score (the biggest is 5). Move a slider up to lean the preset towards that stat, or down to make it count less (0 ignores it); it keeps its own score.";
   $("kgFld").hidden = S.goal !== "size";
-  $("minFld").hidden = (S.simple && (S.goal === "money" || S.goal === "hybrid")) || S.goal === "sell" || S.goal === "custom" || S.goal === "dredge" || S.goal === "shards" || S.goal === "treasure" || S.goal === "geode" || S.goal === "walk";
+  $("minFld").hidden = (S.simple && (S.goal === "money" || S.goal === "hybrid" || S.goal === "hybmod")) || S.goal === "sell" || S.goal === "custom" || S.goal === "dredge" || S.goal === "shards" || S.goal === "treasure" || S.goal === "geode" || S.goal === "walk";
   $("drRow").hidden = S.goal !== "dredge";
   $("drMode").innerHTML = [["capped", "Capped luck loadout"], ["uncapped", "Uncapped loadout"]].map(([k, l]) => `<button type="button" class="chip" data-drm="${k}" aria-pressed="${S.drMode === k}">${l}</button>`).join("");
   if (document.activeElement !== $("drLuck")) $("drLuck").value = S.drLuck;
@@ -630,6 +634,7 @@ const PRESET_W = {
   sell: { "Sell Boost": 5 },
   persell: { "Size Boost": 2, "Modifier Boost": 2, "Sell Boost": 2, Luck: 0.5, Capacity: 0.3 },
   hybrid: { "Rare finds per minute": 2, "Modifier Boost": 5, "Size Boost": 2.5 },
+  hybmod: { "Rare finds per minute": 1, "Modifier Boost": 5, "Size Boost": 4 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
   shards: { "Dig Speed": 5, "Shake Speed": 4, "Shake Strength": 2, "Dig Strength": 2 },
@@ -654,7 +659,7 @@ async function formulaW() {
   let g; try { g = goalFns(true).g; } catch (e) { return; }
   const t0 = Object.assign({}, tot);
   // with hardly any Modifier Boost, every bit of it changes the odds so much that all other weights would read 0: read Hybrid from 800% up
-  if (S.goal === "hybrid" || S.goal === "tombhy") t0["Modifier Boost"] = Math.max(800, +t0["Modifier Boost"] || 0);
+  if (S.goal === "hybrid" || S.goal === "hybmod" || S.goal === "tombhy") t0["Modifier Boost"] = Math.max(800, +t0["Modifier Boost"] || 0);
   const v0 = g.val(t0, st);
   if (!(v0 > 0) || !isFinite(v0)) return;
   const e = {};
