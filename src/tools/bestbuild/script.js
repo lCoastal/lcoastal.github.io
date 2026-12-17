@@ -274,7 +274,11 @@ const WX = [["blizzard", "Blizzard", 1.5, 1.5, false], ["nimue", "Nimue's Blessi
   .filter((w) => w.zones.length);
 const wxIn = (w, z) => !!z && w.zones.includes(baseLoc(z));
 const wxFx = (w) => [w.luck > 1 && "×" + w.luck + " Luck", w.mb && "×1.5 Modifier Boost", w.items > 1 && w.items + "× items"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1") + " in " + w.zones.join(", ").replace(/, ([^,]*)$/, " and $1") + (w.k === "nimue" ? "; its extra modifier chance isn't counted" : "");
-const BUFF_B = [["luckTotem", "Luck Totem", "+1× Luck"], ["strTotem", "Strength Totem", "+1× Dig and Shake Strength"], ["lumTotem", "Luminant Totem", "+0.5× Capacity, +50% Dig and Shake Speed"], ["cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"], ["friendTotem", "Friendship Totem", "Luck from players nearby"], ["daily", "Daily login luck", "2× Luck"], ["dailyStr", "Daily login strength", "2× Dig Strength"], ["meteor", "Meteor Shower", "×2 Luck"], ["flare", "Solar Flare", "×1.5 weight digging in its patches; its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]].concat(WX.map((w) => [w.k, w.n, wxFx(w)]));
+// the group each boost shows in (anything not listed is weather)
+const B_GRP = { luckTotem: "Totems", strTotem: "Totems", lumTotem: "Totems", friendTotem: "Totems", daily: "Temporary buffs", dailyStr: "Temporary buffs", xmas: "Temporary buffs", luck4: "Temporary buffs", cookie: "Relics" };
+// the relic that spawns a weather event (from the events data), shown as its picture
+const EV_RELIC = (n) => (((P.x2 && P.x2.events) || []).find((x) => x.n === n) || {}).relic || [];
+const BUFF_B = [["luckTotem", "Luck Totem", "+1× Luck"], ["strTotem", "Strength Totem", "+1× Dig and Shake Strength"], ["lumTotem", "Luminant Totem", "+0.5× Capacity, +50% Dig and Shake Speed"], ["cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"], ["friendTotem", "Friendship Totem", "Luck from players nearby"], ["daily", "Daily login luck", "2× Luck"], ["dailyStr", "Daily login strength", "2× Dig Strength"], ["xmas", "Christmas Blessing", "+11× Luck (an additive 12×)"], ["luck4", "4× Luck", "×4 Luck, multiplying your final luck"], ["meteor", "Meteor Shower", "×2 Luck"], ["flare", "Solar Flare", "×1.5 weight digging in its patches; its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]].concat(WX.map((w) => [w.k, w.n, wxFx(w)]));
 const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
 // potions you buy with money (their cost is in $), as one row
 const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
@@ -282,9 +286,11 @@ let CONSL = [];
 const buffRows = () => {
   const showAll = !!S.allPots;
   const pots = potList().filter(([n]) => !skippedB("pot:" + n)).filter(([n]) => showAll || MONEY_POTS.includes(n) || ptInv.status("item", n) === "own" || ptInv.status("item", n) === "want" || (S.buffs["pot:" + n] && S.buffs["pot:" + n] !== "never"));
-  return BUFF_B.filter(([k]) => !skippedB(k)).map(([k, n, fx]) => ({ k, n, fx, grp: "Totems, daily and events" }))
+  const B = BUFF_B.filter(([k]) => !skippedB(k)).map(([k, n, fx]) => { const g = B_GRP[k] || "Weather", rl = g === "Weather" ? EV_RELIC(n) : []; return { k, n, fx: fx + (rl.length ? ". Spawned with " + rl.join(" or ") : ""), grp: g, ic: rl[0] ? [rl[0], "Relic"] : null }; });
+  const inG = (g) => B.filter((r) => r.grp === g);
+  return inG("Totems").concat(inG("Weather"), inG("Temporary buffs"))
     .concat(pots.map(([n, fx]) => ({ k: "pot:" + n, n, fx, grp: "Potions" })))
-    .concat(CONSL.filter((c) => !skippedB("cons:" + c.n)).map((c) => ({ k: "cons:" + c.n, n: c.n, fx: c.fx, grp: "Relics" })));
+    .concat(CONSL.filter((c) => !skippedB("cons:" + c.n)).map((c) => ({ k: "cons:" + c.n, n: c.n, fx: c.fx, grp: "Relics" })), inG("Relics"));
 };
 // a skipped boost (here or in What I have) never counts, whatever it's set to here
 const buffName = (k) => (BUFF_B.find((x) => x[0] === k) || [])[1] || k.replace(/^(pot|cons):/, "");
@@ -571,7 +577,7 @@ const B_LAB = { always: "Always", some: "Sometimes", never: "Off" };
 function drawBuffs() {
   drawPick();
   const rows = buffRows();
-  const chip = (r) => { const st = bState(r.k); return `<button type="button" class="bchip" data-bcyc="${esc(r.k)}" data-st="${st}" title="${esc(r.fx || "")}"><b>${window.ptIc ? ptIc(r.n, "Consumable") : ""}${esc(r.n)}</b><small>${B_LAB[st]}</small></button>`; };
+  const chip = (r) => { const st = bState(r.k); return `<button type="button" class="bchip" data-bcyc="${esc(r.k)}" data-st="${st}" title="${esc(r.fx || "")}"><b>${window.ptIc ? (r.ic ? ptIc(r.ic[0], r.ic[1]) : ptIc(r.n, "Consumable")) : ""}${esc(r.n)}</b><small>${B_LAB[st]}</small></button>`; };
   const grps = [];
   rows.forEach((r) => { let g = grps.find((x) => x.n === r.grp); if (!g) grps.push((g = { n: r.grp, rows: [] })); g.rows.push(r); });
   const on = rows.filter((r) => bState(r.k) !== "never");

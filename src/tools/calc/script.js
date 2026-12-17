@@ -111,7 +111,7 @@ function compute(S0){const S=S0||window.S;
   else if(!S.noSun&&sunGear(S).length===1){const c=sunC(S);pile["Dig Speed"]+=.5*c;pile["Shake Speed"]+=.5*c}
   // Rhythmic shovel enchant at a full perfect-dig streak (assumed when ticked)
   if(rhyOn(S)){const [st,v]=STREAK[S.shEn];pile[st]+=v}
-  if(b.daily)pile.Luck+=1;if(b.dailyStr)pile["Dig Strength"]+=1;
+  if(b.daily)pile.Luck+=1;if(b.xmas)pile.Luck+=11;if(b.dailyStr)pile["Dig Strength"]+=1;
   if(b.empower){pile.Luck+=.4;pile.Capacity+=.4}
   if(b.egg){pile.Luck+=.5;pile.Capacity+=.5;pile["Modifier Boost"]+=.5;pile["Walk Speed"]+=.5}
   (S.cons||[]).forEach(cn=>{const c=CONS.find(x=>x.n===cn);if(c)Object.entries(c.p).forEach(([k,v])=>pile[k]+=v)});
@@ -122,7 +122,7 @@ function compute(S0){const S=S0||window.S;
   if(S.trinket==="Candy Cane Trinket")luckMult*=1.1;  // every other pan +20% luck (the pans between give +20% items, see panKept)
   let trk=null;if(TRROLL[S.trinket]){const cap=(base.Capacity+flat.Capacity)*(1+pile.Capacity),mb=(base["Modifier Boost"]+flat["Modifier Boost"])*(1+pile["Modifier Boost"]);
     trk=trkLuck(S.trinket,cap,mb,!!S.trkMax);if(S.trkFix!=null)trk.luck=S.trkFix;base.Luck+=trk.luck}
-  let ev=1;if(b.meteor)ev*=2;if(b.weather)ev*=1.5;
+  let ev=1;if(b.meteor)ev*=2;if(b.weather)ev*=1.5;if(b.luck4)ev*=4;
   const tot={};STATS.forEach(s=>{tot[s]=["Toughness","Inventory Size"].includes(s)?base[s]+flat[s]:(base[s]+flat[s])*(1+pile[s])});
   tot.Luck*=ev*luckMult;
   if(b.mbEv)tot["Modifier Boost"]*=1.5;
