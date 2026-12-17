@@ -1133,21 +1133,21 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   gap:8px;
 }
 :where(:root[data-tool]) .pt-mustot {
-  display:flex;
-  flex-wrap:wrap;
-  align-items:baseline;
-  gap:6px 14px;
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(max(150px, calc((100% - (var(--cols) - 1) * 22px) / var(--cols))), 1fr));
+  column-gap:22px;
+  row-gap:4px;
   margin:0 0 8px;
   padding:8px 10px;
   border:1px solid var(--line, rgba(127,127,127,.35));
   border-radius:8px;
   background:var(--panel);
 }
-:where(:root[data-tool]) .pt-mustot .lab {
-  font-weight:600;
-  margin-right:4px;
-}
 :where(:root[data-tool]) .pt-mustat {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:8px;
   white-space:nowrap;
 }
 :where(:root[data-tool]) .pt-mband {
@@ -19374,6 +19374,22 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   width:34px;
   height:34px;
   object-fit:contain;
+}
+/* all the runes (up to 5) on one line, side by side; narrow screens wrap them */
+:root[data-tool="bestbuild"] .bgrid2.runerow {
+  grid-template-columns:repeat(var(--n), minmax(0, 1fr));
+}
+:root[data-tool="bestbuild"] .runerow .bk {
+  gap:8px;
+  min-width:0;
+}
+:root[data-tool="bestbuild"] .runerow .bk > div:last-child {
+  min-width:0;
+}
+@media (max-width: 760px) {
+  :root[data-tool="bestbuild"] .bgrid2.runerow {
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+  }
 }
 :root[data-tool="bestbuild"] .bk.boost .lab { display:block; }
 :root[data-tool="bestbuild"] .bk.boost small { display:block; margin-top:2px; }

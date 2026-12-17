@@ -1524,7 +1524,7 @@ function boostsHTML(st, c, o = {}) {
         : !(c.runes || []).length
           ? "No runes to pick from. Mark the ones you have in What I have."
           : "No rune you can use helps this goal.";
-  let h = `<h3 class="sec">Runes</h3>${rs ? `<div class="bgrid2">${rs}</div>` : `<p class="hint">${noRune}</p>`}${rs && !kept && (c.runes || []).length > runes.length && runes.length < (c.runeSlots || 0) ? `<p class="hint">Nothing else helps this goal, so any rune can go in the other ${c.runeSlots - runes.length === 1 ? "slot" : c.runeSlots - runes.length + " slots"}.</p>` : ""}`;
+  let h = `<h3 class="sec">Runes</h3>${rs ? `<div class="bgrid2 runerow" style="--n:${runes.length}">${rs}</div>` : `<p class="hint">${noRune}</p>`}${rs && !kept && (c.runes || []).length > runes.length && runes.length < (c.runeSlots || 0) ? `<p class="hint">Nothing else helps this goal, so any rune can go in the other ${c.runeSlots - runes.length === 1 ? "slot" : c.runeSlots - runes.length + " slots"}.</p>` : ""}`;
   if (pageState.showCons === false) return h;
   const C = consumablesOf(st, c, false),
     gs = Object.fromEntries(
