@@ -1,63 +1,351 @@
 // used: what the four builds use when nothing is skipped (the first things offered to skip). names: everything a build could use
-const D0={
+const DEFAULT_DATA = {
   "used": [
-    "Accretion Disk", "Amethyst", "Ammonite Fossil", "Azuralite", "Blue Ice", "Borealite", "Canopic Gold",
-    "Catseye", "Coral", "Critical I", "Critical II", "Depleted Shard", "Diamond", "Dredge Master's Ring",
-    "Embalmer's Ring", "Emerald", "Excavating", "Feather of Ma'at", "Firefly Stone", "Flarebloom",
-    "Frostshard", "Golden Pearl", "Guardian Pendant", "Luminum", "Mercury", "Meteor Core", "Meteoric Iron",
-    "Mountain Climber", "Mystical", "Mythical", "Mythril", "Natron Salt", "Neodymium", "Nickel",
-    "Nomad's Compass", "Peridot", "Pharaoh's Pan", "Pharaoh's Shovel", "Platinum", "Prismara", "Purity",
-    "Pyrite", "Ring of Champions", "Ring of Ra", "Ring of the Stars", "Rose Gold", "Ruby", "Scarab Amber",
-    "Seashell", "Seeker's Mark", "Smoky Quartz", "Solitude", "Starcrusher", "Starlight Wings",
-    "Summit Seeker", "Sun's Gift", "Veteran", "Vortex Ring"
+    "Accretion Disk",
+    "Amethyst",
+    "Ammonite Fossil",
+    "Azuralite",
+    "Blue Ice",
+    "Borealite",
+    "Canopic Gold",
+    "Catseye",
+    "Coral",
+    "Critical I",
+    "Critical II",
+    "Depleted Shard",
+    "Diamond",
+    "Dredge Master's Ring",
+    "Embalmer's Ring",
+    "Emerald",
+    "Excavating",
+    "Feather of Ma'at",
+    "Firefly Stone",
+    "Flarebloom",
+    "Frostshard",
+    "Golden Pearl",
+    "Guardian Pendant",
+    "Luminum",
+    "Mercury",
+    "Meteor Core",
+    "Meteoric Iron",
+    "Mountain Climber",
+    "Mystical",
+    "Mythical",
+    "Mythril",
+    "Natron Salt",
+    "Neodymium",
+    "Nickel",
+    "Nomad's Compass",
+    "Peridot",
+    "Pharaoh's Pan",
+    "Pharaoh's Shovel",
+    "Platinum",
+    "Prismara",
+    "Purity",
+    "Pyrite",
+    "Ring of Champions",
+    "Ring of Ra",
+    "Ring of the Stars",
+    "Rose Gold",
+    "Ruby",
+    "Scarab Amber",
+    "Seashell",
+    "Seeker's Mark",
+    "Smoky Quartz",
+    "Solitude",
+    "Starcrusher",
+    "Starlight Wings",
+    "Summit Seeker",
+    "Sun's Gift",
+    "Veteran",
+    "Vortex Ring",
   ],
   "names": [
-    "Abyssal", "Abyssal Pan", "Abyssal Shovel", "Accretion Disk", "Adamantine", "Aetherite", "Aetherium",
-    "Agate", "Alchemist's Crucible", "Amber", "Amethyst", "Amethyst Pendant", "Ammonite Fossil",
-    "Amulet of Life", "Annihilation I", "Annihilation II", "Annihilation III", "Antlers of Life",
-    "Apocalypse Bringer", "Aquamarine", "Ashvein", "Astral Spore", "Aurora Pan", "Aurorite", "Azuralite",
-    "Beach Umbrella", "Bismuth", "Blessed", "Blightflow Pan", "Bloodstone", "Blue Faience", "Blue Ice",
-    "Bone", "Boosting", "Borealite", "Bunny", "Calibrator", "Canopic Gold", "Catseye", "Celestial Rings",
-    "Celestium", "Chrysoberyl", "Cinnabar", "Clockwork", "Cobalt", "Copper", "Coral", "Cosmic", "Critical I",
-    "Critical II", "Crown", "Cryogenic Preserver", "Cryonic Artifact", "Crystal Touch", "Cursed",
-    "Depleted Shard", "Destructive", "Devouring", "Diamond", "Diamond Pan", "Diamond Shovel",
-    "Dinosaur Skull", "Diopside", "Discovery", "Divine", "Divine Shovel", "Dragon Bone", "Dragon Claw",
-    "Dragonflame Pan", "Dragonflame Shovel", "Dredge Master's Ring", "Duplicator", "Earthbreaker", "Electrum",
-    "Embalmer's Ring", "Embalmer's Salt", "Emerald", "Equalizer", "Eternal Lotus", "Eternity", "Eternium",
-    "Excalibur", "Excavating", "Explorer", "Eye of Fire", "Eye of the Sands", "Feather of Ma'at", "Fire Opal",
-    "Firefly Stone", "Flarebloom", "Forceful", "Fossilized Crown", "Fossilized Pan", "Fossilized Shovel",
-    "Frostbite Pan", "Frostshard", "Frostthorn Pendant", "Garden Glove", "Geothermal", "Gigantic",
-    "Glacial Quartz", "Gloomberry", "Gloomcap", "Glowberry", "Glowing", "Glowmoss", "Gold", "Gold Ring",
-    "Golden Chalice", "Golden Pan", "Golden Pearl", "Golden Shovel", "Gravity Coil", "Greedy",
-    "Guardian Pendant", "Guiding Light", "Heart Scarab", "Heart of the Ocean", "Helm of the Round",
-    "Hyperspeed", "Icebreaker", "Inferlume", "Infernal", "Iridium", "Iron Shovel", "Irregular", "Jade",
-    "Jade Armband", "Jasper", "Key of Life", "Lapis Armband", "Lapis Lazuli", "Lava Lantern",
-    "Lifetouched Pan", "Lifetouched Shovel", "Lightkeeper's Ring", "Lightshard", "Lucky", "Luminum",
-    "Lunar Mask", "Magnetic Pan", "Malachite", "Mass Accumulator", "Mass Reactor", "Mastered", "Mercury",
-    "Metal Pan", "Meteor Core", "Meteor Ring", "Meteoric Gold", "Meteoric Iron", "Meteoric Pan",
-    "Meteoric Shovel", "Midas", "Moon Ring", "Moonstone", "Mountain Climber", "Mystical", "Mythical",
-    "Mythril", "Mythril Ring", "Natron Salt", "Nebula Pan", "Nemes of the Pharaoh", "Neodymium", "Nickel",
-    "Nomad's Compass", "Non Euclidean", "Obsidian", "Obsidian Pan", "Obsidian Shovel", "Onyx", "Opal",
-    "Opal Amulet", "Osmium", "Otherworldly Ring", "Overdrive", "Painite", "Palladium", "Pearl",
-    "Pearl Necklace", "Peridot", "Pharaoh's Pan", "Pharaoh's Shovel", "Phoenix Heart", "Phoenix Wings",
-    "Pink Diamond", "Plastic Pan", "Platinum", "Prismara", "Prismatic", "Prismatic Star", "Purifying Ring",
-    "Purity", "Pyrelith", "Pyrite", "Pyronium", "Radiant Gold", "Radium", "Red Beryl", "Reinforced Shovel",
-    "Rhythmic", "Ring of Champions", "Ring of Ra", "Ring of Thorns", "Ring of the Stars", "Rose Gold",
-    "Royal Federation Crown", "Ruby", "Ruby Ring", "Rusty Pan", "Rusty Shovel", "Sandsteel", "Sapphire",
-    "Scarab Amber", "Scarab Signet", "Seashell", "Seeker's Mark", "Selenite", "Senet Die", "Silver",
-    "Silver Clamshell", "Silver Pan", "Silver Shovel", "Singularity I", "Singularity II", "Singularium",
-    "Sky Iron", "Smoke Ring", "Smoky Quartz", "Solar Ring", "Solarium", "Solitude", "Specterite",
-    "Speed Coil", "Speed I", "Star Garnet", "Starcrusher", "Starlight Wings", "Starpiercer", "Starshine",
-    "Starstruck", "Steel Shovel", "Strong", "Summit Seeker", "Sun's Gift", "Sunblessed", "Sunstone", "Swift",
-    "Synergized", "Tempered", "The Excavator", "Timelocked Soul", "Titanic", "Titanium", "Titanium Ring",
-    "Tombstone", "Topaz", "Topaz Necklace", "Toughened", "Tourmaline", "Treasure Hunter", "Umbrite",
-    "Umbrite Ring", "Unstable", "Uranium", "Ushabti", "Venomshank", "Venomspade Shovel", "Veteran",
-    "Vineheart", "Void Touched", "Volcanic", "Volcanic Core", "Volcanic Key", "Vortessence", "Vortex Ring",
-    "Well Balanced", "Worldshaker", "Wormhole", "Zircon"
+    "Abyssal",
+    "Abyssal Pan",
+    "Abyssal Shovel",
+    "Accretion Disk",
+    "Adamantine",
+    "Aetherite",
+    "Aetherium",
+    "Agate",
+    "Alchemist's Crucible",
+    "Amber",
+    "Amethyst",
+    "Amethyst Pendant",
+    "Ammonite Fossil",
+    "Amulet of Life",
+    "Annihilation I",
+    "Annihilation II",
+    "Annihilation III",
+    "Antlers of Life",
+    "Apocalypse Bringer",
+    "Aquamarine",
+    "Ashvein",
+    "Astral Spore",
+    "Aurora Pan",
+    "Aurorite",
+    "Azuralite",
+    "Beach Umbrella",
+    "Bismuth",
+    "Blessed",
+    "Blightflow Pan",
+    "Bloodstone",
+    "Blue Faience",
+    "Blue Ice",
+    "Bone",
+    "Boosting",
+    "Borealite",
+    "Bunny",
+    "Calibrator",
+    "Canopic Gold",
+    "Catseye",
+    "Celestial Rings",
+    "Celestium",
+    "Chrysoberyl",
+    "Cinnabar",
+    "Clockwork",
+    "Cobalt",
+    "Copper",
+    "Coral",
+    "Cosmic",
+    "Critical I",
+    "Critical II",
+    "Crown",
+    "Cryogenic Preserver",
+    "Cryonic Artifact",
+    "Crystal Touch",
+    "Cursed",
+    "Depleted Shard",
+    "Destructive",
+    "Devouring",
+    "Diamond",
+    "Diamond Pan",
+    "Diamond Shovel",
+    "Dinosaur Skull",
+    "Diopside",
+    "Discovery",
+    "Divine",
+    "Divine Shovel",
+    "Dragon Bone",
+    "Dragon Claw",
+    "Dragonflame Pan",
+    "Dragonflame Shovel",
+    "Dredge Master's Ring",
+    "Duplicator",
+    "Earthbreaker",
+    "Electrum",
+    "Embalmer's Ring",
+    "Embalmer's Salt",
+    "Emerald",
+    "Equalizer",
+    "Eternal Lotus",
+    "Eternity",
+    "Eternium",
+    "Excalibur",
+    "Excavating",
+    "Explorer",
+    "Eye of Fire",
+    "Eye of the Sands",
+    "Feather of Ma'at",
+    "Fire Opal",
+    "Firefly Stone",
+    "Flarebloom",
+    "Forceful",
+    "Fossilized Crown",
+    "Fossilized Pan",
+    "Fossilized Shovel",
+    "Frostbite Pan",
+    "Frostshard",
+    "Frostthorn Pendant",
+    "Garden Glove",
+    "Geothermal",
+    "Gigantic",
+    "Glacial Quartz",
+    "Gloomberry",
+    "Gloomcap",
+    "Glowberry",
+    "Glowing",
+    "Glowmoss",
+    "Gold",
+    "Gold Ring",
+    "Golden Chalice",
+    "Golden Pan",
+    "Golden Pearl",
+    "Golden Shovel",
+    "Gravity Coil",
+    "Greedy",
+    "Guardian Pendant",
+    "Guiding Light",
+    "Heart Scarab",
+    "Heart of the Ocean",
+    "Helm of the Round",
+    "Hyperspeed",
+    "Icebreaker",
+    "Inferlume",
+    "Infernal",
+    "Iridium",
+    "Iron Shovel",
+    "Irregular",
+    "Jade",
+    "Jade Armband",
+    "Jasper",
+    "Key of Life",
+    "Lapis Armband",
+    "Lapis Lazuli",
+    "Lava Lantern",
+    "Lifetouched Pan",
+    "Lifetouched Shovel",
+    "Lightkeeper's Ring",
+    "Lightshard",
+    "Lucky",
+    "Luminum",
+    "Lunar Mask",
+    "Magnetic Pan",
+    "Malachite",
+    "Mass Accumulator",
+    "Mass Reactor",
+    "Mastered",
+    "Mercury",
+    "Metal Pan",
+    "Meteor Core",
+    "Meteor Ring",
+    "Meteoric Gold",
+    "Meteoric Iron",
+    "Meteoric Pan",
+    "Meteoric Shovel",
+    "Midas",
+    "Moon Ring",
+    "Moonstone",
+    "Mountain Climber",
+    "Mystical",
+    "Mythical",
+    "Mythril",
+    "Mythril Ring",
+    "Natron Salt",
+    "Nebula Pan",
+    "Nemes of the Pharaoh",
+    "Neodymium",
+    "Nickel",
+    "Nomad's Compass",
+    "Non Euclidean",
+    "Obsidian",
+    "Obsidian Pan",
+    "Obsidian Shovel",
+    "Onyx",
+    "Opal",
+    "Opal Amulet",
+    "Osmium",
+    "Otherworldly Ring",
+    "Overdrive",
+    "Painite",
+    "Palladium",
+    "Pearl",
+    "Pearl Necklace",
+    "Peridot",
+    "Pharaoh's Pan",
+    "Pharaoh's Shovel",
+    "Phoenix Heart",
+    "Phoenix Wings",
+    "Pink Diamond",
+    "Plastic Pan",
+    "Platinum",
+    "Prismara",
+    "Prismatic",
+    "Prismatic Star",
+    "Purifying Ring",
+    "Purity",
+    "Pyrelith",
+    "Pyrite",
+    "Pyronium",
+    "Radiant Gold",
+    "Radium",
+    "Red Beryl",
+    "Reinforced Shovel",
+    "Rhythmic",
+    "Ring of Champions",
+    "Ring of Ra",
+    "Ring of Thorns",
+    "Ring of the Stars",
+    "Rose Gold",
+    "Royal Federation Crown",
+    "Ruby",
+    "Ruby Ring",
+    "Rusty Pan",
+    "Rusty Shovel",
+    "Sandsteel",
+    "Sapphire",
+    "Scarab Amber",
+    "Scarab Signet",
+    "Seashell",
+    "Seeker's Mark",
+    "Selenite",
+    "Senet Die",
+    "Silver",
+    "Silver Clamshell",
+    "Silver Pan",
+    "Silver Shovel",
+    "Singularity I",
+    "Singularity II",
+    "Singularium",
+    "Sky Iron",
+    "Smoke Ring",
+    "Smoky Quartz",
+    "Solar Ring",
+    "Solarium",
+    "Solitude",
+    "Specterite",
+    "Speed Coil",
+    "Speed I",
+    "Star Garnet",
+    "Starcrusher",
+    "Starlight Wings",
+    "Starpiercer",
+    "Starshine",
+    "Starstruck",
+    "Steel Shovel",
+    "Strong",
+    "Summit Seeker",
+    "Sun's Gift",
+    "Sunblessed",
+    "Sunstone",
+    "Swift",
+    "Synergized",
+    "Tempered",
+    "The Excavator",
+    "Timelocked Soul",
+    "Titanic",
+    "Titanium",
+    "Titanium Ring",
+    "Tombstone",
+    "Topaz",
+    "Topaz Necklace",
+    "Toughened",
+    "Tourmaline",
+    "Treasure Hunter",
+    "Umbrite",
+    "Umbrite Ring",
+    "Unstable",
+    "Uranium",
+    "Ushabti",
+    "Venomshank",
+    "Venomspade Shovel",
+    "Veteran",
+    "Vineheart",
+    "Void Touched",
+    "Volcanic",
+    "Volcanic Core",
+    "Volcanic Key",
+    "Vortessence",
+    "Vortex Ring",
+    "Well Balanced",
+    "Worldshaker",
+    "Wormhole",
+    "Zircon",
   ],
-  "skip": []
+  "skip": [],
 };
-const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (uses the toolkit's own models)
+const HARNESS = `// Dredge analysis harness, run inside the Build advisor frame (uses the toolkit's own models)
 (() => {
   const H = (window.H = {});
   H.ZONES = ["Rubble Creek Sands", "Rubble Creek Deposits", "Fortune River", "Fortune River Delta", "Sunset Beach", "Crystal Cavern River", "Azuralite Oasis", "Volcanic Sands", "Volcanic Springs", "Windswept Beach", "Magma Furnace", "Infernal Heart", "Frostbite River", "Frostbite Waterfall", "Frozen Peak", "Overgrown Grotto", "Deeproot Spring", "Enchanted Ruins", "Abyssal Depth", "Rotwood Swamp", "Fungal Marsh", "Timelocked Sanctuary", "Meteor Falls", "Starfall River", "Astral Caverns", "Sandstone Stream", "Mystic Floodplains", "Lifespring Oasis"];
@@ -65,7 +353,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   H.ORD = ["Exotic", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"];
   // every mineral that drops in the allowed deposits (variant spots like "(inside …)" left out)
   const seen = new Map();
-  H.ZONES.forEach((z) => fullList(z).forEach((x) => { if (!H.ASK[x.m.r]) return; if (!seen.has(x.m.n)) seen.set(x.m.n, { m: x.m, zs: [] }); seen.get(x.m.n).zs.push({ z, t: toughOf(z), f: effFn(z, x.m) }); }));
+  H.ZONES.forEach((z) => fullList(z).forEach((x) => { if (!H.ASK[x.m.r]) return; if (!seen.has(x.m.n)) seen.set(x.m.n, { m: x.m, zs: [] }); seen.get(x.m.n).zs.push({ z, t: toughOf(z), f: effectiveShare(z, x.m) }); }));
   H.MIN = [...seen.values()].filter((x) => x.zs.some((y) => y.f));
   H.MIN.forEach((x) => { x.zs = x.zs.filter((y) => y.f); x.n = x.m.n; x.r = x.m.r; x.N = H.ASK[x.r]; });
   // chance per mineral at luck L with the best luck cap below L (a cap of c counts as c × 0.56)
@@ -82,28 +370,28 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   H.enX = (st, r) => (st.shEn === "Excavating" && /^(Common|Uncommon|Rare)$/.test(r) ? 1 + 0.25 * 3 : 1) * (st.shEn === "Mythical" && /^(Mythic|Exotic)$/.test(r) ? 1.1 : 1);
   // game setup: furthest area, 8 rings (opt.rings in runAll2), 5 runes, hand panning; quests and experience
   H.setup = async (o) => {
-    const cw = await PW.ptCalcWin();
+    const cw = await parentWin.ptCalcWin();
     H.cw = cw; H.A = cw.ptAdv;
-    if (o.fresh) { const S0 = cw.S; Object.keys(S0).forEach((k) => delete S0[k]); Object.assign(S0, { pan: "Rusty Pan", shovel: "Rusty Shovel", slots: {}, mus: "board", b: {}, n: { friendTotem: -1, friends: 0, mastery: 0, flatLuck: 0, flatDig: 0 }, owned: false }); }
+    if (o.fresh) { const S0 = cw.setupState; Object.keys(S0).forEach((k) => delete S0[k]); Object.assign(S0, { pan: "Rusty Pan", shovel: "Rusty Shovel", slots: {}, mus: "board", b: {}, n: { friendTotem: -1, friends: 0, mastery: 0, flatLuck: 0, flatDig: 0 }, owned: false }); }
     ptInv.setProg({ top: "Sunscorched Desert", rings: 8, runes: 5, play: o.auto ? "auto" : "manual" });
-    cw.S.n.dredge = o.dredge ?? 500; cw.S.n.xp = o.xp ?? 10;
-    Object.assign(cw.S.b, { lighthouse: true, ancient: true, spirits: true, trader: true });
-    S.goal = "custom"; S.w = { Luck: 1, Capacity: 1, "Dig Strength": 1, "Shake Strength": 1, "Dig Speed": 1, "Shake Speed": 1 };
-    S.budget = "all"; S.gear = true; S.perfect = !!o.perfect; S.streak = !!o.perfect; S.pick = false; S.buffs = {}; S.rOneTap = false; S.must = []; S.lims = []; S.locks = {};
-    CUR = H.A.snapshot(); CUR.museumBoardCur = H.A.currentBoard();
+    cw.setupState.n.dredge = o.dredge ?? 500; cw.setupState.n.xp = o.xp ?? 10;
+    Object.assign(cw.setupState.b, { lighthouse: true, ancient: true, spirits: true, trader: true });
+    pageState.goal = "custom"; pageState.w = { Luck: 1, Capacity: 1, "Dig Strength": 1, "Shake Strength": 1, "Dig Speed": 1, "Shake Speed": 1 };
+    pageState.budget = "all"; pageState.gear = true; pageState.perfect = !!o.perfect; pageState.streak = !!o.perfect; pageState.pick = false; pageState.buffs = {}; pageState.rOneTap = false; pageState.must = []; pageState.lims = []; pageState.locks = {};
+    setupState = H.A.snapshot(); setupState.museumBoardCur = H.A.currentBoard();
   };
   // limited-time things are only used when asked (H.useLim)
   H.useLim = false;
   const LIMG = new Set(["Galactic Pan", "Pumpkin Pan", "Gingerbread Pan", "Rose Pan", "Galactic Shovel", "Pumpkin Shovel", "Candy Cane Shovel", "Cupid's Arrow", "Candy Cane Trinket"]);
   const limRegs = new Set(["Limited time"]);
-  const minLimited = (n) => { if (H.useLim) return false; const m = P.mins.find((x) => x.n === n); if (!m) return false; const rg = (m.ch || []).map((c) => (P.locs.find((l) => l.n === c[0] || l.n === baseLoc(c[0])) || {}).rg); return rg.length > 0 && rg.every((r) => limRegs.has(r)); };
-  H.limited = (n) => !H.useLim && (LIMG.has(n) || !!(EQB[n] && EQB[n].ev) || (GEARB[n] && limRegs.has((P.locs.find((l) => l.n === GEARB[n].location) || {}).rg)));
+  const minLimited = (n) => { if (H.useLim) return false; const m = gameData.mins.find((x) => x.n === n); if (!m) return false; const rg = (m.ch || []).map((c) => (gameData.locs.find((l) => l.n === c[0] || l.n === baseLoc(c[0])) || {}).rg); return rg.length > 0 && rg.every((r) => limRegs.has(r)); };
+  H.limited = (n) => !H.useLim && (LIMG.has(n) || !!(EQUIP_BY_NAME[n] && EQUIP_BY_NAME[n].ev) || (GEAR_BY_NAME[n] && limRegs.has((gameData.locs.find((l) => l.n === GEAR_BY_NAME[n].location) || {}).rg)));
   H.minLimited = minLimited;
   // engine config: anything in the game (limited-time only when asked); money potions always; totems when asked
   // stats a museum boost can help these builds with
   H.MUSE = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed", "Toughness"];
   H.cfg = (o) => {
-    const c = cfg("up", "always");
+    const c = searchConfig("up", "always");
     const sk = new Set(o.skip || []);
     const ok = (n) => !H.limited(n) && !sk.has(n);
     c.avail = ok; c.canNew = ok; c.availEn = o.en ? (n) => o.en.includes(n) && !sk.has(n) : (n) => !sk.has(n);
@@ -124,8 +412,8 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     // one enchanted pan and one enchanted shovel exist: a build either uses that piece (with its enchant) or another one with no enchant
     if (o.E) {
       const allow = [];
-      if (o.lockPan) { c.lock.pan = true; H.cw.S.pan = o.E.pan; H.cw.S.panEn = o.E.panEn; allow.push(o.E.panEn); }
-      if (o.lockSh) { c.lock.shovel = true; H.cw.S.shovel = o.E.shovel; H.cw.S.shEn = o.E.shEn; allow.push(o.E.shEn); }
+      if (o.lockPan) { c.lock.pan = true; H.cw.setupState.pan = o.E.pan; H.cw.setupState.panEn = o.E.panEn; allow.push(o.E.panEn); }
+      if (o.lockSh) { c.lock.shovel = true; H.cw.setupState.shovel = o.E.shovel; H.cw.setupState.shEn = o.E.shEn; allow.push(o.E.shEn); }
       if (o.exc && !sk.has("Excavating")) allow.push("Excavating");
       c.availEn = (n) => allow.includes(n);
       c.avail = (n) => ok(n) && !(!o.lockPan && n === o.E.pan) && !(!o.lockSh && n === o.E.shovel);
@@ -173,7 +461,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   // time-shared rate (sun rune half the time)
   H.rateC = (x, st, c, TV) => { TV = TV || H.tVariants(st, c); let r = 0, first = null; TV.forEach(([w, t]) => { const q = H.rate2(x, t, st); r += w * q.r; if (!first) first = q; }); return Object.assign({}, first, { r }); };
   // A group's score: minutes to finish every request in it (smaller is better). Same sums as rateC, but quick enough for the search:
-  // each mineral's best chance is kept in a table by luck (lukCurve's steps, straight lines between them), and the best pan to stop at
+  // each mineral's best chance is kept in a table by luck (luckCurve's steps, straight lines between them), and the best pan to stop at
   // is found once per build.
   const CS = CAPS.slice().sort((a, b) => a - b), CLS = { Common: 0, Uncommon: 0, Rare: 0, Epic: 1, Legendary: 1, Mythic: 2, Exotic: 2 }, GD = new WeakMap(), NL = 720;
   const tab = (y) => y.tab || (y.tab = Float64Array.from({ length: NL + 1 }, (_, k) => y.f(Math.exp(k / 40))));
@@ -200,7 +488,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   const pans = (t, st) => {
     const C = Math.max(1, t.Capacity), ds = digFill(t["Dig Strength"]), ss = Math.max(1e-9, t["Shake Strength"]), q = H.critQ(st), SS = Math.max(1, t["Shake Speed"]);
     const dt = 143.9 * Math.pow(Math.max(1, t["Dig Speed"]), -0.9324), sh = (442.88 + SS) / (23.514 * SS), I = [], S = [];
-    const add = (cap) => { const U = Math.ceil(cap), n = Math.ceil(cap / ds); I.push(panItems(cap)); S.push(Math.min(U, q <= 0 ? n : dq(q, Math.min(n, 2000))) * dt + Math.min(U, Math.ceil(cap / ss)) * sh + 1.15); };
+    const add = (cap) => { const U = Math.ceil(cap), n = Math.ceil(cap / ds); I.push(panItems(cap) * ptDupMult(t)); S.push(Math.min(U, q <= 0 ? n : dq(q, Math.min(n, 2000))) * dt + Math.min(U, Math.ceil(cap / ss)) * sh + 1.15); };
     add(C);
     for (let k = 1; k * ds < C && k <= 40; k++) add(Math.max(1, k * ds));
     for (let m = 1; m * ss < C && m <= 60; m++) add(Math.max(1, m * ss));
@@ -211,7 +499,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   H.groupMinC = (G, st, c, t0) => {
     const D = groupData(G), T = D.T, TV = H.tVariants(st, c, t0), sk = H.seekX(st), low = st.shEn === "Excavating" ? 1.75 : 1, hi = st.shEn === "Mythical" ? 1.1 : 1, tem = st.shEn === "Tempered";
     const W = TV.map(([w, t]) => {
-      const tg = +t.Toughness || 0, P = pans(t, st), L = effL(t, st), x = Math.min(NL - 1e-6, lukStep(L)), l = Math.floor(x);
+      const tg = +t.Toughness || 0, P = pans(t, st), L = effectiveLuck(t, st), x = Math.min(NL - 1e-6, luckStep(L)), l = Math.floor(x);
       let k = -1, n = 0; while (k + 1 < T.length && T[k + 1] <= tg) k++; while (n < CS.length && CS[n] < L) n++;
       return { w, k, n, l, f: x - l, F: tem ? T.map((z) => P(sk * (1 + 0.05 * Math.min(5, Math.max(0, tg - z))))) : [P(sk * low), P(sk), P(sk * hi)] };
     });
@@ -235,7 +523,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
 // ---- export: per build, per mineral, with the constants the spreadsheet needs to redo the chance ----
 (() => {
   const H = window.H;
-  // tieSpan pieces for a mineral in a zone (same as effFn)
+  // tieSpan pieces for a mineral in a zone (same as effectiveShare)
   H.consts = (z, m) => { const list = fullList(z).sort((a, b) => a.p - b.p); const tot = list.reduce((s, x) => s + x.p, 0); const x = list.find((y) => y.m === m); const [lo, hi, sn] = tieSpan(list, x, tot); return { lo, hi, sn, rb: rareBand(tot / x.p) }; };
   H.export = (st, o) => {
     const c = H.cfg(o);
@@ -244,7 +532,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     // luck per extra flat point: how luck moves with dredge quests / experience
     const st2 = Object.assign({}, st, { n: Object.assign({}, st.n, { dredge: (+st.n.dredge || 0) + 100 }) }); const M = (H.A.evalBuild(st2, c).Luck - tOn.Luck) / 300;
     const rows = H.MIN.map((x) => { const q = H.rateC(x, st, c, TV); const k = q.z ? H.consts(q.z, x.m) : {}; return { n: x.n, r: x.r, N: x.N, z: q.z, zt: q.z ? toughOf(q.z) : 0, cap: q.cap, p: q.p, items: q.items, sec: q.sec, r_: q.r, min: x.N / Math.max(1e-12, q.r), pans: x.N / Math.max(1e-12, q.p * q.items), k, digs: q.digs, shakes: q.shakes }; });
-    return { st: H.pick(st), stFull: st, tOn: H.totals(st, c), tOff: TV[1] ? (() => { const o2 = {}; ["Luck"].forEach((k) => (o2[k] = tOff[k])); return o2; })() : null, M, flat: { dredge: H.cw.S.n.dredge, xp: H.cw.S.n.xp }, dsX: H.dsX(st), seekX: H.seekX(st), items: panItems(tOn.Capacity), tempX: st.shEn === "Tempered", rows };
+    return { st: H.pick(st), stFull: st, tOn: H.totals(st, c), tOff: TV[1] ? (() => { const o2 = {}; ["Luck"].forEach((k) => (o2[k] = tOff[k])); return o2; })() : null, M, flat: { dredge: H.cw.setupState.n.dredge, xp: H.cw.setupState.n.xp }, dsX: H.dsX(st), seekX: H.seekX(st), items: panItems(tOn.Capacity), tempX: st.shEn === "Tempered", rows };
   };
 })();
 // ---- polish: where two choices are equally good for the goal, keep the one with more of the other stats ----
@@ -253,14 +541,14 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   H.polish = async (G, st, o) => {
     const c = H.cfg(o), A = H.A, clone = (x) => JSON.parse(JSON.stringify(x));
     const sec = (t) => { return ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed"].reduce((a, k) => a + Math.log(1 + Math.max(0, t[k] || 0)), 0); };
-    const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
+    const UNIQ = new Set(gameData.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
     const MUTS = A.mutNames().filter((m) => m !== "Festive" || H.useLim);
     const useful = H.MUSE;
-    const MODL = (P.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
-    const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
+    const MODL = (gameData.mods || []).filter((m) => m[0] === "None" || (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
+    const okMod = (n, u) => { try { return parentWin.ptModAllowed ? parentWin.ptModAllowed(n, u) : true; } catch (e) { return true; } };
     const MO = A.morder(), MS = A.mslots();
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u !== "None" && okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
-    const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
+    const MC = {}; MO.forEach((r) => { MC[r] = []; gameData.mins.filter((m) => m.r === r && c.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (u !== "None" && okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
+    const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = gameData.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < (H.nRings || 8));
     const copy = (x) => Object.assign({}, x, { slots: Object.assign({}, x.slots), museumBoard: Object.fromEntries(Object.entries(x.museumBoard || {}).map(([r, a]) => [r, a.slice()])) });
     let cur = clone(st), g0, s0; { const t = A.evalBuild(cur, c); g0 = H.groupMinC(G, cur, c, t); s0 = sec(t); }
@@ -269,7 +557,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
       for (let si = 0; si < SL.length; si++) { const [sk, , sl] = SL[si]; await H._y((pass + (si / SL.length) * 0.8) / 3); for (const n of POOL[sl]) for (const m of MUTS) { if (UNIQ.has(n) && Object.entries(cur.slots).some(([k2, v]) => k2 !== sk && v && v.n === n)) continue; const s = copy(cur); s.slots[sk] = { n, l: "6", m, q: 100 }; tryS(s); } }
       await H._y((pass + 0.8) / 3);
       for (const r of MO) for (let i = 0; i < MS[r]; i++) for (const p of MC[r]) { const used = new Set(Object.values(cur.museumBoard).flat().map((x) => x.m)); if (p.m !== "Any" && used.has(p.m) && cur.museumBoard[r][i].m !== p.m) continue; const s = copy(cur); s.museumBoard[r][i] = { m: p.m, u: p.u }; tryS(s); }
-      for (const n of ["", ...((P.x2 || {}).trinkets || []).map((t) => t.n).filter(c.avail)]) tryS(Object.assign(copy(cur), { trinket: n }));
+      for (const n of ["", ...((gameData.x2 || {}).trinkets || []).map((t) => t.n).filter(c.avail)]) tryS(Object.assign(copy(cur), { trinket: n }));
     }
     return { st: cur, min: g0 };
   };
@@ -287,10 +575,10 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const A = H.A, clone = (x) => JSON.parse(JSON.stringify(x));
     const cs = list.map(([, o]) => H.cfg(o));
     const useful = H.MUSE;
-    const MODL = (P.mods || []).filter((m) => (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
-    const okMod = (n, u) => { try { return PW.ptModAllowed ? PW.ptModAllowed(n, u) : true; } catch (e) { return true; } };
+    const MODL = (gameData.mods || []).filter((m) => (m[1] || []).some((k) => useful.includes(k))).map((m) => m[0]);
+    const okMod = (n, u) => { try { return parentWin.ptModAllowed ? parentWin.ptModAllowed(n, u) : true; } catch (e) { return true; } };
     const MO = A.morder(), MS = A.mslots(), c0 = cs[0];
-    const MC = {}; MO.forEach((r) => { MC[r] = []; P.mins.filter((m) => m.r === r && c0.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c0.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
+    const MC = {}; MO.forEach((r) => { MC[r] = []; gameData.mins.filter((m) => m.r === r && c0.musAvail(m.n) && m.mu && m.mu.b && m.mu.b.some(([k]) => useful.includes(k))).forEach((m) => MODL.forEach((u) => { if (okMod(m.n, u)) MC[r].push({ m: m.n, u }); })); A.anyMods(r, c0.musAvail).filter((u) => MODL.includes(u)).forEach((u) => MC[r].push({ m: "Any", u })); });
     const sts = list.map(([st]) => clone(st));
     let board = clone(sts[0].museumBoard);
     MO.forEach((r) => { board[r] = board[r] || []; while (board[r].length < MS[r]) board[r].push({ m: "Any", u: "None" }); });
@@ -390,7 +678,7 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const b2 = await one("2", H.group({}, (st, c, t) => g0(G2, st, c, t)), o2, N);
     const b3 = await one("3", H.group({ luck: 100000 }, (st, c, t) => g0(G3, st, c, t)), o3, 2 * N);
     // build 4: Commons to Rares on a second shovel with Excavating, never Lifespring Oasis
-    const shovels = P.gear.shovels.map((x) => x.name).filter((n) => n !== E.shovel && !H.limited(n) && !skip.includes(n));
+    const shovels = gameData.gear.shovels.map((x) => x.name).filter((n) => n !== E.shovel && !H.limited(n) && !skip.includes(n));
     const XE = skip.includes("Excavating") ? "" : "Excavating"; let S2 = { shovel: "Starcrusher", shEn: XE }, b4base = 3 * N;
     if (!shovels.includes(S2.shovel)) S2.shovel = shovels[0];
     const L4 = { luck: 25000 };
@@ -436,10 +724,10 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
   H._fc = new WeakMap();
   H.rate2 = (x, t, st) => {
     // the pan-time options only depend on the stats and runes, so they're worked out once per set of stats, not once per mineral
-    let K = H._fc.get(t); if (!K || K.st !== st) { K = { st, L: effL(t, st), F: H.fills(t).map((cap) => { const t2 = cap === t.Capacity ? t : Object.assign({}, t, { Capacity: cap }); return { t2, sec: H.panTime2(t2, st), ed: H.expDigs(t2, st), sh: shakesOf(t2), pi: panItems(cap) }; }) }; H._fc.set(t, K); }
+    let K = H._fc.get(t); if (!K || K.st !== st) { K = { st, L: effectiveLuck(t, st), F: H.fills(t).map((cap) => { const t2 = cap === t.Capacity ? t : Object.assign({}, t, { Capacity: cap }); return { t2, sec: H.panTime2(t2, st), ed: H.expDigs(t2, st), sh: shakesOf(t2), pi: panItems(cap) * ptDupMult(t) }; }) }; H._fc.set(t, K); }
     const L = K.L, F = K.F;
     let b = null;
-    x.zs.forEach((y) => { if (y.t > (t.Toughness || 0) || (H.noZ && H.noZ.includes(y.z))) return; const pc = H.pcap(y.f, L); const mult = temperedX(st, t, y.z) * H.enX(st, x.r) * H.seekX(st);
+    x.zs.forEach((y) => { if (y.t > (t.Toughness || 0) || (H.noZ && H.noZ.includes(y.z))) return; const pc = H.pcap(y.f, L); const mult = temperedMultiplier(st, t, y.z) * H.enX(st, x.r) * H.seekX(st);
       F.forEach((f) => { const items = panKept(f.pi * mult, st && st.trinket); const r = (pc.p * items * 60) / f.sec; if (!b || r > b.r * (1 + 1e-9)) b = { r, z: y.z, cap: pc.cap, p: pc.p, items, sec: f.sec, digs: f.ed, shakes: f.sh }; }); });
     return b || { r: 1e-12, z: "", cap: 0, p: 0, items: 0, sec: H.panTime2(t, st), digs: 0, shakes: 0 };
   };
@@ -456,8 +744,8 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
     const S0 = stats(st);
     const diff = (s2) => { const S1 = stats(s2); return { alt: null, loss: +(100 * (real(s2) / base - 1)).toFixed(2), brk: brk(s2), v: S0.map((a, i) => { const b = S1[i]; return { lab: a.lab, L: +(100 * (a.L / Math.max(1, b.L) - 1)).toFixed(1), C: +(100 * (a.C / Math.max(1, b.C) - 1)).toFixed(1), dd: +(b.d - a.d).toFixed(2), ds: b.sh - a.sh, sec: +(b.sec - a.sec).toFixed(3), sp: +(100 * (b.sec / a.sec - 1)).toFixed(1), it: +(100 * (a.it / Math.max(1e-9, b.it) - 1)).toFixed(1), T: Math.round(a.T - b.T) }; }) }; };
     const MUTS = A.mutNames().filter((m) => m !== "Festive" || H.useLim);
-    const UNIQ = new Set(P.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
-    const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = P.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
+    const UNIQ = new Set(gameData.equip.filter((x) => /only one can be worn/i.test(x.d || "")).map((x) => x.n));
+    const POOL = {}; ["Necklace", "Charm", "Ring"].forEach((sl) => (POOL[sl] = gameData.equip.filter((x) => x.slot === sl && c.avail(x.n)).map((x) => x.n)));
     const SL = A.slotDefs().filter(([k, , s]) => s !== "Ring" || +k.slice(1) < (H.nRings || 8));
     const out = { slots: {}, runes: {}, trinket: null };
     for (let si = 0; si < SL.length; si++) {
@@ -482,15 +770,15 @@ const HARNESS=`// Dredge analysis harness, run inside the Build advisor frame (u
       if (best) out.runes[R[i]] = Object.assign(diff(best.s2, best.v), { alt: best.r });
     }
     await H._y((SL.length + 5) / (SL.length + 6));
-    { let best = null; for (const n of ["", ...((P.x2 || {}).trinkets || []).map((t) => t.n).filter(c.avail)]) { if (n === st.trinket) continue; const s2 = Object.assign(clone(st), { trinket: n }); const v = cost(s2); if (!best || v < best.v) best = { n, v, s2 }; }
+    { let best = null; for (const n of ["", ...((gameData.x2 || {}).trinkets || []).map((t) => t.n).filter(c.avail)]) { if (n === st.trinket) continue; const s2 = Object.assign(clone(st), { trinket: n }); const v = cost(s2); if (!best || v < best.v) best = { n, v, s2 }; }
       if (best && st.trinket) out.trinket = Object.assign(diff(best.s2, best.v), { alt: best.n || "No trinket" }); }
     // pan, shovel and their enchants: another pan or shovel keeps the enchant (you'd enchant whichever one you have)
-    const cf = H.cfg({ skip, totems: o.totems }), EN = P.ench;
+    const cf = H.cfg({ skip, totems: o.totems }), EN = gameData.ench;
     const tools = (key, names) => { let best = null; for (const n of names) { if (n === st[key]) continue; const s2 = Object.assign(clone(st), { [key]: n }); const v = cost(s2); if (!best || v < best.v) best = { n, v, s2 }; } return best ? Object.assign(diff(best.s2, best.v), { alt: best.n || "No enchant" }) : null; };
     out.tools = {
-      pan: tools("pan", P.gear.pans.map((x) => x.name).filter(cf.avail)),
+      pan: tools("pan", gameData.gear.pans.map((x) => x.name).filter(cf.avail)),
       panEn: tools("panEn", ["", ...EN.pan.map((x) => x.n).filter(cf.availEn)]),
-      shovel: o.lockSh || !ex ? tools("shovel", P.gear.shovels.map((x) => x.name).filter((n) => cf.avail(n) && (!ex || n !== ex.S2.shovel))) : null,
+      shovel: o.lockSh || !ex ? tools("shovel", gameData.gear.shovels.map((x) => x.name).filter((n) => cf.avail(n) && (!ex || n !== ex.S2.shovel))) : null,
       shEn: tools("shEn", ["", ...EN.shovel.map((x) => x.n).filter((n) => cf.availEn(n) && !["Rhythmic", "Non Euclidean", "Excavating"].includes(n))]),
     };
     // build 2's second shovel: the next best shovel to put Excavating on

@@ -22,7 +22,10 @@ function ptInputGuard() {
   };
   // "130,000", "$1.5k" or "475%" as a number; NaN when it isn't one
   const read = (text) => {
-    let s = String(text).trim().toLowerCase().replace(/[$%×\s]/g, "");
+    let s = String(text)
+      .trim()
+      .toLowerCase()
+      .replace(/[$%×\s]/g, "");
     if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
     else s = s.replace(/^(-?\d+),(\d+)/, "$1.$2");
     const m = s.match(/^(-?\d*\.?\d+)([kmb]?)$/);
@@ -32,9 +35,10 @@ function ptInputGuard() {
   addEventListener(
     "beforeinput",
     (e) => {
-      if (isNum(e.target) && e.inputType === "insertText" && e.data && bad(e.target, e.data)) e.preventDefault();
+      if (isNum(e.target) && e.inputType === "insertText" && e.data && bad(e.target, e.data))
+        e.preventDefault();
     },
-    true
+    true,
   );
   const fire = (t) => t.dispatchEvent(new Event("input", { bubbles: true }));
   addEventListener(
@@ -48,7 +52,7 @@ function ptInputGuard() {
       t.value = whole(t) ? Math.round(n) : n;
       fire(t);
     },
-    true
+    true,
   );
   addEventListener(
     "input",
@@ -60,7 +64,7 @@ function ptInputGuard() {
         window.ptSay(`The highest this box takes is ${nice(hi(t))}`);
       } else if (lo(t) <= 0 && +t.value < lo(t)) t.value = lo(t);
     },
-    true
+    true,
   );
   // the lowest and the rounding wait until you leave the box, so typing "0." or the first digit isn't interrupted
   addEventListener(
@@ -80,6 +84,6 @@ function ptInputGuard() {
       t.value = v;
       fire(t);
     },
-    true
+    true,
   );
 }

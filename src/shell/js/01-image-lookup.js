@@ -12,7 +12,8 @@ for (const [k, u] of Object.entries(PT_IMG)) {
 }
 window.ptImgWho = (u) => PT_WHO[u] || null;
 // every enchant book looks the same in the game, so they share one picture
-window.ptIcon = (kind, name) => PT_IMG[kind + ": " + (kind === "Relic" ? name.replace(/^\w+ (?=Enchant Book$)/, "") : name)] || "";
+window.ptIcon = (kind, name) =>
+  PT_IMG[kind + ": " + (kind === "Relic" ? name.replace(/^\w+ (?=Enchant Book$)/, "") : name)] || "";
 window.ptBig = (u) => {
   const w = PT_WHO[u];
   return (w && PT_IMG[w.kind + ": " + w.name + " (big)"]) || u;

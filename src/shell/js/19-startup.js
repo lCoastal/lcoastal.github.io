@@ -45,7 +45,13 @@ else show(ptReload && TOOLS[ptLast] ? ptLast : "bestbuild");
 // keep a copy for offline use (sw.js, next to index.html). Only on the real site or a local test server:
 // service workers need https (or localhost), and other hosts showing this page have their own rules.
 try {
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1") && !window.hostBridge)
+  if (
+    "serviceWorker" in navigator &&
+    (location.protocol === "https:" ||
+      location.hostname === "localhost" ||
+      location.hostname === "127.0.0.1") &&
+    !window.hostBridge
+  )
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 } catch (e) {}
 window.addEventListener("hashchange", () => {

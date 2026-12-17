@@ -12,27 +12,29 @@ const navImg = (src) => {
 };
 // pinned and recently used tools, at the top of the menu (kept per browser)
 // Home and Settings (g-more) aren't listed: Home is the button at the top of the menu, Settings the gear in the top bar
-const ENTRIES = GROUPS.filter((g) => g[0] !== "g-more").flatMap((g) => g[4]).filter((x) => LIST.some((t) => t.id === x[0]));
-const entKey = (x) => x[0] + (x[2] ? ":" + x[2] : "");
-const entByKey = (k) => ENTRIES.find((x) => entKey(x) === k);
-const ldKeys = (k) => {
+const ENTRIES = GROUPS.filter((g) => g[0] !== "g-more")
+  .flatMap((g) => g[4])
+  .filter((x) => LIST.some((t) => t.id === x[0]));
+const entryKey = (x) => x[0] + (x[2] ? ":" + x[2] : "");
+const entryByKey = (k) => ENTRIES.find((x) => entryKey(x) === k);
+const loadKeys = (k) => {
   try {
     const v = JSON.parse(localStorage.getItem(k) || "[]");
-    return Array.isArray(v) ? [...new Set(v.map((x) => PT_MOVED[x] || x))].filter(entByKey) : [];
+    return Array.isArray(v) ? [...new Set(v.map((x) => PT_MOVED[x] || x))].filter(entryByKey) : [];
   } catch (e) {
     return [];
   }
 };
-const svKeys = (k, v) => {
+const saveKeys = (k, v) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
   } catch (e) {}
 };
-let PINS = ldKeys("pt-pins"),
-  RTOOLS = ldKeys("pt-rtools");
-let CURNAV = ["", ""];
-const navHTML = (x, pinBtn) => {
-  const k = entKey(x),
+let PINS = loadKeys("pt-pins"),
+  recentTools = loadKeys("pt-rtools");
+let currentNav = ["", ""];
+const navItemHtml = (x, pinBtn) => {
+  const k = entryKey(x),
     pinned = PINS.includes(k),
     nm = entryName(x);
   return `<div class="navw"><button type="button" class="nav"${pinBtn ? ` id="nav-${x[0]}${x[2] ? "-" + x[2] : ""}"` : ""} data-go="${k}" data-tool="${x[0]}"${x[2] ? ` data-sub="${x[2]}"` : ""}><span class="ntx"><b>${nm}</b><span>${entryDesc(x)}</span></span></button><button type="button" class="pin${pinned ? " on" : ""}" data-pin="${k}" aria-pressed="${pinned}" aria-label="${pinned ? "Unpin" : "Pin"} ${nm}" title="${pinned ? "Unpin" : "Pin to the top"}">${pinned ? "★" : "☆"}</button></div>`;
@@ -48,35 +50,39 @@ function drawQuick() {
     const v = JSON.parse(localStorage.getItem("pt-settings") || "{}").rtools;
     if (v !== undefined && +v >= 0) lim = +v;
   } catch (e) {}
-  const visible = (k) => SET.nerdy || !researchTools.has(entByKey(k)[0]);
+  const visible = (k) => settings.nerdy || !researchTools.has(entryByKey(k)[0]);
   const pins = PINS.filter(visible);
-  const rec = RTOOLS.filter((k) => visible(k) && !PINS.includes(k)).slice(0, lim);
+  const rec = recentTools.filter((k) => visible(k) && !PINS.includes(k)).slice(0, lim);
   quick.hidden = !pins.length && !rec.length;
   quick.innerHTML =
-    (pins.length ? `<div class="dsec">Pinned</div>${pins.map((k) => navHTML(entByKey(k))).join("")}` : "") +
+    (pins.length
+      ? `<div class="dsec">Pinned</div>${pins.map((k) => navItemHtml(entryByKey(k))).join("")}`
+      : "") +
     (rec.length
-      ? `<div class="dsec">Recent tools<button type="button" class="rclr" data-rtclr>Clear</button></div>${rec.map((k) => navHTML(entByKey(k))).join("")}`
+      ? `<div class="dsec">Recent tools<button type="button" class="rclr" data-rtclr>Clear</button></div>${rec.map((k) => navItemHtml(entryByKey(k))).join("")}`
       : "");
   drawer.querySelectorAll("[data-pin]").forEach((b) => {
     const on = PINS.includes(b.dataset.pin),
-      nm = entryName(entByKey(b.dataset.pin));
+      nm = entryName(entryByKey(b.dataset.pin));
     b.classList.toggle("on", on);
     b.textContent = on ? "★" : "☆";
     b.setAttribute("aria-pressed", String(on));
     b.setAttribute("aria-label", (on ? "Unpin " : "Pin ") + nm);
     b.title = on ? "Unpin" : "Pin to the top";
   });
-  if (CURNAV[0] && typeof ptMarkNav === "function") ptMarkNav(CURNAV[0], CURNAV[1]);
+  if (currentNav[0] && typeof ptMarkNav === "function") ptMarkNav(currentNav[0], currentNav[1]);
 }
 window.ptToolSeen = (id, sub) => {
   if (id === "start") return;
-  CURNAV = [id, sub || ""];
-  const x = ENTRIES.find((e) => e[0] === id && (e[2] || "") === (sub || "")) || ENTRIES.find((e) => e[0] === id && (!e[2] || e[2] === sub));
+  currentNav = [id, sub || ""];
+  const x =
+    ENTRIES.find((e) => e[0] === id && (e[2] || "") === (sub || "")) ||
+    ENTRIES.find((e) => e[0] === id && (!e[2] || e[2] === sub));
   if (!x) return;
-  const k = entKey(x);
-  if (RTOOLS[0] === k) return;
-  RTOOLS = [k, ...RTOOLS.filter((r) => r !== k)].slice(0, 12);
-  svKeys("pt-rtools", RTOOLS);
+  const k = entryKey(x);
+  if (recentTools[0] === k) return;
+  recentTools = [k, ...recentTools.filter((r) => r !== k)].slice(0, 12);
+  saveKeys("pt-rtools", recentTools);
   drawQuick();
 };
 drawer.addEventListener("click", (e) => {
@@ -84,21 +90,23 @@ drawer.addEventListener("click", (e) => {
   if (p) {
     const k = p.dataset.pin;
     PINS = PINS.includes(k) ? PINS.filter((x) => x !== k) : [...PINS, k];
-    svKeys("pt-pins", PINS);
+    saveKeys("pt-pins", PINS);
     drawQuick();
-    const again = drawer.querySelector(`.navw:not(#quick .navw) [data-pin="${k}"]`) || drawer.querySelector(`[data-pin="${k}"]`);
+    const again =
+      drawer.querySelector(`.navw:not(#quick .navw) [data-pin="${k}"]`) ||
+      drawer.querySelector(`[data-pin="${k}"]`);
     if (!p.isConnected && again) again.focus();
     return;
   }
   if (e.target.closest("[data-rtclr]")) {
-    RTOOLS = [];
-    svKeys("pt-rtools", RTOOLS);
+    recentTools = [];
+    saveKeys("pt-rtools", recentTools);
     drawQuick();
     return;
   }
   const g = e.target.closest("[data-go]");
   if (!g) return;
-  const x = entByKey(g.dataset.go);
+  const x = entryByKey(g.dataset.go);
   if (!x) return;
   openHubTab(x[0], x[2]);
   closeMenu();
@@ -145,7 +153,7 @@ const pageOf = (id, sub) => {
 };
 const pageGo = (gid) => {
   const g = GROUPS.find((x) => x[0] === gid);
-  const last = RTOOLS.map(entByKey).find((x) => x && g[4].includes(x));
+  const last = recentTools.map(entryByKey).find((x) => x && g[4].includes(x));
   const x = last || g[4][0];
   if (x[2]) openHubTab(x[0], x[2]);
   else show(x[0]);
@@ -157,11 +165,16 @@ GROUPS.filter((x) => x[0] !== "g-more").forEach(([gid, title, col, tabs, items])
   g.className = "dgrp";
   g.id = gid;
   g.style.setProperty("--gc", "var(--muted)");
-  g.innerHTML = `<div class="dsec">${title}</div>` + items.filter((x) => ENTRIES.includes(x)).map((x) => navHTML(x, true)).join("");
+  g.innerHTML =
+    `<div class="dsec">${title}</div>` +
+    items
+      .filter((x) => ENTRIES.includes(x))
+      .map((x) => navItemHtml(x, true))
+      .join("");
   drawer.appendChild(g);
 });
 const researchTools = new Set(GROUPS.find(([id]) => id === "g-research")[4].map(([tool]) => tool));
 function syncResearchMenu() {
-  document.getElementById("g-research").hidden = !SET.nerdy;
+  document.getElementById("g-research").hidden = !settings.nerdy;
   drawQuick();
 }

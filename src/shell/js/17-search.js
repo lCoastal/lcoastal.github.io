@@ -1,18 +1,27 @@
 // search across everything
-const sIn = document.getElementById("sIn"),
-  sRes = document.getElementById("sRes"),
-  srch = document.getElementById("srch");
-const D = window.PTDATA;
-const IDX = [];
-const sNorm = (t) =>
+const searchInput = document.getElementById("sIn"),
+  searchResults = document.getElementById("sRes"),
+  searchBox = document.getElementById("srch");
+const gameData = window.PTDATA;
+const searchIndex = [];
+const normalizeSearch = (t) =>
   String(t || "")
     .toLowerCase()
     .replace(/[’‘`]/g, "'");
-const add = (name, type, sub, img, act, kw) =>
-  IDX.push({ name, lc: sNorm(name), type, sub, img, act, kw: kw ? sNorm(name + " " + sub + " " + kw).split(/[^a-z0-9%']+/) : null });
+const addEntry = (name, type, sub, img, act, kw) =>
+  searchIndex.push({
+    name,
+    lc: normalizeSearch(name),
+    type,
+    sub,
+    img,
+    act,
+    kw: kw ? normalizeSearch(name + " " + sub + " " + kw).split(/[^a-z0-9%']+/) : null,
+  });
 // words people use for what they want to do, so a goal finds the right tool
-const KW = {
-  bestbuild: "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band",
+const KEYWORDS = {
+  bestbuild:
+    "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band",
   calc: "stats stat panel total my stats luck capacity strength speed calculate what to upgrade next suggestions improve",
   moneymaker: "money maker make money best money build farming selling sell boost cash rich",
   rpm: "rolls per minute pans per minute digs shakes speed how fast time",
@@ -24,11 +33,13 @@ const KW = {
   minmuts: "modifier value worth sell price museum boost mineral mutation",
   weightrange: "weight heavy kg biggest smallest max weight size",
   sizefinder: "size boost need weight kg target heavy",
-  museumsize: "museum size chance percent finds size boost weight max boost solar magnifier solar flare volcanic eruption",
+  museumsize:
+    "museum size chance percent finds size boost weight max boost solar magnifier solar flare volcanic eruption",
   pansize: "pan size how many minerals per pan capacity fit",
   planner: "museum plan slots totals boosts",
   boosts: "museum boost each mineral max weight value",
-  museumcheck: "museum piece check display boost weight kg percent of max modifier mutation cosmic perfect treasured my mineral",
+  museumcheck:
+    "museum piece check display boost weight kg percent of max modifier mutation cosmic perfect treasured my mineral",
   museumfind: "best museum fill goal optimise optimize",
   museumopt: "improve museum better upgrade",
   farmroute: "farm route where to farm zones museum order",
@@ -48,8 +59,10 @@ const KW = {
   minerals: "mineral value price drop rate recipe",
   locations: "location zone area toughness where",
   loot: "chest chests treasure excavation excavations loot drop rewards pool",
-  "loot:chest": "chest chests treasure tomb sarcophagus cache royal gilded bronze loot drop rewards chance pool",
-  "loot:exc": "excavation excavations dig site geode loot drop rewards chance cost time archaeologist xp exp experience level levels leveling levelling",
+  "loot:chest":
+    "chest chests treasure tomb sarcophagus cache royal gilded bronze loot drop rewards chance pool",
+  "loot:exc":
+    "excavation excavations dig site geode loot drop rewards chance cost time archaeologist xp exp experience level levels leveling levelling",
   quests: "quest quests tracker steps xp exp experience level levels leveling levelling level up rewards",
   dredge: "dredge master requests where to pan luck cap",
   npcs: "npc who where quests",
@@ -57,7 +70,8 @@ const KW = {
   codes: "codes free redeem meteor shards money luck",
   catalysts: "catalyst catalysts mutation forge reroll material limited event halloween christmas",
   mechanics: "how it works explain mechanics luck capacity modifiers weight",
-  formulas: "formula formulas math equation digs shakes weight museum size reforge cost star quality chest chance",
+  formulas:
+    "formula formulas math equation digs shakes weight museum size reforge cost star quality chest chance",
   testlog: "tests evidence data proof",
   testdata: "check my data test verify",
   "items:pot": "potion potions buff effect duration",
@@ -70,35 +84,57 @@ const KW = {
   settings: "settings theme dark light colour color stats reset",
 };
 
-D.mins.forEach((m) => add(m.n, "Mineral", m.r, m.ic, () => ptOpen("mineral", m.n)));
-D.equip.forEach((x) =>
-  add(x.n, "Equipment", x.r + " " + x.slot, D.eimg[x.img], () => callTool("equipment", "ptOpenItem", x.n)),
+gameData.mins.forEach((m) => addEntry(m.n, "Mineral", m.r, m.ic, () => ptOpen("mineral", m.n)));
+gameData.equip.forEach((x) =>
+  addEntry(x.n, "Equipment", x.r + " " + x.slot, gameData.eimg[x.img], () =>
+    callTool("equipment", "ptOpenItem", x.n),
+  ),
 );
 [
   ["pans", "Pan"],
   ["shovels", "Shovel"],
   ["sluices", "Sluice"],
 ].forEach(([k, t]) =>
-  D.gear[k].forEach((x) => add(x.name, t, x.location, D.gear.img[x.image], () => callTool("gear", "ptOpenGear", k, x.name))),
+  gameData.gear[k].forEach((x) =>
+    addEntry(x.name, t, x.location, gameData.gear.img[x.image], () =>
+      callTool("gear", "ptOpenGear", k, x.name),
+    ),
+  ),
 );
-D.locs.forEach((l) =>
-  add(l.n, "Location", l.rg + (l.t !== "None" ? ", toughness " + l.t : ""), "", () => ptOpen("location", l.n)),
+gameData.locs.forEach((l) =>
+  addEntry(l.n, "Location", l.rg + (l.t !== "None" ? ", toughness " + l.t : ""), "", () =>
+    ptOpen("location", l.n),
+  ),
 );
-((D.codes["Active Codes"] || {}).rows || []).forEach((r) =>
-  add(r[0], "Code", "active code", "", () => show("codes")),
+((gameData.codes["Active Codes"] || {}).rows || []).forEach((r) =>
+  addEntry(r[0], "Code", "active code", "", () => show("codes")),
 );
-((D.ench || {}).pan || []).forEach((e) =>
-  add(e.n + " (pan enchant)", "Enchant", "Pan enchant", "", () => callTool("mutations", "ptOpenTab", "pan")),
+((gameData.ench || {}).pan || []).forEach((e) =>
+  addEntry(e.n + " (pan enchant)", "Enchant", "Pan enchant", "", () =>
+    callTool("mutations", "ptOpenTab", "pan"),
+  ),
 );
-((D.ench || {}).shovel || []).forEach((e) =>
-  add(e.n + " (shovel enchant)", "Enchant", "Shovel enchant", "", () => callTool("mutations", "ptOpenTab", "sh")),
+((gameData.ench || {}).shovel || []).forEach((e) =>
+  addEntry(e.n + " (shovel enchant)", "Enchant", "Shovel enchant", "", () =>
+    callTool("mutations", "ptOpenTab", "sh"),
+  ),
 );
-add("Catalysts for each equipment", "Catalyst", "The full list: which mineral each ring, necklace and charm needs to roll a mutation", "", () => show("catalysts"), "mutation forge material reroll list what which");
-((D.ench || {}).muts || []).forEach((m) => {
-  if (m.cat) add(m.cat, "Catalyst", "Gives equipment the " + m.n + " mutation", ptIcon("Relic", m.cat), () => callTool("mutations", "ptOpenTab", "mut"));
+addEntry(
+  "Catalysts for each equipment",
+  "Catalyst",
+  "The full list: which mineral each ring, necklace and charm needs to roll a mutation",
+  "",
+  () => show("catalysts"),
+  "mutation forge material reroll list what which",
+);
+((gameData.ench || {}).muts || []).forEach((m) => {
+  if (m.cat)
+    addEntry(m.cat, "Catalyst", "Gives equipment the " + m.n + " mutation", ptIcon("Relic", m.cat), () =>
+      callTool("mutations", "ptOpenTab", "mut"),
+    );
 });
-((D.ench || {}).muts || []).forEach((m) =>
-  add(m.n + " (mutation)", "Mutation", "Equipment mutation ×" + m.x, "", () =>
+((gameData.ench || {}).muts || []).forEach((m) =>
+  addEntry(m.n + " (mutation)", "Mutation", "Equipment mutation ×" + m.x, "", () =>
     callTool("mutations", "ptOpenTab", "mut"),
   ),
 );
@@ -128,54 +164,101 @@ add("Catalysts for each equipment", "Catalyst", "The full list: which mineral ea
   "Summer",
   "Tidal",
 ].forEach((n) =>
-  add(n + " (mineral mutation)", "Mutation", "Mineral mutation", "", () => callTool("minmuts", "ptFind", n)),
+  addEntry(n + " (mineral mutation)", "Mutation", "Mineral mutation", "", () =>
+    callTool("minmuts", "ptFind", n),
+  ),
 );
-const X2 = D.x2 || {};
-(X2.quests || []).forEach((q) =>
-  add(q.n, "Quest", (q.npc ? q.npc + ", " : "") + q.loc, "", () => callTool("quests", "ptOpenItem", q.n)),
+const extraData = gameData.x2 || {};
+(extraData.quests || []).forEach((q) =>
+  addEntry(q.n, "Quest", (q.npc ? q.npc + ", " : "") + q.loc, "", () =>
+    callTool("quests", "ptOpenItem", q.n),
+  ),
 );
 {
   const seen = new Set();
-  (X2.npcs || []).forEach((n) => {
+  (extraData.npcs || []).forEach((n) => {
     if (seen.has(n.n)) return;
     seen.add(n.n);
-    add(n.n, "NPC", n.reg, "", () => callTool("npcs", "ptOpenItem", n.n));
+    addEntry(n.n, "NPC", n.reg, "", () => callTool("npcs", "ptOpenItem", n.n));
   });
 }
-(X2.potions || []).forEach((p) => add(p.n, "Potion", p.fx, ptIcon("Consumable", p.n), () => callTool("items", "ptOpenTab", "pot")));
-(X2.totems || []).forEach((t) => add(t.n, "Totem", t.d, ptIcon("Consumable", t.n), () => callTool("items", "ptOpenTab", "tot")));
-(X2.trinkets || []).forEach((t) => add(t.n, "Trinket", t.fx, "", () => callTool("items", "ptOpenTab", "trn")));
-(X2.runes || []).forEach((r) =>
-  add(r.n + " rune", "Rune", r.d, r.ic || "", () => callTool("runes", "ptOpenItem", r.n)),
+(extraData.potions || []).forEach((p) =>
+  addEntry(p.n, "Potion", p.fx, ptIcon("Consumable", p.n), () => callTool("items", "ptOpenTab", "pot")),
 );
-(X2.events || []).forEach((e) => {
-  add(e.n, "Event", e.cat || "Event", "", () => show("events"));
-  (e.relic || []).forEach((r) => add(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")));
+(extraData.totems || []).forEach((t) =>
+  addEntry(t.n, "Totem", t.d, ptIcon("Consumable", t.n), () => callTool("items", "ptOpenTab", "tot")),
+);
+(extraData.trinkets || []).forEach((t) =>
+  addEntry(t.n, "Trinket", t.fx, "", () => callTool("items", "ptOpenTab", "trn")),
+);
+(extraData.runes || []).forEach((r) =>
+  addEntry(r.n + " rune", "Rune", r.d, r.ic || "", () => callTool("runes", "ptOpenItem", r.n)),
+);
+(extraData.events || []).forEach((e) => {
+  addEntry(e.n, "Event", e.cat || "Event", "", () => show("events"));
+  (e.relic || []).forEach((r) =>
+    addEntry(r, "Relic", "Starts " + e.n, ptIcon("Relic", r), () => show("events")),
+  );
 });
-(X2.relics || []).forEach((r) => add(r.n, "Relic", r.d, ptIcon("Relic", r.n), () => show("events")));
-((D.excav || {}).list || []).forEach((x) => add(x.n, "Excavation", "Site " + x.site + ", takes " + x.secs / 3600 + " hours", "", () => callTool("loot", "ptFind", "exc|" + x.n)));
+(extraData.relics || []).forEach((r) =>
+  addEntry(r.n, "Relic", r.d, ptIcon("Relic", r.n), () => show("events")),
+);
+((gameData.excav || {}).list || []).forEach((x) =>
+  addEntry(x.n, "Excavation", "Site " + x.site + ", takes " + x.secs / 3600 + " hours", "", () =>
+    callTool("loot", "ptFind", "exc|" + x.n),
+  ),
+);
 // a tool split into pages (Treasure chests and Excavations, Potions and Totems…) is found by its pages, not by its combined name
-const SPLIT = new Set(GROUPS.flatMap((g) => g[4].filter((x) => x[2]).map((x) => x[0])));
-LIST.filter((t) => !SPLIT.has(t.id)).forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
+const SPLIT_TOOLS = new Set(GROUPS.flatMap((g) => g[4].filter((x) => x[2]).map((x) => x[0])));
+LIST.filter((t) => !SPLIT_TOOLS.has(t.id)).forEach((t) =>
+  addEntry(t.name, "Tool", t.desc, "", () => show(t.id), KEYWORDS[t.id] || " "),
+);
 // pictures for some pages
-const PAGE_IMG = { "loot:chest": ptIcon("Relic", "Treasure Chest"), "items:pot": ptIcon("Consumable", "Basic Luck Potion") };
+const PAGE_IMG = {
+  "loot:chest": ptIcon("Relic", "Treasure Chest"),
+  "items:pot": ptIcon("Consumable", "Basic Luck Potion"),
+};
 GROUPS.forEach((g) =>
   g[4]
     .filter((x) => x[2])
-    .forEach((x) => add(entryName(x), "Tool", entryDesc(x), PAGE_IMG[x[0] + ":" + x[2]] || "", () => openHubTab(x[0], x[2]), KW[x[0] + ":" + x[2]] || KW[x[0]] || " ")),
+    .forEach((x) =>
+      addEntry(
+        entryName(x),
+        "Tool",
+        entryDesc(x),
+        PAGE_IMG[x[0] + ":" + x[2]] || "",
+        () => openHubTab(x[0], x[2]),
+        KEYWORDS[x[0] + ":" + x[2]] || KEYWORDS[x[0]] || " ",
+      ),
+    ),
 );
 // the Database page lists and filters these too
-window.ptIndex = IDX;
-window.ptSearchNorm = sNorm;
-const ESC = (s) =>
+window.ptIndex = searchIndex;
+window.ptSearchNorm = normalizeSearch;
+const escapeHtml = (s) =>
   String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 let hits = [],
-  sel = 0;
+  selected = 0;
 // a tool matches a goal when every word typed starts one of its words ("reroll odds", "how many pans")
-const STOP = new Set(["a", "an", "the", "to", "i", "my", "of", "for", "in", "do", "is", "can", "what", "it"]);
+const STOP_WORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "to",
+  "i",
+  "my",
+  "of",
+  "for",
+  "in",
+  "do",
+  "is",
+  "can",
+  "what",
+  "it",
+]);
 function goalHit(x, q) {
   if (!x.kw) return false;
-  const ws = q.split(/[^a-z0-9%']+/).filter((w) => w && !STOP.has(w));
+  const ws = q.split(/[^a-z0-9%']+/).filter((w) => w && !STOP_WORDS.has(w));
   return ws.length > 0 && ws.every((w) => x.kw.some((k) => k.startsWith(w)));
 }
 // how many letters apart two words are (a swapped pair counts as one), up to max
@@ -186,7 +269,8 @@ function typoDist(a, b, max) {
   for (let i = 1; i <= a.length; i++)
     for (let j = 1; j <= b.length; j++) {
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
   return d[a.length][b.length];
 }
@@ -195,76 +279,94 @@ const sWords = (t) => t.split(/[^a-z0-9%']+/).filter(Boolean);
 function closeHits(q) {
   const ws = topicWords(q);
   if (!ws.length) return [];
-  return IDX.map((x) => {
-    const nw = sWords(x.lc);
-    let s = 0;
-    for (const w of ws) {
-      const max = w.length < 4 ? 0 : w.length < 8 ? 1 : 2;
-      const best = Math.min(...nw.map((k) => (k.startsWith(w) ? 0 : typoDist(w, k, max) + (k[0] === w[0] ? 0 : 0.5))), 9);
-      if (best > max + 0.5) return null;
-      s += best;
-    }
-    return { x, s: s + nw.length / 10 };
-  })
+  return searchIndex
+    .map((x) => {
+      const nw = sWords(x.lc);
+      let s = 0;
+      for (const w of ws) {
+        const max = w.length < 4 ? 0 : w.length < 8 ? 1 : 2;
+        const best = Math.min(
+          ...nw.map((k) => (k.startsWith(w) ? 0 : typoDist(w, k, max) + (k[0] === w[0] ? 0 : 0.5))),
+          9,
+        );
+        if (best > max + 0.5) return null;
+        s += best;
+      }
+      return { x, s: s + nw.length / 10 };
+    })
     .filter(Boolean)
     .sort((a, b) => a.s - b.s || a.x.name.localeCompare(b.x.name))
     .slice(0, 12);
 }
 // words that say how you ask, not what you want
-const FILL = new Set("a an the to i me my you your we of for in on at with from by and or do does did is are be am can could should would will how what when where which who why it its this that there get getting got find need want use have make making made best good better great more most much many lot lots fast faster fastest easy easiest quick quickest way ways thing things please help show tell about really just some any unlock reach go".split(" "));
+const FILLER_WORDS = new Set(
+  "a an the to i me my you your we of for in on at with from by and or do does did is are be am can could should would will how what when where which who why it its this that there get getting got find need want use have make making made best good better great more most much many lot lots fast faster fastest easy easiest quick quickest way ways thing things please help show tell about really just some any unlock reach go".split(
+    " ",
+  ),
+);
 const topicWords = (q) => {
   const ws = sWords(q).map((w) => w.replace(/'s$/, ""));
-  const t = ws.filter((w) => !FILL.has(w));
+  const t = ws.filter((w) => !FILLER_WORDS.has(w));
   return t.length ? t : ws;
 };
 // a question: look for what it's about. Things that have every word come first, then the ones with the most of them
 function askHits(q) {
   const ws = topicWords(q);
   if (ws.join(" ") === q || (ws.length === 1 && ws[0].length < 2)) return [];
-  const R = IDX.map((x) => {
-    const nw = sWords(x.lc), sw = sWords(sNorm(x.sub));
-    let miss = 0, s = 0;
-    ws.forEach((w) => {
-      const one = w.length > 3 ? w.replace(/s$/, "") : w; // "rings" also means "ring"
-      const hit = (l) => l.some((k) => k === w || k === one || k.startsWith(one));
-      if (hit(nw)) s += nw.includes(w) || nw.includes(one) ? 0 : 0.5;
-      else if (hit(x.kw || [])) s += 1;
-      else if (hit(sw)) s += 1.5;
-      else miss++;
-    });
-    // no exact answer: a tool named after part of it goes first ("best build for crystal caverns")
-    const named = x.type === "Tool" && miss > 0 && ws.some((w) => nw.includes(w));
-    return { x, miss: named ? miss - 1 : miss, s: s + (x.type === "Tool" ? -0.8 : 0) + nw.length / 20, all: miss };
-  }).filter((h) => h.all < ws.length);
+  const R = searchIndex
+    .map((x) => {
+      const nw = sWords(x.lc),
+        sw = sWords(normalizeSearch(x.sub));
+      let miss = 0,
+        s = 0;
+      ws.forEach((w) => {
+        const one = w.length > 3 ? w.replace(/s$/, "") : w; // "rings" also means "ring"
+        const hit = (l) => l.some((k) => k === w || k === one || k.startsWith(one));
+        if (hit(nw)) s += nw.includes(w) || nw.includes(one) ? 0 : 0.5;
+        else if (hit(x.kw || [])) s += 1;
+        else if (hit(sw)) s += 1.5;
+        else miss++;
+      });
+      // no exact answer: a tool named after part of it goes first ("best build for crystal caverns")
+      const named = x.type === "Tool" && miss > 0 && ws.some((w) => nw.includes(w));
+      return {
+        x,
+        miss: named ? miss - 1 : miss,
+        s: s + (x.type === "Tool" ? -0.8 : 0) + nw.length / 20,
+        all: miss,
+      };
+    })
+    .filter((h) => h.all < ws.length);
   const least = Math.min(...R.map((h) => h.miss));
   return R.filter((h) => h.miss <= Math.max(least, Math.min(...R.map((g) => g.all))))
     .sort((a, b) => a.miss - b.miss || a.s - b.s || a.x.name.localeCompare(b.x.name))
     .slice(0, 24);
 }
 function search() {
-  const q = sNorm(sIn.value.trim());
+  const q = normalizeSearch(searchInput.value.trim());
   if (!q) {
-    sRes.hidden = true;
-    sIn.setAttribute("aria-expanded", "false");
+    searchResults.hidden = true;
+    searchInput.setAttribute("aria-expanded", "false");
     return;
   }
-  hits = IDX.map((x) => ({
-    x,
-    s:
-      x.lc === q
-        ? 0
-        : x.lc.startsWith(q)
-          ? 1
-          : x.lc.split(/\s+/).some((w) => w.startsWith(q))
-            ? 2
-            : q.length > 2 && x.lc.includes(q)
-              ? 3
-              : q.length > 2 && (x.sub || "").toLowerCase().includes(q)
-                ? 4
-                : goalHit(x, q)
+  hits = searchIndex
+    .map((x) => ({
+      x,
+      s:
+        x.lc === q
+          ? 0
+          : x.lc.startsWith(q)
+            ? 1
+            : x.lc.split(/\s+/).some((w) => w.startsWith(q))
+              ? 2
+              : q.length > 2 && x.lc.includes(q)
+                ? 3
+                : q.length > 2 && (x.sub || "").toLowerCase().includes(q)
                   ? 4
-                  : 9,
-  }))
+                  : goalHit(x, q)
+                    ? 4
+                    : 9,
+    }))
     .filter((h) => h.s < 9)
     .sort(
       (a, b) =>
@@ -276,15 +378,22 @@ function search() {
   let guess = "";
   // a question that only matched a tool's keywords also gets what it's about, first ("best pan")
   if (hits.every((h) => h.s === 4 && h.x.kw)) {
-    const ask = askHits(q), seen = new Set(ask.map((h) => h.x));
+    const ask = askHits(q),
+      seen = new Set(ask.map((h) => h.x));
     hits = ask.concat(hits.filter((h) => !seen.has(h.x)));
   }
   if (!hits.length && (hits = closeHits(q)).length) guess = "Nothing spelled like that. Closest:";
   // still nothing: say what to try, with a few pages to start from (Enter doesn't open one by accident)
   const lost = !hits.length;
   if (lost) {
-    guess = `Nothing found for “${ESC(sIn.value.trim())}”. Try one word, like a mineral, an item or a place. Or open one of these:`;
-    hits = ["bestbuild", "minerals", "equipment", "locations", "mechanics"].map((id) => ({ x: IDX.find((x) => x.type === "Tool" && x.name === (LIST.find((t) => t.id === id) || {}).name) })).filter((h) => h.x);
+    guess = `Nothing found for “${escapeHtml(searchInput.value.trim())}”. Try one word, like a mineral, an item or a place. Or open one of these:`;
+    hits = ["bestbuild", "minerals", "equipment", "locations", "mechanics"]
+      .map((id) => ({
+        x: searchIndex.find(
+          (x) => x.type === "Tool" && x.name === (LIST.find((t) => t.id === id) || {}).name,
+        ),
+      }))
+      .filter((h) => h.x);
   }
   // group by type, groups ordered by their best match
   const order = [];
@@ -292,7 +401,7 @@ function search() {
     if (!order.includes(h.x.type)) order.push(h.x.type);
   });
   hits = order.flatMap((t) => hits.filter((h) => h.x.type === t)).map((h) => h.x);
-  sel = lost ? -1 : 0;
+  selected = lost ? -1 : 0;
   let html = guess ? `<div class="guess" role="presentation">${guess}</div>` : "",
     last = "";
   hits.forEach((x, i) => {
@@ -300,62 +409,64 @@ function search() {
       html += `<div class="grp" role="presentation">${x.type === "Equipment" ? "Equipment" : x.type + "s"}</div>`;
       last = x.type;
     }
-    html += `<button type="button" role="option" id="sr${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ri">${x.img ? `<img src="${x.img}" alt="">` : ""}</span><span class="rt"><b>${ESC(x.name)}</b><span>${ESC(x.sub || "")}</span></span>${window.ptStore.get(x.name).fav ? '<span class="st" aria-label="favourite">★</span>' : ""}</button>`;
+    html += `<button type="button" role="option" id="sr${i}" data-i="${i}" aria-selected="${i === selected}"><span class="ri">${x.img ? `<img src="${x.img}" alt="">` : ""}</span><span class="rt"><b>${escapeHtml(x.name)}</b><span>${escapeHtml(x.sub || "")}</span></span>${window.ptStore.get(x.name).fav ? '<span class="st" aria-label="favourite">★</span>' : ""}</button>`;
   });
   // keep groups in first-seen order but list order must match index order for arrow keys
-  sRes.innerHTML = html;
-  sRes.hidden = false;
-  sIn.setAttribute("aria-expanded", "true");
+  searchResults.innerHTML = html;
+  searchResults.hidden = false;
+  searchInput.setAttribute("aria-expanded", "true");
   mark();
 }
 function mark() {
-  sRes.querySelectorAll("[data-i]").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.i === sel)));
-  const b = sRes.querySelector(`[data-i="${sel}"]`);
+  searchResults
+    .querySelectorAll("[data-i]")
+    .forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.i === selected)));
+  const b = searchResults.querySelector(`[data-i="${selected}"]`);
   if (b) {
     b.scrollIntoView({ block: "nearest" });
-    sIn.setAttribute("aria-activedescendant", b.id);
-  } else sIn.removeAttribute("aria-activedescendant");
+    searchInput.setAttribute("aria-activedescendant", b.id);
+  } else searchInput.removeAttribute("aria-activedescendant");
 }
 function pick(i) {
   const x = hits[i];
   if (!x) return;
-  sRes.hidden = true;
-  sIn.value = "";
-  sIn.setAttribute("aria-expanded", "false");
-  srch.classList.remove("open");
+  searchResults.hidden = true;
+  searchInput.value = "";
+  searchInput.setAttribute("aria-expanded", "false");
+  searchBox.classList.remove("open");
   x.act();
 }
-sIn.addEventListener("input", search);
-sIn.addEventListener("keydown", (e) => {
+searchInput.addEventListener("input", search);
+searchInput.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") {
     e.preventDefault();
-    sel = Math.min(hits.length - 1, sel + 1);
+    selected = Math.min(hits.length - 1, selected + 1);
     mark();
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
-    sel = Math.max(0, sel - 1);
+    selected = Math.max(0, selected - 1);
     mark();
   } else if (e.key === "Enter") {
     e.preventDefault();
-    pick(sel);
+    pick(selected);
   } else if (e.key === "Escape") {
-    sIn.value = "";
-    sRes.hidden = true;
-    srch.classList.remove("open");
+    searchInput.value = "";
+    searchResults.hidden = true;
+    searchBox.classList.remove("open");
   }
 });
-sRes.addEventListener("mousedown", (e) => e.preventDefault());
-sRes.addEventListener("click", (e) => {
+searchResults.addEventListener("mousedown", (e) => e.preventDefault());
+searchResults.addEventListener("click", (e) => {
   const b = e.target.closest("[data-i]");
   if (b) pick(+b.dataset.i);
 });
-sIn.addEventListener("blur", () =>
+searchInput.addEventListener("blur", () =>
   setTimeout(() => {
-    sRes.hidden = true;
-    srch.classList.remove("open");
+    searchResults.hidden = true;
+    searchBox.classList.remove("open");
   }, 120),
 );
 document.getElementById("sBtn").onclick = () => {
-  srch.classList.add("open");
-  sIn.focus();
+  searchBox.classList.add("open");
+  searchInput.focus();
 };

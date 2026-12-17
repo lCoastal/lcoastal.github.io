@@ -3,12 +3,14 @@ window.ptHkLabel = (h) => {
   h = h || {};
   const k = h.key || "";
   const nm = k === " " ? "Space" : k.length === 1 ? k.toUpperCase() : k;
-  return [h.ctrl && "Ctrl", h.alt && "Alt", h.shift && "Shift", h.meta && "Cmd", nm].filter(Boolean).join(" + ");
+  return [h.ctrl && "Ctrl", h.alt && "Alt", h.shift && "Shift", h.meta && "Cmd", nm]
+    .filter(Boolean)
+    .join(" + ");
 };
 window.ptHkRecording = false;
 window.ptHotkey = (e, doc) => {
   if (window.ptHkRecording) return false;
-  const h = SET.hk || { ctrl: true, key: "k" };
+  const h = settings.hk || { ctrl: true, key: "k" };
   if (!h.key) return false;
   const k = (e.key || "").toLowerCase();
   if (k !== String(h.key).toLowerCase()) return false;
@@ -26,13 +28,13 @@ window.ptHotkey = (e, doc) => {
   }
   e.preventDefault();
   closeMenu && closeMenu();
-  srch.classList.add("open");
-  sIn.focus();
-  sIn.select();
+  searchBox.classList.add("open");
+  searchInput.focus();
+  searchInput.select();
   return true;
 };
 document.addEventListener("keydown", (e) => {
-  if (e.target === sIn) return;
+  if (e.target === searchInput) return;
   ptHotkey(e, document);
 });
 {

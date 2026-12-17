@@ -1,317 +1,1286 @@
 <script>
-const P=(()=>{try{return window.parent.PTDATA||null}catch(e){return null}})()||{mins:[],gear:{pans:[],shovels:[],sluices:[],img:{},upg:{}},equip:[],eimg:{},codes:{},locs:[],reqs:{},mods:[]};
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const rc=r=>"var(--c-"+String(r).toLowerCase()+")";
-const num=v=>{const s=String(v??"").replace(/,/g,"").trim();const n=parseFloat(s);return isNaN(n)?null:n};
-const fmt=(n,d=2)=>n==null||!isFinite(n)?"-":Number(n).toLocaleString("en-US",{maximumFractionDigits:d});
-const MIN=Object.assign(Object.create(null),Object.fromEntries(P.mins.map(m=>[m.n.toLowerCase(),m])));
-const oneIn=s=>parseFloat(String(s).split("=")[0].replace(/1 in\s*/,"").replace(/,/g,""))||Infinity;
-const baseLoc=n=>n.replace(/\s*\((inside|outside) Firefly Zones\)/,"").replace(/\s*\(when in the loot pool\)/,"");
+const gameData = (() => {
+  try {
+    return window.parent.PTDATA || null;
+  } catch (e) {
+    return null;
+  }
+})() || {
+  mins: [],
+  gear: { pans: [], shovels: [], sluices: [], img: {}, upg: {} },
+  equip: [],
+  eimg: {},
+  codes: {},
+  locs: [],
+  reqs: {},
+  mods: [],
+};
+const escapeHtml = (s) =>
+  String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const rarityColor = (r) => "var(--c-" + String(r).toLowerCase() + ")";
+const parseNum = (v) => {
+  const s = String(v ?? "")
+    .replace(/,/g, "")
+    .trim();
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+};
+const formatNumber = (n, d = 2) =>
+  n == null || !isFinite(n) ? "-" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
+const MINERAL_BY_NAME = Object.assign(
+  Object.create(null),
+  Object.fromEntries(gameData.mins.map((m) => [m.n.toLowerCase(), m])),
+);
+const oneIn = (s) =>
+  parseFloat(
+    String(s)
+      .split("=")[0]
+      .replace(/1 in\s*/, "")
+      .replace(/,/g, ""),
+  ) || Infinity;
+const baseLoc = (n) =>
+  n.replace(/\s*\((inside|outside) Firefly Zones\)/, "").replace(/\s*\(when in the loot pool\)/, "");
 // equipment stats a mutation never multiplies: they stay at their unmutated amount
-const PT_NO_MUT=new Set(["Vein Pans","Tomb Jar Finds","Duplicate Chance"]);
+const PT_NO_MUT = new Set(["Vein Pans", "Tomb Jar Finds", "Duplicate Chance"]);
 // stats where a lower number is better (status timers that tick slower make your buffs last longer): which way a difference counts
-const PT_LOWER=new Set(["Status Timer Speed"]),ptGood=(stat,d)=>PT_LOWER.has(stat)?-d:d;
+const PT_LOWER = new Set(["Status Timer Speed"]),
+  ptGood = (stat, d) => (PT_LOWER.has(stat) ? -d : d);
 // how much a mutation of ×mult multiplies this stat
-const ptMutMul=(stat,mult)=>PT_NO_MUT.has(stat)?1:mult;
+const ptMutMul = (stat, mult) => (PT_NO_MUT.has(stat) ? 1 : mult);
 // shared favourite/owned store lives in the toolkit shell so every tool sees the same marks
-const Store={get:n=>{try{return window.parent.ptStore.get(n)}catch(e){return {}}},toggle:(n,k)=>{try{window.parent.ptStore.toggle(n,k)}catch(e){}},all:()=>{try{return window.parent.ptStore.all()}catch(e){return {}}}};
-const tgHtml=n=>{const s=Store.get(n);return `<span class="tg"><button type="button" class="fav" data-tg="fav" data-name="${esc(n)}" aria-pressed="${!!s.fav}" title="Favourite" aria-label="Favourite ${esc(n)}">★</button><button type="button" class="own" data-tg="own" data-name="${esc(n)}" aria-pressed="${!!s.own}" title="I own this" aria-label="Owned: ${esc(n)}">✓</button></span>`};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-tg]");if(!b)return;e.stopPropagation();Store.toggle(b.dataset.name,b.dataset.tg)},true);
-window.ptStoreChanged=()=>{document.querySelectorAll("[data-tg]").forEach(b=>{b.setAttribute("aria-pressed",String(!!Store.get(b.dataset.name)[b.dataset.tg]))});if(window.onStoreChange)window.onStoreChange()};
-// stat colours shared by every page: statKey("Walkspeed") -> "walk", statVar(..) -> CSS colour, STATHEX for images (dark theme)
-const STATK={"luck":"luck","capacity":"cap","size boost":"size","dig strength":"digstr","dig speed":"digspd","sell boost":"sell","walk speed":"walk","walkspeed":"walk","modifier boost":"mod","shake strength":"shkstr","shake speed":"shkspd","inventory size":"inv","jump power":"jump"};
-const statKey=n=>STATK[String(n||"").trim().toLowerCase()]||null;
-const statVar=n=>{const k=statKey(n);return k?`var(--k-${k})`:"var(--fg)"};
-const STATHEX={luck:"#c3ffb6",cap:"#ffe6b6",size:"#ff4444",digstr:"#ffc3b0",digspd:"#aadbff",sell:"#ffdb1a",walk:"#ffffff",mod:"#2cff4a",shkstr:"#ffc3b0",shkspd:"#ffffff",inv:"#da8662",jump:"#ffbc8c"};
-const statHex=n=>STATHEX[statKey(n)]||"#e6e9ec";
+const Store = {
+  get: (n) => {
+    try {
+      return window.parent.ptStore.get(n);
+    } catch (e) {
+      return {};
+    }
+  },
+  toggle: (n, k) => {
+    try {
+      window.parent.ptStore.toggle(n, k);
+    } catch (e) {}
+  },
+  all: () => {
+    try {
+      return window.parent.ptStore.all();
+    } catch (e) {
+      return {};
+    }
+  },
+};
+const tagsHtml = (n) => {
+  const s = Store.get(n);
+  return `<span class="tg"><button type="button" class="fav" data-tg="fav" data-name="${escapeHtml(n)}" aria-pressed="${!!s.fav}" title="Favourite" aria-label="Favourite ${escapeHtml(n)}">★</button><button type="button" class="own" data-tg="own" data-name="${escapeHtml(n)}" aria-pressed="${!!s.own}" title="I own this" aria-label="Owned: ${escapeHtml(n)}">✓</button></span>`;
+};
+document.addEventListener(
+  "click",
+  (e) => {
+    const b = e.target.closest("[data-tg]");
+    if (!b) return;
+    e.stopPropagation();
+    Store.toggle(b.dataset.name, b.dataset.tg);
+  },
+  true,
+);
+window.ptStoreChanged = () => {
+  document.querySelectorAll("[data-tg]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(!!Store.get(b.dataset.name)[b.dataset.tg]));
+  });
+  if (window.onStoreChange) window.onStoreChange();
+};
+// stat colours shared by every page: statKey("Walkspeed") -> "walk", statVar(..) -> CSS colour, STAT_HEX_DARK for images (dark theme)
+const STAT_KEYS = {
+  "luck": "luck",
+  "capacity": "cap",
+  "size boost": "size",
+  "dig strength": "digstr",
+  "dig speed": "digspd",
+  "sell boost": "sell",
+  "walk speed": "walk",
+  "walkspeed": "walk",
+  "modifier boost": "mod",
+  "shake strength": "shkstr",
+  "shake speed": "shkspd",
+  "inventory size": "inv",
+  "jump power": "jump",
+};
+const statKey = (n) =>
+  STAT_KEYS[
+    String(n || "")
+      .trim()
+      .toLowerCase()
+  ] || null;
+const statVar = (n) => {
+  const k = statKey(n);
+  return k ? `var(--k-${k})` : "var(--fg)";
+};
+const STAT_HEX_DARK = {
+  luck: "#c3ffb6",
+  cap: "#ffe6b6",
+  size: "#ff4444",
+  digstr: "#ffc3b0",
+  digspd: "#aadbff",
+  sell: "#ffdb1a",
+  walk: "#ffffff",
+  mod: "#2cff4a",
+  shkstr: "#ffc3b0",
+  shkspd: "#ffffff",
+  inv: "#da8662",
+  jump: "#ffbc8c",
+};
+const statHex = (n) => STAT_HEX_DARK[statKey(n)] || "#e6e9ec";
 // type-to-search box: o={inp, items:[{n,tag,ic,col,...}], pick(x), cur()->text shown when idle, icon()->picture for the box, free:true keeps what you typed, keep:true keeps the items in the order given,
 // strict:true only takes names in the list: anything else typed is cleared with a note ("pick" also picks a name typed out in full),
 // off:x=>"why" for an item that can't be picked right now}
-function makeAC(o){const inp=o.inp,wrap=document.createElement("span");wrap.className="ac";inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
-  let typed=false;const no=x=>(o.off&&o.off(x))||"";
-  const im=document.createElement("img");im.className="aci";im.alt="";wrap.appendChild(im);
-  const L=document.createElement("div");L.className="acl";L.setAttribute("role","listbox");L.id=(inp.id||"ac")+"L";L.hidden=true;wrap.appendChild(L);
-  inp.setAttribute("role","combobox");inp.setAttribute("aria-autocomplete","list");inp.setAttribute("aria-controls",L.id);inp.setAttribute("aria-expanded","false");inp.autocomplete="off";
-  let hits=[],I=o.free?-1:0;
-  const sync=()=>{const s=o.icon&&o.icon();if(s&&document.activeElement!==inp){im.src=s;wrap.classList.add("hasi")}else wrap.classList.remove("hasi");if(!o.free&&document.activeElement!==inp&&o.cur)inp.value=o.cur()};
-  const mark=()=>{L.querySelectorAll(".aco").forEach((e,i)=>e.setAttribute("aria-selected",String(i===I)));const e=L.querySelector(`[data-aci="${I}"]`);if(e){e.scrollIntoView({block:"nearest"});inp.setAttribute("aria-activedescendant",e.id)}else inp.removeAttribute("aria-activedescendant")};
-  const showL=()=>{const q=inp.value.trim().toLowerCase();const qq=!o.free&&o.cur&&q===o.cur().toLowerCase()?"":q;const st=x=>x.n.toLowerCase().startsWith(qq)?1:0;
-    hits=o.items.filter(x=>x.n.toLowerCase().includes(qq)).sort((a,b)=>st(b)-st(a)||(o.keep?0:(a.tag||"").localeCompare(b.tag||"")||a.n.localeCompare(b.n))).slice(0,60);
-    if(o.free&&!q){hide();return}
-    I=o.free?-1:0;L.innerHTML=hits.length?hits.map((x,i)=>`<div class="aco" role="option" id="${L.id}${i}" data-aci="${i}" aria-selected="${i===I}"${no(x)?` aria-disabled="true" style="opacity:.45" title="${esc(no(x))}"`:""}>${x.ic?`<img src="${x.ic}" alt="">`:""}<span class="an"${x.col?` style="color:${x.col}"`:""}>${esc(x.n)}</span>${x.tag?`<span class="at">${esc(x.tag)}</span>`:""}</div>`).join(""):`<div class="acn">Nothing matches "${esc(inp.value.trim())}"</div>`;
-    L.hidden=false;inp.setAttribute("aria-expanded","true")};
-  const hide=()=>{L.hidden=true;inp.setAttribute("aria-expanded","false")};
-  const pick=x=>{if(!x)return;if(no(x)){window.ptSay&&ptSay(no(x));return}typed=false;hide();inp.value=x.n;inp.blur();o.pick(x);sync()};
-  inp.addEventListener("focus",()=>{wrap.classList.remove("hasi");if(!o.free)inp.select();showL()});
-  inp.addEventListener("input",()=>{typed=true;showL()});
+function makeAutocomplete(o) {
+  const inp = o.inp,
+    wrap = document.createElement("span");
+  wrap.className = "ac";
+  inp.parentNode.insertBefore(wrap, inp);
+  wrap.appendChild(inp);
+  let typed = false;
+  const no = (x) => (o.off && o.off(x)) || "";
+  const im = document.createElement("img");
+  im.className = "aci";
+  im.alt = "";
+  wrap.appendChild(im);
+  const L = document.createElement("div");
+  L.className = "acl";
+  L.setAttribute("role", "listbox");
+  L.id = (inp.id || "ac") + "L";
+  L.hidden = true;
+  wrap.appendChild(L);
+  inp.setAttribute("role", "combobox");
+  inp.setAttribute("aria-autocomplete", "list");
+  inp.setAttribute("aria-controls", L.id);
+  inp.setAttribute("aria-expanded", "false");
+  inp.autocomplete = "off";
+  let hits = [],
+    I = o.free ? -1 : 0;
+  const sync = () => {
+    const s = o.icon && o.icon();
+    if (s && document.activeElement !== inp) {
+      im.src = s;
+      wrap.classList.add("hasi");
+    } else wrap.classList.remove("hasi");
+    if (!o.free && document.activeElement !== inp && o.cur) inp.value = o.cur();
+  };
+  const mark = () => {
+    L.querySelectorAll(".aco").forEach((e, i) => e.setAttribute("aria-selected", String(i === I)));
+    const e = L.querySelector(`[data-aci="${I}"]`);
+    if (e) {
+      e.scrollIntoView({ block: "nearest" });
+      inp.setAttribute("aria-activedescendant", e.id);
+    } else inp.removeAttribute("aria-activedescendant");
+  };
+  const showL = () => {
+    const q = inp.value.trim().toLowerCase();
+    const qq = !o.free && o.cur && q === o.cur().toLowerCase() ? "" : q;
+    const st = (x) => (x.n.toLowerCase().startsWith(qq) ? 1 : 0);
+    hits = o.items
+      .filter((x) => x.n.toLowerCase().includes(qq))
+      .sort(
+        (a, b) =>
+          st(b) - st(a) || (o.keep ? 0 : (a.tag || "").localeCompare(b.tag || "") || a.n.localeCompare(b.n)),
+      )
+      .slice(0, 60);
+    if (o.free && !q) {
+      hide();
+      return;
+    }
+    I = o.free ? -1 : 0;
+    L.innerHTML = hits.length
+      ? hits
+          .map(
+            (x, i) =>
+              `<div class="aco" role="option" id="${L.id}${i}" data-aci="${i}" aria-selected="${i === I}"${no(x) ? ` aria-disabled="true" style="opacity:.45" title="${escapeHtml(no(x))}"` : ""}>${x.ic ? `<img src="${x.ic}" alt="">` : ""}<span class="an"${x.col ? ` style="color:${x.col}"` : ""}>${escapeHtml(x.n)}</span>${x.tag ? `<span class="at">${escapeHtml(x.tag)}</span>` : ""}</div>`,
+          )
+          .join("")
+      : `<div class="acn">Nothing matches "${escapeHtml(inp.value.trim())}"</div>`;
+    L.hidden = false;
+    inp.setAttribute("aria-expanded", "true");
+  };
+  const hide = () => {
+    L.hidden = true;
+    inp.setAttribute("aria-expanded", "false");
+  };
+  const pick = (x) => {
+    if (!x) return;
+    if (no(x)) {
+      window.ptSay && ptSay(no(x));
+      return;
+    }
+    typed = false;
+    hide();
+    inp.value = x.n;
+    inp.blur();
+    o.pick(x);
+    sync();
+  };
+  inp.addEventListener("focus", () => {
+    wrap.classList.remove("hasi");
+    if (!o.free) inp.select();
+    showL();
+  });
+  inp.addEventListener("input", () => {
+    typed = true;
+    showL();
+  });
   // strict: runs before the tool's own "change" code, so the tool only ever sees a real name or an empty box
   // without free, a name typed out in full is picked and anything else goes back to what was there
-  if(o.strict||!o.free)inp.addEventListener("change",()=>{if(!typed)return;typed=false;const q=inp.value.trim();if(!q&&o.free)return;
-    const x=o.items.find(y=>y.n.toLowerCase()===q.toLowerCase()),why=x?no(x):`“${q.slice(0,40)}” isn't in the list. Pick one from the suggestions.`;
-    if(!o.free){if(x&&!why){pick(x);return}const c=o.cur?o.cur():"";if(q&&q!==c)window.ptSay&&ptSay(why);inp.value=c;if(!c)inp.dispatchEvent(new Event("input",{bubbles:true}));typed=false;hide();return}
-    if(why){inp.value="";inp.dispatchEvent(new Event("input",{bubbles:true}));window.ptSay&&ptSay(why)}
-    else if(o.strict==="pick")o.pick(x);else if(inp.value!==x.n){inp.value=x.n;inp.dispatchEvent(new Event("input",{bubbles:true}))}
-    typed=false;hide()});
-  inp.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(L.hidden)showL();else if(hits.length){I=I<0?(e.key==="ArrowDown"?0:hits.length-1):(I+(e.key==="ArrowDown"?1:-1)+hits.length)%hits.length;mark()}}
-    else if(e.key==="Enter"){e.preventDefault();if(I>=0)pick(hits[I]);else{hide();inp.blur()}}else if(e.key==="Escape"){if(!o.free&&o.cur){typed=false;inp.value=o.cur()}hide();inp.blur()}});
-  inp.addEventListener("blur",()=>setTimeout(()=>{hide();sync()},150));
-  L.addEventListener("mousedown",e=>{const d=e.target.closest("[data-aci]");if(d){e.preventDefault();pick(hits[+d.dataset.aci])}});
-  sync();return {sync}}
+  if (o.strict || !o.free)
+    inp.addEventListener("change", () => {
+      if (!typed) return;
+      typed = false;
+      const q = inp.value.trim();
+      if (!q && o.free) return;
+      const x = o.items.find((y) => y.n.toLowerCase() === q.toLowerCase()),
+        why = x ? no(x) : `“${q.slice(0, 40)}” isn't in the list. Pick one from the suggestions.`;
+      if (!o.free) {
+        if (x && !why) {
+          pick(x);
+          return;
+        }
+        const c = o.cur ? o.cur() : "";
+        if (q && q !== c) window.ptSay && ptSay(why);
+        inp.value = c;
+        if (!c) inp.dispatchEvent(new Event("input", { bubbles: true }));
+        typed = false;
+        hide();
+        return;
+      }
+      if (why) {
+        inp.value = "";
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        window.ptSay && ptSay(why);
+      } else if (o.strict === "pick") o.pick(x);
+      else if (inp.value !== x.n) {
+        inp.value = x.n;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      typed = false;
+      hide();
+    });
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (L.hidden) showL();
+      else if (hits.length) {
+        I =
+          I < 0
+            ? e.key === "ArrowDown"
+              ? 0
+              : hits.length - 1
+            : (I + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+        mark();
+      }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (I >= 0) pick(hits[I]);
+      else {
+        hide();
+        inp.blur();
+      }
+    } else if (e.key === "Escape") {
+      if (!o.free && o.cur) {
+        typed = false;
+        inp.value = o.cur();
+      }
+      hide();
+      inp.blur();
+    }
+  });
+  inp.addEventListener("blur", () =>
+    setTimeout(() => {
+      hide();
+      sync();
+    }, 150),
+  );
+  L.addEventListener("mousedown", (e) => {
+    const d = e.target.closest("[data-aci]");
+    if (d) {
+      e.preventDefault();
+      pick(hits[+d.dataset.aci]);
+    }
+  });
+  sync();
+  return { sync };
+}
 // ---- saved images made of one or more tables (Mutations & Enchants, Modifiers) ----
 // o={title,tcol,sub:[..],sections:[{h,cols:[{h,w(fraction),al:"r"}],rows:[{cells:[..]}|{group:"text"}]}],note}
 // a cell is a string or {t,col,b,mono,fs,sub,subcol,chips:[{t,col}],ic,dot,bg,wrap}
-function ptToast(t){const d=document.createElement("div");d.className="ptoast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function ptToast(t) {
+  const d = document.createElement("div");
+  d.className = "ptoast";
+  d.setAttribute("role", "status");
+  d.textContent = t;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2200);
+}
 // Minerals in one full pan, from the game's code: floor(√C × (R + B)), where C = capacity, R is an even roll from 0.5 to 1.5 and
 // B = (1 − LuckyRandom(1, L))^20 with L = 1 + 2 × dig quality + C/1000. What LuckyRandom does isn't in that code; 22,000 full pans
 // (18/11 to 24/11/26 logs, 5,837 to 9,245 capacity) fit it acting like the lowest of L/2 even rolls at 100% quality, so B = roll^(40/L).
 // That gives an average of √C × (1 + L/(L+40)) − ½ (the ½ is the rounding down): 49.7 at 2,000, 82.5 at 5,000, 124.5 at 10,000,
 // the same as the old fitted 0.678 × C^0.565 to within 1% from 2,000 to 10,000 capacity.
-function panLuck(cap){return 3+Math.max(0,+cap||0)/1000}
+function panLuck(cap) {
+  return 3 + Math.max(0, +cap || 0) / 1000;
+}
 // capacity one dig fills: Dig Strength × 1.5, so a pan fills in one dig when that reaches your Capacity
-function digFill(ds){return 1.5*Math.max(1e-9,+ds||0)}
+function digFill(ds) {
+  return 1.5 * Math.max(1e-9, +ds || 0);
+}
 // crits: a dig with 2× Dig Strength. Overdrive 60% and each Critical rune 20%, added up, so all three together crit on every dig
-function ptCrit(runes,shEn){const r=runes||[];return (shEn==="Overdrive"?.6:0)+(r.includes("Critical I")?.2:0)+(r.includes("Critical II")?.2:0)}
+function ptCrit(runes, shEn) {
+  const r = runes || [];
+  return (
+    (shEn === "Overdrive" ? 0.6 : 0) +
+    (r.includes("Critical I") ? 0.2 : 0) +
+    (r.includes("Critical II") ? 0.2 : 0)
+  );
+}
 // what every dig can count on: ×2 only when every one crits
-const ptCritX=t=>((t&&t.crit)||0)>.999?2:1;
+const ptCritX = (t) => (((t && t.crit) || 0) > 0.999 ? 2 : 1);
 // digs to fill a pan, on average: a dig fills one part, a crit two
-function ptDigs(cap,ds,crit){const C=Math.max(1,+cap||1),x=C/digFill(ds),c=crit||0,top=Math.ceil(C),n=Math.ceil(x-1e-9);
-  if(!c)return Math.min(top,n);if(c>.999)return Math.min(top,Math.ceil(x/2-1e-9));
-  if(n>60)return Math.min(top,n/(1+c)+c/((1+c)*(1+c)));
-  let a=0,b=1;for(let i=2;i<=n;i++){const e=1+(1-c)*b+c*a;a=b;b=e}return Math.min(top,b)}
-function panItems(cap){const C=Math.max(1,+cap||1),L=panLuck(C);return Math.max(1,Math.sqrt(C)*(1+L/(L+40))-.5)}
+function ptDigs(cap, ds, crit) {
+  const C = Math.max(1, +cap || 1),
+    x = C / digFill(ds),
+    c = crit || 0,
+    top = Math.ceil(C),
+    n = Math.ceil(x - 1e-9);
+  if (!c) return Math.min(top, n);
+  if (c > 0.999) return Math.min(top, Math.ceil(x / 2 - 1e-9));
+  if (n > 60) return Math.min(top, n / (1 + c) + c / ((1 + c) * (1 + c)));
+  let a = 0,
+    b = 1;
+  for (let i = 2; i <= n; i++) {
+    const e = 1 + (1 - c) * b + c * a;
+    a = b;
+    b = e;
+  }
+  return Math.min(top, b);
+}
+function panItems(cap) {
+  const C = Math.max(1, +cap || 1),
+    L = panLuck(C);
+  return Math.max(1, Math.sqrt(C) * (1 + L / (L + 40)) - 0.5);
+}
 // minerals you keep from a pan: the Mass Reactor destroys everything over 20 (its luck for that is counted separately)
 // (Candy Cane Trinket: every other pan gives +20% items, so +10% on average)
-function panKept(n,trinket){return trinket==="Mass Reactor"?Math.min(20,n):trinket==="Candy Cane Trinket"?n*1.1:n}
+// Duplicate Chance: each mineral has that % chance to come with one extra copy, so a pan gives (1 + chance) × as many, of every kind
+const ptDupMult = (t) => 1 + Math.max(0, +(t && t["Duplicate Chance"]) || 0) / 100;
+function panKept(n, trinket) {
+  return trinket === "Mass Reactor" ? Math.min(20, n) : trinket === "Candy Cane Trinket" ? n * 1.1 : n;
+}
 // chance a full pan's R + B comes out at x or less (pan size = floor(√C × that), from ½√C to 2.5√C)
-function panCdf(cap,x){const a=panLuck(cap)/40,G=t=>t<=0?0:t<=1?Math.pow(t,a+1)/(a+1):1/(a+1)+(t-1);return Math.min(1,Math.max(0,G(x-.5)-G(x-1.5)))}
+function panSizeCdf(cap, x) {
+  const a = panLuck(cap) / 40,
+    G = (t) => (t <= 0 ? 0 : t <= 1 ? Math.pow(t, a + 1) / (a + 1) : 1 / (a + 1) + (t - 1));
+  return Math.min(1, Math.max(0, G(x - 0.5) - G(x - 1.5)));
+}
 // how much 1 more capacity adds to minerals per pan, as a share (for "1 capacity is worth X luck")
-function panGrowth(cap){const C=Math.max(2,+cap||2);return (Math.log(panItems(C+1))-Math.log(panItems(C-1)))/2}
+function panGrowth(cap) {
+  const C = Math.max(2, +cap || 2);
+  return (Math.log(panItems(C + 1)) - Math.log(panItems(C - 1))) / 2;
+}
 // chance a mineral gets a normal modifier, from Modifier Boost in % (panel value). Measured on 5.1M logged minerals
 // (19/11 to 26/11/26) in steady hours: 475% -> 73% unmodified, 1,081% -> 53%, 1,917% -> 20% (1,661% -> 25.5% sits on the line).
 // The drop speeds up past about 1,100%, so this runs through the measured points (straight lines in log space) instead of one
 // formula; past 1,917% it keeps the last slope. The old single formula (1 - 0.9369^(boost/100)) said 29% unmodified at 1,917%.
-const MOD_UN=[[0,1],[475,.73],[1081,.53],[1917,.20]],MOD_LN=MOD_UN.map(m=>Math.log(m[1]));
-function ptAnyMod(pct){const x=Math.max(0,+pct||0);let i=1;while(i<MOD_UN.length-1&&x>MOD_UN[i][0])i++;
-  const x0=MOD_UN[i-1][0],x1=MOD_UN[i][0],ly=MOD_LN[i-1]+(MOD_LN[i]-MOD_LN[i-1])*(x-x0)/(x1-x0);return 1-Math.min(1,Math.exp(ly))}
+const UNMODIFIED_CURVE = [
+    [0, 1],
+    [475, 0.73],
+    [1081, 0.53],
+    [1917, 0.2],
+  ],
+  UNMODIFIED_LOGS = UNMODIFIED_CURVE.map((m) => Math.log(m[1]));
+function ptAnyMod(pct) {
+  const x = Math.max(0, +pct || 0);
+  let i = 1;
+  while (i < UNMODIFIED_CURVE.length - 1 && x > UNMODIFIED_CURVE[i][0]) i++;
+  const x0 = UNMODIFIED_CURVE[i - 1][0],
+    x1 = UNMODIFIED_CURVE[i][0],
+    ly = UNMODIFIED_LOGS[i - 1] + ((UNMODIFIED_LOGS[i] - UNMODIFIED_LOGS[i - 1]) * (x - x0)) / (x1 - x0);
+  return 1 - Math.min(1, Math.exp(ly));
+}
 // luck model helper: minerals with the same odds share one slot evenly (otherwise whichever is listed first takes the whole slot)
 // very rare minerals (base odds about 1 in 18 million to 1 in 1.6 billion) drop about 1.9x more often than the roll model alone says;
 // measured over ~2.4M logged minerals in 11 zones. Rarer or commoner minerals are unchanged.
-function rareBand(N){const l=Math.log10(Math.max(1,N)),up=Math.min(1,Math.max(0,(l-7.26)/.5)),dn=Math.min(1,Math.max(0,(9.67-l)/.5));return 1+.858*Math.min(up,dn)}
-const _TIE=new WeakMap();
-function tieSpan(list,x,tot){let m=_TIE.get(list);if(!m){m=new Map();let c=0;list.forEach(y=>{const g=m.get(y.p);if(g){g[1]+=y.p;g[2]++}else m.set(y.p,[c,c+y.p,1]);c+=y.p});_TIE.set(list,m)}const g=m.get(x.p);return [g[0]/tot,g[1]/tot,g[2]]}
+function rareBand(N) {
+  const l = Math.log10(Math.max(1, N)),
+    up = Math.min(1, Math.max(0, (l - 7.26) / 0.5)),
+    dn = Math.min(1, Math.max(0, (9.67 - l) / 0.5));
+  return 1 + 0.858 * Math.min(up, dn);
+}
+const tieSpanCache = new WeakMap();
+function tieSpan(list, x, tot) {
+  let m = tieSpanCache.get(list);
+  if (!m) {
+    m = new Map();
+    let c = 0;
+    list.forEach((y) => {
+      const g = m.get(y.p);
+      if (g) {
+        g[1] += y.p;
+        g[2]++;
+      } else m.set(y.p, [c, c + y.p, 1]);
+      c += y.p;
+    });
+    tieSpanCache.set(list, m);
+  }
+  const g = m.get(x.p);
+  return [g[0] / tot, g[1] / tot, g[2]];
+}
 // Mineral weight (fitted 17/11/26 on ~1.5M logged minerals, capacity 1,856-7,240; top checked 24/11/26 on 2.57M):
 // Weight = BaseWeight x (1 + Size Boost) x zone factor x k (x1.5 Solar Magnifier). Most k are between 0.75 and 15.5:
 // 26.1% small k~U(0.75,1.88); h(cap) skewed k=0.75+14.75*Beta(a,1.99); the rest k~U(0.75,15.5).
 // h = 0.533(1-e^-((cap-1797)/2266)), a = 4.24 + 0.000667 cap
 // The heaviest roll counted is 15.5. (Single minerals that come out x1.1 for a while can go past it, up to about 17,
 // but every tool counts 15.5 as the top: WT_TAIL is 0, so nothing is spread past it.)
-const WT_MIN=.75,WT_TOP=15.5,WT_MAX=15.5,WT_TAIL=0,WT_SMALL=.261,WT_SM_HI=1.88,WT_B=1.99;
+const WT_MIN = 0.75,
+  WT_TOP = 15.5,
+  WT_MAX = 15.5,
+  WT_TAIL = 0,
+  WT_SMALL_SHARE = 0.261,
+  WT_SMALL_MAX = 1.88,
+  WT_BETA_B = 1.99;
 // zone size factor: every weight in a zone is multiplied by this. Measured on every log so far (7.9M minerals, 29 zones; last checked 27/11/26):
 // each zone's lightest roll is exactly 0.75 x its factor, and the factors come in steps (0.80, 0.88, 0.92, 0.96, 1.00, 1.04, 1.12, 1.20).
 // Haunted Creek is from only 580 minerals (lightest 0.82, so most likely the 0.80 step). Zones not listed count as 1.
-const ZONE_SIZE={"Rubble Creek Sands":0.8,"Rubble Creek Deposits":0.88,"Fortune River":0.92,"Magma Furnace":0.96,"Volcanic Sands":0.96,"Sunset Beach":0.96,"Windswept Beach":0.96,"Azuralite Oasis":0.96,"Fortune River Delta":1,"Frostbite River":1,"Frostbite Waterfall":1,"Lifespring Oasis":1,"Meteor Falls":1,"Mystic Floodplains":1,"Sandstone Stream":1,"Starfall River":1,"Volcanic Springs":1,"Crystal Cavern River":1,"Astral Caverns":1.04,"Deeproot Spring":1.04,"Enchanted Ruins":1.04,"Frozen Peak":1.04,"Fungal Marsh":1.04,"Rotwood Swamp":1.04,"Overgrown Grotto":1.04,"Abyssal Depth":1.12,"Infernal Heart":1.12,"Timelocked Sanctuary":1.2,"Haunted Creek":0.8};
+const ZONE_SIZE = {
+  "Rubble Creek Sands": 0.8,
+  "Rubble Creek Deposits": 0.88,
+  "Fortune River": 0.92,
+  "Magma Furnace": 0.96,
+  "Volcanic Sands": 0.96,
+  "Sunset Beach": 0.96,
+  "Windswept Beach": 0.96,
+  "Azuralite Oasis": 0.96,
+  "Fortune River Delta": 1,
+  "Frostbite River": 1,
+  "Frostbite Waterfall": 1,
+  "Lifespring Oasis": 1,
+  "Meteor Falls": 1,
+  "Mystic Floodplains": 1,
+  "Sandstone Stream": 1,
+  "Starfall River": 1,
+  "Volcanic Springs": 1,
+  "Crystal Cavern River": 1,
+  "Astral Caverns": 1.04,
+  "Deeproot Spring": 1.04,
+  "Enchanted Ruins": 1.04,
+  "Frozen Peak": 1.04,
+  "Fungal Marsh": 1.04,
+  "Rotwood Swamp": 1.04,
+  "Overgrown Grotto": 1.04,
+  "Abyssal Depth": 1.12,
+  "Infernal Heart": 1.12,
+  "Timelocked Sanctuary": 1.2,
+  "Haunted Creek": 0.8,
+};
 // zones with no weights logged yet: counted as 1 until a log covers them
-const ZONE_SIZE_TODO=["Tomb Vein I","Tomb Vein II","Tomb Vein III","The Void","North Pole","Seashell Beach"];
+const ZONE_SIZE_TODO = [
+  "Tomb Vein I",
+  "Tomb Vein II",
+  "Tomb Vein III",
+  "The Void",
+  "North Pole",
+  "Seashell Beach",
+];
 // minerals logged per zone for the factors above
-const ZONE_SIZE_N={"Sandstone Stream":1281354,"Lifespring Oasis":1115434,"Mystic Floodplains":985992,"Enchanted Ruins":463882,"Sunset Beach":379203,"Meteor Falls":337051,"Frozen Peak":311431,"Magma Furnace":290864,"Infernal Heart":278357,"Timelocked Sanctuary":262067,"Windswept Beach":250909,"Fungal Marsh":239244,"Rotwood Swamp":236953,"Rubble Creek Sands":215826,"Astral Caverns":177054,"Volcanic Sands":147010,"Abyssal Depth":145331,"Frostbite River":132951,"Starfall River":125854,"Fortune River":94509,"Fortune River Delta":79844,"Azuralite Oasis":77139,"Overgrown Grotto":62208,"Deeproot Spring":59014,"Volcanic Springs":42235,"Rubble Creek Deposits":39843,"Frostbite Waterfall":32397,"Crystal Cavern River":27909,"Haunted Creek":580};
-const zoneSize=loc=>loc?(ZONE_SIZE[baseLoc(loc)]??ZONE_SIZE[loc]??1):1;
+const ZONE_SIZE_SAMPLES = {
+  "Sandstone Stream": 1281354,
+  "Lifespring Oasis": 1115434,
+  "Mystic Floodplains": 985992,
+  "Enchanted Ruins": 463882,
+  "Sunset Beach": 379203,
+  "Meteor Falls": 337051,
+  "Frozen Peak": 311431,
+  "Magma Furnace": 290864,
+  "Infernal Heart": 278357,
+  "Timelocked Sanctuary": 262067,
+  "Windswept Beach": 250909,
+  "Fungal Marsh": 239244,
+  "Rotwood Swamp": 236953,
+  "Rubble Creek Sands": 215826,
+  "Astral Caverns": 177054,
+  "Volcanic Sands": 147010,
+  "Abyssal Depth": 145331,
+  "Frostbite River": 132951,
+  "Starfall River": 125854,
+  "Fortune River": 94509,
+  "Fortune River Delta": 79844,
+  "Azuralite Oasis": 77139,
+  "Overgrown Grotto": 62208,
+  "Deeproot Spring": 59014,
+  "Volcanic Springs": 42235,
+  "Rubble Creek Deposits": 39843,
+  "Frostbite Waterfall": 32397,
+  "Crystal Cavern River": 27909,
+  "Haunted Creek": 580,
+};
+const zoneSize = (loc) => (loc ? (ZONE_SIZE[baseLoc(loc)] ?? ZONE_SIZE[loc] ?? 1) : 1);
 // <option>s for a zone picker: "Most zones" (x1) first, then every measured zone with its factor
-const zoneSizeOpts=sel=>`<option value="">Most zones (×1)</option>`+Object.keys(ZONE_SIZE).sort().map(z=>`<option value="${z}"${z===sel?" selected":""}>${z} (×${ZONE_SIZE[z].toFixed(2)})</option>`).join("");
-function mineralWeightZones(m){
-  return [...new Set((m.ch||[]).map(([location])=>baseLoc(location)))]
-    .sort((a,b)=>zoneSize(a)-zoneSize(b)||a.localeCompare(b));
+const zoneSizeOpts = (sel) =>
+  `<option value="">Most zones (×1)</option>` +
+  Object.keys(ZONE_SIZE)
+    .sort()
+    .map(
+      (z) =>
+        `<option value="${z}"${z === sel ? " selected" : ""}>${z} (×${ZONE_SIZE[z].toFixed(2)})</option>`,
+    )
+    .join("");
+function mineralWeightZones(m) {
+  return [...new Set((m.ch || []).map(([location]) => baseLoc(location)))].sort(
+    (a, b) => zoneSize(a) - zoneSize(b) || a.localeCompare(b),
+  );
 }
-function syncWeightZone(select,state,mineral){
-  if(!mineral){
-    if(state.wzMineral)state.wz="";
-    state.wzMineral="";
-    select.innerHTML=zoneSizeOpts(state.wz);
-    select.disabled=false;
+function syncWeightZone(select, state, mineral) {
+  if (!mineral) {
+    if (state.wzMineral) state.wz = "";
+    state.wzMineral = "";
+    select.innerHTML = zoneSizeOpts(state.wz);
+    select.disabled = false;
     return;
   }
-  const zones=mineralWeightZones(mineral);
-  if(state.wzMineral!==mineral.n||!zones.includes(state.wz))state.wz=zones[0]||"";
-  state.wzMineral=mineral.n;
-  select.innerHTML=zones.length?zones.map(z=>`<option value="${esc(z)}">${esc(z)} (×${zoneSize(z).toFixed(2)}${ZONE_SIZE[z]?"":"?"})</option>`).join(""):'<option value="">No listed drop zone</option>';
-  select.value=state.wz;
-  select.disabled=zones.length<2;
+  const zones = mineralWeightZones(mineral);
+  if (state.wzMineral !== mineral.n || !zones.includes(state.wz)) state.wz = zones[0] || "";
+  state.wzMineral = mineral.n;
+  select.innerHTML = zones.length
+    ? zones
+        .map(
+          (z) =>
+            `<option value="${escapeHtml(z)}">${escapeHtml(z)} (×${zoneSize(z).toFixed(2)}${ZONE_SIZE[z] ? "" : "?"})</option>`,
+        )
+        .join("")
+    : '<option value="">No listed drop zone</option>';
+  select.value = state.wz;
+  select.disabled = zones.length < 2;
 }
 
-function wtModel(cap){cap=Math.max(1,+cap||0);const h=Math.max(0,.533*(1-Math.exp(-(cap-1797)/2266))),a=Math.max(1.01,4.24+.000667*cap),pu=1-WT_SMALL-h;
+function buildWeightModel(cap) {
+  cap = Math.max(1, +cap || 0);
+  const h = Math.max(0, 0.533 * (1 - Math.exp(-(cap - 1797) / 2266))),
+    a = Math.max(1.01, 4.24 + 0.000667 * cap),
+    pu = 1 - WT_SMALL_SHARE - h;
   // worked in logs, so a huge capacity (a in the millions) doesn't underflow to 0/0
-  const N=2000,cdf=new Float64Array(N+1),lv=new Float64Array(N+1);let mx=-Infinity;for(let i=0;i<=N;i++){const r=i/N;lv[i]=r<=0||r>=1?-Infinity:(a-1)*Math.log(r)+(WT_B-1)*Math.log(1-r);if(lv[i]>mx)mx=lv[i]}
-  let acc=0,prev=0;for(let i=0;i<=N;i++){const v=isFinite(lv[i])?Math.exp(lv[i]-mx):0;if(i)acc+=(prev+v)/2;cdf[i]=acc;prev=v}for(let i=0;i<=N;i++)cdf[i]/=acc;
-  const bcdf=r=>{if(r<=0)return 0;if(r>=1)return 1;const x=r*N,i=Math.floor(x);return cdf[i]+(cdf[i+1]-cdf[i])*(x-i)};
-  const cl=v=>Math.min(1,Math.max(0,v)),W=WT_TOP-WT_MIN,TL=Math.max(1e-9,WT_MAX-WT_TOP);
+  const N = 2000,
+    cdf = new Float64Array(N + 1),
+    lv = new Float64Array(N + 1);
+  let mx = -Infinity;
+  for (let i = 0; i <= N; i++) {
+    const r = i / N;
+    lv[i] = r <= 0 || r >= 1 ? -Infinity : (a - 1) * Math.log(r) + (WT_BETA_B - 1) * Math.log(1 - r);
+    if (lv[i] > mx) mx = lv[i];
+  }
+  let acc = 0,
+    prev = 0;
+  for (let i = 0; i <= N; i++) {
+    const v = isFinite(lv[i]) ? Math.exp(lv[i] - mx) : 0;
+    if (i) acc += (prev + v) / 2;
+    cdf[i] = acc;
+    prev = v;
+  }
+  for (let i = 0; i <= N; i++) cdf[i] /= acc;
+  const bcdf = (r) => {
+    if (r <= 0) return 0;
+    if (r >= 1) return 1;
+    const x = r * N,
+      i = Math.floor(x);
+    return cdf[i] + (cdf[i + 1] - cdf[i]) * (x - i);
+  };
+  const cl = (v) => Math.min(1, Math.max(0, v)),
+    W = WT_TOP - WT_MIN,
+    TL = Math.max(1e-9, WT_MAX - WT_TOP);
   // the usual roll, 0.75 to 15.5
-  const sf0=x=>WT_SMALL*cl((WT_SM_HI-x)/(WT_SM_HI-WT_MIN))+pu*cl((WT_TOP-x)/W)+h*(1-bcdf((x-WT_MIN)/W));
-  const pdf0=x=>x<WT_MIN||x>WT_TOP?0:(x<=WT_SM_HI?WT_SMALL/(WT_SM_HI-WT_MIN):0)+pu/W+h*((bcdf((x-WT_MIN)/W+.0005)-bcdf((x-WT_MIN)/W-.0005))/.001)/W;
+  const sf0 = (x) =>
+    WT_SMALL_SHARE * cl((WT_SMALL_MAX - x) / (WT_SMALL_MAX - WT_MIN)) +
+    pu * cl((WT_TOP - x) / W) +
+    h * (1 - bcdf((x - WT_MIN) / W));
+  const pdf0 = (x) =>
+    x < WT_MIN || x > WT_TOP
+      ? 0
+      : (x <= WT_SMALL_MAX ? WT_SMALL_SHARE / (WT_SMALL_MAX - WT_MIN) : 0) +
+        pu / W +
+        (h * ((bcdf((x - WT_MIN) / W + 0.0005) - bcdf((x - WT_MIN) / W - 0.0005)) / 0.001)) / W;
   // chance that k is at least x
-  const sf=x=>x>=WT_MAX?0:x>WT_TOP?WT_TAIL*Math.pow((WT_MAX-x)/TL,2):(1-WT_TAIL)*sf0(x)+WT_TAIL;
-  const pdf=x=>x<WT_MIN||x>WT_MAX?0:x>WT_TOP?2*WT_TAIL*(WT_MAX-x)/(TL*TL):(1-WT_TAIL)*pdf0(x);
+  const sf = (x) =>
+    x >= WT_MAX
+      ? 0
+      : x > WT_TOP
+        ? WT_TAIL * Math.pow((WT_MAX - x) / TL, 2)
+        : (1 - WT_TAIL) * sf0(x) + WT_TAIL;
+  const pdf = (x) =>
+    x < WT_MIN || x > WT_MAX
+      ? 0
+      : x > WT_TOP
+        ? (2 * WT_TAIL * (WT_MAX - x)) / (TL * TL)
+        : (1 - WT_TAIL) * pdf0(x);
   // k with chance p of being beaten
-  const q=p=>{if(p>=1)return WT_MIN;if(p<=0)return WT_MAX;let lo=WT_MIN,hi=WT_MAX;for(let i=0;i<60;i++){const m=(lo+hi)/2;sf(m)>p?lo=m:hi=m}return (lo+hi)/2};
-  const mean=(1-WT_TAIL)*(WT_SMALL*(WT_MIN+WT_SM_HI)/2+pu*(WT_MIN+WT_TOP)/2+h*(WT_MIN+W*a/(a+WT_B)))+WT_TAIL*(WT_TOP+TL/3);
-  return {sf,pdf,q,mean,h,a,pu,cap}}
+  const q = (p) => {
+    if (p >= 1) return WT_MIN;
+    if (p <= 0) return WT_MAX;
+    let lo = WT_MIN,
+      hi = WT_MAX;
+    for (let i = 0; i < 60; i++) {
+      const m = (lo + hi) / 2;
+      sf(m) > p ? (lo = m) : (hi = m);
+    }
+    return (lo + hi) / 2;
+  };
+  const mean =
+    (1 - WT_TAIL) *
+      ((WT_SMALL_SHARE * (WT_MIN + WT_SMALL_MAX)) / 2 +
+        (pu * (WT_MIN + WT_TOP)) / 2 +
+        h * (WT_MIN + (W * a) / (a + WT_BETA_B))) +
+    WT_TAIL * (WT_TOP + TL / 3);
+  return { sf, pdf, q, mean, h, a, pu, cap };
+}
 // your stats (luck, capacity, Size Boost, magnifier, modifier boost, pans per hour) are typed once and shared by every tool:
 // ptYouLink(S,{stateKey:sharedKey},redraw) fills S from the shared copy now and whenever another tool changes it,
 // and returns a function that sends S's values back (call it when saving)
-function ptYouLink(S,map,redraw){const get=()=>{try{return window.parent.ptYou.get()}catch(e){return {}}};
-  const pull=()=>{const y=get();let ch=false;Object.keys(map).forEach(k=>{const v=y[map[k]];if(v!==undefined&&v!==null&&v!==""&&String(S[k])!==String(v)){S[k]=v;ch=true}});return ch};
-  pull();window.ptYouChanged=()=>{if(pull()&&redraw)redraw()};
-  return ()=>{const o={};Object.keys(map).forEach(k=>o[map[k]]=S[k]);try{window.parent.ptYou.set(o,window)}catch(e){}}}
+function ptYouLink(S, map, redraw) {
+  const get = () => {
+    try {
+      return window.parent.ptYou.get();
+    } catch (e) {
+      return {};
+    }
+  };
+  const pull = () => {
+    const y = get();
+    let ch = false;
+    Object.keys(map).forEach((k) => {
+      const v = y[map[k]];
+      if (v !== undefined && v !== null && v !== "" && String(S[k]) !== String(v)) {
+        S[k] = v;
+        ch = true;
+      }
+    });
+    return ch;
+  };
+  pull();
+  window.ptYouChanged = () => {
+    if (pull() && redraw) redraw();
+  };
+  return () => {
+    const o = {};
+    Object.keys(map).forEach((k) => (o[map[k]] = S[k]));
+    try {
+      window.parent.ptYou.set(o, window);
+    } catch (e) {}
+  };
+}
 // one mineral at your stats, for the mineral page: chance per mineral and per pan in each zone, and its weight range
-function ptMineralStats(name,you){const mins=P.mins||[];const m=mins.find(x=>x.n===name);if(!m)return null;you=you||{};
-  const L=Math.max(1,+you.luck||1),cap=Math.max(1,+you.cap||1),items=panItems(cap);
-  const LOC={};mins.forEach(x=>(x.ch||[]).forEach(c=>{const p=parseFloat(String(c[1]).replace(/[%,]/g,""))/100;if(p>0)(LOC[c[0]]=LOC[c[0]]||[]).push({m:x,p})}));
-  const full=loc=>{const b=baseLoc(loc),own=LOC[loc]||[];let out;
-    if(b!==loc&&LOC[b])out=LOC[b].filter(x=>!own.some(y=>y.m===x.m)).concat(own);
-    else if(own.length<2){const seen=new Set();out=[];Object.keys(LOC).filter(v=>v!==loc&&baseLoc(v)===loc).forEach(v=>LOC[v].concat(own).forEach(x=>{if(!seen.has(x.m)){seen.add(x.m);out.push(x)}}))}
-    else out=[...own];return out.length<2?[]:out};
-  const f=(lo,hi,l)=>Math.pow(1-lo,l)-Math.pow(1-hi,l);
-  const zones=(m.ch||[]).map(c=>{const list=full(c[0]).sort((a,b)=>a.p-b.p);const x=list.find(y=>y.m===m);if(!x)return {z:c[0]};
-    const tot=list.reduce((s,y)=>s+y.p,0);const [lo,hi,sn]=tieSpan(list,x,tot);
-    const q=Math.min(1,(.2891*f(lo,hi,1)+.0280*f(lo,hi,Math.max(1,.04317*L))+.1905*f(lo,hi,Math.max(1,.40579*L))+.4924*f(lo,hi,Math.max(1,1.74153*L)))/sn*rareBand(tot/x.p));
-    return {z:c[0],q,pan:1-Math.pow(1-q,items)}});
-  let wt=null;if(m.bw>0){const W=wtModel(cap),k=m.bw*(1+Math.max(0,+you.sb||0)/100)*(you.mag?1.5:1);wt={lo:k*WT_MIN,mid:k*W.q(.5),hi:k*WT_MAX,top:k*W.q(.01)}}
-  return {zones,items,wt,luck:L,cap}}
+function ptMineralStats(name, you) {
+  const mins = gameData.mins || [];
+  const m = mins.find((x) => x.n === name);
+  if (!m) return null;
+  you = you || {};
+  const L = Math.max(1, +you.luck || 1),
+    cap = Math.max(1, +you.cap || 1),
+    items = panItems(cap);
+  const LOC = {};
+  mins.forEach((x) =>
+    (x.ch || []).forEach((c) => {
+      const p = parseFloat(String(c[1]).replace(/[%,]/g, "")) / 100;
+      if (p > 0) (LOC[c[0]] = LOC[c[0]] || []).push({ m: x, p });
+    }),
+  );
+  const full = (loc) => {
+    const b = baseLoc(loc),
+      own = LOC[loc] || [];
+    let out;
+    if (b !== loc && LOC[b]) out = LOC[b].filter((x) => !own.some((y) => y.m === x.m)).concat(own);
+    else if (own.length < 2) {
+      const seen = new Set();
+      out = [];
+      Object.keys(LOC)
+        .filter((v) => v !== loc && baseLoc(v) === loc)
+        .forEach((v) =>
+          LOC[v].concat(own).forEach((x) => {
+            if (!seen.has(x.m)) {
+              seen.add(x.m);
+              out.push(x);
+            }
+          }),
+        );
+    } else out = [...own];
+    return out.length < 2 ? [] : out;
+  };
+  const f = (lo, hi, l) => Math.pow(1 - lo, l) - Math.pow(1 - hi, l);
+  const zones = (m.ch || []).map((c) => {
+    const list = full(c[0]).sort((a, b) => a.p - b.p);
+    const x = list.find((y) => y.m === m);
+    if (!x) return { z: c[0] };
+    const tot = list.reduce((s, y) => s + y.p, 0);
+    const [lo, hi, sn] = tieSpan(list, x, tot);
+    const q = Math.min(
+      1,
+      ((0.2891 * f(lo, hi, 1) +
+        0.028 * f(lo, hi, Math.max(1, 0.04317 * L)) +
+        0.1905 * f(lo, hi, Math.max(1, 0.40579 * L)) +
+        0.4924 * f(lo, hi, Math.max(1, 1.74153 * L))) /
+        sn) *
+        rareBand(tot / x.p),
+    );
+    return { z: c[0], q, pan: 1 - Math.pow(1 - q, items) };
+  });
+  let wt = null;
+  if (m.bw > 0) {
+    const W = buildWeightModel(cap),
+      k = m.bw * (1 + Math.max(0, +you.sb || 0) / 100) * (you.mag ? 1.5 : 1);
+    wt = { lo: k * WT_MIN, mid: k * W.q(0.5), hi: k * WT_MAX, top: k * W.q(0.01) };
+  }
+  return { zones, items, wt, luck: L, cap };
+}
 // "Save as image" and "Copy as text" for pages whose result is a heading (.head), tiles (div > .lab, b, small) and tables:
 // both are read straight from what the page shows. parts=[{h, el}] in order; head = the .head element (picture, name, details)
-function ptPageRead(head,parts){const T=e=>(e?e.textContent:"").replace(/\s+/g," ").trim();
-  const img=head&&head.querySelector("img"),hb=head&&head.querySelector("b"),hs=head&&head.querySelector("span");
-  const out={title:T(hb)||document.title,tic:img?img.src:"",sub:T(hs)?T(hs).split(/, |, /):[],secs:[]};
-  parts.forEach(({h,el})=>{if(!el||el.hidden||!el.innerHTML.trim())return;const tb=el.querySelector("table");
-    if(tb){const ths=[...tb.querySelectorAll("tr:first-child th")].filter(th=>T(th)||!th.classList.contains("hide-s"));const n=ths.length;
-      const rows=[...tb.querySelectorAll("tr")].filter(r=>r.querySelector("td")).map(r=>[...r.querySelectorAll("td")].slice(0,n).map((td,i)=>{const im=td.querySelector("img");return {t:T(td),ic:i===0&&im?im.src:"",mono:i>0,b:i===0}}));
-      out.secs.push({h,cols:ths.map((th,i)=>({h:T(th),w:i===0?.34:.66/Math.max(1,n-1),al:i?"r":""})),rows:rows.map(c=>({cells:c})),text:rows.map(c=>c.map(x=>x.t).join(", "))});return}
-    const tiles=[...el.children].filter(d=>d.querySelector("b")).map(d=>({l:T(d.querySelector(".lab,span")),v:T(d.querySelector("b")),s:T(d.querySelector("small"))}));
-    if(tiles.length)out.secs.push({h,cols:[{h:"",w:.36},{h:"",w:.26,al:"r"},{h:"",w:.38}],rows:tiles.map(t=>({cells:[{t:t.l,b:true},{t:t.v,mono:true},{t:t.s,col:"#98a2ad"}]})),text:tiles.map(t=>`${t.l}: ${t.v}${t.s?" ("+t.s+")":""}`)})});
-  return out}
-function ptPageButtons(box,name,read,note){box.setAttribute("data-noexport","");const mk=(lab,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=lab;b.onclick=fn;box.appendChild(b)};
-  mk("Copy as text",async()=>{const r=read();const t=[`**${r.title}**`+(r.sub.length?" ("+r.sub.join(", ")+")":"")].concat(...r.secs.map(s=>(s.h?["",s.h+":"]:[""]).concat(s.text.map(x=>"• "+x)))).concat(r.chart?["",r.chart.h+":"].concat(r.chart.bars.map(b=>"• "+b.l+": "+b.t)):[]).join("\n");
-    let ok=await ptCopyText(t);
-    ptToast(ok?"Copied":"Couldn't copy")});
-  mk("Save as image",()=>ptExportSave(typeof name==="function"?name():name,{toast:ptToast,els:box.closest(".card")||box.parentElement,notes:note?[note]:[]}))}
+function ptPageRead(head, parts) {
+  const T = (e) => (e ? e.textContent : "").replace(/\s+/g, " ").trim();
+  const img = head && head.querySelector("img"),
+    hb = head && head.querySelector("b"),
+    hs = head && head.querySelector("span");
+  const out = {
+    title: T(hb) || document.title,
+    tic: img ? img.src : "",
+    sub: T(hs) ? T(hs).split(/, |, /) : [],
+    secs: [],
+  };
+  parts.forEach(({ h, el }) => {
+    if (!el || el.hidden || !el.innerHTML.trim()) return;
+    const tb = el.querySelector("table");
+    if (tb) {
+      const ths = [...tb.querySelectorAll("tr:first-child th")].filter(
+        (th) => T(th) || !th.classList.contains("hide-s"),
+      );
+      const n = ths.length;
+      const rows = [...tb.querySelectorAll("tr")]
+        .filter((r) => r.querySelector("td"))
+        .map((r) =>
+          [...r.querySelectorAll("td")].slice(0, n).map((td, i) => {
+            const im = td.querySelector("img");
+            return { t: T(td), ic: i === 0 && im ? im.src : "", mono: i > 0, b: i === 0 };
+          }),
+        );
+      out.secs.push({
+        h,
+        cols: ths.map((th, i) => ({
+          h: T(th),
+          w: i === 0 ? 0.34 : 0.66 / Math.max(1, n - 1),
+          al: i ? "r" : "",
+        })),
+        rows: rows.map((c) => ({ cells: c })),
+        text: rows.map((c) => c.map((x) => x.t).join(", ")),
+      });
+      return;
+    }
+    const tiles = [...el.children]
+      .filter((d) => d.querySelector("b"))
+      .map((d) => ({
+        l: T(d.querySelector(".lab,span")),
+        v: T(d.querySelector("b")),
+        s: T(d.querySelector("small")),
+      }));
+    if (tiles.length)
+      out.secs.push({
+        h,
+        cols: [
+          { h: "", w: 0.36 },
+          { h: "", w: 0.26, al: "r" },
+          { h: "", w: 0.38 },
+        ],
+        rows: tiles.map((t) => ({
+          cells: [
+            { t: t.l, b: true },
+            { t: t.v, mono: true },
+            { t: t.s, col: "#98a2ad" },
+          ],
+        })),
+        text: tiles.map((t) => `${t.l}: ${t.v}${t.s ? " (" + t.s + ")" : ""}`),
+      });
+  });
+  return out;
+}
+function ptPageButtons(box, name, read, note) {
+  box.setAttribute("data-noexport", "");
+  const mk = (lab, fn) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn";
+    b.textContent = lab;
+    b.onclick = fn;
+    box.appendChild(b);
+  };
+  mk("Copy as text", async () => {
+    const r = read();
+    const t = [`**${r.title}**` + (r.sub.length ? " (" + r.sub.join(", ") + ")" : "")]
+      .concat(...r.secs.map((s) => (s.h ? ["", s.h + ":"] : [""]).concat(s.text.map((x) => "• " + x))))
+      .concat(r.chart ? ["", r.chart.h + ":"].concat(r.chart.bars.map((b) => "• " + b.l + ": " + b.t)) : [])
+      .join("\n");
+    let ok = await ptCopyText(t);
+    ptToast(ok ? "Copied" : "Couldn't copy");
+  });
+  mk("Save as image", () =>
+    ptExportSave(typeof name === "function" ? name() : name, {
+      toast: ptToast,
+      els: box.closest(".card") || box.parentElement,
+      notes: note ? [note] : [],
+    }),
+  );
+}
 // a picture of one card, as it looks on the page (the shared exporter; the card's buttons are left out)
 // ---- one museum view for every tool that shows a finished museum (Best museum, Best Build, Build Maker) ----
 // board: {Exotic:[{m,u}], Mythic:[...], ...}. Each display: picture, name, what it boosts, modifier and max-boost weight.
 // o.skip adds a Skip button per mineral (data-skip), o.empty is the text for an empty display, o.hideEmpty drops empty rarities.
-const PT_MUS_ORDER=["Exotic","Mythic","Legendary","Epic","Rare","Uncommon","Common"],PT_MUS_SLOTS={Exotic:1,Mythic:2,Legendary:3,Epic:3,Rare:3,Uncommon:3,Common:3};
+const PT_MUS_ORDER = ["Exotic", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"],
+  PT_MUS_SLOTS = { Exotic: 1, Mythic: 2, Legendary: 3, Epic: 3, Rare: 3, Uncommon: 3, Common: 3 };
 // a whole build as picture cards: pan, shovel, trinket, equipment (rings 4 to a row) and museum. Used by both Build Maker tabs.
-const ptBkIC=(k,n)=>{try{return window.parent.ptIcon(k,n)||""}catch(e){return ""}};
-const ptBkEQ=Object.fromEntries(P.equip.map(e=>[e.n,e]));
-const ptBkPic=(src,alt)=>src?`<img src="${src}" alt="" loading="lazy">`:`<span class="noimg" aria-hidden="true">${esc((alt||"?")[0])}</span>`;
-const PT_SKIP_KEY="pt-bm-skip";
-window.ptSkips=()=>{try{const v=JSON.parse(localStorage.getItem(PT_SKIP_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}};
-window.ptSetSkips=a=>{try{localStorage.setItem(PT_SKIP_KEY,JSON.stringify([...new Set(a)]))}catch(e){}};
-window.ptSkipSet=()=>{const o={item:[],en:[],min:[]};ptSkips().forEach(x=>{const i=x.indexOf("|");const k=x.slice(0,i),n=x.slice(i+1);if(o[k])o[k].push(n)});return o};
+const ptBkIC = (k, n) => {
+  try {
+    return window.parent.ptIcon(k, n) || "";
+  } catch (e) {
+    return "";
+  }
+};
+const ptBkEQ = Object.fromEntries(gameData.equip.map((e) => [e.n, e]));
+const ptBkPic = (src, alt) =>
+  src
+    ? `<img src="${src}" alt="" loading="lazy">`
+    : `<span class="noimg" aria-hidden="true">${escapeHtml((alt || "?")[0])}</span>`;
+const PT_SKIP_KEY = "pt-bm-skip";
+window.ptSkips = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PT_SKIP_KEY) || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch (e) {
+    return [];
+  }
+};
+window.ptSetSkips = (a) => {
+  try {
+    localStorage.setItem(PT_SKIP_KEY, JSON.stringify([...new Set(a)]));
+  } catch (e) {}
+};
+window.ptSkipSet = () => {
+  const o = { item: [], en: [], min: [] };
+  ptSkips().forEach((x) => {
+    const i = x.indexOf("|");
+    const k = x.slice(0, i),
+      n = x.slice(i + 1);
+    if (o[k]) o[k].push(n);
+  });
+  return o;
+};
 // the bar listing what's skipped, with a way to un-skip one or all
 // ---- your progress and inventory: one profile, edited in My setup and used by the Build advisor ----
 // Each thing is "own", "want", "skip" or "" (not set). Items (gear, equipment, trinkets, runes, potions, relics, totems) keep
 // the shared owned mark (✓ everywhere), and "skip" is the shared skip list, so older tools see the same answers.
 // kinds: item, en (enchant), min (museum mineral). Blueprints are separate from owning: bp is null until you set any.
-const PT_INV_KEY="pt-inv";
-window.ptInv={
-  load(){let o={};try{o=JSON.parse(localStorage.getItem(PT_INV_KEY)||"{}")||{}}catch(e){}return Object.assign({want:[],has:[],bp:null,detail:{},mins:{},prog:{}},o)},
-  save(o){try{localStorage.setItem(PT_INV_KEY,JSON.stringify(o))}catch(e){}try{window.parent.ptInvBroadcast()}catch(e){if(window.ptInvChanged)window.ptInvChanged()}},
-  status(kind,n,o){const k=kind+"|"+n;if(ptSkips().includes(k))return "skip";o=o||this.load();if(kind==="item"?!!Store.get(n).own:o.has.includes(k))return "own";if(o.want.includes(k))return "want";return ""},
+const PT_INV_KEY = "pt-inv";
+window.ptInv = {
+  load() {
+    let o = {};
+    try {
+      o = JSON.parse(localStorage.getItem(PT_INV_KEY) || "{}") || {};
+    } catch (e) {}
+    return Object.assign({ want: [], has: [], bp: null, detail: {}, mins: {}, prog: {} }, o);
+  },
+  save(o) {
+    try {
+      localStorage.setItem(PT_INV_KEY, JSON.stringify(o));
+    } catch (e) {}
+    try {
+      window.parent.ptInvBroadcast();
+    } catch (e) {
+      if (window.ptInvChanged) window.ptInvChanged();
+    }
+  },
+  status(kind, n, o) {
+    const k = kind + "|" + n;
+    if (ptSkips().includes(k)) return "skip";
+    o = o || this.load();
+    if (kind === "item" ? !!Store.get(n).own : o.has.includes(k)) return "own";
+    if (o.want.includes(k)) return "want";
+    return "";
+  },
   // many at once: list of [kind, name]
-  setMany(list,s){const o=this.load(),keys=list.map(([k,n])=>k+"|"+n),ks=new Set(keys);
-    let sk=ptSkips().filter(x=>!ks.has(x));if(s==="skip")sk=sk.concat(keys);ptSetSkips(sk);
-    const items=list.filter(([k])=>k==="item").map(([,n])=>n);
-    if(items.length){try{window.parent.ptStore.setMany(items,"own",s==="own")}catch(e){}}
-    o.has=o.has.filter(x=>!ks.has(x));if(s==="own")o.has=o.has.concat(keys.filter(k=>!k.startsWith("item|")));
-    o.want=o.want.filter(x=>!ks.has(x));if(s==="want")o.want=o.want.concat(keys);
+  setMany(list, s) {
+    const o = this.load(),
+      keys = list.map(([k, n]) => k + "|" + n),
+      ks = new Set(keys);
+    let sk = ptSkips().filter((x) => !ks.has(x));
+    if (s === "skip") sk = sk.concat(keys);
+    ptSetSkips(sk);
+    const items = list.filter(([k]) => k === "item").map(([, n]) => n);
+    if (items.length) {
+      try {
+        window.parent.ptStore.setMany(items, "own", s === "own");
+      } catch (e) {}
+    }
+    o.has = o.has.filter((x) => !ks.has(x));
+    if (s === "own") o.has = o.has.concat(keys.filter((k) => !k.startsWith("item|")));
+    o.want = o.want.filter((x) => !ks.has(x));
+    if (s === "want") o.want = o.want.concat(keys);
     // owning a piece that needs a blueprint means you have the blueprint too
-    if(s==="own"){const nb=items.filter(n=>ptNeedsBp((P.equip||[]).find(e=>e.n===n)));if(nb.length)o.bp=[...new Set((o.bp||[]).concat(nb))]}
-    this.save(o)},
-  set(kind,n,s){this.setMany([[kind,n]],s)},
-  bp(n,o){o=o||this.load();return o.bp===null?null:o.bp.includes(n)},
-  setBp(names,v){const o=this.load();let b=o.bp||[];b=b.filter(x=>!names.includes(x));if(v)b=b.concat(names);o.bp=b;this.save(o)},
-  detail(n,o){o=o||this.load();return o.detail[n]||null},
-  setDetail(n,d){const o=this.load();if(d)o.detail[n]=d;else delete o.detail[n];this.save(o)},
-  min(n,o){o=o||this.load();return o.mins[n]||null},
-  setMin(n,d){const o=this.load();if(d)o.mins[n]=d;else delete o.mins[n];this.save(o)},
-  prog(o){o=o||this.load();return Object.assign({top:"",farm:"",rings:8,runes:5,play:"manual"},o.prog||{})},
-  ringOpts(){const n=+this.prog().rings||8;return [8,7,6,5,4,3,2,1].map(i=>`<option${i===n?" selected":""}>${i}</option>`).join("")},
-  setProg(p){const o=this.load();o.prog=Object.assign({},o.prog||{},p);this.save(o)},
-  counts(){const o=this.load();const own=Object.values(Store.all()).filter(x=>x.own).length+o.has.length;return {own,want:o.want.length,skip:ptSkips().length}}};
+    if (s === "own") {
+      const nb = items.filter((n) => ptNeedsBp((gameData.equip || []).find((e) => e.n === n)));
+      if (nb.length) o.bp = [...new Set((o.bp || []).concat(nb))];
+    }
+    this.save(o);
+  },
+  set(kind, n, s) {
+    this.setMany([[kind, n]], s);
+  },
+  bp(n, o) {
+    o = o || this.load();
+    return o.bp === null ? null : o.bp.includes(n);
+  },
+  setBp(names, v) {
+    const o = this.load();
+    let b = o.bp || [];
+    b = b.filter((x) => !names.includes(x));
+    if (v) b = b.concat(names);
+    o.bp = b;
+    this.save(o);
+  },
+  detail(n, o) {
+    o = o || this.load();
+    return o.detail[n] || null;
+  },
+  setDetail(n, d) {
+    const o = this.load();
+    if (d) o.detail[n] = d;
+    else delete o.detail[n];
+    this.save(o);
+  },
+  min(n, o) {
+    o = o || this.load();
+    return o.mins[n] || null;
+  },
+  setMin(n, d) {
+    const o = this.load();
+    if (d) o.mins[n] = d;
+    else delete o.mins[n];
+    this.save(o);
+  },
+  prog(o) {
+    o = o || this.load();
+    return Object.assign({ top: "", farm: "", rings: 8, runes: 5, play: "manual" }, o.prog || {});
+  },
+  ringOpts() {
+    const n = +this.prog().rings || 8;
+    return [8, 7, 6, 5, 4, 3, 2, 1].map((i) => `<option${i === n ? " selected" : ""}>${i}</option>`).join("");
+  },
+  setProg(p) {
+    const o = this.load();
+    o.prog = Object.assign({}, o.prog || {}, p);
+    this.save(o);
+  },
+  counts() {
+    const o = this.load();
+    const own = Object.values(Store.all()).filter((x) => x.own).length + o.has.length;
+    return { own, want: o.want.length, skip: ptSkips().length };
+  },
+};
 // equipment that needs a blueprint before it can be crafted: read from its description, so new equipment is picked up by itself
-window.ptNeedsBp=e=>!!e&&(!!e.bp||/requires the\b[^.]*blueprint/i.test(e.d||""));
+window.ptNeedsBp = (e) => !!e && (!!e.bp || /requires the\b[^.]*blueprint/i.test(e.d || ""));
 // "money potions": bought with $ from an Alchemist (not the Traveling Merchant, who only comes now and then)
-window.ptMoneyPot=p=>!!p&&/^\$/.test(String(p.cost||"").trim())&&!/travel/i.test(p.where||"");
+window.ptMoneyPot = (p) => !!p && /^\$/.test(String(p.cost || "").trim()) && !/travel/i.test(p.where || "");
 // zones in the order you unlock them (the regions in the location data)
-window.ptRegions=()=>[...new Set((P.locs||[]).map(l=>l.rg))];
+window.ptRegions = () => [...new Set((gameData.locs || []).map((l) => l.rg))];
 // ---- "My last zone": what you can have got by then. Areas are numbered in unlock order; the limited-time ones don't count ----
-const PT_AREA_OF={"Waterfall Temple":"Crystal Caverns","Ancient Ruins":"Caldera Park","Given to the player upon joining.":"Rubble Creek"};
-window.ptAreas=()=>ptRegions().filter(r=>!/limited/i.test(r));
-window.ptAreaOf=n=>{n=String(n||"").replace(/\s*\(.*\)$/,"");if(PT_AREA_OF[n])return PT_AREA_OF[n];const l=(P.locs||[]).find(x=>x.n===n||x.rg===n);return l?l.rg:""};
+const PT_AREA_OF = {
+  "Waterfall Temple": "Crystal Caverns",
+  "Ancient Ruins": "Caldera Park",
+  "Given to the player upon joining.": "Rubble Creek",
+};
+window.ptAreas = () => ptRegions().filter((r) => !/limited/i.test(r));
+window.ptAreaOf = (n) => {
+  n = String(n || "").replace(/\s*\(.*\)$/, "");
+  if (PT_AREA_OF[n]) return PT_AREA_OF[n];
+  const l = (gameData.locs || []).find((x) => x.n === n || x.rg === n);
+  return l ? l.rg : "";
+};
 // the last zone as a number: -1 when it isn't set. The Void counts from Meteor Valley on, or as ticked
-window.ptLastIdx=()=>{const t=ptInv.prog().top;return /limited/i.test(t)?ptAreas().length-1:ptAreas().indexOf(t)};
-window.ptVoidOk=()=>{const v=ptInv.prog().void;return typeof v==="boolean"?v:ptLastIdx()>=ptAreas().indexOf("Meteor Valley")};
-window.ptAreaList=r=>(P.locs||[]).filter(l=>l.rg===r&&l.n!==r).map(l=>l.n).join(", ");
+window.ptLastIdx = () => {
+  const t = ptInv.prog().top;
+  return /limited/i.test(t) ? ptAreas().length - 1 : ptAreas().indexOf(t);
+};
+window.ptVoidOk = () => {
+  const v = ptInv.prog().void;
+  return typeof v === "boolean" ? v : ptLastIdx() >= ptAreas().indexOf("Meteor Valley");
+};
+window.ptAreaList = (r) =>
+  (gameData.locs || [])
+    .filter((l) => l.rg === r && l.n !== r)
+    .map((l) => l.n)
+    .join(", ");
 // the first area a mineral drops in, or comes from a chest in. null: only limited-time zones or The Void
-const PT_MIN_CHEST={"Feather of Ma'at":"Pharaoh's Tomb"};
-let ptMinB=null;
-window.ptMinFirst=n=>{if(!ptMinB)ptMinB=Object.fromEntries((P.mins||[]).map(m=>[m.n,m]));const A=ptAreas(),ix=((ptMinB[n]||{}).ch||[]).map(c=>A.indexOf(ptAreaOf(c[0])));if(PT_MIN_CHEST[n])ix.push(A.indexOf(PT_MIN_CHEST[n]));const g=ix.filter(i=>i>=0);return g.length?Math.min(...g):null};
+const PT_MIN_CHEST = { "Feather of Ma'at": "Pharaoh's Tomb" };
+let ptMinB = null;
+window.ptMinFirst = (n) => {
+  if (!ptMinB) ptMinB = Object.fromEntries((gameData.mins || []).map((m) => [m.n, m]));
+  const A = ptAreas(),
+    ix = ((ptMinB[n] || {}).ch || []).map((c) => A.indexOf(ptAreaOf(c[0])));
+  if (PT_MIN_CHEST[n]) ix.push(A.indexOf(PT_MIN_CHEST[n]));
+  const g = ix.filter((i) => i >= 0);
+  return g.length ? Math.min(...g) : null;
+};
 // limited-time minerals count when The Void can drop them all year. The Void never makes a later zone's mineral count
-window.ptMinLim=n=>ptMinFirst(n)===null&&(ptMinB[n]?.ch||[]).some(c=>/^The Void \(/.test(c[0]));
-window.ptMinReach=(n,ti=ptLastIdx())=>{const f=ptMinFirst(n);return f!==null?f<=ti:n==="Voidstone"?ptVoidOk():ptMinLim(n)};
-window.ptGearReach=(g,ti=ptLastIdx())=>{if(!g||!g.price)return false;if(g.location==="The Void")return ptVoidOk();const i=ptAreas().indexOf(ptAreaOf(g.location));return i>=0&&i<=ti};
+window.ptMinLim = (n) =>
+  ptMinFirst(n) === null && (ptMinB[n]?.ch || []).some((c) => /^The Void \(/.test(c[0]));
+window.ptMinReach = (n, ti = ptLastIdx()) => {
+  const f = ptMinFirst(n);
+  return f !== null ? f <= ti : n === "Voidstone" ? ptVoidOk() : ptMinLim(n);
+};
+window.ptGearReach = (g, ti = ptLastIdx()) => {
+  if (!g || !g.price) return false;
+  if (g.location === "The Void") return ptVoidOk();
+  const i = ptAreas().indexOf(ptAreaOf(g.location));
+  return i >= 0 && i <= ti;
+};
 // equipment: every mineral in its recipe has to be reachable
-window.ptEqReach=(e,ti=ptLastIdx())=>!!e&&!e.ev&&(e.rec||[]).every(x=>ptMinReach(x[1],ti));
+window.ptEqReach = (e, ti = ptLastIdx()) => !!e && !e.ev && (e.rec || []).every((x) => ptMinReach(x[1], ti));
 // enchants aren't asked for: pan enchant table 1, 2 and 3 count as reachable once your furthest area reaches the first zone with Aurorite, Aetherite and Aetherium; shovel enchants always count
-window.ptEnReach=(n)=>{const pe=((P.ench||{}).pan||[]).find(x=>x.n===n);if(!pe)return true;const R=ptRegions().filter(r=>!/limited/i.test(r)),ti=R.indexOf(ptInv.prog().top||R[0]);const rg=Object.fromEntries((P.locs||[]).map(l=>[l.n,l.rg]));const first=(mn)=>{const m=(P.mins||[]).find(x=>x.n===mn);if(!m)return 0;const ix=(m.ch||[]).map(c=>R.indexOf(rg[c[0]])).filter(i=>i>=0);return ix.length?Math.min(...ix):99};return["Aurorite","Aetherite","Aetherium"].some((mn,i)=>parseFloat((pe.ch||[])[i])>0&&first(mn)<=ti)};
+window.ptEnReach = (n) => {
+  const pe = ((gameData.ench || {}).pan || []).find((x) => x.n === n);
+  if (!pe) return true;
+  const R = ptRegions().filter((r) => !/limited/i.test(r)),
+    ti = R.indexOf(ptInv.prog().top || R[0]);
+  const rg = Object.fromEntries((gameData.locs || []).map((l) => [l.n, l.rg]));
+  const first = (mn) => {
+    const m = (gameData.mins || []).find((x) => x.n === mn);
+    if (!m) return 0;
+    const ix = (m.ch || []).map((c) => R.indexOf(rg[c[0]])).filter((i) => i >= 0);
+    return ix.length ? Math.min(...ix) : 99;
+  };
+  return ["Aurorite", "Aetherite", "Aetherium"].some(
+    (mn, i) => parseFloat((pe.ch || [])[i]) > 0 && first(mn) <= ti,
+  );
+};
 // what a skipped part is, for the skipped list: [group, icon kind]
-const ptSkipKind=x=>{const i=x.indexOf("|"),k=x.slice(0,i),n=x.slice(i+1),X=P.x2||{},has=l=>(l||[]).some(y=>y.n===n);
-  if(k==="min")return ["Museum","Mineral"];if(k==="en")return ["Enchants",""];if(ptBkEQ[n])return ["Equipment","Equipment"];
-  if(has(X.trinkets))return ["Tools","Trinket"];if(has(X.runes))return ["Runes","Rune"];
-  const t=["Pan","Shovel"].find(q=>((P.gear||{})[q.toLowerCase()+"s"]||[]).some(y=>y.name===n));return t?["Tools",t]:["Consumables","Consumable"]};
-const PT_SKIP_GROUPS=["Tools","Equipment","Museum","Consumables","Runes","Enchants"];
+const ptSkipKind = (x) => {
+  const i = x.indexOf("|"),
+    k = x.slice(0, i),
+    n = x.slice(i + 1),
+    X = gameData.x2 || {},
+    has = (l) => (l || []).some((y) => y.n === n);
+  if (k === "min") return ["Museum", "Mineral"];
+  if (k === "en") return ["Enchants", ""];
+  if (ptBkEQ[n]) return ["Equipment", "Equipment"];
+  if (has(X.trinkets)) return ["Tools", "Trinket"];
+  if (has(X.runes)) return ["Runes", "Rune"];
+  const t = ["Pan", "Shovel"].find((q) =>
+    ((gameData.gear || {})[q.toLowerCase() + "s"] || []).some((y) => y.name === n),
+  );
+  return t ? ["Tools", t] : ["Consumables", "Consumable"];
+};
+const PT_SKIP_GROUPS = ["Tools", "Equipment", "Museum", "Consumables", "Runes", "Enchants"];
 // the skipped list: open with one row per type, unless you hide it (remembered)
-window.ptSkipBar=()=>{const a=ptSkips();if(!a.length)return "";let op=true;try{op=localStorage.getItem("pt-skiphide")!=="1"}catch(e){}
-  const G={};a.forEach(x=>{const [g,ic]=ptSkipKind(x);(G[g]=G[g]||[]).push([x,ic])});
-  return `<section class="card skipbar${op?" open":""}"><div class="skiph"><h2>Skipped <small>${a.length}</small></h2><button type="button" class="lnk" data-skiptog aria-expanded="${op}">${op?"Hide":"Show"}</button><button type="button" class="lnk" data-bunskip="*">Reset skips</button></div><div class="skipl"><p class="hint">These are never used in a build. Click one to use it again.</p>${PT_SKIP_GROUPS.filter(g=>G[g]).map(g=>`<div class="skipg"><span class="lab">${g} <small>${G[g].length}</small></span><div class="chips">${G[g].map(([x,ic])=>{const n=x.slice(x.indexOf("|")+1),u=ic&&ptBkIC(ic,n);return `<button type="button" class="chip" data-bunskip="${esc(x)}" title="Use ${esc(n)} again">${u?`<img src="${u}" alt="">`:""}${esc(n)} ×</button>`}).join("")}</div></div>`).join("")}</div></section>`};
-document.addEventListener("click",e=>{const t=e.target.closest("[data-skiptog]");if(!t)return;const bar=t.closest(".skipbar"),op=!bar.classList.contains("open");bar.classList.toggle("open",op);t.textContent=op?"Hide":"Show";t.setAttribute("aria-expanded",String(op));try{if(op)localStorage.removeItem("pt-skiphide");else localStorage.setItem("pt-skiphide","1")}catch(err){}});
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bskip],[data-bunskip]");if(!b)return;e.preventDefault();e.stopPropagation();
-  if(b.dataset.bskip)ptSetSkips(ptSkips().concat([b.dataset.bskip]));else ptSetSkips(b.dataset.bunskip==="*"?[]:ptSkips().filter(x=>x!==b.dataset.bunskip));
-  document.dispatchEvent(new CustomEvent("pt-skips",{detail:{rerun:!!b.dataset.bskip||!!document.querySelector("#res .bk")}}))},true);
-document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-equip]");if(!c)return;try{window.parent.ptOpen("equip",c.dataset.equip)}catch(err){}});
-document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const c=e.target.closest&&e.target.closest("[data-equip]");if(!c)return;e.preventDefault();try{window.parent.ptOpen("equip",c.dataset.equip)}catch(err){}});
+window.ptSkipBar = () => {
+  const a = ptSkips();
+  if (!a.length) return "";
+  let op = true;
+  try {
+    op = localStorage.getItem("pt-skiphide") !== "1";
+  } catch (e) {}
+  const G = {};
+  a.forEach((x) => {
+    const [g, ic] = ptSkipKind(x);
+    (G[g] = G[g] || []).push([x, ic]);
+  });
+  return `<section class="card skipbar${op ? " open" : ""}"><div class="skiph"><h2>Skipped <small>${a.length}</small></h2><button type="button" class="lnk" data-skiptog aria-expanded="${op}">${op ? "Hide" : "Show"}</button><button type="button" class="lnk" data-bunskip="*">Reset skips</button></div><div class="skipl"><p class="hint">These are never used in a build. Click one to use it again.</p>${PT_SKIP_GROUPS.filter(
+    (g) => G[g],
+  )
+    .map(
+      (g) =>
+        `<div class="skipg"><span class="lab">${g} <small>${G[g].length}</small></span><div class="chips">${G[
+          g
+        ]
+          .map(([x, ic]) => {
+            const n = x.slice(x.indexOf("|") + 1),
+              u = ic && ptBkIC(ic, n);
+            return `<button type="button" class="chip" data-bunskip="${escapeHtml(x)}" title="Use ${escapeHtml(n)} again">${u ? `<img src="${u}" alt="">` : ""}${escapeHtml(n)} ×</button>`;
+          })
+          .join("")}</div></div>`,
+    )
+    .join("")}</div></section>`;
+};
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-skiptog]");
+  if (!t) return;
+  const bar = t.closest(".skipbar"),
+    op = !bar.classList.contains("open");
+  bar.classList.toggle("open", op);
+  t.textContent = op ? "Hide" : "Show";
+  t.setAttribute("aria-expanded", String(op));
+  try {
+    if (op) localStorage.removeItem("pt-skiphide");
+    else localStorage.setItem("pt-skiphide", "1");
+  } catch (err) {}
+});
+document.addEventListener(
+  "click",
+  (e) => {
+    const b = e.target.closest && e.target.closest("[data-bskip],[data-bunskip]");
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (b.dataset.bskip) ptSetSkips(ptSkips().concat([b.dataset.bskip]));
+    else ptSetSkips(b.dataset.bunskip === "*" ? [] : ptSkips().filter((x) => x !== b.dataset.bunskip));
+    document.dispatchEvent(
+      new CustomEvent("pt-skips", {
+        detail: { rerun: !!b.dataset.bskip || !!document.querySelector("#res .bk") },
+      }),
+    );
+  },
+  true,
+);
+document.addEventListener("click", (e) => {
+  const c = e.target.closest && e.target.closest("[data-equip]");
+  if (!c) return;
+  try {
+    window.parent.ptOpen("equip", c.dataset.equip);
+  } catch (err) {}
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const c = e.target.closest && e.target.closest("[data-equip]");
+  if (!c) return;
+  e.preventDefault();
+  try {
+    window.parent.ptOpen("equip", c.dataset.equip);
+  } catch (err) {}
+});
 // "Skip" on a build card: for parts you can't get; the tool reruns without them (o.skip)
-const ptSkipBtn=(kind,n)=>`<button type="button" class="bkskip" data-bskip="${esc(kind+"|"+n)}" title="Can't get ${esc(n)}? Skip it and find the next best build">Skip</button>`;
+const ptSkipBtn = (kind, n) =>
+  `<button type="button" class="bkskip" data-bskip="${escapeHtml(kind + "|" + n)}" title="Can't get ${escapeHtml(n)}? Skip it and find the next best build">Skip</button>`;
 // "Don't have": marks a part as not owned, and the Build advisor finds the next best build you own
-const ptUnownBtn=(kind,n)=>`<button type="button" class="bkskip bkunown" data-bunown="${esc(kind+"|"+n)}" title="You don't have ${esc(n)}? Find the next best build without it">Don't have</button>`;
+const ptUnownBtn = (kind, n) =>
+  `<button type="button" class="bkskip bkunown" data-bunown="${escapeHtml(kind + "|" + n)}" title="You don't have ${escapeHtml(n)}? Find the next best build without it">Don't have</button>`;
 // a build's museum, each row from the biggest boost to the smallest: the goal's own stats first (stats), then all its boosts together.
 // "Any" displays go last, then empty ones
-function ptSortBoard(bd,stats){if(!bd)return bd;const MI={};P.mins.forEach(m=>MI[m.n]=m);
-  const sum=(x,ok)=>((MI[x.m]&&MI[x.m].mu&&MI[x.m].mu.b)||[]).reduce((a,[k,v])=>a+(ok(k)?v:0),0);
-  const key=x=>!x||!x.m?[3,0,0]:x.m==="Any"?[x.u&&x.u!=="None"?1:2,0,0]:[0,stats&&stats.length?sum(x,k=>stats.includes(k)):0,sum(x,()=>true)];
-  return Object.fromEntries(Object.entries(bd).map(([r,a])=>[r,(a||[]).map(x=>[x,key(x)]).sort(([,p],[,q])=>p[0]-q[0]||(Math.abs(q[1]-p[1])>1e-9?q[1]-p[1]:0)||(Math.abs(q[2]-p[2])>1e-9?q[2]-p[2]:0)).map(x=>x[0])]))}
+function ptSortBoard(bd, stats) {
+  if (!bd) return bd;
+  const MI = {};
+  gameData.mins.forEach((m) => (MI[m.n] = m));
+  const sum = (x, ok) =>
+    ((MI[x.m] && MI[x.m].mu && MI[x.m].mu.b) || []).reduce((a, [k, v]) => a + (ok(k) ? v : 0), 0);
+  const key = (x) =>
+    !x || !x.m
+      ? [3, 0, 0]
+      : x.m === "Any"
+        ? [x.u && x.u !== "None" ? 1 : 2, 0, 0]
+        : [0, stats && stats.length ? sum(x, (k) => stats.includes(k)) : 0, sum(x, () => true)];
+  return Object.fromEntries(
+    Object.entries(bd).map(([r, a]) => [
+      r,
+      (a || [])
+        .map((x) => [x, key(x)])
+        .sort(
+          ([, p], [, q]) =>
+            p[0] - q[0] ||
+            (Math.abs(q[1] - p[1]) > 1e-9 ? q[1] - p[1] : 0) ||
+            (Math.abs(q[2] - p[2]) > 1e-9 ? q[2] - p[2] : 0),
+        )
+        .map((x) => x[0]),
+    ]),
+  );
+}
 // after: more cards below the museum
-function ptBuildCards(st,cw,o,after){o=o||{};const SK0=o.skip?ptSkipBtn:()=>"";const SK=(k,n)=>SK0(k,n)+(o.unown?ptUnownBtn(k,n):"");
+function ptBuildCards(st, cw, o, after) {
+  o = o || {};
+  const SK0 = o.skip ? ptSkipBtn : () => "";
+  const SK = (k, n) => SK0(k, n) + (o.unown ? ptUnownBtn(k, n) : "");
   // parts that add nothing to the goal show as "Any" (anyParts, set by the Build advisor)
-  const A=st.anyParts||{slots:{}},q=`<span class="noimg" aria-hidden="true">?</span>`;
-  const tool=(lab,kind,n,en,an,ae,extra)=>`<div class="bk tool"><div class="ic">${an?q:ptBkPic(ptBkIC(kind,n),n)}</div><div><span class="lab">${lab}</span><b>${an?"Any "+lab.toLowerCase():esc(n||"-")}</b>${an&&kind==="Shovel"?`<small>${A.shTough?`with Toughness ${A.shTough} or more. `:""}The stats count ${esc(n)}</small>`:""}${ae&&!an?`<small class="en">Any enchant</small>`:en?`<small class="en">${esc(en)}${SK("en",en)}</small>`:""}${extra||""}${n&&!an?SK("item",n):""}</div></div>`;
+  const A = st.anyParts || { slots: {} },
+    q = `<span class="noimg" aria-hidden="true">?</span>`;
+  const tool = (lab, kind, n, en, an, ae, extra) =>
+    `<div class="bk tool"><div class="ic">${an ? q : ptBkPic(ptBkIC(kind, n), n)}</div><div><span class="lab">${lab}</span><b>${an ? "Any " + lab.toLowerCase() : escapeHtml(n || "-")}</b>${an && kind === "Shovel" ? `<small>${A.shTough ? `with Toughness ${A.shTough} or more. ` : ""}The stats count ${escapeHtml(n)}</small>` : ""}${ae && !an ? `<small class="en">Any enchant</small>` : en ? `<small class="en">${escapeHtml(en)}${SK("en", en)}</small>` : ""}${extra || ""}${n && !an ? SK("item", n) : ""}</div></div>`;
   // the trinket sits in the pan, so it's shown on the pan card
-  const trk=`<small class="trk">${A.trinket?"Any trinket":st.trinket?esc(st.trinket):"No trinket"}${st.trinket&&!A.trinket?SK("item",st.trinket):""}</small>`;
-  const top=`<div class="bgrid2 btop">${tool("Pan","Pan",st.pan,st.panEn,A.pan,A.panEn,trk)}${tool("Shovel","Shovel",st.shovel,st.shEn,A.shovel,A.shEn)}</div>`;
-  const card=([k,l])=>{const v=(st.slots||{})[k];if(!v||!v.n)return A.slots&&A.slots[k]?`<div class="bk eq"><div class="ic">${q}</div><div><span class="lab">${l}</span><b>Any</b><small>Adds nothing to this goal</small></div></div>`:`<div class="bk eq empty"><span class="lab">${l}</span><b>-</b></div>`;const x=ptBkEQ[v.n]||{};const col=rc(x.r||"");const nt=o.note?o.note(k,v)||"":"";
-    return `<div class="bk eq" style="--rc:${col}" data-equip="${esc(v.n)}" role="button" tabindex="0" title="Open ${esc(v.n)}"><div class="ic">${ptBkPic(ptBkIC("Equipment",v.n),v.n)}</div><div><span class="lab">${l}</span><b style="color:${col}">${esc(v.n)}</b><small>${esc(x.r||"")}, ${v.l==="5"?"5":"6"}★${v.m&&v.m!=="None"?`, <span class="mu" style="color:var(--m-${esc(String(v.m).toLowerCase())},inherit)">${esc(v.m)}</span>`:""}${(v.q??100)!==100&&!nt?`, ${v.q}%`:""}</small>${nt}${SK("item",v.n)}</div></div>`};
-  const defs=cw.ptSlotDefs(),eq=`<div class="bgrid2">${defs.filter(d=>d[2]!=="Ring").map(card).join("")}</div><div class="rings">${defs.filter(d=>d[2]==="Ring"&&(!o.rings||+d[0].slice(1)<o.rings||(st.slots||{})[d[0]])).map(card).join("")}</div>`;
-  let mus="";const bd=ptSortBoard(st.museumBoard,o.stats);if(bd&&Object.values(bd).some(a=>(a||[]).some(x=>x&&x.m)))mus=`<h3 class="sec">Museum</h3>${ptMuseumView(bd,{empty:"Nothing here helps",bskip:o.skip,unown:o.unown})}`;
-  return `${top}<h3 class="sec">Equipment</h3>${eq}${mus}${after||""}`}
+  const trk = `<small class="trk">${A.trinket ? "Any trinket" : st.trinket ? escapeHtml(st.trinket) : "No trinket"}${st.trinket && !A.trinket ? SK("item", st.trinket) : ""}</small>`;
+  const top = `<div class="bgrid2 btop">${tool("Pan", "Pan", st.pan, st.panEn, A.pan, A.panEn, trk)}${tool("Shovel", "Shovel", st.shovel, st.shEn, A.shovel, A.shEn)}</div>`;
+  const card = ([k, l]) => {
+    const v = (st.slots || {})[k];
+    if (!v || !v.n)
+      return A.slots && A.slots[k]
+        ? `<div class="bk eq"><div class="ic">${q}</div><div><span class="lab">${l}</span><b>Any</b><small>Adds nothing to this goal</small></div></div>`
+        : `<div class="bk eq empty"><span class="lab">${l}</span><b>-</b></div>`;
+    const x = ptBkEQ[v.n] || {};
+    const col = rarityColor(x.r || "");
+    const nt = o.note ? o.note(k, v) || "" : "";
+    return `<div class="bk eq" style="--rc:${col}" data-equip="${escapeHtml(v.n)}" role="button" tabindex="0" title="Open ${escapeHtml(v.n)}"><div class="ic">${ptBkPic(ptBkIC("Equipment", v.n), v.n)}</div><div><span class="lab">${l}</span><b style="color:${col}">${escapeHtml(v.n)}</b><small>${escapeHtml(x.r || "")}, ${v.l === "5" ? "5" : "6"}★${v.m && v.m !== "None" ? `, <span class="mu" style="color:var(--m-${escapeHtml(String(v.m).toLowerCase())},inherit)">${escapeHtml(v.m)}</span>` : ""}${(v.q ?? 100) !== 100 && !nt ? `, ${v.q}%` : ""}</small>${nt}${SK("item", v.n)}</div></div>`;
+  };
+  const defs = cw.ptSlotDefs(),
+    eq = `<div class="bgrid2">${defs
+      .filter((d) => d[2] !== "Ring")
+      .map(card)
+      .join("")}</div><div class="rings">${defs
+      .filter((d) => d[2] === "Ring" && (!o.rings || +d[0].slice(1) < o.rings || (st.slots || {})[d[0]]))
+      .map(card)
+      .join("")}</div>`;
+  let mus = "";
+  const bd = ptSortBoard(st.museumBoard, o.stats);
+  if (bd && Object.values(bd).some((a) => (a || []).some((x) => x && x.m)))
+    mus = `<h3 class="sec">Museum</h3>${ptMuseumTotal(st.museumBoard, cw)}${ptMuseumView(bd, { empty: "Nothing here helps", bskip: o.skip, unown: o.unown })}`;
+  return `${top}<h3 class="sec">Equipment</h3>${eq}${mus}${after || ""}`;
+}
 
-function ptMuseumView(board,o){o=o||{};board=board||{};const MI={};P.mins.forEach(m=>MI[m.n.toLowerCase()]=m);
-  const eff=v=>`<em class="${v<0?"neg":""}">${v<0?"−":"+"}${Math.abs(v)}×</em>`;
-  const filled=r=>(board[r]||[]).filter(x=>x&&x.m).length;
-  return `<div class="pt-mus">${PT_MUS_ORDER.filter(r=>!o.hideEmpty||filled(r)).map(r=>{const row=(board[r]||[]).slice(0,PT_MUS_SLOTS[r]);while(row.length<PT_MUS_SLOTS[r])row.push(null);
-    // a band (Exotic, Mythic) whose mineral has many boosts takes the free space beside it, and its boosts sit side by side
-    const wide=PT_MUS_SLOTS[r]<3&&row.some(sl=>{const m=sl&&sl.m&&MI[String(sl.m).toLowerCase()];return m&&m.mu&&m.mu.b&&m.mu.b.length>3});
-    return `<div class="pt-mband${wide?" wide":""}" style="--rc:${rc(r)};--n:${PT_MUS_SLOTS[r]}"><h3>${r} <small>${filled(r)} of ${PT_MUS_SLOTS[r]}</small></h3><div class="pt-mslots">${row.map(sl=>{
-      if(!sl||!sl.m)return `<div class="pt-mslot"><div><b class="muted">Empty</b><span>${esc(o.empty||"Nothing picked here")}</span></div></div>`;
-      const u=sl.u&&sl.u!=="None"?`<i class="pt-mmod" style="color:var(--m-${esc(String(sl.u).toLowerCase())},#d79a1c)">${esc(sl.u)}</i>`:"";
-      if(sl.m==="Any")return `<div class="pt-mslot"><span class="pt-many" aria-hidden="true">?</span><div><b>Any ${esc(r)}</b><span>${u?"Any mineral, for its modifier "+u:"Any mineral, or leave it empty"}</span></div></div>`;
-      const m=MI[String(sl.m).toLowerCase()];if(!m)return `<div class="pt-mslot"><div><b>${esc(sl.m)}</b>${u}</div></div>`;
-      return `<div class="pt-mslot" data-mineral="${esc(m.n)}" title="Ctrl+click to open ${esc(m.n)}">${m.ic?`<img src="${m.ic}" alt="" loading="lazy">`:""}<div><b>${esc(m.n)}</b>${m.mu&&m.mu.b?`<span class="pt-mls">${m.mu.b.map(([st,v])=>`<span class="pt-ml">${esc(st)} ${eff(v)}</span>`).join("")}</span>`:""}${o.bskip?ptSkipBtn("min",m.n):""}${o.unown?ptUnownBtn("min",m.n):""}${u||(m.mu&&m.mu.kg)?`<span class="pt-ml">${[u,m.mu&&m.mu.kg?`${m.mu.kg} kg`:""].filter(Boolean).join(", ")}</span>`:""}</div>${o.skip?`<button type="button" class="pt-mskip" data-skip="${esc(m.n)}" title="Leave ${esc(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip</button>`:""}</div>`}).join("")}</div></div>`}).join("")}</div>`}
+// the whole museum's boosts added up (minerals and their modifiers), worked out by My setup's own musTotals
+const PT_MUS_TOTAL_ORDER = ["Luck", "Capacity", "Dig Strength", "Shake Strength", "Dig Speed", "Shake Speed", "Size Boost", "Modifier Boost", "Sell Boost"];
+function ptMuseumTotal(board, cw) {
+  let t;
+  try {
+    t = cw && typeof cw.musTotals === "function" ? cw.musTotals({ mus: "custom", museumBoard: board }).t : null;
+  } catch (e) {}
+  if (!t) return "";
+  const keys = Object.keys(t)
+    .filter((k) => Math.abs(t[k]) > 1e-9)
+    .sort((a, b) => {
+      const i = PT_MUS_TOTAL_ORDER.indexOf(a),
+        j = PT_MUS_TOTAL_ORDER.indexOf(b);
+      return (i < 0 ? 99 : i) - (j < 0 ? 99 : j);
+    });
+  if (!keys.length) return "";
+  return `<div class="pt-mustot"><span class="lab">Whole museum</span>${keys
+    .map((k) => `<span class="pt-mustat"><b>${escapeHtml(k)}</b> ${t[k] < 0 ? "−" : "+"}${formatNumber(Math.abs(t[k]), 2)}×</span>`)
+    .join("")}</div>`;
+}
+function ptMuseumView(board, o) {
+  o = o || {};
+  board = board || {};
+  const MI = {};
+  gameData.mins.forEach((m) => (MI[m.n.toLowerCase()] = m));
+  const eff = (v) => `<em class="${v < 0 ? "neg" : ""}">${v < 0 ? "−" : "+"}${Math.abs(v)}×</em>`;
+  const filled = (r) => (board[r] || []).filter((x) => x && x.m).length;
+  return `<div class="pt-mus">${PT_MUS_ORDER.filter((r) => !o.hideEmpty || filled(r))
+    .map((r) => {
+      const row = (board[r] || []).slice(0, PT_MUS_SLOTS[r]);
+      while (row.length < PT_MUS_SLOTS[r]) row.push(null);
+      // a band (Exotic, Mythic) whose mineral has many boosts takes the free space beside it, and its boosts sit side by side
+      const wide =
+        PT_MUS_SLOTS[r] < 3 &&
+        row.some((sl) => {
+          const m = sl && sl.m && MI[String(sl.m).toLowerCase()];
+          return m && m.mu && m.mu.b && m.mu.b.length > 3;
+        });
+      return `<div class="pt-mband${wide ? " wide" : ""}" style="--rc:${rarityColor(r)};--n:${PT_MUS_SLOTS[r]}"><h3>${r} <small>${filled(r)} of ${PT_MUS_SLOTS[r]}</small></h3><div class="pt-mslots">${row
+        .map((sl) => {
+          if (!sl || !sl.m)
+            return `<div class="pt-mslot"><div><b class="muted">Empty</b><span>${escapeHtml(o.empty || "Nothing picked here")}</span></div></div>`;
+          const u =
+            sl.u && sl.u !== "None"
+              ? `<i class="pt-mmod" style="color:var(--m-${escapeHtml(String(sl.u).toLowerCase())},#d79a1c)">${escapeHtml(sl.u)}</i>`
+              : "";
+          if (sl.m === "Any")
+            return `<div class="pt-mslot"><span class="pt-many" aria-hidden="true">?</span><div><b>Any ${escapeHtml(r)}</b><span>${u ? "Any mineral, for its modifier " + u : "Any mineral, or leave it empty"}</span></div></div>`;
+          const m = MI[String(sl.m).toLowerCase()];
+          if (!m) return `<div class="pt-mslot"><div><b>${escapeHtml(sl.m)}</b>${u}</div></div>`;
+          return `<div class="pt-mslot" data-mineral="${escapeHtml(m.n)}" title="Ctrl+click to open ${escapeHtml(m.n)}">${m.ic ? `<img src="${m.ic}" alt="" loading="lazy">` : ""}<div><b>${escapeHtml(m.n)}</b>${m.mu && m.mu.b ? `<span class="pt-mls">${m.mu.b.map(([st, v]) => `<span class="pt-ml">${escapeHtml(st)} ${eff(v)}</span>`).join("")}</span>` : ""}${o.bskip ? ptSkipBtn("min", m.n) : ""}${o.unown ? ptUnownBtn("min", m.n) : ""}${u || (m.mu && m.mu.kg) ? `<span class="pt-ml">${[u, m.mu && m.mu.kg ? `${m.mu.kg} kg` : ""].filter(Boolean).join(", ")}</span>` : ""}</div>${o.skip ? `<button type="button" class="pt-mskip" data-skip="${escapeHtml(m.n)}" title="Leave ${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip</button>` : ""}</div>`;
+        })
+        .join("")}</div></div>`;
+    })
+    .join("")}</div>`;
+}
 </script>

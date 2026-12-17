@@ -38,7 +38,10 @@ function ptExportKit() {
         } catch (e) {}
         var r = a.getBoundingClientRect();
         im.className = a.className;
-        im.setAttribute("style", (a.getAttribute("style") || "") + ";width:" + r.width + "px;height:" + r.height + "px");
+        im.setAttribute(
+          "style",
+          (a.getAttribute("style") || "") + ";width:" + r.width + "px;height:" + r.height + "px",
+        );
         b.replaceWith(im);
       } else if (a.tagName === "SELECT") {
         Array.from(b.options).forEach(function (o, k) {
@@ -51,9 +54,11 @@ function ptExportKit() {
       } else if (a.tagName === "TEXTAREA") b.textContent = a.value;
       else b.setAttribute("value", a.value);
     }
-    cl.querySelectorAll("[data-noexport],.pt-acts,.acts,script,[data-bskip],[data-skip],.rst").forEach(function (x) {
-      x.remove();
-    });
+    cl.querySelectorAll("[data-noexport],.pt-acts,.acts,script,[data-bskip],[data-skip],.rst").forEach(
+      function (x) {
+        x.remove();
+      },
+    );
     // icon-only toggles (pin stars and the like) aren't part of the result
     cl.querySelectorAll("button").forEach(function (b) {
       if (/^[☆★✕×⋮⠿]$/.test((b.textContent || "").trim())) b.remove();
@@ -95,7 +100,12 @@ function ptExportKit() {
       var fit = function (size, sum) {
         return sum > size ? size / sum : 1;
       };
-      var k = Math.min(fit(r.width, rs[0].x + rs[1].x), fit(r.width, rs[2].x + rs[3].x), fit(r.height, rs[0].y + rs[3].y), fit(r.height, rs[1].y + rs[2].y));
+      var k = Math.min(
+        fit(r.width, rs[0].x + rs[1].x),
+        fit(r.width, rs[2].x + rs[3].x),
+        fit(r.height, rs[0].y + rs[3].y),
+        fit(r.height, rs[1].y + rs[2].y),
+      );
       var b = bw || [0, 0, 0, 0];
       return rs.map(function (c, i) {
         return {
@@ -131,17 +141,22 @@ function ptExportKit() {
       var bc = ["Top", "Right", "Bottom", "Left"].map(function (s) {
         return cs["border" + s + "Style"] === "none" ? null : cssColor(cs["border" + s + "Color"]);
       });
-      if (bw.some(function (w, k) {
-        return w && bc[k];
-      })) {
+      if (
+        bw.some(function (w, k) {
+          return w && bc[k];
+        })
+      ) {
         // the border is the ring between the outline and the inside, so it follows rounded corners on every side
         ctx.save();
         ctx.beginPath();
         outline(cs, r);
         outline(cs, r, bw);
-        if (bw.every(function (w, k) {
-          return !w || bc[k] === bc[0] || (!bw[0] && bc[k] === bc[1]);
-        }) && bw[0]) {
+        if (
+          bw.every(function (w, k) {
+            return !w || bc[k] === bc[0] || (!bw[0] && bc[k] === bc[1]);
+          }) &&
+          bw[0]
+        ) {
           ctx.fillStyle = bc[0] || "transparent";
           ctx.fill("evenodd");
         } else {
@@ -239,7 +254,8 @@ function ptExportKit() {
           ctx.lineTo(x0 + sz * 0.76, y0 + sz * 0.32);
           ctx.stroke();
         } else {
-          ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() || "#888";
+          ctx.strokeStyle =
+            getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() || "#888";
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -249,8 +265,10 @@ function ptExportKit() {
         var mn = +el.min || 0,
           mx = el.max === "" ? 100 : +el.max,
           fr = mx > mn ? (+el.value - mn) / (mx - mn) : 0;
-        var accR = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0f7c6b";
-        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--line").trim() || "#888";
+        var accR =
+          getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0f7c6b";
+        ctx.fillStyle =
+          getComputedStyle(document.documentElement).getPropertyValue("--line").trim() || "#888";
         ctx.fillRect(x0, y0 + r.height / 2 - 2, r.width, 4);
         ctx.fillStyle = accR;
         ctx.fillRect(x0, y0 + r.height / 2 - 2, r.width * fr, 4);
@@ -289,7 +307,8 @@ function ptExportKit() {
       box(el, cs, r);
       var tag = el.tagName;
       if (tag === "IMG") {
-        if (el.complete && el.naturalWidth) jobs.push({ img: el, r: r, fit: cs.objectFit, clips: clips.concat(shape(cs, r)) });
+        if (el.complete && el.naturalWidth)
+          jobs.push({ img: el, r: r, fit: cs.objectFit, clips: clips.concat(shape(cs, r)) });
       } else if (tag === "svg" || tag === "SVG") {
         jobs.push({ svg: el, r: r, clips: clips.slice() });
       } else if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
@@ -325,17 +344,21 @@ function ptExportKit() {
           b = s.querySelectorAll("*");
         for (var k = 0; k < a.length; k++) {
           var c = getComputedStyle(a[k]);
-          ["fill", "stroke", "stopColor", "color", "fontFamily", "fontSize", "fontWeight", "opacity"].forEach(function (p) {
-            var v = c[p];
-            if (v) b[k].style[p] = v;
-          });
+          ["fill", "stroke", "stopColor", "color", "fontFamily", "fontSize", "fontWeight", "opacity"].forEach(
+            function (p) {
+              var v = c[p];
+              if (v) b[k].style[p] = v;
+            },
+          );
         }
         var cs0 = getComputedStyle(j.svg);
         s.setAttribute("width", j.r.width);
         s.setAttribute("height", j.r.height);
         s.style.color = cs0.color;
         if (!s.getAttribute("xmlns")) s.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-        im = await loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(s)));
+        im = await loadImg(
+          "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(s)),
+        );
       }
       if (!im) continue;
       var r = j.r,
@@ -372,7 +395,9 @@ function ptExportKit() {
     if (H < CW * (o.splitAt || 1.4)) return;
     var top = main.getBoundingClientRect().top;
     var blocks = Array.from(main.querySelectorAll(o.split)).filter(function (b, i, all) {
-      return !all.some(function (x) { return x !== b && x.contains(b); });
+      return !all.some(function (x) {
+        return x !== b && x.contains(b);
+      });
     });
     if (!blocks.length) return;
     var cands = [];
@@ -380,10 +405,13 @@ function ptExportKit() {
       b.setAttribute("data-xb", i);
       if (i) cands.push({ i: i, j: -1, y: b.getBoundingClientRect().top - top });
       var rows = b.querySelectorAll("tbody > tr");
-      var head = b.querySelector("thead") ? b.querySelector("thead").getBoundingClientRect().bottom - b.getBoundingClientRect().top : 0;
+      var head = b.querySelector("thead")
+        ? b.querySelector("thead").getBoundingClientRect().bottom - b.getBoundingClientRect().top
+        : 0;
       Array.from(rows).forEach(function (r, j) {
         r.setAttribute("data-xr", j);
-        if (j >= 3 && rows.length - j >= 3) cands.push({ i: i, j: j, y: r.getBoundingClientRect().top - top, extra: head });
+        if (j >= 3 && rows.length - j >= 3)
+          cands.push({ i: i, j: j, y: r.getBoundingClientRect().top - top, extra: head });
       });
     });
     var best = null;
@@ -405,15 +433,30 @@ function ptExportKit() {
           });
       });
     };
-    drop(A, function (i, j) { return j < 0 ? (c.j < 0 ? i < c.i : i <= c.i) : j < c.j; });
-    drop(B, function (i, j) { return j < 0 ? i >= c.i : j >= c.j; });
+    drop(A, function (i, j) {
+      return j < 0 ? (c.j < 0 ? i < c.i : i <= c.i) : j < c.j;
+    });
+    drop(B, function (i, j) {
+      return j < 0 ? i >= c.i : j >= c.j;
+    });
     // anything before the first block (shared headings and the like) only needs to be in the first column
     var first = B.querySelector("[data-xb]");
-    if (first) for (var n = first; n && n !== B; n = n.parentElement) while (n.previousSibling) n.parentElement.removeChild(n.previousSibling);
+    if (first)
+      for (var n = first; n && n !== B; n = n.parentElement)
+        while (n.previousSibling) n.parentElement.removeChild(n.previousSibling);
     var GAP = 32;
     f.style.width = CW * 2 + GAP + "px";
     main.innerHTML = "";
-    main.style.cssText = "display:grid;grid-template-columns:" + CW + "px " + CW + "px;column-gap:" + GAP + "px;align-items:start;width:" + (CW * 2 + GAP) + "px";
+    main.style.cssText =
+      "display:grid;grid-template-columns:" +
+      CW +
+      "px " +
+      CW +
+      "px;column-gap:" +
+      GAP +
+      "px;align-items:start;width:" +
+      (CW * 2 + GAP) +
+      "px";
     [A, B].forEach(function (x) {
       var col = d.createElement("div");
       col.className = "pt-export pt-export-col";
@@ -491,9 +534,11 @@ function ptExportKit() {
       Promise.all(
         Array.from(d.images).map(function (im) {
           im.loading = "eager";
-          return im.complete ? 0 : new Promise(function (r) {
-            im.onload = im.onerror = r;
-          });
+          return im.complete
+            ? 0
+            : new Promise(function (r) {
+                im.onload = im.onerror = r;
+              });
         }),
       ),
       new Promise(function (r) {
@@ -506,9 +551,23 @@ function ptExportKit() {
       });
     });
     // a table wider than the page widens the picture instead of being cut off
-    var wide = Math.max.apply(null, [0].concat(Array.from(main.querySelectorAll("table")).map(function (t) { return Math.ceil(t.scrollWidth); })));
+    var wide = Math.max.apply(
+      null,
+      [0].concat(
+        Array.from(main.querySelectorAll("table")).map(function (t) {
+          return Math.ceil(t.scrollWidth);
+        }),
+      ),
+    );
     var colW = Math.min(1400, Math.max(EXPORT_W, wide));
-    if (colW > EXPORT_W) { f.style.width = colW + "px"; await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); }
+    if (colW > EXPORT_W) {
+      f.style.width = colW + "px";
+      await new Promise(function (r) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(r);
+        });
+      });
+    }
     // too long for one column: lay it out as two side by side, split where the two halves come out most even
     if (o.split) await splitCols(f, d, main, o, colW);
     var W = Math.ceil(main.getBoundingClientRect().width) || EXPORT_W,
@@ -601,7 +660,12 @@ function ptExportKit() {
       return;
     }
     try {
-      await window.parent.ptSave(String(name).replace(/[\\/:*?"<>|]+/g, " ").trim() + ".png", blob);
+      await window.parent.ptSave(
+        String(name)
+          .replace(/[\\/:*?"<>|]+/g, " ")
+          .trim() + ".png",
+        blob,
+      );
       var msg = "Image saved";
       try {
         msg = window.parent.ptImgMsg();
@@ -609,7 +673,8 @@ function ptExportKit() {
       toast(msg);
     } catch (e) {
       var c = e && e.code;
-      if (c !== "declined") toast(c === "rate_limited" ? "A save prompt is already open" : "Couldn't save the image here");
+      if (c !== "declined")
+        toast(c === "rate_limited" ? "A save prompt is already open" : "Couldn't save the image here");
     }
   };
 }

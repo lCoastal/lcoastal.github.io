@@ -20,11 +20,9 @@ const PT_COLOR_GROUPS = {
     "--c-mythic",
     "--c-exotic",
     "--c-ascended",
-    "--pt-no-rarity"
+    "--pt-no-rarity",
   ],
-  "mutation": [
-    "--pt-no-mutation"
-  ],
+  "mutation": ["--pt-no-mutation"],
   "modifier": [
     "--m-perfect",
     "--m-treasured",
@@ -45,7 +43,7 @@ const PT_COLOR_GROUPS = {
     "--m-prismatic",
     "--m-overclocked",
     "--m-festive",
-    "--pt-no-modifier"
+    "--pt-no-modifier",
   ],
   "stat": [
     "--k-luck",
@@ -60,33 +58,31 @@ const PT_COLOR_GROUPS = {
     "--k-shkspd",
     "--k-inv",
     "--k-jump",
-    "--pt-no-stat"
+    "--pt-no-stat",
   ],
-  "event": [
-    "--ev",
-    "--pt-no-event"
-  ],
-  "comparison": [
-    "--pt-no-comparison"
-  ],
-  "tier": [
-    "--pt-tier-ink",
-    "--pt-no-tier"
-  ]
+  "event": ["--ev", "--pt-no-event"],
+  "comparison": ["--pt-no-comparison"],
+  "tier": ["--pt-tier-ink", "--pt-no-tier"],
 };
 // the accent colour and the colour switches are attributes on each page's <html>; the stylesheet does the rest
 function ptThemeAttrs() {
-  const a = PT_ACCENTS[SET.accent] ? SET.accent : "grey";
-  const plain = SET.color_all === false;
-  const off = Object.keys(PT_COLOR_GROUPS).filter((key) => plain || SET["color_" + key] === false);
-  return { "data-accent": a, "data-coloroff": off.length ? off.join(" ") : null, "data-plain": plain ? "" : null };
+  const a = PT_ACCENTS[settings.accent] ? settings.accent : "grey";
+  const plain = settings.color_all === false;
+  const off = Object.keys(PT_COLOR_GROUPS).filter((key) => plain || settings["color_" + key] === false);
+  return {
+    "data-accent": a,
+    "data-coloroff": off.length ? off.join(" ") : null,
+    "data-plain": plain ? "" : null,
+  };
 }
 window.ptThemeAttrs = ptThemeAttrs;
 function ptAccentInto(doc) {
   try {
     if (!doc) return;
     const r = doc.documentElement;
-    Object.entries(ptThemeAttrs()).forEach(([k, v]) => (v === null ? r.removeAttribute(k) : r.setAttribute(k, v)));
+    Object.entries(ptThemeAttrs()).forEach(([k, v]) =>
+      v === null ? r.removeAttribute(k) : r.setAttribute(k, v),
+    );
   } catch (e) {}
 }
 window.ptAccentInto = ptAccentInto;
@@ -94,7 +90,7 @@ let hostTheme = document.documentElement.getAttribute("data-theme");
 let ownTheme = undefined;
 function applyTheme() {
   const r = document.documentElement;
-  const want = SET.theme === "light" || SET.theme === "dark" ? SET.theme : hostTheme;
+  const want = settings.theme === "light" || settings.theme === "dark" ? settings.theme : hostTheme;
   ownTheme = want || null;
   if (want) r.setAttribute("data-theme", want);
   else r.removeAttribute("data-theme");

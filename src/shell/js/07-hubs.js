@@ -3,16 +3,37 @@
 // (a sub page) carry their own menu name and text here.
 // every tool is listed straight in the menu under its group; only the Database keeps a tab strip
 const GROUPS = [
-  ["g-setup", "My setup", "#14b8a6", false, [["calc", "My setup"], ["calc", "What I have", "inv", "What I have", "Mark what you own: pans, blueprints, runes, museum"]],
-    "Enter your gear once and every page uses it"],
-  ["g-build", "My build", "#14b8a6", true, [
+  [
+    "g-setup",
+    "My setup",
+    "#14b8a6",
+    false,
+    [
+      ["calc", "My setup"],
+      ["calc", "What I have", "inv", "What I have", "Mark what you own: pans, blueprints, runes, museum"],
+    ],
+    "Enter your gear once and every page uses it",
+  ],
+  [
+    "g-build",
+    "My build",
+    "#14b8a6",
+    true,
+    [
       ["bestbuild", "Build advisor"],
       ["moneymaker", "Money maker"],
       ["buildcmp", "Compare builds for a mineral"],
       ["loadcompare", "Compare museums & loadouts"],
       ["builds", "Build sheets"],
-    ], "Find a better build or compare builds"],
-  ["g-farm", "Where to farm", "#f59e0b", true, [
+    ],
+    "Find a better build or compare builds",
+  ],
+  [
+    "g-farm",
+    "Where to farm",
+    "#f59e0b",
+    true,
+    [
       ["odds", "Luck odds"],
       ["bestcap", "Best luck cap"],
       ["mododds", "Modifier odds"],
@@ -20,21 +41,42 @@ const GROUPS = [
       ["pansize", "Minerals per pan"],
       ["dredge", "Dredge Master"],
       ["dredgebuilds", "Dredge builds"],
-    ], "What to farm, where, and how often you'll get it"],
-  ["g-museum", "Museum", "#a78bfa", true, [
+    ],
+    "What to farm, where, and how often you'll get it",
+  ],
+  [
+    "g-museum",
+    "Museum",
+    "#a78bfa",
+    true,
+    [
       ["museumopt", "Improve"],
       ["museumfind", "Best museum"],
       ["planner", "Planner"],
       ["farmroute", "Farm route"],
       ["boosts", "Museum boosts"],
       ["museumcheck", "Piece check"],
-    ], "Fill and improve your museum"],
-  ["g-weight", "Weight", "#f97316", true, [
+    ],
+    "Fill and improve your museum",
+  ],
+  [
+    "g-weight",
+    "Weight",
+    "#f97316",
+    true,
+    [
       ["weightrange", "Weight range"],
       ["sizefinder", "Size Boost finder"],
       ["museumsize", "Museum size chance"],
-    ], "How heavy a mineral can get"],
-  ["g-craft", "Gear & crafting", "#fb923c", true, [
+    ],
+    "How heavy a mineral can get",
+  ],
+  [
+    "g-craft",
+    "Gear & crafting",
+    "#fb923c",
+    true,
+    [
       ["equipment", "Equipment"],
       ["checklist", "Crafting checklist"],
       ["craftquality", "5-star crafting"],
@@ -42,8 +84,15 @@ const GROUPS = [
       ["eqcompare", "Compare equipment"],
       ["eqload", "Loadouts"],
       ["sluiceplan", "Sluice upgrades"],
-    ], "Craft, reforge and plan upgrades"],
-  ["g-db", "Database", "#60a5fa", true, [
+    ],
+    "Craft, reforge and plan upgrades",
+  ],
+  [
+    "g-db",
+    "Database",
+    "#60a5fa",
+    true,
+    [
       ["minerals", "Minerals"],
       ["gear", "Pans", "pans", "Pans", "Luck, capacity, shake stats and passives"],
       ["gear", "Shovels", "shovels", "Shovels", "Dig Strength, Dig Speed and Toughness"],
@@ -58,20 +107,35 @@ const GROUPS = [
       ["runes", "Runes"],
       ["minmuts", "Modifiers"],
       ["locations", "Locations"],
-      ["loot", "Treasure chests", "chest", "Treasure chests", "What every chest can give and how likely it is"],
+      [
+        "loot",
+        "Treasure chests",
+        "chest",
+        "Treasure chests",
+        "What every chest can give and how likely it is",
+      ],
       ["loot", "Excavations", "exc", "Excavations", "Cost, time and rewards of every excavation"],
       ["npcs", "NPCs"],
       ["quests", "Quests"],
       ["events", "Events"],
       ["codes", "Codes"],
       ["tierlist", "Tier list"],
-    ], "Look up any mineral, item, place or code"],
-  ["g-research", "How it works", "#f472b6", true, [
+    ],
+    "Look up any mineral, item, place or code",
+  ],
+  [
+    "g-research",
+    "How it works",
+    "#f472b6",
+    true,
+    [
       ["mechanics", "How it works"],
       ["formulas", "Formulas"],
       ["testlog", "Test log"],
       ["testdata", "Check your data"],
-    ], "The maths behind the toolkit"],
+    ],
+    "The maths behind the toolkit",
+  ],
   ["g-more", "More", "#94a3b8", false, [["settings", "Settings"]]],
 ];
 window.ptGroups = GROUPS;
@@ -86,7 +150,8 @@ const PT_MOVED = { start: "bestbuild", pans: "gear:pans", shovels: "gear:shovels
 // a menu entry's text by its key ("tool" or "tool:sub"), for tool pages such as Home
 window.ptEntryTitle = (k) => {
   const [t, s] = k.split(":");
-  for (const g of GROUPS) for (const x of g[4]) if (x[0] === t && (x[2] || "") === (s || "")) return entryName(x);
+  for (const g of GROUPS)
+    for (const x of g[4]) if (x[0] === t && (x[2] || "") === (s || "")) return entryName(x);
   return "";
 };
 window.ptEntryDesc = (k) => {

@@ -12,13 +12,21 @@ async function keep(res) {
   const c = await caches.open(CACHE);
   const text = await res.clone().text();
   await c.put(PAGE, res);
-  const want = new Set([...text.matchAll(/"(src\/images\/[^"?]+\?v=[0-9a-f]+)"/g)].map((m) => new URL(m[1], PAGE).href));
+  const want = new Set(
+    [...text.matchAll(/"(src\/images\/[^"?]+\?v=[0-9a-f]+)"/g)].map((m) => new URL(m[1], PAGE).href),
+  );
   const have = new Set((await c.keys()).map((r) => r.url).filter((u) => u !== PAGE));
   await Promise.all([...have].filter((u) => !want.has(u)).map((u) => c.delete(u)));
   const missing = [...want].filter((u) => !have.has(u));
   // a few at a time; a picture that fails now is tried again next visit
   for (let i = 0; i < missing.length; i += 16)
-    await Promise.all(missing.slice(i, i + 16).map((u) => fetch(u).then((r) => r.ok && c.put(u, r)).catch(() => {})));
+    await Promise.all(
+      missing.slice(i, i + 16).map((u) =>
+        fetch(u)
+          .then((r) => r.ok && c.put(u, r))
+          .catch(() => {}),
+      ),
+    );
 }
 
 self.addEventListener("install", (e) => {
@@ -50,7 +58,11 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   // opening the toolkit itself (index.html, with or without ?query); everything else goes straight to the network
-  if (req.mode !== "navigate" || !(url.pathname === new URL(PAGE).pathname || url.pathname.endsWith("/index.html"))) return;
+  if (
+    req.mode !== "navigate" ||
+    !(url.pathname === new URL(PAGE).pathname || url.pathname.endsWith("/index.html"))
+  )
+    return;
   e.respondWith(
     fetch(req)
       .then((res) => {

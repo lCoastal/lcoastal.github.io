@@ -12,7 +12,7 @@ function syncCompact(f) {
   } catch (e) {}
 }
 // settings, shared by every tool and changed from the Settings tool
-let SET = {
+let settings = {
   nerdy: false,
   shareStats: true,
   color_all: true,
@@ -33,24 +33,24 @@ let SET = {
   img: "save",
 };
 try {
-  Object.assign(SET, JSON.parse(localStorage.getItem("pt-settings") || "{}"));
+  Object.assign(settings, JSON.parse(localStorage.getItem("pt-settings") || "{}"));
 } catch (e) {}
 // stat names in plain text are no longer coloured by default (turn them back on in Settings › Stat colors)
 try {
   if (!localStorage.getItem("pt-statcol-default")) {
-    SET.color_stat = false;
-    localStorage.setItem("pt-settings", JSON.stringify(SET));
+    settings.color_stat = false;
+    localStorage.setItem("pt-settings", JSON.stringify(settings));
     localStorage.setItem("pt-statcol-default", "1");
   }
   // grey became the default accent; teal was the old default, so it moves over once
   if (!localStorage.getItem("pt-grey-default")) {
-    if (SET.accent === "teal") SET.accent = "grey";
-    localStorage.setItem("pt-settings", JSON.stringify(SET));
+    if (settings.accent === "teal") settings.accent = "grey";
+    localStorage.setItem("pt-settings", JSON.stringify(settings));
     localStorage.setItem("pt-grey-default", "1");
   }
 } catch (e) {}
 syncResearchMenu();
-window.ptSettings = () => Object.assign({ compact: COMPACT }, SET);
+window.ptSettings = () => Object.assign({ compact: COMPACT }, settings);
 window.ptSetSetting = (k, v) => {
   if (k === "compact") {
     COMPACT = !!v;
@@ -60,9 +60,9 @@ window.ptSetSetting = (k, v) => {
     Object.values(frames).forEach(syncCompact);
     Object.values(pops).forEach((p) => syncCompact(p));
   } else {
-    SET[k] = v;
+    settings[k] = v;
     try {
-      localStorage.setItem("pt-settings", JSON.stringify(SET));
+      localStorage.setItem("pt-settings", JSON.stringify(settings));
     } catch (e) {}
     if (k === "shareStats" && v) window.ptYou.set({});
     if (k === "nerdy") syncResearchMenu();
@@ -115,8 +115,8 @@ new MutationObserver(() => {
     return;
   }
   hostTheme = cur;
-  if (SET.theme === "light" || SET.theme === "dark") {
-    if (hostTheme !== SET.theme) applyTheme();
+  if (settings.theme === "light" || settings.theme === "dark") {
+    if (hostTheme !== settings.theme) applyTheme();
   } else {
     Object.values(frames).forEach(syncTheme);
     Object.values(pops).forEach((p) => syncTheme(p));

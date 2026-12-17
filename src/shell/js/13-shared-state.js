@@ -1,18 +1,27 @@
 // your luck, capacity, Size Boost, magnifier, modifier boost and pans per hour, shared by every tool that asks for them
 window.ptYou = {
   get: (scope) => {
-    if (SET.shareStats === false && !scope) return {};
+    if (settings.shareStats === false && !scope) return {};
     try {
-      return JSON.parse(localStorage.getItem(SET.shareStats === false && scope === "minerals" ? "pt-you-minerals" : "pt-you") || "{}") || {};
+      return (
+        JSON.parse(
+          localStorage.getItem(
+            settings.shareStats === false && scope === "minerals" ? "pt-you-minerals" : "pt-you",
+          ) || "{}",
+        ) || {}
+      );
     } catch (e) {
       return {};
     }
   },
   set: (p, from, scope) => {
-    if (SET.shareStats === false && !scope) return;
+    if (settings.shareStats === false && !scope) return;
     const o = Object.assign(window.ptYou.get(scope), p);
     try {
-      localStorage.setItem(SET.shareStats === false && scope === "minerals" ? "pt-you-minerals" : "pt-you", JSON.stringify(o));
+      localStorage.setItem(
+        settings.shareStats === false && scope === "minerals" ? "pt-you-minerals" : "pt-you",
+        JSON.stringify(o),
+      );
     } catch (e) {}
     clearTimeout(window.ptYou._t);
     window.ptYou._t = setTimeout(() => {
@@ -62,20 +71,20 @@ function callTool(id, fn, ...args) {
   f.addEventListener("load", () => setTimeout(go, 0), { once: true });
 }
 // favourites + owned, shared by every tool
-let OWN = {};
+let owned = {};
 try {
-  OWN = JSON.parse(localStorage.getItem("pt-own") || "{}") || {};
+  owned = JSON.parse(localStorage.getItem("pt-own") || "{}") || {};
 } catch (e) {}
 window.ptStore = {
-  get: (n) => OWN[n] || {},
-  all: () => OWN,
+  get: (n) => owned[n] || {},
+  all: () => owned,
   toggle: (n, k) => {
-    const o = Object.assign({}, OWN[n]);
+    const o = Object.assign({}, owned[n]);
     o[k] = !o[k];
-    if (!o.fav && !o.own) delete OWN[n];
-    else OWN[n] = o;
+    if (!o.fav && !o.own) delete owned[n];
+    else owned[n] = o;
     try {
-      localStorage.setItem("pt-own", JSON.stringify(OWN));
+      localStorage.setItem("pt-own", JSON.stringify(owned));
     } catch (e) {}
     [...Object.values(frames), ...Object.values(pops)].forEach((f) => {
       try {
@@ -87,14 +96,14 @@ window.ptStore = {
 // set one mark on many items at once (one save, one refresh)
 window.ptStore.setMany = (names, k, v) => {
   names.forEach((n) => {
-    const o = Object.assign({}, OWN[n]);
+    const o = Object.assign({}, owned[n]);
     if (v) o[k] = true;
     else delete o[k];
-    if (!o.fav && !o.own) delete OWN[n];
-    else OWN[n] = o;
+    if (!o.fav && !o.own) delete owned[n];
+    else owned[n] = o;
   });
   try {
-    localStorage.setItem("pt-own", JSON.stringify(OWN));
+    localStorage.setItem("pt-own", JSON.stringify(owned));
   } catch (e) {}
   ptInvBroadcast();
 };
@@ -111,13 +120,27 @@ window.ptInvBroadcast = () => {
 // a museum as plain text, one line per rarity: what the Museum planner copies and the farm route reads
 window.ptMuseumText = (bd) =>
   ["Exotic", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
-    .map((r) => r + ": " + (((bd || {})[r] || []).map((x) => (x && x.m && !(x.m === "Any" && (!x.u || x.u === "None")) ? x.m + (x.u && x.u !== "None" ? " (" + x.u + ")" : "") : "empty")).join(", ") || "empty"))
+    .map(
+      (r) =>
+        r +
+        ": " +
+        (((bd || {})[r] || [])
+          .map((x) =>
+            x && x.m && !(x.m === "Any" && (!x.u || x.u === "None"))
+              ? x.m + (x.u && x.u !== "None" ? " (" + x.u + ")" : "")
+              : "empty",
+          )
+          .join(", ") || "empty"),
+    )
     .join("\n");
 window.ptSendMuseum = (target, bd, name) =>
-  target === "route" ? callTool("farmroute", "ptLoadRoute", window.ptMuseumText(bd))
-  : target === "planner" ? callTool("planner", "ptLoadBoard", bd, name)
-  : target === "compare" ? callTool("planner", "ptLoadCompare", bd, name)
-  : callTool("calc", "ptLoadMuseum", bd);
+  target === "route"
+    ? callTool("farmroute", "ptLoadRoute", window.ptMuseumText(bd))
+    : target === "planner"
+      ? callTool("planner", "ptLoadBoard", bd, name)
+      : target === "compare"
+        ? callTool("planner", "ptLoadCompare", bd, name)
+        : callTool("calc", "ptLoadMuseum", bd);
 // save a named board into the Museum planner's saved loadouts without leaving the current page
 window.ptSaveLoadout = (name, board) => {
   let L = [];
@@ -207,18 +230,22 @@ window.ptBuildsWin = () =>
     f.addEventListener("load", () => setTimeout(go, 0), { once: true });
   });
 // Load the tools that own the comparison formulas without changing the visible tool.
-window.ptComparisonTools = () => Promise.all([
-  window.ptBuildsWin(),
-  ...[["planner", "ptMuseumComparison"], ["eqload", "ptEquipmentComparison"]].map(([id, method]) => {
-    const had = !!frames[id];
-    const f = frameFor(id);
-    if (!had) f.hidden = true;
-    return new Promise(resolve => {
-      if (typeof f.contentWindow?.[method] === "function") resolve(f.contentWindow);
-      else f.addEventListener("load", () => resolve(f.contentWindow), { once: true });
-    });
-  }),
-]);
+window.ptComparisonTools = () =>
+  Promise.all([
+    window.ptBuildsWin(),
+    ...[
+      ["planner", "ptMuseumComparison"],
+      ["eqload", "ptEquipmentComparison"],
+    ].map(([id, method]) => {
+      const had = !!frames[id];
+      const f = frameFor(id);
+      if (!had) f.hidden = true;
+      return new Promise((resolve) => {
+        if (typeof f.contentWindow?.[method] === "function") resolve(f.contentWindow);
+        else f.addEventListener("load", () => resolve(f.contentWindow), { once: true });
+      });
+    }),
+  ]);
 // stats breakdown for a Build sheets build, worked out by My setup (loaded in the background if needed)
 window.ptBuildStats = (st) =>
   new Promise((res) => {
@@ -241,20 +268,31 @@ window.ptBuildStats = (st) =>
     f.addEventListener("load", () => setTimeout(go, 0), { once: true });
   });
 
-
 // Which special modifiers a mineral can have (used by the museum tools):
 // Treasured: non-Exotic minerals from the treasure-chest zones, anything from the Pharaoh's Tomb deposits, and Feather of Ma'at.
 // Entombed: only minerals from the tomb deposits. Feather of Ma'at only ever comes Treasured.
 (function () {
-  const CHEST = new Set(["Sunset Beach", "Volcanic Sands", "Windswept Beach", "Frostbite River", "Rotwood Swamp", "Starfall River"]);
+  const CHEST = new Set([
+    "Sunset Beach",
+    "Volcanic Sands",
+    "Windswept Beach",
+    "Frostbite River",
+    "Rotwood Swamp",
+    "Starfall River",
+  ]);
   const ONLY = { "Feather of Ma'at": "Treasured" };
-  let T = null, E = null;
+  let T = null,
+    E = null;
   const build = () => {
-    T = new Set(); E = new Set();
+    T = new Set();
+    E = new Set();
     ((window.PTDATA || {}).mins || []).forEach((m) => {
       const zs = (m.ch || []).map((c) => String(c[0]).replace(/\s*\(.*\)$/, ""));
       const tomb = zs.some((z) => /^Tomb Vein/.test(z));
-      if (tomb) { E.add(m.n); T.add(m.n); }
+      if (tomb) {
+        E.add(m.n);
+        T.add(m.n);
+      }
       if (m.r !== "Exotic" && zs.some((z) => CHEST.has(z))) T.add(m.n);
     });
     Object.keys(ONLY).forEach((n) => T.add(n));
@@ -268,7 +306,11 @@ window.ptBuildStats = (st) =>
   };
   window.ptModOnly = (name) => ONLY[name] || null;
   window.ptModWhy = (name, mod) =>
-    ONLY[name] ? `${name} only comes ${ONLY[name]}` :
-    mod === "Treasured" ? `${name} isn't in treasure chests or the tomb` :
-    mod === "Entombed" ? `${name} isn't found in the tomb deposits` : "";
+    ONLY[name]
+      ? `${name} only comes ${ONLY[name]}`
+      : mod === "Treasured"
+        ? `${name} isn't in treasure chests or the tomb`
+        : mod === "Entombed"
+          ? `${name} isn't found in the tomb deposits`
+          : "";
 })();

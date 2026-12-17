@@ -9,7 +9,12 @@ window.ptPickBuild = () => {
     } catch (e) {}
     const dlg = document.getElementById("pickDlg");
     dlg.querySelector("ul").innerHTML = list.length
-      ? list.map((b) => `<li><button type="button" data-bid="${ESC(b.id)}">${ESC(b.name)}</button></li>`).join("")
+      ? list
+          .map(
+            (b) =>
+              `<li><button type="button" data-bid="${escapeHtml(b.id)}">${escapeHtml(b.name)}</button></li>`,
+          )
+          .join("")
       : '<li class="none">No build sheets yet.</li>';
     dlg.hidden = false;
     const f = dlg.querySelector("button[data-bid]") || dlg.querySelector(".x");

@@ -1132,6 +1132,24 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   flex-direction:column;
   gap:8px;
 }
+:where(:root[data-tool]) .pt-mustot {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:6px 14px;
+  margin:0 0 8px;
+  padding:8px 10px;
+  border:1px solid var(--line, rgba(127,127,127,.35));
+  border-radius:8px;
+  background:var(--panel);
+}
+:where(:root[data-tool]) .pt-mustot .lab {
+  font-weight:600;
+  margin-right:4px;
+}
+:where(:root[data-tool]) .pt-mustat {
+  white-space:nowrap;
+}
 :where(:root[data-tool]) .pt-mband {
   border:1px solid var(--rc);
   border-radius:8px;

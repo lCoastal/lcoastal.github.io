@@ -39,24 +39,37 @@ function checks() {
   dupes(toolIds).forEach((id) => problems.push(`tools.json lists "${id}" twice`));
   dupes(names).forEach((n) => problems.push(`two tools are called "${n}" in 04-tool-list.js`));
   for (const id of toolIds) {
-    if (!fs.existsSync(path.join(SRC, "tools", id, "index.html"))) problems.push(`tool "${id}" has no src/tools/${id}/index.html`);
+    if (!fs.existsSync(path.join(SRC, "tools", id, "index.html")))
+      problems.push(`tool "${id}" has no src/tools/${id}/index.html`);
     if (!listIds.includes(id)) problems.push(`tool "${id}" has no name in 04-tool-list.js`);
     if (!menuIds.has(id)) problems.push(`tool "${id}" isn't in a menu group in 07-hubs.js`);
   }
-  for (const id of listIds) if (!toolIds.includes(id)) problems.push(`04-tool-list.js names "${id}", which isn't in tools.json`);
-  for (const id of menuIds) if (!toolIds.includes(id)) problems.push(`07-hubs.js has "${id}" in the menu, which isn't in tools.json`);
+  for (const id of listIds)
+    if (!toolIds.includes(id)) problems.push(`04-tool-list.js names "${id}", which isn't in tools.json`);
+  for (const id of menuIds)
+    if (!toolIds.includes(id)) problems.push(`07-hubs.js has "${id}" in the menu, which isn't in tools.json`);
   // pictures
   const imgs = readJson("images/images.json");
   const labels = new Set(imgs.map(([l]) => l));
   dupes(imgs.map(([l]) => l)).forEach((l) => problems.push(`images.json has "${l}" twice`));
-  for (const [l, f] of imgs) if (!fs.existsSync(path.join(SRC, "images", f))) problems.push(`images.json: "${l}" points to missing file ${f}`);
+  for (const [l, f] of imgs)
+    if (!fs.existsSync(path.join(SRC, "images", f)))
+      problems.push(`images.json: "${l}" points to missing file ${f}`);
   // every %%IMG:...%% and %%PART%% in the tools, shared pieces and data
   const PARTS = new Set(["COMMON", "EQUIPMENT_ENTRY", "ROUTE", "MONEYMODEL", "MINS", "PTVER", "EDITED"]);
-  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
-  for (const f of ["tools", "shared", "data"].flatMap((d) => walk(path.join(SRC, d))).filter((f) => /\.(js|html|json)$/.test(f))) {
-    const t = fs.readFileSync(f, "utf8"), rel = path.relative(ROOT, f).replace(/\\/g, "/");
-    for (const m of t.matchAll(/%%IMG:([^%]+)%%/g)) if (!labels.has(m[1])) problems.push(`${rel}: no picture called "${m[1]}" in images.json`);
-    for (const m of t.matchAll(/%%([A-Z_]+)%%/g)) if (!PARTS.has(m[1])) problems.push(`${rel}: unknown piece %%${m[1]}%%`);
+  const walk = (dir) =>
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  for (const f of ["tools", "shared", "data"]
+    .flatMap((d) => walk(path.join(SRC, d)))
+    .filter((f) => /\.(js|html|json)$/.test(f))) {
+    const t = fs.readFileSync(f, "utf8"),
+      rel = path.relative(ROOT, f).replace(/\\/g, "/");
+    for (const m of t.matchAll(/%%IMG:([^%]+)%%/g))
+      if (!labels.has(m[1])) problems.push(`${rel}: no picture called "${m[1]}" in images.json`);
+    for (const m of t.matchAll(/%%([A-Z_]+)%%/g))
+      if (!PARTS.has(m[1])) problems.push(`${rel}: unknown piece %%${m[1]}%%`);
   }
   if (problems.length) {
     console.error("The build found problems:\n  - " + [...new Set(problems)].join("\n  - "));
@@ -89,7 +102,11 @@ const entry = (key, value) => (key.length <= 4 ? `    ${key}: ${value},` : `    
 function images() {
   return readJson("images/images.json")
     .map(([label, file]) => {
-      const hash = crypto.createHash("sha1").update(fs.readFileSync(path.join(SRC, "images", file))).digest("hex").slice(0, 8);
+      const hash = crypto
+        .createHash("sha1")
+        .update(fs.readFileSync(path.join(SRC, "images", file)))
+        .digest("hex")
+        .slice(0, 8);
       return `    ${JSON.stringify(label)}: "src/images/${file}?v=${hash}",`;
     })
     .join("\n");
@@ -116,13 +133,16 @@ function parts() {
 const ddmmyy = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
 const today = () => {
   const d = new Date();
-  return ddmmyy(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  return ddmmyy(
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+  );
 };
 function edited(id) {
   // the Codes page is all data, so its date follows the codes themselves
   const dir = [`src/tools/${id}`, ...(id === "codes" ? ["src/data/codes.js"] : [])];
   try {
-    const git = (args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const git = (args) =>
+      execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     if (git(["status", "--porcelain", "--", ...dir])) return today();
     const iso = git(["log", "-1", "--format=%cs", "--", ...dir]);
     return iso ? ddmmyy(iso) : today();
@@ -163,7 +183,7 @@ function data() {
 }
 
 // the shell's script, in file-name order
-function js() {
+function shellScript() {
   const dir = path.join(SRC, "shell/js");
   return fs
     .readdirSync(dir)
@@ -178,9 +198,9 @@ const fill = {
   "@@parts@@": parts,
   "@@tools@@": tools,
   "@@data@@": data,
-  "@@js@@": js,
+  "@@js@@": shellScript,
 };
-const out = read("page.html")
+const page = read("page.html")
   .split("\n")
   .map((l) => {
     const css = l.match(/^@@css (.+)@@$/);
@@ -192,12 +212,12 @@ const out = read("page.html")
 
 if (process.argv.includes("--check")) {
   const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : "";
-  if (cur !== out) {
+  if (cur !== page) {
     console.error("index.html is out of date: run  node build.mjs  and commit the result.");
     process.exit(1);
   }
   console.log("index.html is up to date (version " + VERSION + ").");
 } else {
-  fs.writeFileSync(OUT, out);
-  console.log(`Built index.html: ${(out.length / 1024 / 1024).toFixed(2)} MB, version ${VERSION}.`);
+  fs.writeFileSync(OUT, page);
+  console.log(`Built index.html: ${(page.length / 1024 / 1024).toFixed(2)} MB, version ${VERSION}.`);
 }

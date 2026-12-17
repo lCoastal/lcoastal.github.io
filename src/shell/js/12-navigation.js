@@ -17,9 +17,11 @@ function show(id) {
     const e = h && h[3].find((x) => x[0] === tid && x[2]);
     // a tool that also has a plain entry (My setup and its What I have) starts on the plain one
     const plain = h && h[3].some((x) => x[0] === tid && !x[2]);
-    return e ? HUBSUB[tid] || (plain ? "" : e[2]) : "";
+    return e ? hubSubPage[tid] || (plain ? "" : e[2]) : "";
   };
-  const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (x[2] || "") === curSub(id)) || GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (!x[2] || x[2] === curSub(id)));
+  const ent =
+    GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (x[2] || "") === curSub(id)) ||
+    GROUPS.flatMap((g) => g[4]).find((x) => x[0] === id && (!x[2] || x[2] === curSub(id)));
   document.getElementById("curName").textContent = ptPageTitle(id, ent);
   ptMarkNav(id, curSub(id));
   ptSetHash(id, curSub(id));
@@ -35,7 +37,7 @@ function show(id) {
     hb.innerHTML = hub[3]
       .map(
         ([tid, lab, sub]) =>
-          `<button type="button" role="tab" data-hub="${tid}"${sub ? ` data-sub="${sub}"` : ""} aria-selected="${tid === id && (!sub || (HUBSUB[tid] || hub[3].find((x) => x[0] === tid)[2]) === sub)}">${lab}</button>`,
+          `<button type="button" role="tab" data-hub="${tid}"${sub ? ` data-sub="${sub}"` : ""} aria-selected="${tid === id && (!sub || (hubSubPage[tid] || hub[3].find((x) => x[0] === tid)[2]) === sub)}">${lab}</button>`,
       )
       .join("");
     hb.hidden = false;
@@ -53,7 +55,7 @@ function show(id) {
   } catch (e) {}
 }
 // some tabs open one part of a page (e.g. Potions and Totems are two parts of one page)
-let HUBSUB = {};
+let hubSubPage = {};
 // marks the current tool in the menu
 function ptMarkNav(id, sub) {
   const pg = id === "settings" ? "settings" : pageOf(id, sub);
@@ -62,24 +64,26 @@ function ptMarkNav(id, sub) {
     else n.removeAttribute("aria-current");
   });
   document.querySelectorAll(".nav[data-tool]").forEach((n) => {
-    if (n.dataset.tool === id && (n.dataset.sub || "") === (sub || "")) n.setAttribute("aria-current", "page");
+    if (n.dataset.tool === id && (n.dataset.sub || "") === (sub || ""))
+      n.setAttribute("aria-current", "page");
     else n.removeAttribute("aria-current");
   });
 }
 window.ptSubChanged = (tid, sub) => {
-  HUBSUB[tid] = sub;
+  hubSubPage[tid] = sub;
   if (frames[tid] && !frames[tid].hidden) ptSetHash(tid, sub);
   ptMarkNav(tid, sub);
   if (frames[tid] && !frames[tid].hidden && window.ptToolSeen) ptToolSeen(tid, sub);
   const ent = GROUPS.flatMap((g) => g[4]).find((x) => x[0] === tid && (x[2] || "") === (sub || ""));
-  if (ent && frames[tid] && !frames[tid].hidden) document.getElementById("curName").textContent = ptPageTitle(tid, ent);
+  if (ent && frames[tid] && !frames[tid].hidden)
+    document.getElementById("curName").textContent = ptPageTitle(tid, ent);
   document
     .querySelectorAll(`#hubbar [data-hub="${tid}"][data-sub]`)
     .forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
 };
 function openHubTab(tid, sub) {
   if (sub) {
-    HUBSUB[tid] = sub;
+    hubSubPage[tid] = sub;
     callTool(tid, "ptOpenTab", sub);
   } else ptShowPlain(tid);
 }
@@ -87,7 +91,7 @@ function openHubTab(tid, sub) {
 function ptShowPlain(tid) {
   const subs = GROUPS.flatMap((g) => g[4]).filter((x) => x[0] === tid);
   if (subs.some((x) => x[2]) && subs.some((x) => !x[2])) {
-    HUBSUB[tid] = "";
+    hubSubPage[tid] = "";
     callTool(tid, "ptOpenTab", "");
   } else show(tid);
 }

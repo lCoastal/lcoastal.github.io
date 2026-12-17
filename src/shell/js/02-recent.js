@@ -18,7 +18,10 @@ const recentMax = () => {
 RECENT = RECENT.slice(0, recentMax());
 window.ptRecent = (kind, name) => {
   if (!kind || !name || kind === "Location" || !recentMax()) return;
-  RECENT = [{ kind, name }, ...RECENT.filter((r) => !(r.kind === kind && r.name === name))].slice(0, recentMax());
+  RECENT = [{ kind, name }, ...RECENT.filter((r) => !(r.kind === kind && r.name === name))].slice(
+    0,
+    recentMax(),
+  );
   try {
     localStorage.setItem("pt-recent", JSON.stringify(RECENT));
   } catch (e) {}
@@ -30,6 +33,6 @@ function drawRecent() {
   box.hidden = !RECENT.length;
   box.querySelector(".rlist").innerHTML = RECENT.map((r, i) => {
     const u = ptIcon(r.kind, r.name);
-    return `<div class="rcw"><button type="button" class="rc" data-ri="${i}" title="${ESC(r.kind)}: ${ESC(r.name)}">${u ? `<img src="${u}" alt="">` : `<span class="rl">${ESC(r.name.slice(0, 1))}</span>`}<span>${ESC(r.name)}</span></button><button type="button" class="rx" data-rx="${i}" aria-label="Remove ${ESC(r.name)} from recently viewed" title="Remove">×</button></div>`;
+    return `<div class="rcw"><button type="button" class="rc" data-ri="${i}" title="${escapeHtml(r.kind)}: ${escapeHtml(r.name)}">${u ? `<img src="${u}" alt="">` : `<span class="rl">${escapeHtml(r.name.slice(0, 1))}</span>`}<span>${escapeHtml(r.name)}</span></button><button type="button" class="rx" data-rx="${i}" aria-label="Remove ${escapeHtml(r.name)} from recently viewed" title="Remove">×</button></div>`;
   }).join("");
 }
