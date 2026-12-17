@@ -280,6 +280,14 @@ const B_GRP = { luckTotem: "Totems", strTotem: "Totems", lumTotem: "Totems", fri
 const EV_RELIC = (n) => (((P.x2 && P.x2.events) || []).find((x) => x.n === n) || {}).relic || [];
 const BUFF_B = [["luckTotem", "Luck Totem", "+1× Luck"], ["strTotem", "Strength Totem", "+1× Dig and Shake Strength"], ["lumTotem", "Luminant Totem", "+0.5× Capacity, +50% Dig and Shake Speed"], ["cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"], ["friendTotem", "Friendship Totem", "Luck from players nearby"], ["daily", "Daily login luck", "2× Luck"], ["dailyStr", "Daily login strength", "2× Dig Strength"], ["xmas", "Christmas Blessing", "+11× Luck (an additive 12×)"], ["luck4", "4× Luck", "×4 Luck, multiplying your final luck"], ["meteor", "Meteor Shower", "×2 Luck"], ["flare", "Solar Flare", "×1.5 weight digging in its patches; its extra modifier chance isn't counted"], ["erupt", "Volcanic Eruption", "×1.5 size and 1.5× items, in its zones only"]].concat(WX.map((w) => [w.k, w.n, wxFx(w)]));
 const potList = () => (X2.potions || []).map((p) => [p.n, p.fx]);
+// what a potion costs, short: "$25B", "150 shards", or "Traveling Merchant" for the ones only it sells
+const POT_PRICE = Object.fromEntries((X2.potions || []).map((p) => {
+  const c = String(p.cost || "").trim();
+  if (/travel/i.test(p.where || "")) return [p.n, "Traveling Merchant"];
+  if (/^\$/.test(c)) { const v = parseFloat(c.replace(/[$,]/g, "")); const u = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]].find(([x]) => v >= x); return [p.n, u ? "$" + +(v / u[0]).toFixed(2) + u[1] : "$" + v]; }
+  const sh = c.match(/^([\d,]+)\s*Meteor Shards?/i); if (sh) return [p.n, sh[1] + " shards"];
+  return [p.n, c];
+}));
 // potions you buy with money (their cost is in $), as one row
 const MONEY_POTS = (X2.potions || []).filter(ptMoneyPot).map((p) => p.n);
 let CONSL = [];
@@ -289,7 +297,7 @@ const buffRows = () => {
   const B = BUFF_B.filter(([k]) => !skippedB(k)).map(([k, n, fx]) => { const g = B_GRP[k] || "Weather", rl = g === "Weather" ? EV_RELIC(n) : []; return { k, n, fx: fx + (rl.length ? ". Spawned with " + rl.join(" or ") : ""), grp: g, ic: rl[0] ? [rl[0], "Relic"] : null }; });
   const inG = (g) => B.filter((r) => r.grp === g);
   return inG("Totems").concat(inG("Weather"), inG("Temporary buffs"))
-    .concat(pots.map(([n, fx]) => ({ k: "pot:" + n, n, fx, grp: "Potions" })))
+    .concat(pots.map(([n, fx]) => ({ k: "pot:" + n, n, fx, grp: "Potions", price: POT_PRICE[n] || "" })))
     .concat(CONSL.filter((c) => !skippedB("cons:" + c.n)).map((c) => ({ k: "cons:" + c.n, n: c.n, fx: c.fx, grp: "Relics" })), inG("Relics"));
 };
 // a skipped boost (here or in What I have) never counts, whatever it's set to here
@@ -577,7 +585,7 @@ const B_LAB = { always: "Always", some: "Sometimes", never: "Off" };
 function drawBuffs() {
   drawPick();
   const rows = buffRows();
-  const chip = (r) => { const st = bState(r.k); return `<button type="button" class="bchip" data-bcyc="${esc(r.k)}" data-st="${st}" title="${esc(r.fx || "")}"><b>${window.ptIc ? (r.ic ? ptIc(r.ic[0], r.ic[1]) : ptIc(r.n, "Consumable")) : ""}${esc(r.n)}</b><small>${B_LAB[st]}</small></button>`; };
+  const chip = (r) => { const st = bState(r.k); return `<button type="button" class="bchip" data-bcyc="${esc(r.k)}" data-st="${st}" title="${esc(r.fx || "")}"><b>${window.ptIc ? (r.ic ? ptIc(r.ic[0], r.ic[1]) : ptIc(r.n, "Consumable")) : ""}${esc(r.n)}</b><small>${B_LAB[st]}${r.price ? ` · <span class="bprice">${esc(r.price)}</span>` : ""}</small></button>`; };
   const grps = [];
   rows.forEach((r) => { let g = grps.find((x) => x.n === r.grp); if (!g) grps.push((g = { n: r.grp, rows: [] })); g.rows.push(r); });
   const on = rows.filter((r) => bState(r.k) !== "never");
