@@ -11,7 +11,7 @@ const LIST = [
   { id: "boosts", name: "Museum boosts", desc: "Every mineral's boost and the weight for max boost" },
   { id: "minerals", name: "Minerals", desc: "Value, drop rates, recipes and museum boost" },
   { id: "locations", name: "Locations", desc: "Toughness, NPCs and every mineral that drops there" },
-  { id: "loot", name: "Chests & excavations", desc: "Every reward and its chance, costs and times" },
+  { id: "loot", name: "Treasure chests & excavations", desc: "Every reward and its chance, costs and times" },
   { id: "eqload", name: "Equipment loadouts", desc: "Your rings, necklace and charm with totals" },
   { id: "craftquality", name: "5-star crafting", desc: "Your star rating from your ores" },
   { id: "reforge", name: "Reforge odds", desc: "Chance and cost of a good reroll" },

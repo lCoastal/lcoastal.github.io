@@ -96,7 +96,7 @@ http.createServer((req, res) => {
 
 - **Museum piece check** (`museumcheck`): boost = Bmax × min(1, W/K)^0.42 (rounded down to 2 decimals); modifier bonus = rarity multiplier × factor.
 - **Catalysts** (`catalysts`): table cells must stay `display: table-cell` (a flex `<td>` breaks row alignment) — put flex on the inner span.
-- **Chests & excavations** (`loot`): one tool, two pages (`chest`, `exc`); the tab is remembered in `pl-loottab`.
+- **Treasure chests & excavations** (`loot`): one tool, two pages (`chest`, `exc`); the tab is remembered in `pl-loottab`.
 
 ## Research
 
