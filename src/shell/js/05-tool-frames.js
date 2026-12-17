@@ -625,6 +625,8 @@ function ptEvidence() {
       // warnings that sit between the title and the first card
       var warns = [];
       for (var n = h.nextElementSibling; n && n.matches("details.pt-warn:not([data-keep])"); n = n.nextElementSibling) warns.push(n);
+      // only where something is really an estimate or a guess (measured and community numbers alone don't need it)
+      if (!L.some(function (x) { return x[0] === "fitted" || x[0] === "unverified"; })) L = [];
       if (!L.length && !warns.length) return;
       var d = document.createElement("details");
       d.className = "pt-sure";
