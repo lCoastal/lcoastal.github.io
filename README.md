@@ -7,6 +7,17 @@ Prospecting Toolkit by @__coastal. The live site is `index.html`.
 **Don't edit `index.html` by hand.** Edit the files in `src/` and push. GitHub Actions rebuilds `index.html` for you.
 To build it yourself, run `node build.mjs` (needs Node 18 or newer, nothing else).
 
+## Using the toolkit
+
+You're welcome to use the toolkit and to reuse its resources (code, data, formulas and research) in your own
+projects, changed or not. Just give credit:
+
+- name **Prospecting Toolkit by @__coastal** and link to https://lcoastal.github.io (or this repo);
+- say if you changed anything.
+
+This only covers the toolkit's own work. *Prospecting!* and its names, pictures and game data belong to the game's
+developers.
+
 ## Where things are
 
 ```
