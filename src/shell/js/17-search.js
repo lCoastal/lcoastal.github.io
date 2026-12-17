@@ -12,7 +12,6 @@ const add = (name, type, sub, img, act, kw) =>
   IDX.push({ name, lc: sNorm(name), type, sub, img, act, kw: kw ? sNorm(name + " " + sub + " " + kw).split(/[^a-z0-9%']+/) : null });
 // words people use for what they want to do, so a goal finds the right tool
 const KW = {
-  start: "home start begin beginner new player newbie noob",
   bestbuild: "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band",
   calc: "stats stat panel total my stats luck capacity strength speed calculate what to upgrade next suggestions improve",
   moneymaker: "money maker make money best money build farming selling sell boost cash rich",

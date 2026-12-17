@@ -29,7 +29,7 @@ const ptLink = ptHashTool();
 try {
   if (location.search) history.replaceState(null, "", location.pathname + location.hash);
 } catch (e) {}
-// otherwise a refresh stays on the page you were on; opening the site fresh starts on Home
+// otherwise a refresh stays on the page you were on; opening the site fresh starts on the Build advisor
 let ptReload = false;
 try {
   const nv = performance.getEntriesByType("navigation")[0];
@@ -41,7 +41,7 @@ try {
 } catch (e) {}
 if (PT_MOVED[ptLast]) ptLast = PT_MOVED[ptLast].split(":")[0];
 if (ptLink) openHubTab(ptLink[0], ptLink[1]);
-else show(ptReload && TOOLS[ptLast] ? ptLast : "start");
+else show(ptReload && TOOLS[ptLast] ? ptLast : "bestbuild");
 // keep a copy for offline use (sw.js, next to index.html). Only on the real site or a local test server:
 // service workers need https (or localhost), and other hosts showing this page have their own rules.
 try {

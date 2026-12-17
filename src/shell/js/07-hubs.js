@@ -72,7 +72,7 @@ const GROUPS = [
       ["testlog", "Test log"],
       ["testdata", "Check your data"],
     ], "The maths behind the toolkit"],
-  ["g-more", "More", "#94a3b8", false, [["start", "Home"], ["settings", "Settings"]]],
+  ["g-more", "More", "#94a3b8", false, [["settings", "Settings"]]],
 ];
 window.ptGroups = GROUPS;
 // groups with tabs, in the shape the tab strip uses: [id, title, text, [[tool, tab label, sub]...]]
@@ -82,7 +82,7 @@ const hubOf = (id) => HUBS.find((h) => h[3].some((t) => t[0] === id));
 const entryName = (x) => x[3] || (LIST.find((t) => t.id === x[0]) || {}).name || x[1];
 const entryDesc = (x) => x[4] || (LIST.find((t) => t.id === x[0]) || {}).desc || "";
 // pages that moved: old links (#pans), pins and recent tools still find them
-const PT_MOVED = { pans: "gear:pans", shovels: "gear:shovels", sluices: "gear:sluices" };
+const PT_MOVED = { start: "bestbuild", pans: "gear:pans", shovels: "gear:shovels", sluices: "gear:sluices" };
 // a menu entry's text by its key ("tool" or "tool:sub"), for tool pages such as Home
 window.ptEntryTitle = (k) => {
   const [t, s] = k.split(":");

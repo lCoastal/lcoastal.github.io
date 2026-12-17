@@ -554,7 +554,7 @@ function renderSpread0(){const v=spreadVals();let y={};try{y=window.parent.ptYou
 let setupTouched=false,setupT=0;
 document.addEventListener("input",()=>{setupTouched=true},true);document.addEventListener("change",()=>{setupTouched=true},true);
 function setupSync(){if(!setupTouched)return;clearTimeout(setupT);setupT=setTimeout(()=>{try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread0()},300)}
-document.getElementById("skipSetup").onclick=()=>{try{window.parent.show("start")}catch(e){}};
+document.getElementById("skipSetup").onclick=()=>{try{window.parent.show("bestbuild")}catch(e){}};
 document.addEventListener("click",e=>{if(!e.target.closest("#spSet"))return;try{window.parent.ptYou.set(spreadVals(),window,"settings")}catch(e){}renderSpread();toast("Your stats updated")});
 // always in the Your stats table, also at 0, so the table keeps its height
 const MAINST=new Set(["Luck","Capacity","Size Boost","Modifier Boost","Sell Boost","Dig Strength","Shake Strength","Dig Speed","Shake Speed"]);

@@ -19221,31 +19221,6 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-size:1rem;
 }
 
-/* the menu's Home button */
-.drawer .dhome {
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  gap:2px;
-  width:100%;
-  margin:0 0 10px;
-  padding:12px 14px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  background:var(--panel);
-  color:var(--fg);
-  font:inherit;
-  text-align:left;
-  cursor:pointer;
-}
-.drawer .dhome:hover {
-  border-color:var(--accent);
-}
-.drawer .dhome span {
-  color:var(--muted);
-  font-size:12.5px;
-}
-
 /* What I have: every list on one page, with a jump bar */
 :where(:root[data-tool="calc"]) .invtabs {
   align-items:center;

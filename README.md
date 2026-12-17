@@ -45,7 +45,7 @@ research/            test logs, findings and sources behind the numbers (not par
 - **A picture:** put the .webp in `src/images/<kind>/` and add `["Kind: Name", "kind/name.webp"]` to `images.json`.
 - **A tool:**
   1. make `src/tools/<id>/index.html` and `script.js`, and add the id to `src/tools/tools.json`;
-  2. give it a name and one-line description in `src/shell/js/04-tool-list.js` (the menu, search, top bar and Home page all read it from there);
+  2. give it a name and one-line description in `src/shell/js/04-tool-list.js` (the menu, search and top bar all read it from there);
   3. put it in a menu group in `src/shell/js/07-hubs.js`;
   4. add its styles to `src/styles/site.css`, scoped with `:where(:root[data-tool="<id>"])`.
 

@@ -109,13 +109,13 @@ document.getElementById("hubbar").addEventListener("keydown", (e) => {
   }
 });
 document.getElementById("gBtn").onclick = () => show("settings");
-// the toolkit title opens the default tool
+// the toolkit title opens the menu (every page)
 {
   const br = document.querySelector(".brand small");
   if (br) {
     br.style.cursor = "pointer";
     br.title = "Every page";
-    br.onclick = () => show("start");
+    br.onclick = () => openMenu();
   }
 }
 // the top bar names the tool (the Database keeps one name for all its lists)

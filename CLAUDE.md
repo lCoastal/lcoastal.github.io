@@ -53,7 +53,7 @@ http.createServer((req, res) => {
 
 ## How the site fits together (beyond README)
 
-- Tool ids and names: `src/shell/js/04-tool-list.js`. Menu groups and split pages ("hub tabs", e.g. `loot` → Treasure chests / Excavations,
+- Tool ids and names: `src/shell/js/04-tool-list.js`. There is no Home page (removed v1021): a fresh visit opens the Build advisor, a refresh stays on the last tool, old `#start` links go to the Build advisor. Menu groups and split pages ("hub tabs", e.g. `loot` → Treasure chests / Excavations,
   `items` → Potions / Totems / Trinkets): `src/shell/js/07-hubs.js`.
 - Search: `src/shell/js/17-search.js`. Tools split into pages are found by their page names, not the combined tool name.
   `PAGE_IMG` gives some pages an icon (Treasure chests = Treasure Chest relic, Potions = Basic Luck Potion).
