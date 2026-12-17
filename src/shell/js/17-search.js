@@ -155,11 +155,15 @@ const X2 = D.x2 || {};
 });
 (X2.relics || []).forEach((r) => add(r.n, "Relic", r.d, ptIcon("Relic", r.n), () => show("events")));
 ((D.excav || {}).list || []).forEach((x) => add(x.n, "Excavation", "Site " + x.site + ", takes " + x.secs / 3600 + " hours", "", () => callTool("loot", "ptFind", "exc|" + x.n)));
-LIST.forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
+// a tool split into pages (Treasure chests and Excavations, Potions and Totems…) is found by its pages, not by its combined name
+const SPLIT = new Set(GROUPS.flatMap((g) => g[4].filter((x) => x[2]).map((x) => x[0])));
+LIST.filter((t) => !SPLIT.has(t.id)).forEach((t) => add(t.name, "Tool", t.desc, "", () => show(t.id), KW[t.id] || " "));
+// pictures for some pages
+const PAGE_IMG = { "loot:chest": ptIcon("Relic", "Treasure Chest"), "items:pot": ptIcon("Consumable", "Basic Luck Potion") };
 GROUPS.forEach((g) =>
   g[4]
     .filter((x) => x[2])
-    .forEach((x) => add(entryName(x), "Tool", entryDesc(x), "", () => openHubTab(x[0], x[2]), KW[x[0] + ":" + x[2]] || " ")),
+    .forEach((x) => add(entryName(x), "Tool", entryDesc(x), PAGE_IMG[x[0] + ":" + x[2]] || "", () => openHubTab(x[0], x[2]), KW[x[0] + ":" + x[2]] || KW[x[0]] || " ")),
 );
 // the Database page lists and filters these too
 window.ptIndex = IDX;
