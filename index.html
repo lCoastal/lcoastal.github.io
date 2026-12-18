@@ -45869,7 +45869,7 @@ ptEquipmentEditor({
     <div class="grid">
       <label class="fld"><span class="lab">Equipment<\/span><input id="item" type="search" placeholder="Type an item, e.g. Vortex Ring" aria-label="Equipment" autocomplete="off"><\/label>
       <label class="fld"><span class="lab">Reforges you've already done on it<\/span><input type="number" id="done" min="0" step="1" inputmode="numeric" placeholder="0"><small>Each reforge costs more than the last, so this sets where your costs start.<\/small><\/label>
-      <label class="fld"><span class="lab">Lowest roll now (%)<\/span><input type="number" id="floor" min="0" max="50" step="0.1" inputmode="decimal" placeholder="0"><small>The reforge floor, 0 to 50%. It goes up with every reforge.<\/small><\/label>
+      <label class="fld"><span class="lab">Reforge floor now (%)<\/span><input type="number" id="floor" min="0" max="50" step="0.1" inputmode="decimal" placeholder="0"><small>0 to 50%, without Crafting Mastery. It goes up with every reforge.<\/small><\/label>
       <label class="fld"><span class="lab">Floor rise per reforge (%)<\/span><input type="number" id="rise" min="0" max="50" step="0.1" inputmode="decimal" placeholder="1"><small>A guess. Set it to 0 to count the floor as fixed.<\/small><\/label>
       <label class="fld"><span class="lab">Money you can spend <span data-lx="l-1e29ee">(optional)<\/span><\/span><input type="text" id="bud" inputmode="decimal" placeholder="e.g. 50b or 2.5t" autocomplete="off"><small>Shows your chance within it. Without it, anything over $1T for a 90% chance counts as not realistic.<\/small><\/label>
     <\/div>
@@ -45888,13 +45888,13 @@ ptEquipmentEditor({
       <li><b>Stars raise the top, not the bottom.<\/b> Each star above 1★ adds the stat's quality step to the top of the range, so higher stars have more possible values and a 100% roll gets rarer. 6★ adds one more step on top of 5★.<\/li>
       <li><b>Roll %<\/b> is counted as the average of where each stat landed in its range (0% at the minimum, 100% at the maximum). Stats with only one possible value are left out.<\/li>
       <li><b>Reforge cost:<\/b> the Nth reforge costs Price × (1 + 0.5 × N<sup>1.8<\/sup>), where N is how many reforges were done before it and Price is the item's crafting price, from community testing. Items bought with Candy or Ornaments are counted in that currency.<\/li>
-      <li><b>The reforge floor<\/b> rises with every reforge, up to 50%: no stat rolls below that share of its range. It's counted for each stat, and the higher of it and Crafting Mastery applies. The rise per reforge is a guess you can change.<\/li>
-      <li><b>Crafting Mastery<\/b> is counted as a raised floor: at 25%, no stat rolls below a quarter of the way up its range, and the values left are equally likely. Not confirmed yet.<\/li>
+      <li><b>The reforge floor<\/b> rises with every reforge, up to 50%: no stat rolls below that share of its range. It's counted for each stat, and Crafting Mastery is added on top: a 50% floor with 25% mastery is 75%. The rise per reforge is a guess you can change.<\/li>
+      <li><b>Crafting Mastery<\/b> raises the lowest roll, on top of the reforge floor: 25% with no reforge floor means no stat rolls below a quarter of the way up its range. The values left are counted as equally likely. Not confirmed yet.<\/li>
       <li><b>Crafter's Luck<\/b> is counted as rolling twice and keeping the better one, either for each stat on its own or for the whole item (the roll with the higher roll %). Not confirmed yet: reforge about 50 times and average where one stat lands. About 67% means each stat, 55 to 60% means the whole item (with 25% mastery: about 81% or about 70%).<\/li>
     <\/ul>
   <\/section>
   <p class="hint">Roll data from the game's equipment files (1★ to 5★ checked value by value against the community export).<\/p>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 18/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(() => {
   // every craftable piece with its reforge numbers, from the shared equipment data (src/data/equip.js).
@@ -45989,14 +45989,17 @@ ptEquipmentEditor({
   // where one stat can land: [position 0..1 in its range, chance] for each value it can roll.
   // Mastery raises the floor (no value below that share of the range); Crafter's Luck per stat rolls twice and keeps the higher
   // The reforge floor: each reforge raises the lowest roll a stat can land on, up to 50% of its range.
-  // Counted per stat like Crafting Mastery (the higher of the two applies). How fast it rises isn't known: "rise" per reforge is a guess.
+  // Counted per stat like Crafting Mastery, which is added on top (50% floor + 25% mastery = 75%). How fast it rises isn't known: "rise" per reforge is a guess.
   const FLOOR_MAX = 50;
   const floorAt = (i) => Math.min(FLOOR_MAX, Math.max(0, +S.floor || 0) + i * Math.max(0, +S.rise || 0));
+  const mastery = () => Math.min(25, Math.max(0, +S.mast || 0));
+  // the lowest roll a stat can land on at a reforge floor, Crafting Mastery included
+  const lowestRoll = (floor) => Math.min(100, floor + mastery());
   let FL = 0;
   function statDist(s) {
     const n = steps(s);
     if (n <= 1) return [[1, 1]];
-    const f = Math.max(Math.min(25, Math.max(0, +S.mast || 0)), FL) / 100;
+    const f = lowestRoll(FL) / 100;
     const k0 = Math.min(n - 1, Math.ceil(f * (n - 1) - 1e-9)),
       m = n - k0;
     return Array.from({ length: m }, (_, j) => [
@@ -46307,14 +46310,14 @@ ptEquipmentEditor({
     $("res").innerHTML =
       \`<div class="rh">\${eqImg(it.n) ? \`<img src="\${eqImg(it.n)}" alt="">\` : ""}<span><b style="color:\${rarityColor(it.r)}">\${escapeHtml(it.n)}<\/b><small>\${S.star}★ \${escapeHtml(it.r)} \${escapeHtml(it.slot)}\${+S.mast ? \`, \${S.mast}% mastery\` : ""}\${S.cl ? \`, Crafter's Luck (\${S.clm === "item" ? "per item" : "per stat"})\` : ""}, crafting price \${money(it.p, it.c)}\${it.lim ? ", limited" : ""}<\/small><\/span><\/div>
     <div class="sum"><div><span class="lab">Chance each reforge<\/span><b>\${oneIn(q)}<\/b><span class="hint">for \${goalTxt}<\/span><\/div>
-      <div><span class="lab">Lowest roll now<\/span><b>\${formatNumber(floorAt(0), 1)}%<\/b><span class="hint">\${floorAt(0) >= FLOOR_MAX ? "at the 50% max" : !(+S.rise > 0) ? "counted as fixed" : \`50% in about \${formatNumber(PL.cap, 0)} reforge\${PL.cap === 1 ? "" : "s"}\`}<\/span><\/div>
+      <div><span class="lab">Lowest roll now<\/span><b>\${formatNumber(lowestRoll(floorAt(0)), 1)}%<\/b><span class="hint">\${mastery() ? \`\${formatNumber(floorAt(0), 1)}% floor + \${mastery()}% mastery, \` : ""}\${floorAt(0) >= FLOOR_MAX ? "at the max" : !(+S.rise > 0) ? "counted as fixed" : \`\${lowestRoll(FLOOR_MAX)}% in about \${formatNumber(PL.cap, 0)} reforge\${PL.cap === 1 ? "" : "s"}\`}<\/span><\/div>
       <div><span class="lab">Next reforge costs<\/span><b>\${money(costN(it.p, r0), it.c)}<\/b><span class="hint">reforge #\${formatNumber(r0 + 1, 0)}<\/span><\/div>
       <div><span class="lab">50% chance<\/span><b>\${q >= 1 ? "1" : big(k50)}<\/b><span class="hint">reforges, \${money(c50, it.c)}<\/span><\/div>
       <div><span class="lab">90% chance<\/span><b>\${q >= 1 ? "1" : big(k90)}<\/b><span class="hint">reforges, \${money(c90, it.c)}<\/span><\/div>
       <div><span class="lab">99% chance<\/span><b>\${q >= 1 ? "1" : big(k99)}<\/b><span class="hint">reforges, \${money(c99, it.c)}<\/span><\/div><\/div>
     \${verdict}\${budLine}
     <div class="tw"><table class="t"><tr><th>Stat<\/th><th class="n">Roll range (\${S.star}★)<\/th><th class="n">Step<\/th><th class="n">Possible values<\/th><th class="n">Chance of max<\/th><\/tr>\${rows}<\/table><\/div>
-    <p class="hint">The chances above already count the floor rising by \${formatNumber(+S.rise || 0, 1)}% each reforge until it reaches 50%.<\/p><p class="hint">Percent stats are shown in %. All \${formatNumber(it.st.length, 0)} stats together can land \${big(all)} different ways.<\/p>\`;
+    <p class="hint">The chances above already count the reforge floor rising by \${formatNumber(+S.rise || 0, 1)}% each reforge until it reaches 50%\${mastery() ? \`, plus \${mastery()}% from Crafting Mastery\` : ""}.<\/p><p class="hint">Percent stats are shown in %. All \${formatNumber(it.st.length, 0)} stats together can land \${big(all)} different ways.<\/p>\`;
   }
   FL = 0;
   render();
@@ -70573,7 +70576,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1031<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1032<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

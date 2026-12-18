@@ -91,14 +91,17 @@
   // where one stat can land: [position 0..1 in its range, chance] for each value it can roll.
   // Mastery raises the floor (no value below that share of the range); Crafter's Luck per stat rolls twice and keeps the higher
   // The reforge floor: each reforge raises the lowest roll a stat can land on, up to 50% of its range.
-  // Counted per stat like Crafting Mastery (the higher of the two applies). How fast it rises isn't known: "rise" per reforge is a guess.
+  // Counted per stat like Crafting Mastery, which is added on top (50% floor + 25% mastery = 75%). How fast it rises isn't known: "rise" per reforge is a guess.
   const FLOOR_MAX = 50;
   const floorAt = (i) => Math.min(FLOOR_MAX, Math.max(0, +S.floor || 0) + i * Math.max(0, +S.rise || 0));
+  const mastery = () => Math.min(25, Math.max(0, +S.mast || 0));
+  // the lowest roll a stat can land on at a reforge floor, Crafting Mastery included
+  const lowestRoll = (floor) => Math.min(100, floor + mastery());
   let FL = 0;
   function statDist(s) {
     const n = steps(s);
     if (n <= 1) return [[1, 1]];
-    const f = Math.max(Math.min(25, Math.max(0, +S.mast || 0)), FL) / 100;
+    const f = lowestRoll(FL) / 100;
     const k0 = Math.min(n - 1, Math.ceil(f * (n - 1) - 1e-9)),
       m = n - k0;
     return Array.from({ length: m }, (_, j) => [
@@ -409,14 +412,14 @@
     $("res").innerHTML =
       `<div class="rh">${eqImg(it.n) ? `<img src="${eqImg(it.n)}" alt="">` : ""}<span><b style="color:${rarityColor(it.r)}">${escapeHtml(it.n)}</b><small>${S.star}★ ${escapeHtml(it.r)} ${escapeHtml(it.slot)}${+S.mast ? `, ${S.mast}% mastery` : ""}${S.cl ? `, Crafter's Luck (${S.clm === "item" ? "per item" : "per stat"})` : ""}, crafting price ${money(it.p, it.c)}${it.lim ? ", limited" : ""}</small></span></div>
     <div class="sum"><div><span class="lab">Chance each reforge</span><b>${oneIn(q)}</b><span class="hint">for ${goalTxt}</span></div>
-      <div><span class="lab">Lowest roll now</span><b>${formatNumber(floorAt(0), 1)}%</b><span class="hint">${floorAt(0) >= FLOOR_MAX ? "at the 50% max" : !(+S.rise > 0) ? "counted as fixed" : `50% in about ${formatNumber(PL.cap, 0)} reforge${PL.cap === 1 ? "" : "s"}`}</span></div>
+      <div><span class="lab">Lowest roll now</span><b>${formatNumber(lowestRoll(floorAt(0)), 1)}%</b><span class="hint">${mastery() ? `${formatNumber(floorAt(0), 1)}% floor + ${mastery()}% mastery, ` : ""}${floorAt(0) >= FLOOR_MAX ? "at the max" : !(+S.rise > 0) ? "counted as fixed" : `${lowestRoll(FLOOR_MAX)}% in about ${formatNumber(PL.cap, 0)} reforge${PL.cap === 1 ? "" : "s"}`}</span></div>
       <div><span class="lab">Next reforge costs</span><b>${money(costN(it.p, r0), it.c)}</b><span class="hint">reforge #${formatNumber(r0 + 1, 0)}</span></div>
       <div><span class="lab">50% chance</span><b>${q >= 1 ? "1" : big(k50)}</b><span class="hint">reforges, ${money(c50, it.c)}</span></div>
       <div><span class="lab">90% chance</span><b>${q >= 1 ? "1" : big(k90)}</b><span class="hint">reforges, ${money(c90, it.c)}</span></div>
       <div><span class="lab">99% chance</span><b>${q >= 1 ? "1" : big(k99)}</b><span class="hint">reforges, ${money(c99, it.c)}</span></div></div>
     ${verdict}${budLine}
     <div class="tw"><table class="t"><tr><th>Stat</th><th class="n">Roll range (${S.star}★)</th><th class="n">Step</th><th class="n">Possible values</th><th class="n">Chance of max</th></tr>${rows}</table></div>
-    <p class="hint">The chances above already count the floor rising by ${formatNumber(+S.rise || 0, 1)}% each reforge until it reaches 50%.</p><p class="hint">Percent stats are shown in %. All ${formatNumber(it.st.length, 0)} stats together can land ${big(all)} different ways.</p>`;
+    <p class="hint">The chances above already count the reforge floor rising by ${formatNumber(+S.rise || 0, 1)}% each reforge until it reaches 50%${mastery() ? `, plus ${mastery()}% from Crafting Mastery` : ""}.</p><p class="hint">Percent stats are shown in %. All ${formatNumber(it.st.length, 0)} stats together can land ${big(all)} different ways.</p>`;
   }
   FL = 0;
   render();
