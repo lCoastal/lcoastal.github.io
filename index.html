@@ -27583,6 +27583,9 @@ histCommit();
 
 %%COMMON%%
 <style>
+.rollrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end}
+.rollrow input{width:110px}
+.kinds{margin-top:8px;padding-left:12px;border-left:3px solid var(--accent,#3cc2a8)}
 .cmpadd{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .cmpadd select,.cmpadd input{flex:1 1 220px}
 .cmpt tr.win td{background:color-mix(in srgb,var(--accent,#3cc2a8) 10%,transparent)}
@@ -27610,17 +27613,47 @@ histCommit();
   <div class="chips modeb" id="mode" role="group" aria-label="How much to show"><\/div>
   <div class="foldbar adv"><button type="button" class="btn sm" id="foldAll">Collapse all<\/button><\/div>
   <section class="card step">
-    <h2>Which areas have you unlocked?<\/h2>
-    <p class="hint">Pick the newest one. The build only uses gear you can get up to there.<\/p>
+    <h2>What gear can it use?<\/h2>
+    <h3 class="sec">Newest area you've unlocked<\/h3>
+    <p class="hint">The build only uses gear you can get up to there.<\/p>
     <div class="areas" id="areas" role="group" aria-label="Newest area you've unlocked"><\/div>
     <p class="hint" id="topTxt"><\/p>
     <label class="ck" id="noConsFld" hidden><input type="checkbox" id="allNoCons"> <span><b>Everything but consumables<\/b><small>Gear, equipment and museum from the whole game, but only potions, cookies and other consumables you own<\/small><\/span><\/label>
     <label class="ck adv"><input type="checkbox" id="voidOk"> <span><b>I can get to The Void<\/b><small>Counts Voidstone (so the Vortex Ring too) and the Galactic tools. On by itself from Meteor Valley<\/small><\/span><\/label>
+    <h3 class="sec">Stars, rolls and mutations<\/h3>
+    <div class="rollrow">
+      <div class="fld"><span class="lab">Stars<\/span><div class="chips" id="stars" role="group" aria-label="Stars"><\/div><\/div>
+      <div class="fld"><span class="lab">Roll<\/span><div class="chips" id="rollQ" role="group" aria-label="Roll"><\/div><\/div>
+      <label class="fld" id="rollFld"><span class="lab">Or type a roll %<\/span><input type="number" id="rollN" min="0" max="100" step="1" inputmode="numeric"><\/label>
+    <\/div>
+    <p class="hint">0% is the worst a piece can roll, 100% the best.<\/p>
+    <div class="fld"><span class="lab">Mutations it can use<\/span><div id="muts" class="chips" role="group" aria-label="Mutations it can use"><\/div><small class="hint" id="mutsTxt"><\/small><\/div>
+    <div class="asl">
+      <label class="ck"><input type="checkbox" id="extras"> <span><b>Count mutations and museum modifiers<\/b><small>Off: plain gear and plain minerals, which is easier to get when you're starting out<\/small><\/span><\/label>
+    <\/div>
+    <h3 class="sec">What you have<\/h3>
+    <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have<\/b><small>Off: you don't select anything. On: counts what you own and compares the build with it<\/small><\/span><\/label>
+    <div id="gearBox" hidden>
+      <div class="chips" id="budget" role="group" aria-label="How much to change"><\/div>
+      <p class="hint" id="budgetTxt"><\/p>
+      <div class="row" id="budgetN"><label class="fld"><span class="lab">Upgrades at most<\/span><select id="nUp"><\/select><\/label><\/div>
+      <p class="hint adv" id="haveSum"><\/p>
+      <p class="pt-emptybox" id="emptySum" hidden><\/p>
+      <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have<\/button><button type="button" class="btn adv" id="fromSheet">Start from a build sheet…<\/button><button type="button" class="btn adv" id="fromSetup">Start from My setup<\/button><\/div>
+      <label class="ck adv"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned<\/b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them<\/small><\/span><\/label>
+      <p class="hint adv" id="startSum"><\/p>
+    <\/div>
+    <div class="asl adv">
+      <label class="ck" id="reforgeFld"><input type="checkbox" id="reforge"> <span><b>I'll reforge gear I own<\/b><small>On: your own pieces can also count at the stars and roll above. Off: only as you have them<\/small><\/span><\/label>
+      <label class="ck"><input type="checkbox" id="craft"> <span><b>I'll craft equipment<\/b><small>Off: only equipment you have<\/small><\/span><\/label>
+      <label class="fld"><span class="lab">Hardest new museum mineral<\/span><select id="musMax"><\/select><small class="hint">Minerals you own always count.<\/small><\/label>
+    <\/div>
   <\/section>
 
   <section class="card step">
     <h2>What do you want to do?<\/h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"><\/div>
+    <div class="chips kinds" id="kind" role="group" aria-label="Which kind" hidden><\/div>
     <p class="hint" id="goalTxt"><\/p>
     <div class="row" id="tgtRow">
       <div class="fld grow" id="minFld"><span class="lab">Target mineral <small class="opt">optional<\/small><\/span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Target mineral"><small class="hint" id="minWhy"><\/small><\/div>
@@ -27656,38 +27689,12 @@ histCommit();
     <div class="asl">
       <label class="ck" id="perfectFld"><input type="checkbox" id="perfect"> <span><b>I get perfect digs nearly every time<\/b><small>Turn it off if you're not sure<\/small><\/span><\/label>
       <label class="ck adv"><input type="checkbox" id="streak"> <span><b>I can hold a full perfect-dig streak<\/b><small>Rhythmic up to 1.3× luck, Non Euclidean up to 2× capacity<\/small><\/span><\/label>
-      <label class="ck"><input type="checkbox" id="extras"> <span><b>Count mutations and museum modifiers<\/b><small>Off: plain gear and plain minerals, which is easier to get when you're starting out<\/small><\/span><\/label>
       <label class="ck" id="masteredFld"><input type="checkbox" id="mastered"> <span><b>I have Mastered for auto-pan<\/b><small>The shovel enchant that gives auto-pan your full luck<\/small><\/span><\/label>
       <label class="ck adv"><input type="checkbox" id="sun"> <span><b>I keep Sun Blessing charged<\/b><small>Pharaoh Set passive (Pan and Shovel): up to +2× Luck, +100% Dig and Shake Speed, +0.4× Capacity. One piece alone: up to +50% Dig and Shake Speed<\/small><\/span><\/label>
       <label class="ck adv"><input type="checkbox" id="nomad"> <span><b>I keep Nomad's Compass stacked<\/b><small>×1.9 luck once stacked<\/small><\/span><\/label>
       <label class="ck adv"><input type="checkbox" id="night"> <span><b>I mostly play at night<\/b><small>Counts Night Luck and the Abyssal rune<\/small><\/span><\/label>
       <label class="ck adv" id="bzFld"><input type="checkbox" id="bestZone"> <span><b>Pick the best zone<\/b><small>For each build, the richest zone you've unlocked and its shovel can dig. Off: the zone above<\/small><\/span><\/label>
     <\/div>
-  <\/section>
-
-  <section class="card step">
-    <h2>Gear you already have <small class="opt">optional<\/small><\/h2>
-    <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have<\/b><small>Off: you don't select anything. On: counts what you own and compares the build with it<\/small><\/span><\/label>
-    <div id="gearBox" hidden>
-      <div class="chips" id="budget" role="group" aria-label="How much to change"><\/div>
-      <p class="hint" id="budgetTxt"><\/p>
-      <div class="row" id="budgetN"><label class="fld"><span class="lab">Upgrades at most<\/span><select id="nUp"><\/select><\/label><\/div>
-      <p class="hint adv" id="haveSum"><\/p>
-      <p class="pt-emptybox" id="emptySum" hidden><\/p>
-      <div class="acts"><button type="button" class="btn" id="editInv">Edit what I have<\/button><button type="button" class="btn adv" id="fromSheet">Start from a build sheet…<\/button><button type="button" class="btn adv" id="fromSetup">Start from My setup<\/button><\/div>
-      <label class="ck adv"><input type="checkbox" id="curOwned"> <span><b>Count what's in My setup as owned<\/b><small>Your current pan, shovel, equipment, trinket and museum, even if you haven't marked them<\/small><\/span><\/label>
-      <p class="hint adv" id="startSum"><\/p>
-    <\/div>
-    <details class="lim adv"><summary>Crafting, reforging and museum limits<\/summary>
-      <div class="qgrid">
-        <label class="fld"><span class="lab">Hardest new museum mineral<\/span><select id="musMax"><\/select><small class="hint">Minerals you own always count.<\/small><\/label>
-      <\/div>
-      <div class="asl">
-        <label class="ck"><input type="checkbox" id="craft"> <span><b>I'll craft equipment<\/b><small>Off: only equipment you have<\/small><\/span><\/label>
-        <label class="ck"><input type="checkbox" id="reforge"> <span><b>I'll reforge for a top roll<\/b><small>On: new and owned pieces at 6★ and a 100% roll. Off: owned pieces as you have them, new ones at 5★ and a 50% roll<\/small><\/span><\/label>
-      <\/div>
-      <div class="iso"><span class="lab">Mutations you have (you can switch them any time)<\/span><span id="muts" class="chips"><\/span><\/div>
-    <\/details>
   <\/section>
 
   <section class="card step adv">
@@ -27719,6 +27726,7 @@ histCommit();
     <\/details>
   <\/section>
 
+  <p class="hint" id="gearSum"><\/p>
   <p class="hint" id="hidOn" hidden><\/p>
   <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build<\/button><span class="spin" id="runSpin" hidden><\/span><span class="hint" id="prog" aria-live="polite"><\/span><\/div>
   <div id="skipBar"><\/div>
@@ -27727,7 +27735,7 @@ histCommit();
     <div id="busyBar" role="status" hidden><span class="spin"><\/span><span id="busyTxt">Redoing your build…<\/span><small id="busyProg"><\/small><\/div>
     <div id="res"><\/div>
   <\/section>
-  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 19/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
 const byId = (id) => document.getElementById(id);
@@ -27775,6 +27783,8 @@ let pageState = {
   musMax: "Exotic",
   craft: true,
   reforge: true,
+  stars: "6",
+  rollQ: 100,
   muts: ["Sunforged", "Prismatic"],
   mutsSet: 1,
   buffs: { luckTotem: "some", strTotem: "some" },
@@ -27818,6 +27828,15 @@ if (pageState.reforgeV !== 1) {
   pageState.reforgeV = 1;
   save();
 }
+// stars and roll are their own choice now: "I'll reforge" turned off used to mean 5★ and a 50% roll
+if (pageState.rollV !== 1) {
+  if (!pageState.reforge) Object.assign(pageState, { stars: "5", rollQ: 50 });
+  pageState.rollV = 1;
+  save();
+}
+// the stars and roll a piece counts at when it isn't one you own
+const rollPick = () => ({ l: pageState.stars === "5" ? "5" : "6", q: Math.min(100, Math.max(0, +pageState.rollQ || 0)) });
+const rollTxt = () => \`\${rollPick().l}★, \${rollPick().q}% rolls\`;
 const safeLog = (v) => Math.log(Math.max(1e-300, v));
 %%MONEYMODEL%%
 const progress = () => ptInv.prog();
@@ -29046,7 +29065,7 @@ const detailOf = (n) => {
     const v = Object.values(setupState.slots || {}).find((x) => x && x.n === n);
     if (v) return { l: v.l || "6", m: v.m || "None", q: v.q ?? 100 };
   }
-  if (owns(n)) return pageState.reforge ? { l: "6", m: "None", q: 100 } : { l: "5", m: "None", q: 50 };
+  if (owns(n)) return { ...rollPick(), m: "None" };
   return null;
 };
 const RUNES = (extraData.runes || []).map((r) => r.n);
@@ -29128,7 +29147,7 @@ function searchConfig(kind, scn) {
     countOf: (n) => (owns(n) ? copiesOf(n) : 0),
     canNew: owned ? canMakeNow : canGet,
     reforge: pageState.reforge,
-    newRoll: { l: "5", q: 50 },
+    topRoll: rollPick(),
     muts: mutsOn().length ? mutsOn() : ["None"],
     ringSlots: +prog.rings || 8,
     runeSlots: Math.max(0, +prog.runes ?? 5),
@@ -29160,37 +29179,36 @@ function searchConfig(kind, scn) {
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
 
 // ---- form ----
-// the Simple page: the common goals in plain words
-const SIMPLE_GOALS = [
+// the goals in groups: [name, [goal, short name]...]. A group with more than one shows a second row to pick from
+const GOAL_GROUPS = [
+  ["Find rare minerals", ["onetap", "Most per minute"], ["tomb", "Most per pan"]],
+  ["Make money", ["money", "While farming"], ["persell", "Per sell"], ["sell", "Just before selling"]],
   [
-    "onetap",
-    "Find rare minerals",
-    "A build with lots of luck that fills the pan in one dig. Good for most players.",
+    "Fill my museum",
+    ["hybrid", "More luck"],
+    ["hybmod", "More modifiers & size"],
+    ["tombhy", "In the Pharaoh's Tomb"],
   ],
-  ["money", "Make money", "The most money per minute from everything you pan."],
-  [
-    "items",
-    "Get lots of minerals",
-    "As many minerals per minute as possible, for crafting materials and Dredge Master requests.",
-  ],
-  [
-    "modifier",
-    "Hunt a modifier",
-    "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one.",
-  ],
-  [
-    "shards",
-    "Farm shards",
-    "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower.",
-  ],
-  [
-    "treasure",
-    "Hunt treasure",
-    "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones.",
-  ],
-  ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
-  ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
+  ["Get lots of minerals", ["items", "Any or one mineral"], ["dredge", "Dredge Master requests"]],
+  ["Hunt a modifier or size", ["modifier", "Modifier"], ["size", "Biggest minerals"]],
+  ["Treasure, geodes & shards", ["treasure", "Treasure maps"], ["geode", "Opening geodes"], ["shards", "Meteor Shards"]],
+  ["Other", ["walk", "Walk speed"], ["custom", "Custom weights"]],
 ];
+const groupOf = (k) => GOAL_GROUPS.find((g) => g.slice(1).some((x) => x[0] === k)) || GOAL_GROUPS[0];
+// the goals in plain words, for the Simple page
+const SIMPLE_TEXT = {
+  onetap: "A build with lots of luck that fills the pan in one dig. Good for most players.",
+  money: "The most money per minute from everything you pan.",
+  items: "As many minerals per minute as possible, for crafting materials.",
+  modifier:
+    "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one.",
+  shards:
+    "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower.",
+  treasure:
+    "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones.",
+  hybrid: "Heavy, rare finds with good modifiers, for strong museum displays.",
+  sell: "The highest Sell Boost. Put it on just before you sell, then switch back.",
+};
 // settings from All options that still change the result on the Simple page
 function hiddenOn() {
   const o = [];
@@ -29203,6 +29221,7 @@ function hiddenOn() {
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");
   if (!pageState.craft) o.push("crafting is off");
+  if (pageState.gear && !pageState.reforge) o.push("no reforging of gear you own");
   return o;
 }
 function drawMode() {
@@ -29222,16 +29241,21 @@ function drawMode() {
 }
 function drawForm() {
   drawMode();
-  const GL = pageState.simple
-    ? SIMPLE_GOALS.concat(
-        SIMPLE_GOALS.some((g) => g[0] === pageState.goal) ? [] : GOALS.filter((g) => g[0] === pageState.goal),
-      )
-    : GOALS;
-  byId("goal").innerHTML = GL.map(
-    ([k, l]) =>
-      \`<button type="button" class="chip" data-g="\${k}" aria-pressed="\${pageState.goal === k}">\${l}<\/button>\`,
+  const GR = groupOf(pageState.goal);
+  byId("goal").innerHTML = GOAL_GROUPS.map(
+    (g) =>
+      \`<button type="button" class="chip" data-g="\${g[1][0]}" aria-pressed="\${g === GR}">\${escapeHtml(g[0])}<\/button>\`,
   ).join("");
-  byId("goalTxt").textContent = (GL.find((g) => g[0] === pageState.goal) || GL[0])[2];
+  byId("kind").hidden = GR.length < 3;
+  byId("kind").innerHTML = GR.slice(1)
+    .map(
+      ([k, l]) =>
+        \`<button type="button" class="chip" data-g="\${k}" aria-pressed="\${pageState.goal === k}">\${escapeHtml(l)}<\/button>\`,
+    )
+    .join("");
+  byId("goalTxt").textContent =
+    (pageState.simple && SIMPLE_TEXT[pageState.goal]) ||
+    (GOALS.find((g) => g[0] === pageState.goal) || GOALS[0])[2];
   byId("custom").hidden = false;
   byId("wHint").textContent =
     pageState.goal === "custom"
@@ -29407,6 +29431,25 @@ function drawForm() {
     (m) =>
       \`<button type="button" class="chip" data-m="\${m}" aria-pressed="\${mutsOn().includes(m)}">\${m}<\/button>\`,
   ).join("");
+  byId("mutsTxt").textContent = mutsOn().length
+    ? "It picks the best of these for each piece."
+    : "None picked: every piece counts without a mutation.";
+  const roll = rollPick();
+  byId("stars").innerHTML = ["5", "6"]
+    .map(
+      (l) =>
+        \`<button type="button" class="chip" data-stars="\${l}" aria-pressed="\${roll.l === l}">\${l}★<\/button>\`,
+    )
+    .join("");
+  byId("rollQ").innerHTML = [50, 75, 90, 100]
+    .map(
+      (q) =>
+        \`<button type="button" class="chip" data-rollq="\${q}" aria-pressed="\${roll.q === q}">\${q}%<\/button>\`,
+    )
+    .join("");
+  if (document.activeElement !== byId("rollN")) byId("rollN").value = roll.q;
+  byId("reforgeFld").hidden = !pageState.gear;
+  byId("gearSum").textContent = \`Uses gear at \${rollTxt()}, \${mutsOn().filter((m) => m !== "None").join(" or ") || "no mutations"}.\`;
   drawBuffs();
   // rules
   byId("must").innerHTML =
@@ -29837,6 +29880,14 @@ document.addEventListener("click", (e) => {
     drawForm();
     return;
   }
+  const sq = e.target.closest("[data-stars],[data-rollq]");
+  if (sq) {
+    if (sq.dataset.stars) pageState.stars = sq.dataset.stars;
+    else pageState.rollQ = +sq.dataset.rollq;
+    save();
+    drawForm();
+    return;
+  }
   const bd = e.target.closest("[data-bud]");
   if (bd) {
     pageState.budget = bd.dataset.bud;
@@ -29946,6 +29997,13 @@ byId("lims").addEventListener("change", (e) => {
     drawForm();
   }),
 );
+byId("rollN").addEventListener("input", () => {
+  if (byId("rollN").value === "") return;
+  pageState.rollQ = Math.round(Math.min(100, Math.max(0, +byId("rollN").value || 0)));
+  save();
+  drawForm();
+});
+byId("rollN").addEventListener("blur", () => (byId("rollN").value = rollPick().q));
 byId("bestZone").addEventListener("change", () => {
   pageState.bestZone = byId("bestZone").checked;
   save();
@@ -30077,9 +30135,9 @@ drawForm();
 // every step folds down to its title line: click the title, or Collapse all
 const STEPS = () => [...document.querySelectorAll("section.step")];
 function drawFolds() {
-  if (pageState.foldV !== 3) {
+  if (pageState.foldV !== 4) {
     pageState.fold = [];
-    pageState.foldV = 3;
+    pageState.foldV = 4;
     save();
   } // the steps were regrouped: start unfolded
   const f = pageState.fold || [];
@@ -31097,9 +31155,7 @@ function assumeHTML() {
   );
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(
-    pageState.reforge
-      ? "New pieces at 6★ with a 100% roll (reforged)"
-      : "New pieces at 5★ with a 50% roll (no reforging)",
+    "New pieces at " + rollTxt(),
   );
   if (pageState.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
   if (pageState.goal === "modifier")
@@ -31661,7 +31717,7 @@ function boostsHTML(st, c, o = {}) {
     .join("");
   const noRune =
     !pageState.gear && pageState.budget !== "all"
-      ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” under Gear you already have to use yours."
+      ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” under What gear can it use? to use yours."
       : !c.runeSlots
         ? "You have no rune slots."
         : !(c.runes || []).length
@@ -50748,7 +50804,7 @@ render();
   <\/div>
   <div class="picker" id="picker" hidden><div class="pl"><input id="pkQ" type="search" placeholder="Search…" aria-label="Search items" autocomplete="off" role="combobox" aria-controls="pkList" aria-expanded="true"><div class="pklist" id="pkList" role="listbox"><\/div><\/div><div class="pvp" id="pkPv" aria-live="polite"><\/div><\/div>
 <div class="tip" id="tip" hidden><\/div>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 19/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const byId = (id) => document.getElementById(id);
 const GEAR = gameData.gear;
@@ -54836,6 +54892,7 @@ document.addEventListener("click", (e) => {
 //   availEn(name) -> bool      an enchant may be used
 //   detail(name) -> {l,m,q}    a piece you own, as you own it (kept when reforging isn't allowed)
 //   reforge                    new and owned pieces may be counted at 6★ with a 100% roll
+//   topRoll {l,q}              the stars and roll to count pieces at, instead of 6★ and 100% (new ones always, owned ones with reforge)
 //   newRoll {l,q}              how a new piece is counted when it isn't
 //   muts [names]               mutations a piece may get
 //   ringSlots, runeSlots       how many you have
@@ -55448,14 +55505,15 @@ document.addEventListener("click", (e) => {
     const d = c.detail && c.detail(n);
     const have = c.countOf ? c.countOf(n) : d ? 1 : 0;
     const muts = c.muts && c.muts.length ? c.muts : ["None"];
+    const top = c.topRoll || { l: "6", q: 100 };
     const out = [];
     // mutations can be changed whenever you like, so a piece you own can carry any of them
     if (d && have > (usedOwn || 0)) {
       muts.forEach((m) => out.push({ n, l: d.l || "6", m, q: d.q ?? 100, own: true }));
-      if (c.reforge) muts.forEach((m) => out.push({ n, l: "6", m, q: 100, own: true, rf: true }));
+      if (c.reforge) muts.forEach((m) => out.push({ n, l: top.l, m, q: top.q, own: true, rf: true }));
     }
     if (!c.canNew || c.canNew(n)) {
-      const nr = c.reforge ? { l: "6", q: 100 } : c.newRoll || { l: "5", q: 50 };
+      const nr = c.topRoll || c.reforge ? top : c.newRoll || { l: "5", q: 50 };
       muts.forEach((m) => out.push({ n, l: nr.l, m, q: nr.q }));
       // c.lowRoll: pieces whose worst roll helps the goal (a treasure build lowering Dig Speed)
       if (c.lowRoll && c.lowRoll.has(n) && nr.q !== 0) muts.forEach((m) => out.push({ n, l: nr.l, m, q: 0 }));
@@ -70576,7 +70634,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1032<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1033<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

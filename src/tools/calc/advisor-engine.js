@@ -7,6 +7,7 @@
 //   availEn(name) -> bool      an enchant may be used
 //   detail(name) -> {l,m,q}    a piece you own, as you own it (kept when reforging isn't allowed)
 //   reforge                    new and owned pieces may be counted at 6★ with a 100% roll
+//   topRoll {l,q}              the stars and roll to count pieces at, instead of 6★ and 100% (new ones always, owned ones with reforge)
 //   newRoll {l,q}              how a new piece is counted when it isn't
 //   muts [names]               mutations a piece may get
 //   ringSlots, runeSlots       how many you have
@@ -619,14 +620,15 @@
     const d = c.detail && c.detail(n);
     const have = c.countOf ? c.countOf(n) : d ? 1 : 0;
     const muts = c.muts && c.muts.length ? c.muts : ["None"];
+    const top = c.topRoll || { l: "6", q: 100 };
     const out = [];
     // mutations can be changed whenever you like, so a piece you own can carry any of them
     if (d && have > (usedOwn || 0)) {
       muts.forEach((m) => out.push({ n, l: d.l || "6", m, q: d.q ?? 100, own: true }));
-      if (c.reforge) muts.forEach((m) => out.push({ n, l: "6", m, q: 100, own: true, rf: true }));
+      if (c.reforge) muts.forEach((m) => out.push({ n, l: top.l, m, q: top.q, own: true, rf: true }));
     }
     if (!c.canNew || c.canNew(n)) {
-      const nr = c.reforge ? { l: "6", q: 100 } : c.newRoll || { l: "5", q: 50 };
+      const nr = c.topRoll || c.reforge ? top : c.newRoll || { l: "5", q: 50 };
       muts.forEach((m) => out.push({ n, l: nr.l, m, q: nr.q }));
       // c.lowRoll: pieces whose worst roll helps the goal (a treasure build lowering Dig Speed)
       if (c.lowRoll && c.lowRoll.has(n) && nr.q !== 0) muts.forEach((m) => out.push({ n, l: nr.l, m, q: 0 }));

@@ -44,6 +44,8 @@ let pageState = {
   musMax: "Exotic",
   craft: true,
   reforge: true,
+  stars: "6",
+  rollQ: 100,
   muts: ["Sunforged", "Prismatic"],
   mutsSet: 1,
   buffs: { luckTotem: "some", strTotem: "some" },
@@ -87,6 +89,15 @@ if (pageState.reforgeV !== 1) {
   pageState.reforgeV = 1;
   save();
 }
+// stars and roll are their own choice now: "I'll reforge" turned off used to mean 5★ and a 50% roll
+if (pageState.rollV !== 1) {
+  if (!pageState.reforge) Object.assign(pageState, { stars: "5", rollQ: 50 });
+  pageState.rollV = 1;
+  save();
+}
+// the stars and roll a piece counts at when it isn't one you own
+const rollPick = () => ({ l: pageState.stars === "5" ? "5" : "6", q: Math.min(100, Math.max(0, +pageState.rollQ || 0)) });
+const rollTxt = () => `${rollPick().l}★, ${rollPick().q}% rolls`;
 const safeLog = (v) => Math.log(Math.max(1e-300, v));
 %%MONEYMODEL%%
 const progress = () => ptInv.prog();
@@ -1315,7 +1326,7 @@ const detailOf = (n) => {
     const v = Object.values(setupState.slots || {}).find((x) => x && x.n === n);
     if (v) return { l: v.l || "6", m: v.m || "None", q: v.q ?? 100 };
   }
-  if (owns(n)) return pageState.reforge ? { l: "6", m: "None", q: 100 } : { l: "5", m: "None", q: 50 };
+  if (owns(n)) return { ...rollPick(), m: "None" };
   return null;
 };
 const RUNES = (extraData.runes || []).map((r) => r.n);
@@ -1397,7 +1408,7 @@ function searchConfig(kind, scn) {
     countOf: (n) => (owns(n) ? copiesOf(n) : 0),
     canNew: owned ? canMakeNow : canGet,
     reforge: pageState.reforge,
-    newRoll: { l: "5", q: 50 },
+    topRoll: rollPick(),
     muts: mutsOn().length ? mutsOn() : ["None"],
     ringSlots: +prog.rings || 8,
     runeSlots: Math.max(0, +prog.runes ?? 5),
@@ -1429,37 +1440,36 @@ function searchConfig(kind, scn) {
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
 
 // ---- form ----
-// the Simple page: the common goals in plain words
-const SIMPLE_GOALS = [
+// the goals in groups: [name, [goal, short name]...]. A group with more than one shows a second row to pick from
+const GOAL_GROUPS = [
+  ["Find rare minerals", ["onetap", "Most per minute"], ["tomb", "Most per pan"]],
+  ["Make money", ["money", "While farming"], ["persell", "Per sell"], ["sell", "Just before selling"]],
   [
-    "onetap",
-    "Find rare minerals",
-    "A build with lots of luck that fills the pan in one dig. Good for most players.",
+    "Fill my museum",
+    ["hybrid", "More luck"],
+    ["hybmod", "More modifiers & size"],
+    ["tombhy", "In the Pharaoh's Tomb"],
   ],
-  ["money", "Make money", "The most money per minute from everything you pan."],
-  [
-    "items",
-    "Get lots of minerals",
-    "As many minerals per minute as possible, for crafting materials and Dredge Master requests.",
-  ],
-  [
-    "modifier",
-    "Hunt a modifier",
-    "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one.",
-  ],
-  [
-    "shards",
-    "Farm shards",
-    "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower.",
-  ],
-  [
-    "treasure",
-    "Hunt treasure",
-    "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones.",
-  ],
-  ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
-  ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
+  ["Get lots of minerals", ["items", "Any or one mineral"], ["dredge", "Dredge Master requests"]],
+  ["Hunt a modifier or size", ["modifier", "Modifier"], ["size", "Biggest minerals"]],
+  ["Treasure, geodes & shards", ["treasure", "Treasure maps"], ["geode", "Opening geodes"], ["shards", "Meteor Shards"]],
+  ["Other", ["walk", "Walk speed"], ["custom", "Custom weights"]],
 ];
+const groupOf = (k) => GOAL_GROUPS.find((g) => g.slice(1).some((x) => x[0] === k)) || GOAL_GROUPS[0];
+// the goals in plain words, for the Simple page
+const SIMPLE_TEXT = {
+  onetap: "A build with lots of luck that fills the pan in one dig. Good for most players.",
+  money: "The most money per minute from everything you pan.",
+  items: "As many minerals per minute as possible, for crafting materials.",
+  modifier:
+    "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one.",
+  shards:
+    "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower.",
+  treasure:
+    "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones.",
+  hybrid: "Heavy, rare finds with good modifiers, for strong museum displays.",
+  sell: "The highest Sell Boost. Put it on just before you sell, then switch back.",
+};
 // settings from All options that still change the result on the Simple page
 function hiddenOn() {
   const o = [];
@@ -1472,6 +1482,7 @@ function hiddenOn() {
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");
   if (!pageState.craft) o.push("crafting is off");
+  if (pageState.gear && !pageState.reforge) o.push("no reforging of gear you own");
   return o;
 }
 function drawMode() {
@@ -1491,16 +1502,21 @@ function drawMode() {
 }
 function drawForm() {
   drawMode();
-  const GL = pageState.simple
-    ? SIMPLE_GOALS.concat(
-        SIMPLE_GOALS.some((g) => g[0] === pageState.goal) ? [] : GOALS.filter((g) => g[0] === pageState.goal),
-      )
-    : GOALS;
-  byId("goal").innerHTML = GL.map(
-    ([k, l]) =>
-      `<button type="button" class="chip" data-g="${k}" aria-pressed="${pageState.goal === k}">${l}</button>`,
+  const GR = groupOf(pageState.goal);
+  byId("goal").innerHTML = GOAL_GROUPS.map(
+    (g) =>
+      `<button type="button" class="chip" data-g="${g[1][0]}" aria-pressed="${g === GR}">${escapeHtml(g[0])}</button>`,
   ).join("");
-  byId("goalTxt").textContent = (GL.find((g) => g[0] === pageState.goal) || GL[0])[2];
+  byId("kind").hidden = GR.length < 3;
+  byId("kind").innerHTML = GR.slice(1)
+    .map(
+      ([k, l]) =>
+        `<button type="button" class="chip" data-g="${k}" aria-pressed="${pageState.goal === k}">${escapeHtml(l)}</button>`,
+    )
+    .join("");
+  byId("goalTxt").textContent =
+    (pageState.simple && SIMPLE_TEXT[pageState.goal]) ||
+    (GOALS.find((g) => g[0] === pageState.goal) || GOALS[0])[2];
   byId("custom").hidden = false;
   byId("wHint").textContent =
     pageState.goal === "custom"
@@ -1676,6 +1692,25 @@ function drawForm() {
     (m) =>
       `<button type="button" class="chip" data-m="${m}" aria-pressed="${mutsOn().includes(m)}">${m}</button>`,
   ).join("");
+  byId("mutsTxt").textContent = mutsOn().length
+    ? "It picks the best of these for each piece."
+    : "None picked: every piece counts without a mutation.";
+  const roll = rollPick();
+  byId("stars").innerHTML = ["5", "6"]
+    .map(
+      (l) =>
+        `<button type="button" class="chip" data-stars="${l}" aria-pressed="${roll.l === l}">${l}★</button>`,
+    )
+    .join("");
+  byId("rollQ").innerHTML = [50, 75, 90, 100]
+    .map(
+      (q) =>
+        `<button type="button" class="chip" data-rollq="${q}" aria-pressed="${roll.q === q}">${q}%</button>`,
+    )
+    .join("");
+  if (document.activeElement !== byId("rollN")) byId("rollN").value = roll.q;
+  byId("reforgeFld").hidden = !pageState.gear;
+  byId("gearSum").textContent = `Uses gear at ${rollTxt()}, ${mutsOn().filter((m) => m !== "None").join(" or ") || "no mutations"}.`;
   drawBuffs();
   // rules
   byId("must").innerHTML =
@@ -2106,6 +2141,14 @@ document.addEventListener("click", (e) => {
     drawForm();
     return;
   }
+  const sq = e.target.closest("[data-stars],[data-rollq]");
+  if (sq) {
+    if (sq.dataset.stars) pageState.stars = sq.dataset.stars;
+    else pageState.rollQ = +sq.dataset.rollq;
+    save();
+    drawForm();
+    return;
+  }
   const bd = e.target.closest("[data-bud]");
   if (bd) {
     pageState.budget = bd.dataset.bud;
@@ -2215,6 +2258,13 @@ byId("lims").addEventListener("change", (e) => {
     drawForm();
   }),
 );
+byId("rollN").addEventListener("input", () => {
+  if (byId("rollN").value === "") return;
+  pageState.rollQ = Math.round(Math.min(100, Math.max(0, +byId("rollN").value || 0)));
+  save();
+  drawForm();
+});
+byId("rollN").addEventListener("blur", () => (byId("rollN").value = rollPick().q));
 byId("bestZone").addEventListener("change", () => {
   pageState.bestZone = byId("bestZone").checked;
   save();
@@ -2346,9 +2396,9 @@ drawForm();
 // every step folds down to its title line: click the title, or Collapse all
 const STEPS = () => [...document.querySelectorAll("section.step")];
 function drawFolds() {
-  if (pageState.foldV !== 3) {
+  if (pageState.foldV !== 4) {
     pageState.fold = [];
-    pageState.foldV = 3;
+    pageState.foldV = 4;
     save();
   } // the steps were regrouped: start unfolded
   const f = pageState.fold || [];

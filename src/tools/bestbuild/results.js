@@ -954,9 +954,7 @@ function assumeHTML() {
   );
   emptyAreas().forEach((a) => out.push("Nothing selected for " + a + ": counted as nothing unlocked"));
   out.push(
-    pageState.reforge
-      ? "New pieces at 6★ with a 100% roll (reforged)"
-      : "New pieces at 5★ with a 50% roll (no reforging)",
+    "New pieces at " + rollTxt(),
   );
   if (pageState.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
   if (pageState.goal === "modifier")
@@ -1518,7 +1516,7 @@ function boostsHTML(st, c, o = {}) {
     .join("");
   const noRune =
     !pageState.gear && pageState.budget !== "all"
-      ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” under Gear you already have to use yours."
+      ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” under What gear can it use? to use yours."
       : !c.runeSlots
         ? "You have no rune slots."
         : !(c.runes || []).length
