@@ -27585,6 +27585,7 @@ histCommit();
 <style>
 .rollrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end}
 .rollrow input{width:110px}
+.ban .chip[aria-pressed="true"]{background:#c4453c;border-color:#c4453c;color:#fff}
 .cmpadd{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .cmpadd select,.cmpadd input{flex:1 1 220px}
 .cmpt tr.win td{background:color-mix(in srgb,var(--accent,#3cc2a8) 10%,transparent)}
@@ -27630,6 +27631,7 @@ histCommit();
     <div class="asl">
       <label class="ck"><input type="checkbox" id="extras"> <span><b>Count mutations and museum modifiers<\/b><small>Off: plain gear and plain minerals, which is easier to get when you're starting out<\/small><\/span><\/label>
     <\/div>
+    <div class="fld"><span class="lab">Never use items that give <small class="opt">optional<\/small><\/span><div id="banS" class="chips ban" role="group" aria-label="Never use items that give"><\/div><small class="hint" id="banTxt"><\/small><\/div>
     <h3 class="sec">What you have<\/h3>
     <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have<\/b><small>Off: you don't select anything. On: counts what you own and compares the build with it<\/small><\/span><\/label>
     <div id="gearBox" hidden>
@@ -27784,6 +27786,7 @@ let pageState = {
   stars: "6",
   rollQ: 100,
   muts: ["Sunforged", "Prismatic"],
+  ban: [],
   mutsSet: 1,
   buffs: { luckTotem: "some", strTotem: "some" },
   unown: [],
@@ -29017,6 +29020,7 @@ const ownsMin = (n) =>
       .flat()
       .some((x) => x && x.m === n));
 const canGetMin = (n) =>
+  !mineralGives(n, bannedStats()) &&
   ptInv.status("min", n) !== "skip" &&
   (pageState.budget === "all" ||
     ownsMin(n) ||
@@ -29077,9 +29081,89 @@ const copiesOf = (n) => {
   return Math.max(d && d.c ? +d.c : 1, inSetup);
 };
 
+// ---- "Never use items that give": every part that raises a stat you picked is left out ----
+// what enchants, runes and trinkets raise, when it isn't in their numbers
+const EXTRA_GIVES = {
+  Rhythmic: ["Luck"],
+  "Non Euclidean": ["Capacity"],
+  Overdrive: ["Dig Strength"],
+  Toughened: ["Toughness"],
+  Abyssal: ["Luck"],
+  Sunblessed: ["Luck"],
+  Solitude: ["Luck"],
+  Veteran: ["Luck"],
+  Purity: ["Luck"],
+  Bunny: ["Modifier Boost"],
+  "Critical I": ["Dig Strength"],
+  "Critical II": ["Dig Strength"],
+  "Mountain Climber": ["Walk Speed"],
+  "Speed I": ["Walk Speed"],
+  "Summit Seeker": ["Dig Speed", "Shake Speed"],
+  Equalizer: ["Dig Speed", "Shake Speed"],
+  Volcanic: ["Size Boost"],
+  "Beach Umbrella": ["Luck"],
+  "Mass Reactor": ["Luck"],
+  "Senet Die": ["Luck"],
+  Calibrator: ["Luck"],
+  "Nomad's Compass": ["Luck"],
+  "Candy Cane Trinket": ["Luck"],
+  "Embalmer's Salt": ["Sell Boost"],
+};
+const BAN_STATS = WEIGHT_STATS.filter((s) => s !== "Toughness");
+const bannedStats = () => (pageState.ban || []).filter((s) => BAN_STATS.includes(s));
+// does a piece, pan, shovel, rune or trinket raise one of these stats? A minus doesn't count.
+// Every pan and shovel has its own luck, capacity, strength and speed, so only their extra passives count
+function itemGives(n, B) {
+  const e = EQUIP_BY_NAME[n];
+  if (e)
+    return e.st.some(
+      (s) => Math.max(...s.slice(1, 5)) > 0 && (B.includes(s[0]) || (/ Luck$/.test(s[0]) && B.includes("Luck"))),
+    );
+  const g = GEAR_BY_NAME[n];
+  if (g)
+    return String(g.passive || "")
+      .split(/,\\s*/)
+      .some((p) => !/^[-−]/.test(p) && B.some((s) => p.includes(s)));
+  return (EXTRA_GIVES[n] || []).some((s) => B.includes(s));
+}
+function enchantGives(n, B) {
+  const x = ((gameData.ench || {}).pan || []).find((y) => y.n === n);
+  return x
+    ? B.some((s) => (x.a || {})[s] > 0 || (x.m || {})[s] > 1)
+    : (EXTRA_GIVES[n] || []).some((s) => B.includes(s));
+}
+const mineralGives = (n, B) =>
+  (((MINERAL_BY_EXACT_NAME[n] || {}).mu || {}).b || []).some(([s, v]) => v > 0 && B.includes(s));
+const modifierGives = (u, B) =>
+  (((gameData.mods || []).find((m) => m[0] === u) || [])[1] || []).some((s) => B.includes(s));
+const withoutBannedPairs = (P, B = bannedStats()) =>
+  P &&
+  Object.fromEntries(
+    Object.entries(P).map(([r, a]) => [r, a.filter((x) => !mineralGives(x.m, B) && !modifierGives(x.u, B))]),
+  );
+// the search setup without those parts. "Must use" items and parts you keep stay in
+function withoutBanned(c) {
+  const B = bannedStats();
+  if (!B.length) return c;
+  const must = pageState.must || [];
+  const fine = (n) => must.includes(n) || !itemGives(n, B);
+  const both = (f, g) => (n) => g(n) && (!f || f(n));
+  return Object.assign(c, {
+    avail: both(c.avail, fine),
+    canNew: both(c.canNew, fine),
+    availEn: both(c.availEn, (n) => !enchantGives(n, B)),
+    runes: c.runes && c.runes.filter(fine),
+    musAvail: both(c.musAvail, (n) => !mineralGives(n, B)),
+    modOk: (u) => !modifierGives(u, B),
+    musPairs: withoutBannedPairs(c.musPairs, B),
+    curShovel: c.curShovel && fine(c.curShovel) ? c.curShovel : "",
+  });
+}
+
 // the search setup for one scenario
 const baseSearchConfig = (kind, scn) => searchConfig(kind === "up" ? "upbase" : kind, scn);
-function searchConfig(kind, scn) {
+const searchConfig = (kind, scn) => withoutBanned(fullSearchConfig(kind, scn));
+function fullSearchConfig(kind, scn) {
   AUTO = null;
   const prog = progress();
   const perfect = prog.play !== "auto" && pageState.perfect;
@@ -29428,6 +29512,14 @@ function drawForm() {
   byId("mutsTxt").textContent = mutsOn().length
     ? "It picks the best of these for each piece."
     : "None picked: every piece counts without a mutation.";
+  const ban = bannedStats();
+  byId("banS").innerHTML = BAN_STATS.map(
+    (s) =>
+      \`<button type="button" class="chip" data-ban="\${s}" aria-pressed="\${ban.includes(s)}">\${ban.includes(s) ? "✕ " : ""}\${s}<\/button>\`,
+  ).join("");
+  byId("banTxt").textContent = ban.length
+    ? "Leaves out every piece, passive, enchant, rune, trinket, museum mineral and modifier that raises it. A pan's and shovel's own stats don't count. Boosts you turn on yourself, Must use items and parts you keep stay."
+    : "Pick a stat and the build won't use anything that raises it.";
   const roll = rollPick();
   byId("stars").innerHTML = ["5", "6"]
     .map(
@@ -29443,7 +29535,7 @@ function drawForm() {
     .join("");
   if (document.activeElement !== byId("rollN")) byId("rollN").value = roll.q;
   byId("reforgeFld").hidden = !pageState.gear;
-  byId("gearSum").textContent = \`Uses gear at \${rollTxt()}, \${mutsOn().filter((m) => m !== "None").join(" or ") || "no mutations"}.\`;
+  byId("gearSum").textContent = \`Uses gear at \${rollTxt()}, \${mutsOn().filter((m) => m !== "None").join(" or ") || "no mutations"}.\${ban.length ? \` Nothing that gives \${ban.join(" or ")}.\` : ""}\`;
   drawBuffs();
   // rules
   byId("must").innerHTML =
@@ -29870,6 +29962,15 @@ document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]");
   if (g) {
     pageState.goal = g.dataset.g;
+    save();
+    drawForm();
+    return;
+  }
+  const bn = e.target.closest("[data-ban]");
+  if (bn) {
+    const s = bn.dataset.ban,
+      on = bannedStats();
+    pageState.ban = on.includes(s) ? on.filter((x) => x !== s) : on.concat([s]);
     save();
     drawForm();
     return;
@@ -31151,6 +31252,7 @@ function assumeHTML() {
   out.push(
     "New pieces at " + rollTxt(),
   );
+  if (bannedStats().length) out.push("Nothing that gives " + bannedStats().join(" or "));
   if (pageState.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
   if (pageState.goal === "modifier")
     out.push(
@@ -31274,7 +31376,7 @@ async function museumHtml() {
   byId("mus").innerHTML = '<p class="hint">Working out boards…<\/p>';
   if (L.O)
     await runBoard("Only minerals you own", "Cheapest: nothing to find", {
-      musPairs: ownedPairs(),
+      musPairs: withoutBannedPairs(ownedPairs()),
       musAvail: null,
     });
   await runBoard("No Exotic or Mythic", "Easier to fill", {
@@ -54896,6 +54998,7 @@ document.addEventListener("click", (e) => {
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   plainMus                   museum minerals without modifiers
+//   modOk(u) -> bool           a museum modifier may be used
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
 //   curShovel                  the shovel you use now, kept when any shovel does (otherwise the stats count the best one)
@@ -55433,7 +55536,9 @@ document.addEventListener("click", (e) => {
     if (c.musPairs) MC = c.musPairs;
     else {
       const MODN0 = Object.keys(MODS).filter(
-        (u) => u === "None" || (!c.plainMus && MODS[u][1].some((k) => musUseful.includes(k))),
+        (u) =>
+          u === "None" ||
+          (!c.plainMus && (!c.modOk || c.modOk(u)) && MODS[u][1].some((k) => musUseful.includes(k))),
       );
       // a modifier that another one beats or ties on every stat it gives is left out (Perfect gives Crystalline's Size Boost plus Luck and Capacity),
       // so ties go to the one with more stats rather than to rounding in the model
@@ -70628,7 +70733,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1034<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1035<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

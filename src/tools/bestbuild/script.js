@@ -47,6 +47,7 @@ let pageState = {
   stars: "6",
   rollQ: 100,
   muts: ["Sunforged", "Prismatic"],
+  ban: [],
   mutsSet: 1,
   buffs: { luckTotem: "some", strTotem: "some" },
   unown: [],
@@ -1280,6 +1281,7 @@ const ownsMin = (n) =>
       .flat()
       .some((x) => x && x.m === n));
 const canGetMin = (n) =>
+  !mineralGives(n, bannedStats()) &&
   ptInv.status("min", n) !== "skip" &&
   (pageState.budget === "all" ||
     ownsMin(n) ||
@@ -1340,9 +1342,89 @@ const copiesOf = (n) => {
   return Math.max(d && d.c ? +d.c : 1, inSetup);
 };
 
+// ---- "Never use items that give": every part that raises a stat you picked is left out ----
+// what enchants, runes and trinkets raise, when it isn't in their numbers
+const EXTRA_GIVES = {
+  Rhythmic: ["Luck"],
+  "Non Euclidean": ["Capacity"],
+  Overdrive: ["Dig Strength"],
+  Toughened: ["Toughness"],
+  Abyssal: ["Luck"],
+  Sunblessed: ["Luck"],
+  Solitude: ["Luck"],
+  Veteran: ["Luck"],
+  Purity: ["Luck"],
+  Bunny: ["Modifier Boost"],
+  "Critical I": ["Dig Strength"],
+  "Critical II": ["Dig Strength"],
+  "Mountain Climber": ["Walk Speed"],
+  "Speed I": ["Walk Speed"],
+  "Summit Seeker": ["Dig Speed", "Shake Speed"],
+  Equalizer: ["Dig Speed", "Shake Speed"],
+  Volcanic: ["Size Boost"],
+  "Beach Umbrella": ["Luck"],
+  "Mass Reactor": ["Luck"],
+  "Senet Die": ["Luck"],
+  Calibrator: ["Luck"],
+  "Nomad's Compass": ["Luck"],
+  "Candy Cane Trinket": ["Luck"],
+  "Embalmer's Salt": ["Sell Boost"],
+};
+const BAN_STATS = WEIGHT_STATS.filter((s) => s !== "Toughness");
+const bannedStats = () => (pageState.ban || []).filter((s) => BAN_STATS.includes(s));
+// does a piece, pan, shovel, rune or trinket raise one of these stats? A minus doesn't count.
+// Every pan and shovel has its own luck, capacity, strength and speed, so only their extra passives count
+function itemGives(n, B) {
+  const e = EQUIP_BY_NAME[n];
+  if (e)
+    return e.st.some(
+      (s) => Math.max(...s.slice(1, 5)) > 0 && (B.includes(s[0]) || (/ Luck$/.test(s[0]) && B.includes("Luck"))),
+    );
+  const g = GEAR_BY_NAME[n];
+  if (g)
+    return String(g.passive || "")
+      .split(/,\s*/)
+      .some((p) => !/^[-−]/.test(p) && B.some((s) => p.includes(s)));
+  return (EXTRA_GIVES[n] || []).some((s) => B.includes(s));
+}
+function enchantGives(n, B) {
+  const x = ((gameData.ench || {}).pan || []).find((y) => y.n === n);
+  return x
+    ? B.some((s) => (x.a || {})[s] > 0 || (x.m || {})[s] > 1)
+    : (EXTRA_GIVES[n] || []).some((s) => B.includes(s));
+}
+const mineralGives = (n, B) =>
+  (((MINERAL_BY_EXACT_NAME[n] || {}).mu || {}).b || []).some(([s, v]) => v > 0 && B.includes(s));
+const modifierGives = (u, B) =>
+  (((gameData.mods || []).find((m) => m[0] === u) || [])[1] || []).some((s) => B.includes(s));
+const withoutBannedPairs = (P, B = bannedStats()) =>
+  P &&
+  Object.fromEntries(
+    Object.entries(P).map(([r, a]) => [r, a.filter((x) => !mineralGives(x.m, B) && !modifierGives(x.u, B))]),
+  );
+// the search setup without those parts. "Must use" items and parts you keep stay in
+function withoutBanned(c) {
+  const B = bannedStats();
+  if (!B.length) return c;
+  const must = pageState.must || [];
+  const fine = (n) => must.includes(n) || !itemGives(n, B);
+  const both = (f, g) => (n) => g(n) && (!f || f(n));
+  return Object.assign(c, {
+    avail: both(c.avail, fine),
+    canNew: both(c.canNew, fine),
+    availEn: both(c.availEn, (n) => !enchantGives(n, B)),
+    runes: c.runes && c.runes.filter(fine),
+    musAvail: both(c.musAvail, (n) => !mineralGives(n, B)),
+    modOk: (u) => !modifierGives(u, B),
+    musPairs: withoutBannedPairs(c.musPairs, B),
+    curShovel: c.curShovel && fine(c.curShovel) ? c.curShovel : "",
+  });
+}
+
 // the search setup for one scenario
 const baseSearchConfig = (kind, scn) => searchConfig(kind === "up" ? "upbase" : kind, scn);
-function searchConfig(kind, scn) {
+const searchConfig = (kind, scn) => withoutBanned(fullSearchConfig(kind, scn));
+function fullSearchConfig(kind, scn) {
   AUTO = null;
   const prog = progress();
   const perfect = prog.play !== "auto" && pageState.perfect;
@@ -1691,6 +1773,14 @@ function drawForm() {
   byId("mutsTxt").textContent = mutsOn().length
     ? "It picks the best of these for each piece."
     : "None picked: every piece counts without a mutation.";
+  const ban = bannedStats();
+  byId("banS").innerHTML = BAN_STATS.map(
+    (s) =>
+      `<button type="button" class="chip" data-ban="${s}" aria-pressed="${ban.includes(s)}">${ban.includes(s) ? "✕ " : ""}${s}</button>`,
+  ).join("");
+  byId("banTxt").textContent = ban.length
+    ? "Leaves out every piece, passive, enchant, rune, trinket, museum mineral and modifier that raises it. A pan's and shovel's own stats don't count. Boosts you turn on yourself, Must use items and parts you keep stay."
+    : "Pick a stat and the build won't use anything that raises it.";
   const roll = rollPick();
   byId("stars").innerHTML = ["5", "6"]
     .map(
@@ -1706,7 +1796,7 @@ function drawForm() {
     .join("");
   if (document.activeElement !== byId("rollN")) byId("rollN").value = roll.q;
   byId("reforgeFld").hidden = !pageState.gear;
-  byId("gearSum").textContent = `Uses gear at ${rollTxt()}, ${mutsOn().filter((m) => m !== "None").join(" or ") || "no mutations"}.`;
+  byId("gearSum").textContent = `Uses gear at ${rollTxt()}, ${mutsOn().filter((m) => m !== "None").join(" or ") || "no mutations"}.${ban.length ? ` Nothing that gives ${ban.join(" or ")}.` : ""}`;
   drawBuffs();
   // rules
   byId("must").innerHTML =
@@ -2133,6 +2223,15 @@ document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]");
   if (g) {
     pageState.goal = g.dataset.g;
+    save();
+    drawForm();
+    return;
+  }
+  const bn = e.target.closest("[data-ban]");
+  if (bn) {
+    const s = bn.dataset.ban,
+      on = bannedStats();
+    pageState.ban = on.includes(s) ? on.filter((x) => x !== s) : on.concat([s]);
     save();
     drawForm();
     return;

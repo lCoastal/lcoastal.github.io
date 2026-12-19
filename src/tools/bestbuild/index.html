@@ -9,6 +9,7 @@
 <style>
 .rollrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end}
 .rollrow input{width:110px}
+.ban .chip[aria-pressed="true"]{background:#c4453c;border-color:#c4453c;color:#fff}
 .cmpadd{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .cmpadd select,.cmpadd input{flex:1 1 220px}
 .cmpt tr.win td{background:color-mix(in srgb,var(--accent,#3cc2a8) 10%,transparent)}
@@ -54,6 +55,7 @@
     <div class="asl">
       <label class="ck"><input type="checkbox" id="extras"> <span><b>Count mutations and museum modifiers</b><small>Off: plain gear and plain minerals, which is easier to get when you're starting out</small></span></label>
     </div>
+    <div class="fld"><span class="lab">Never use items that give <small class="opt">optional</small></span><div id="banS" class="chips ban" role="group" aria-label="Never use items that give"></div><small class="hint" id="banTxt"></small></div>
     <h3 class="sec">What you have</h3>
     <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have</b><small>Off: you don't select anything. On: counts what you own and compares the build with it</small></span></label>
     <div id="gearBox" hidden>

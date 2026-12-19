@@ -956,6 +956,7 @@ function assumeHTML() {
   out.push(
     "New pieces at " + rollTxt(),
   );
+  if (bannedStats().length) out.push("Nothing that gives " + bannedStats().join(" or "));
   if (pageState.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
   if (pageState.goal === "modifier")
     out.push(
@@ -1079,7 +1080,7 @@ async function museumHtml() {
   byId("mus").innerHTML = '<p class="hint">Working out boards…</p>';
   if (L.O)
     await runBoard("Only minerals you own", "Cheapest: nothing to find", {
-      musPairs: ownedPairs(),
+      musPairs: withoutBannedPairs(ownedPairs()),
       musAvail: null,
     });
   await runBoard("No Exotic or Mythic", "Easier to fill", {

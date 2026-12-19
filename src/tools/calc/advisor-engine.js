@@ -17,6 +17,7 @@
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   plainMus                   museum minerals without modifiers
+//   modOk(u) -> bool           a museum modifier may be used
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
 //   curShovel                  the shovel you use now, kept when any shovel does (otherwise the stats count the best one)
@@ -554,7 +555,9 @@
     if (c.musPairs) MC = c.musPairs;
     else {
       const MODN0 = Object.keys(MODS).filter(
-        (u) => u === "None" || (!c.plainMus && MODS[u][1].some((k) => musUseful.includes(k))),
+        (u) =>
+          u === "None" ||
+          (!c.plainMus && (!c.modOk || c.modOk(u)) && MODS[u][1].some((k) => musUseful.includes(k))),
       );
       // a modifier that another one beats or ties on every stat it gives is left out (Perfect gives Crystalline's Size Boost plus Luck and Capacity),
       // so ties go to the one with more stats rather than to rounding in the model
