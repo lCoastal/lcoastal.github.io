@@ -9,7 +9,6 @@
 <style>
 .rollrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end}
 .rollrow input{width:110px}
-.kinds{margin-top:8px;padding-left:12px;border-left:3px solid var(--accent,#3cc2a8)}
 .cmpadd{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .cmpadd select,.cmpadd input{flex:1 1 220px}
 .cmpt tr.win td{background:color-mix(in srgb,var(--accent,#3cc2a8) 10%,transparent)}
@@ -77,7 +76,6 @@
   <section class="card step">
     <h2>What do you want to do?</h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"></div>
-    <div class="chips kinds" id="kind" role="group" aria-label="Which kind" hidden></div>
     <p class="hint" id="goalTxt"></p>
     <div class="row" id="tgtRow">
       <div class="fld grow" id="minFld"><span class="lab">Target mineral <small class="opt">optional</small></span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Target mineral"><small class="hint" id="minWhy"></small></div>

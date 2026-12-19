@@ -1440,36 +1440,37 @@ function searchConfig(kind, scn) {
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
 
 // ---- form ----
-// the goals in groups: [name, [goal, short name]...]. A group with more than one shows a second row to pick from
-const GOAL_GROUPS = [
-  ["Find rare minerals", ["onetap", "Most per minute"], ["tomb", "Most per pan"]],
-  ["Make money", ["money", "While farming"], ["persell", "Per sell"], ["sell", "Just before selling"]],
+// the Simple page: the common goals in plain words
+const SIMPLE_GOALS = [
   [
-    "Fill my museum",
-    ["hybrid", "More luck"],
-    ["hybmod", "More modifiers & size"],
-    ["tombhy", "In the Pharaoh's Tomb"],
+    "onetap",
+    "Find rare minerals",
+    "A build with lots of luck that fills the pan in one dig. Good for most players.",
   ],
-  ["Get lots of minerals", ["items", "Any or one mineral"], ["dredge", "Dredge Master requests"]],
-  ["Hunt a modifier or size", ["modifier", "Modifier"], ["size", "Biggest minerals"]],
-  ["Treasure, geodes & shards", ["treasure", "Treasure maps"], ["geode", "Opening geodes"], ["shards", "Meteor Shards"]],
-  ["Other", ["walk", "Walk speed"], ["custom", "Custom weights"]],
-];
-const groupOf = (k) => GOAL_GROUPS.find((g) => g.slice(1).some((x) => x[0] === k)) || GOAL_GROUPS[0];
-// the goals in plain words, for the Simple page
-const SIMPLE_TEXT = {
-  onetap: "A build with lots of luck that fills the pan in one dig. Good for most players.",
-  money: "The most money per minute from everything you pan.",
-  items: "As many minerals per minute as possible, for crafting materials.",
-  modifier:
+  ["money", "Make money", "The most money per minute from everything you pan."],
+  [
+    "items",
+    "Get lots of minerals",
+    "As many minerals per minute as possible, for crafting materials and Dredge Master requests.",
+  ],
+  [
+    "modifier",
+    "Hunt a modifier",
     "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one.",
-  shards:
+  ],
+  [
+    "shards",
+    "Farm shards",
     "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower.",
-  treasure:
+  ],
+  [
+    "treasure",
+    "Hunt treasure",
     "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones.",
-  hybrid: "Heavy, rare finds with good modifiers, for strong museum displays.",
-  sell: "The highest Sell Boost. Put it on just before you sell, then switch back.",
-};
+  ],
+  ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
+  ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
+];
 // settings from All options that still change the result on the Simple page
 function hiddenOn() {
   const o = [];
@@ -1502,21 +1503,16 @@ function drawMode() {
 }
 function drawForm() {
   drawMode();
-  const GR = groupOf(pageState.goal);
-  byId("goal").innerHTML = GOAL_GROUPS.map(
-    (g) =>
-      `<button type="button" class="chip" data-g="${g[1][0]}" aria-pressed="${g === GR}">${escapeHtml(g[0])}</button>`,
+  const GL = pageState.simple
+    ? SIMPLE_GOALS.concat(
+        SIMPLE_GOALS.some((g) => g[0] === pageState.goal) ? [] : GOALS.filter((g) => g[0] === pageState.goal),
+      )
+    : GOALS;
+  byId("goal").innerHTML = GL.map(
+    ([k, l]) =>
+      `<button type="button" class="chip" data-g="${k}" aria-pressed="${pageState.goal === k}">${l}</button>`,
   ).join("");
-  byId("kind").hidden = GR.length < 3;
-  byId("kind").innerHTML = GR.slice(1)
-    .map(
-      ([k, l]) =>
-        `<button type="button" class="chip" data-g="${k}" aria-pressed="${pageState.goal === k}">${escapeHtml(l)}</button>`,
-    )
-    .join("");
-  byId("goalTxt").textContent =
-    (pageState.simple && SIMPLE_TEXT[pageState.goal]) ||
-    (GOALS.find((g) => g[0] === pageState.goal) || GOALS[0])[2];
+  byId("goalTxt").textContent = (GL.find((g) => g[0] === pageState.goal) || GL[0])[2];
   byId("custom").hidden = false;
   byId("wHint").textContent =
     pageState.goal === "custom"

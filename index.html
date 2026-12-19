@@ -27585,7 +27585,6 @@ histCommit();
 <style>
 .rollrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end}
 .rollrow input{width:110px}
-.kinds{margin-top:8px;padding-left:12px;border-left:3px solid var(--accent,#3cc2a8)}
 .cmpadd{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .cmpadd select,.cmpadd input{flex:1 1 220px}
 .cmpt tr.win td{background:color-mix(in srgb,var(--accent,#3cc2a8) 10%,transparent)}
@@ -27653,7 +27652,6 @@ histCommit();
   <section class="card step">
     <h2>What do you want to do?<\/h2>
     <div class="chips" id="goal" role="group" aria-label="Goal"><\/div>
-    <div class="chips kinds" id="kind" role="group" aria-label="Which kind" hidden><\/div>
     <p class="hint" id="goalTxt"><\/p>
     <div class="row" id="tgtRow">
       <div class="fld grow" id="minFld"><span class="lab">Target mineral <small class="opt">optional<\/small><\/span><input type="search" id="mq" placeholder="Search a mineral" autocomplete="off" aria-label="Target mineral"><small class="hint" id="minWhy"><\/small><\/div>
@@ -29179,36 +29177,37 @@ function searchConfig(kind, scn) {
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
 
 // ---- form ----
-// the goals in groups: [name, [goal, short name]...]. A group with more than one shows a second row to pick from
-const GOAL_GROUPS = [
-  ["Find rare minerals", ["onetap", "Most per minute"], ["tomb", "Most per pan"]],
-  ["Make money", ["money", "While farming"], ["persell", "Per sell"], ["sell", "Just before selling"]],
+// the Simple page: the common goals in plain words
+const SIMPLE_GOALS = [
   [
-    "Fill my museum",
-    ["hybrid", "More luck"],
-    ["hybmod", "More modifiers & size"],
-    ["tombhy", "In the Pharaoh's Tomb"],
+    "onetap",
+    "Find rare minerals",
+    "A build with lots of luck that fills the pan in one dig. Good for most players.",
   ],
-  ["Get lots of minerals", ["items", "Any or one mineral"], ["dredge", "Dredge Master requests"]],
-  ["Hunt a modifier or size", ["modifier", "Modifier"], ["size", "Biggest minerals"]],
-  ["Treasure, geodes & shards", ["treasure", "Treasure maps"], ["geode", "Opening geodes"], ["shards", "Meteor Shards"]],
-  ["Other", ["walk", "Walk speed"], ["custom", "Custom weights"]],
-];
-const groupOf = (k) => GOAL_GROUPS.find((g) => g.slice(1).some((x) => x[0] === k)) || GOAL_GROUPS[0];
-// the goals in plain words, for the Simple page
-const SIMPLE_TEXT = {
-  onetap: "A build with lots of luck that fills the pan in one dig. Good for most players.",
-  money: "The most money per minute from everything you pan.",
-  items: "As many minerals per minute as possible, for crafting materials.",
-  modifier:
+  ["money", "Make money", "The most money per minute from everything you pan."],
+  [
+    "items",
+    "Get lots of minerals",
+    "As many minerals per minute as possible, for crafting materials and Dredge Master requests.",
+  ],
+  [
+    "modifier",
+    "Hunt a modifier",
     "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one.",
-  shards:
+  ],
+  [
+    "shards",
+    "Farm shards",
     "The most pans per minute for Meteor Shards, with the Frostbound Band if you marked it in What I have or picked everything in the game. Best during a Meteor Shower.",
-  treasure:
+  ],
+  [
+    "treasure",
+    "Hunt treasure",
     "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones.",
-  hybrid: "Heavy, rare finds with good modifiers, for strong museum displays.",
-  sell: "The highest Sell Boost. Put it on just before you sell, then switch back.",
-};
+  ],
+  ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
+  ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
+];
 // settings from All options that still change the result on the Simple page
 function hiddenOn() {
   const o = [];
@@ -29241,21 +29240,16 @@ function drawMode() {
 }
 function drawForm() {
   drawMode();
-  const GR = groupOf(pageState.goal);
-  byId("goal").innerHTML = GOAL_GROUPS.map(
-    (g) =>
-      \`<button type="button" class="chip" data-g="\${g[1][0]}" aria-pressed="\${g === GR}">\${escapeHtml(g[0])}<\/button>\`,
+  const GL = pageState.simple
+    ? SIMPLE_GOALS.concat(
+        SIMPLE_GOALS.some((g) => g[0] === pageState.goal) ? [] : GOALS.filter((g) => g[0] === pageState.goal),
+      )
+    : GOALS;
+  byId("goal").innerHTML = GL.map(
+    ([k, l]) =>
+      \`<button type="button" class="chip" data-g="\${k}" aria-pressed="\${pageState.goal === k}">\${l}<\/button>\`,
   ).join("");
-  byId("kind").hidden = GR.length < 3;
-  byId("kind").innerHTML = GR.slice(1)
-    .map(
-      ([k, l]) =>
-        \`<button type="button" class="chip" data-g="\${k}" aria-pressed="\${pageState.goal === k}">\${escapeHtml(l)}<\/button>\`,
-    )
-    .join("");
-  byId("goalTxt").textContent =
-    (pageState.simple && SIMPLE_TEXT[pageState.goal]) ||
-    (GOALS.find((g) => g[0] === pageState.goal) || GOALS[0])[2];
+  byId("goalTxt").textContent = (GL.find((g) => g[0] === pageState.goal) || GL[0])[2];
   byId("custom").hidden = false;
   byId("wHint").textContent =
     pageState.goal === "custom"
@@ -70634,7 +70628,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1033<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1034<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
