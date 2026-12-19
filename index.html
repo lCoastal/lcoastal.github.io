@@ -21336,7 +21336,7 @@ function ptBuildCards(st, cw, o, after) {
   const A = st.anyParts || { slots: {} },
     q = \`<span class="noimg" aria-hidden="true">?<\/span>\`;
   const tool = (lab, kind, n, en, an, ae, extra) =>
-    \`<div class="bk tool"><div class="ic">\${an ? q : ptBkPic(ptBkIC(kind, n), n)}<\/div><div><span class="lab">\${lab}<\/span><b>\${an ? "Any " + lab.toLowerCase() : escapeHtml(n || "-")}<\/b>\${an && kind === "Shovel" ? \`<small>\${A.shTough ? \`with Toughness \${A.shTough} or more. \` : ""}The stats count \${escapeHtml(n)}<\/small>\` : ""}\${ae && !an ? \`<small class="en">Any enchant<\/small>\` : en ? \`<small class="en">\${escapeHtml(en)}\${SK("en", en)}<\/small>\` : ""}\${extra || ""}\${n && !an ? SK("item", n) : ""}<\/div><\/div>\`;
+    \`<div class="bk tool"><div class="ic">\${an ? q : ptBkPic(ptBkIC(kind, n), n)}<\/div><div><span class="lab">\${lab}<\/span><b>\${an ? "Any " + lab.toLowerCase() : escapeHtml(n || "-")}<\/b>\${an ? \`<small>\${kind === "Shovel" && A.shTough ? \`with Toughness \${A.shTough} or more. \` : ""}The stats count \${escapeHtml(n)}<\/small>\` : ""}\${ae && !an ? \`<small class="en">Any enchant<\/small>\` : en ? \`<small class="en">\${escapeHtml(en)}\${SK("en", en)}<\/small>\` : ""}\${extra || ""}\${n && !an ? SK("item", n) : ""}<\/div><\/div>\`;
   // the trinket sits in the pan, so it's shown on the pan card
   const trk = \`<small class="trk">\${A.trinket ? "Any trinket" : st.trinket ? escapeHtml(st.trinket) : "No trinket"}\${st.trinket && !A.trinket ? SK("item", st.trinket) : ""}<\/small>\`;
   const top = \`<div class="bgrid2 btop">\${tool("Pan", "Pan", st.pan, st.panEn, A.pan, A.panEn, trk)}\${tool("Shovel", "Shovel", st.shovel, st.shEn, A.shovel, A.shEn)}<\/div>\`;
@@ -28034,6 +28034,8 @@ function zoneInfo() {
   const farm = farmZone(),
     m = targetMineral(),
     auto = farm || autoZone();
+  // walk speed is the same everywhere: only a zone you picked counts, for its Toughness
+  if (pageState.goal === "walk") return { z: farm, note: "" };
   if (m) {
     const all = zonesOf(m),
       can = all.filter(reached),
@@ -29256,6 +29258,8 @@ function fullSearchConfig(kind, scn) {
     curShovel: !owned && pageState.budget !== "all" && countWorn() && setupState ? setupState.shovel : "",
     // the shard score is stretched for the search (shardTune), so its random steps are too
     ...(pageState.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
+    // luck only breaks ties for walk speed, so it doesn't keep a part
+    ...(pageState.goal === "walk" ? { anyTol: 3e-4 } : {}),
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
@@ -31072,7 +31076,7 @@ function whyHTML() {
   const rk = A.rankParts(curBuild(), c, sf, 1);
   L.rank1 = rk;
   const rows = rk.parts
-    .filter((p) => p.alts[0] && p.cur !== "Empty")
+    .filter((p) => p.alts[0] && p.cur !== "Empty" && !(curBuild().anyParts || {})[p.key])
     .map((p) => ({ p, a: p.alts[0], loss: (Math.exp(p.alts[0].d) - 1) * 100 }))
     .sort((a, b) => a.loss - b.loss);
   const imp = rows.filter((r) => r.loss < -0.5);
@@ -31134,8 +31138,8 @@ function checklistHTML(st = curBuild(), c = currentConfig(), shot = false) {
     });
   } else if (fns.useBest && n.zone) items.push(\`Farm in \${n.zone} (the best zone for this build)\`);
   else if (L.highest != null) {
-    if (L.highest) items.push(\`Farm in your highest area: \${L.highest}\`);
-  } else if (fns.Z)
+    if (L.highest && pageState.goal !== "walk") items.push(\`Farm in your highest area: \${L.highest}\`);
+  } else if (fns.Z && pageState.goal !== "walk")
     items.push(\`Farm in \${fns.Z}\` + (n.cap ? \` with a luck cap of \${formatNumber(n.cap, 0)}\` : ""));
   if (progress().play === "auto")
     items.push(
@@ -31162,6 +31166,13 @@ function checklistHTML(st = curBuild(), c = currentConfig(), shot = false) {
     items.push(
       "Where it says Any, don't use something that adds Capacity: it could cost you a second dig or shake",
     );
+  if (pageState.goal === "walk" && Object.keys((st.anyParts || {}).slots || {}).length) {
+    const slower = gameData.equip
+      .filter((e) => e.st.some((x) => x[0] === "Walk Speed" && x[3] < 0))
+      .map((e) => e.n);
+    if (slower.length)
+      items.push(\`Where it says Any, don't use \${slower.join(" or ")}: \${slower.length === 1 ? "it lowers" : "they lower"} Walk Speed\`);
+  }
   if (pageState.goal === "modifier" && pageState.mod === "Lunar")
     items.push("Only pan at night: Lunar can't drop during the day");
   const crit = n.t.crit || 0,
@@ -31210,7 +31221,7 @@ function assumeHTML() {
     p = progress(),
     out = [];
   const z = zoneInfo().z;
-  out.push(z ? \`Zone: \${z}\` : "No farming zone set");
+  if (z || pageState.goal !== "walk") out.push(z ? \`Zone: \${z}\` : "No farming zone set");
   out.push(
     pageState.budget === "all"
       ? "Gear and minerals from the whole game"
@@ -32258,6 +32269,7 @@ function pickGroups(st, c) {
   // gear and equipment
   const rk = A.rankParts(st, c, sf, 12),
     tot0 = rk.tot;
+  const anyP = st.anyParts || {};
   const tied = (p) =>
     p.alts
       .filter(
@@ -32271,6 +32283,8 @@ function pickGroups(st, c) {
   };
   const byPart = {};
   rk.parts.forEach((p) => {
+    // parts already shown as "Any" aren't listed again
+    if (anyP[p.key]) return;
     const tl = tied(p);
     if (!tl.length || p.cur === "Empty") return;
     (byPart[p.part] = byPart[p.part] || []).push({
@@ -32363,7 +32377,8 @@ function buildText() {
     const ex = [v.m && v.m !== "None" ? v.m : "", v.l ? v.l + "★" : ""].filter(Boolean);
     return v.n + (ex.length ? " (" + ex.join(", ") + ")" : "");
   };
-  const picks = picksFor(st, c);
+  const picks = picksFor(st, c),
+    anyP = st.anyParts || {};
   const ttl = ownName() || L.shot.title,
     out = [
       ttl +
@@ -32371,9 +32386,11 @@ function buildText() {
         (L.fns.m && !ttl.includes(L.fns.m.n) ? ", " + L.fns.m.n : ""),
     ];
   out.push(
-    "Pan: " + [st.pan, st.panEn].filter(Boolean).join(", ") + (st.trinket ? " | Trinket: " + st.trinket : ""),
+    "Pan: " +
+      [anyP.pan ? "Any" : st.pan, st.panEn].filter(Boolean).join(", ") +
+      (st.trinket ? " | Trinket: " + st.trinket : ""),
   );
-  out.push("Shovel: " + [st.shovel, st.shEn].filter(Boolean).join(", "));
+  out.push("Shovel: " + [anyP.shovel ? "Any" : st.shovel, st.shEn].filter(Boolean).join(", "));
   const sl = st.slots || {};
   if (sl.neck && sl.neck.n) out.push("Necklace: " + it(sl.neck));
   if (sl.charm && sl.charm.n) out.push("Charm: " + it(sl.charm));
@@ -55001,6 +55018,7 @@ document.addEventListener("click", (e) => {
 //   modOk(u) -> bool           a museum modifier may be used
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
+//   anyTol                     a score change smaller than this counts as nothing when picking what becomes "Any"
 //   curShovel                  the shovel you use now, kept when any shovel does (otherwise the stats count the best one)
 //   keepN                      pieces the goal scores by more than their stats, never left out early
 //   runs, n, again             how hard to look: random builds, changes tried on each, and times the best one is warmed up and improved again
@@ -56267,7 +56285,7 @@ document.addEventListener("click", (e) => {
           }
         : () => full(f);
     let r0 = ref();
-    const same = () => Math.abs(ref() - r0) < 1e-9;
+    const same = () => Math.abs(ref() - r0) < (c.anyTol || 1e-9);
     const any = (f.anyParts = { slots: {} });
     const needRings = (c.reqs || []).some((r) => r.k === "rings");
     if (c.museum && !lock.museum)
@@ -56315,6 +56333,18 @@ document.addEventListener("click", (e) => {
         if (r0 - ref() > 0.0005) Object.assign(f, keep);
         else r0 = ref();
       }); // a gain too small to show counts as none
+    // a pan that does nothing for the goal is "Any pan", when every other pan does just as well
+    if (c.goalOnly && c.tools !== false && !lock.pan && !f.panEn && PL.pans.length > 1) {
+      const keep = f.pan;
+      if (
+        PL.pans.every((n) => {
+          f.pan = n;
+          return same();
+        })
+      )
+        any.pan = true;
+      f.pan = keep;
+    }
     // a shovel that does next to nothing for the goal is "Any shovel", as long as it can dig there (any.shTough: the Toughness it needs)
     if (c.goalOnly && c.tools !== false && !lock.shovel && !f.shEn && PL.shovels.length > 1) {
       const keep = f.shovel,
@@ -70733,7 +70763,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1035<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1036<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

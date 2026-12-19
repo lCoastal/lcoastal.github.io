@@ -20,6 +20,7 @@
 //   modOk(u) -> bool           a museum modifier may be used
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
+//   anyTol                     a score change smaller than this counts as nothing when picking what becomes "Any"
 //   curShovel                  the shovel you use now, kept when any shovel does (otherwise the stats count the best one)
 //   keepN                      pieces the goal scores by more than their stats, never left out early
 //   runs, n, again             how hard to look: random builds, changes tried on each, and times the best one is warmed up and improved again
@@ -1286,7 +1287,7 @@
           }
         : () => full(f);
     let r0 = ref();
-    const same = () => Math.abs(ref() - r0) < 1e-9;
+    const same = () => Math.abs(ref() - r0) < (c.anyTol || 1e-9);
     const any = (f.anyParts = { slots: {} });
     const needRings = (c.reqs || []).some((r) => r.k === "rings");
     if (c.museum && !lock.museum)
@@ -1334,6 +1335,18 @@
         if (r0 - ref() > 0.0005) Object.assign(f, keep);
         else r0 = ref();
       }); // a gain too small to show counts as none
+    // a pan that does nothing for the goal is "Any pan", when every other pan does just as well
+    if (c.goalOnly && c.tools !== false && !lock.pan && !f.panEn && PL.pans.length > 1) {
+      const keep = f.pan;
+      if (
+        PL.pans.every((n) => {
+          f.pan = n;
+          return same();
+        })
+      )
+        any.pan = true;
+      f.pan = keep;
+    }
     // a shovel that does next to nothing for the goal is "Any shovel", as long as it can dig there (any.shTough: the Toughness it needs)
     if (c.goalOnly && c.tools !== false && !lock.shovel && !f.shEn && PL.shovels.length > 1) {
       const keep = f.shovel,

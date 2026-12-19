@@ -776,7 +776,7 @@ function whyHTML() {
   const rk = A.rankParts(curBuild(), c, sf, 1);
   L.rank1 = rk;
   const rows = rk.parts
-    .filter((p) => p.alts[0] && p.cur !== "Empty")
+    .filter((p) => p.alts[0] && p.cur !== "Empty" && !(curBuild().anyParts || {})[p.key])
     .map((p) => ({ p, a: p.alts[0], loss: (Math.exp(p.alts[0].d) - 1) * 100 }))
     .sort((a, b) => a.loss - b.loss);
   const imp = rows.filter((r) => r.loss < -0.5);
@@ -838,8 +838,8 @@ function checklistHTML(st = curBuild(), c = currentConfig(), shot = false) {
     });
   } else if (fns.useBest && n.zone) items.push(`Farm in ${n.zone} (the best zone for this build)`);
   else if (L.highest != null) {
-    if (L.highest) items.push(`Farm in your highest area: ${L.highest}`);
-  } else if (fns.Z)
+    if (L.highest && pageState.goal !== "walk") items.push(`Farm in your highest area: ${L.highest}`);
+  } else if (fns.Z && pageState.goal !== "walk")
     items.push(`Farm in ${fns.Z}` + (n.cap ? ` with a luck cap of ${formatNumber(n.cap, 0)}` : ""));
   if (progress().play === "auto")
     items.push(
@@ -866,6 +866,13 @@ function checklistHTML(st = curBuild(), c = currentConfig(), shot = false) {
     items.push(
       "Where it says Any, don't use something that adds Capacity: it could cost you a second dig or shake",
     );
+  if (pageState.goal === "walk" && Object.keys((st.anyParts || {}).slots || {}).length) {
+    const slower = gameData.equip
+      .filter((e) => e.st.some((x) => x[0] === "Walk Speed" && x[3] < 0))
+      .map((e) => e.n);
+    if (slower.length)
+      items.push(`Where it says Any, don't use ${slower.join(" or ")}: ${slower.length === 1 ? "it lowers" : "they lower"} Walk Speed`);
+  }
   if (pageState.goal === "modifier" && pageState.mod === "Lunar")
     items.push("Only pan at night: Lunar can't drop during the day");
   const crit = n.t.crit || 0,
@@ -914,7 +921,7 @@ function assumeHTML() {
     p = progress(),
     out = [];
   const z = zoneInfo().z;
-  out.push(z ? `Zone: ${z}` : "No farming zone set");
+  if (z || pageState.goal !== "walk") out.push(z ? `Zone: ${z}` : "No farming zone set");
   out.push(
     pageState.budget === "all"
       ? "Gear and minerals from the whole game"
@@ -1962,6 +1969,7 @@ function pickGroups(st, c) {
   // gear and equipment
   const rk = A.rankParts(st, c, sf, 12),
     tot0 = rk.tot;
+  const anyP = st.anyParts || {};
   const tied = (p) =>
     p.alts
       .filter(
@@ -1975,6 +1983,8 @@ function pickGroups(st, c) {
   };
   const byPart = {};
   rk.parts.forEach((p) => {
+    // parts already shown as "Any" aren't listed again
+    if (anyP[p.key]) return;
     const tl = tied(p);
     if (!tl.length || p.cur === "Empty") return;
     (byPart[p.part] = byPart[p.part] || []).push({
@@ -2067,7 +2077,8 @@ function buildText() {
     const ex = [v.m && v.m !== "None" ? v.m : "", v.l ? v.l + "★" : ""].filter(Boolean);
     return v.n + (ex.length ? " (" + ex.join(", ") + ")" : "");
   };
-  const picks = picksFor(st, c);
+  const picks = picksFor(st, c),
+    anyP = st.anyParts || {};
   const ttl = ownName() || L.shot.title,
     out = [
       ttl +
@@ -2075,9 +2086,11 @@ function buildText() {
         (L.fns.m && !ttl.includes(L.fns.m.n) ? ", " + L.fns.m.n : ""),
     ];
   out.push(
-    "Pan: " + [st.pan, st.panEn].filter(Boolean).join(", ") + (st.trinket ? " | Trinket: " + st.trinket : ""),
+    "Pan: " +
+      [anyP.pan ? "Any" : st.pan, st.panEn].filter(Boolean).join(", ") +
+      (st.trinket ? " | Trinket: " + st.trinket : ""),
   );
-  out.push("Shovel: " + [st.shovel, st.shEn].filter(Boolean).join(", "));
+  out.push("Shovel: " + [anyP.shovel ? "Any" : st.shovel, st.shEn].filter(Boolean).join(", "));
   const sl = st.slots || {};
   if (sl.neck && sl.neck.n) out.push("Necklace: " + it(sl.neck));
   if (sl.charm && sl.charm.n) out.push("Charm: " + it(sl.charm));

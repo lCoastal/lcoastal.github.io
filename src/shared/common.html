@@ -1197,7 +1197,7 @@ function ptBuildCards(st, cw, o, after) {
   const A = st.anyParts || { slots: {} },
     q = `<span class="noimg" aria-hidden="true">?</span>`;
   const tool = (lab, kind, n, en, an, ae, extra) =>
-    `<div class="bk tool"><div class="ic">${an ? q : ptBkPic(ptBkIC(kind, n), n)}</div><div><span class="lab">${lab}</span><b>${an ? "Any " + lab.toLowerCase() : escapeHtml(n || "-")}</b>${an && kind === "Shovel" ? `<small>${A.shTough ? `with Toughness ${A.shTough} or more. ` : ""}The stats count ${escapeHtml(n)}</small>` : ""}${ae && !an ? `<small class="en">Any enchant</small>` : en ? `<small class="en">${escapeHtml(en)}${SK("en", en)}</small>` : ""}${extra || ""}${n && !an ? SK("item", n) : ""}</div></div>`;
+    `<div class="bk tool"><div class="ic">${an ? q : ptBkPic(ptBkIC(kind, n), n)}</div><div><span class="lab">${lab}</span><b>${an ? "Any " + lab.toLowerCase() : escapeHtml(n || "-")}</b>${an ? `<small>${kind === "Shovel" && A.shTough ? `with Toughness ${A.shTough} or more. ` : ""}The stats count ${escapeHtml(n)}</small>` : ""}${ae && !an ? `<small class="en">Any enchant</small>` : en ? `<small class="en">${escapeHtml(en)}${SK("en", en)}</small>` : ""}${extra || ""}${n && !an ? SK("item", n) : ""}</div></div>`;
   // the trinket sits in the pan, so it's shown on the pan card
   const trk = `<small class="trk">${A.trinket ? "Any trinket" : st.trinket ? escapeHtml(st.trinket) : "No trinket"}${st.trinket && !A.trinket ? SK("item", st.trinket) : ""}</small>`;
   const top = `<div class="bgrid2 btop">${tool("Pan", "Pan", st.pan, st.panEn, A.pan, A.panEn, trk)}${tool("Shovel", "Shovel", st.shovel, st.shEn, A.shovel, A.shEn)}</div>`;

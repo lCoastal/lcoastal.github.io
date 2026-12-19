@@ -295,6 +295,8 @@ function zoneInfo() {
   const farm = farmZone(),
     m = targetMineral(),
     auto = farm || autoZone();
+  // walk speed is the same everywhere: only a zone you picked counts, for its Toughness
+  if (pageState.goal === "walk") return { z: farm, note: "" };
   if (m) {
     const all = zonesOf(m),
       can = all.filter(reached),
@@ -1517,6 +1519,8 @@ function fullSearchConfig(kind, scn) {
     curShovel: !owned && pageState.budget !== "all" && countWorn() && setupState ? setupState.shovel : "",
     // the shard score is stretched for the search (shardTune), so its random steps are too
     ...(pageState.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
+    // luck only breaks ties for walk speed, so it doesn't keep a part
+    ...(pageState.goal === "walk" ? { anyTol: 3e-4 } : {}),
   };
 }
 const RUNES_MARKED = () => RUNES.some((r) => ptInv.status("item", r));
