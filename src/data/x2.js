@@ -1743,14 +1743,6 @@ export default {
       req: "",
     },
     {
-      n: "Calibrator",
-      fx: "Panning in a different deposit than your last pan grants 2x luck and 2x items for that pan.",
-      where: "",
-      quest: "",
-      cost: "",
-      req: "",
-    },
-    {
       n: "Nomad's Compass",
       fx: "+15% luck for each deposit you filled 5 pans in this hour (max 6).",
       where: "Pharaoh's Tomb",

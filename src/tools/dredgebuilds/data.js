@@ -97,7 +97,6 @@ const DEFAULT_DATA = {
     "Boosting",
     "Borealite",
     "Bunny",
-    "Calibrator",
     "Canopic Gold",
     "Catseye",
     "Celestial Rings",

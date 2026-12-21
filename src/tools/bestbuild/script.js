@@ -1367,7 +1367,6 @@ const EXTRA_GIVES = {
   "Beach Umbrella": ["Luck"],
   "Mass Reactor": ["Luck"],
   "Senet Die": ["Luck"],
-  Calibrator: ["Luck"],
   "Nomad's Compass": ["Luck"],
   "Candy Cane Trinket": ["Luck"],
   "Embalmer's Salt": ["Sell Boost"],
