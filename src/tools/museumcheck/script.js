@@ -1,7 +1,7 @@
 const byId = (id) => document.getElementById(id);
 // one museum display: the mineral's boost at a weight (same curve as Formulas), how much of its max that is, and the modifier's bonus
 const MULT = {
-  Common: 0.005,
+  Common: 0.0051,
   Uncommon: 0.0075,
   Rare: 0.0125,
   Epic: 0.02,

@@ -3,7 +3,7 @@
   const ORDER = ["Exotic", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"],
     SLOTS = { Exotic: 1, Mythic: 2, Legendary: 3, Epic: 3, Rare: 3, Uncommon: 3, Common: 3 };
   const MULT = {
-    Common: 0.005,
+    Common: 0.0051,
     Uncommon: 0.0075,
     Rare: 0.0125,
     Epic: 0.02,

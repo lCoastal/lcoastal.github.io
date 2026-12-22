@@ -60,7 +60,7 @@ const MUSEUM_MINERALS = (() => {
   return gameData.museumOrder.filter((n) => M[n] && M[n].mu).map((n) => [n, M[n].r, M[n].mu.kg, M[n].mu.b]);
 })();
 const MUSEUM_RARITY_BONUS = {
-  Common: 0.005,
+  Common: 0.0051,
   Uncommon: 0.0075,
   Rare: 0.0125,
   Epic: 0.02,

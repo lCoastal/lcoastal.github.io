@@ -25,7 +25,7 @@ const STATS = [
   "Walk Speed",
 ];
 const MUSEUM_RARITY_BONUS = {
-  Common: 0.005,
+  Common: 0.0051,
   Uncommon: 0.0075,
   Rare: 0.0125,
   Epic: 0.02,

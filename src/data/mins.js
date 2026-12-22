@@ -24,7 +24,7 @@ export default [
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [],
-    mu: { kg: 60, b: [["Size Boost", 0.04]] },
+    mu: { kg: 60, b: [["Size Boost", 0.0357]] },
   },
   {
     n: "Gold",
@@ -71,7 +71,7 @@ export default [
       ["Helm of the Round", "Mythic", 5, ""],
       ["Lapis Armband", "Rare", 4, ""],
     ],
-    mu: { kg: 40, b: [["Sell Boost", 0.05]] },
+    mu: { kg: 40, b: [["Sell Boost", 0.051]] },
   },
   {
     n: "Amethyst",
@@ -89,7 +89,7 @@ export default [
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [["Amethyst Pendant", "Common", 2, ""]],
-    mu: { kg: 20, b: [["Dig Speed", 0.05]] },
+    mu: { kg: 20, b: [["Dig Speed", 0.051]] },
   },
   {
     n: "Blue Ice",
@@ -105,7 +105,7 @@ export default [
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [],
-    mu: { kg: 40, b: [["Dig Speed", 0.05]] },
+    mu: { kg: 40, b: [["Dig Speed", 0.051]] },
   },
   {
     n: "Coral",
@@ -121,7 +121,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [["Heart of the Ocean", "Epic", 10, ""]],
-    mu: { kg: 10, b: [["Capacity", 0.08]] },
+    mu: { kg: 10, b: [["Capacity", 0.075]] },
   },
   {
     n: "Dinosaur Skull",
@@ -188,7 +188,7 @@ export default [
       ["Jade Armband", "Uncommon", 4, ""],
       ["Opal Amulet", "Epic", 3, ""],
     ],
-    mu: { kg: 40, b: [["Modifier Boost", 0.13]] },
+    mu: { kg: 40, b: [["Modifier Boost", 0.125]] },
   },
   {
     n: "Azuralite",
@@ -209,7 +209,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [],
-    mu: { kg: 30, b: [["Dig Speed", 0.13]] },
+    mu: { kg: 30, b: [["Dig Speed", 0.125]] },
   },
   {
     n: "Glacial Quartz",
@@ -225,7 +225,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [],
-    mu: { kg: 40, b: [["Dig Speed", 0.13]] },
+    mu: { kg: 40, b: [["Dig Speed", 0.125]] },
   },
   {
     n: "Inferlume",
@@ -683,7 +683,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [],
-    mu: { kg: 40, b: [["Sell Boost", 0.08]] },
+    mu: { kg: 40, b: [["Sell Boost", 0.075]] },
   },
   {
     n: "Amber",
@@ -698,7 +698,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [],
-    mu: { kg: 20, b: [["Sell Boost", 0.13]] },
+    mu: { kg: 20, b: [["Sell Boost", 0.125]] },
   },
   {
     n: "Glowmoss",
@@ -770,7 +770,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [],
-    mu: { kg: 40, b: [["Dig Speed", 0.13]] },
+    mu: { kg: 40, b: [["Dig Speed", 0.125]] },
   },
   {
     n: "Bone",
@@ -833,7 +833,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [],
-    mu: { kg: 40, b: [["Sell Boost", 0.08]] },
+    mu: { kg: 40, b: [["Sell Boost", 0.075]] },
   },
   {
     n: "Diopside",
@@ -848,7 +848,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [["Purifying Ring", "Mythic", 10, ""]],
-    mu: { kg: 20, b: [["Modifier Boost", 0.13]] },
+    mu: { kg: 20, b: [["Modifier Boost", 0.125]] },
   },
   {
     n: "Bismuth",
@@ -915,7 +915,7 @@ export default [
       ["Mistletoe Ring", "Mythic", 6, "limited"],
       ["Elf's Mittens", "Legendary", 5, "limited"],
     ],
-    mu: { kg: 40, b: [["Size Boost", 0.09]] },
+    mu: { kg: 40, b: [["Size Boost", 0.0875]] },
   },
   {
     n: "Eternium",
@@ -1070,7 +1070,7 @@ export default [
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [["Garden Glove", "Common", 5, ""]],
-    mu: { kg: 60, b: [["Capacity", 0.05]] },
+    mu: { kg: 60, b: [["Capacity", 0.051]] },
   },
   {
     n: "Silver",
@@ -1101,7 +1101,7 @@ export default [
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [],
-    mu: { kg: 40, b: [["Shake Speed", 0.05]] },
+    mu: { kg: 40, b: [["Shake Speed", 0.051]] },
   },
   {
     n: "Platinum",
@@ -1125,7 +1125,7 @@ export default [
       ["Amethyst Pendant", "Common", 8, ""],
       ["Ruby Ring", "Rare", 5, ""],
     ],
-    mu: { kg: 40, b: [["Dig Speed", 0.05]] },
+    mu: { kg: 40, b: [["Dig Speed", 0.051]] },
   },
   {
     n: "Seashell",
@@ -1140,7 +1140,7 @@ export default [
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [],
-    mu: { kg: 20, b: [["Capacity", 0.05]] },
+    mu: { kg: 20, b: [["Capacity", 0.051]] },
   },
   {
     n: "Obsidian",
@@ -1163,7 +1163,7 @@ export default [
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [],
-    mu: { kg: 30, b: [["Size Boost", 0.04]] },
+    mu: { kg: 30, b: [["Size Boost", 0.0357]] },
   },
   {
     n: "Pearl",
@@ -1179,7 +1179,7 @@ export default [
       ["The Void (when in the loot pool)", "18.1132%", "1 in 6"],
     ],
     u: [["Pearl Necklace", "Uncommon", 8, ""]],
-    mu: { kg: 20, b: [["Shake Speed", 0.05]] },
+    mu: { kg: 20, b: [["Shake Speed", 0.051]] },
   },
   {
     n: "Neodymium",
@@ -1200,7 +1200,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [["Speed Coil", "Rare", 3, ""]],
-    mu: { kg: 40, b: [["Shake Strength", 0.08]] },
+    mu: { kg: 40, b: [["Shake Strength", 0.075]] },
   },
   {
     n: "Smoky Quartz",
@@ -1228,7 +1228,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [["Smoke Ring", "Uncommon", 4, ""]],
-    mu: { kg: 20, b: [["Shake Strength", 0.08]] },
+    mu: { kg: 20, b: [["Shake Strength", 0.075]] },
   },
   {
     n: "Malachite",
@@ -1254,7 +1254,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [],
-    mu: { kg: 20, b: [["Modifier Boost", 0.08]] },
+    mu: { kg: 20, b: [["Modifier Boost", 0.075]] },
   },
   {
     n: "Sapphire",
@@ -1275,7 +1275,7 @@ export default [
       ["Frostbite River", "1.9313%", "1 in 52"],
     ],
     u: [["Crown", "Legendary", 3, ""]],
-    mu: { kg: 20, b: [["Dig Speed", 0.08]] },
+    mu: { kg: 20, b: [["Dig Speed", 0.075]] },
   },
   {
     n: "Ruby",
@@ -1300,7 +1300,7 @@ export default [
       ["Crown", "Legendary", 3, ""],
       ["Ruby Ring", "Rare", 1, ""],
     ],
-    mu: { kg: 20, b: [["Shake Strength", 0.13]] },
+    mu: { kg: 20, b: [["Shake Strength", 0.125]] },
   },
   {
     n: "Lapis Lazuli",
@@ -1328,7 +1328,7 @@ export default [
       ["Lapis Armband", "Rare", 2, ""],
       ["Ring of Harvest", "Legendary", 5, "limited"],
     ],
-    mu: { kg: 30, b: [["Dig Speed", 0.13]] },
+    mu: { kg: 30, b: [["Dig Speed", 0.125]] },
   },
   {
     n: "Silver Clamshell",
@@ -1344,7 +1344,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [["Heart of the Ocean", "Epic", 5, ""]],
-    mu: { kg: 20, b: [["Shake Speed", 0.13]] },
+    mu: { kg: 20, b: [["Shake Speed", 0.125]] },
   },
   {
     n: "Peridot",
@@ -1367,7 +1367,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [["Lava Lantern", "Epic", 5, ""]],
-    mu: { kg: 20, b: [["Luck", 0.13]] },
+    mu: { kg: 20, b: [["Luck", 0.125]] },
   },
   {
     n: "Onyx",
@@ -1397,7 +1397,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [["Lava Lantern", "Epic", 5, ""]],
-    mu: { kg: 30, b: [["Modifier Boost", 0.13]] },
+    mu: { kg: 30, b: [["Modifier Boost", 0.125]] },
   },
   {
     n: "Meteoric Iron",
@@ -1420,7 +1420,7 @@ export default [
       ["Meteor Ring", "Rare", 3, ""],
       ["Speed Coil", "Rare", 1, ""],
     ],
-    mu: { kg: 40, b: [["Shake Strength", 0.13]] },
+    mu: { kg: 40, b: [["Shake Strength", 0.125]] },
   },
   {
     n: "Pyrelith",
@@ -1434,7 +1434,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [["Eye of Fire", "Legendary", 10, ""]],
-    mu: { kg: 30, b: [["Sell Boost", 0.13]] },
+    mu: { kg: 30, b: [["Sell Boost", 0.125]] },
   },
   {
     n: "Pink Diamond",
@@ -1803,7 +1803,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [["Ring of Harvest", "Legendary", 10, "limited"]],
-    mu: { kg: 60, b: [["Size Boost", 0.05]] },
+    mu: { kg: 60, b: [["Size Boost", 0.0525]] },
   },
   {
     n: "Lost Soul",
@@ -1988,7 +1988,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [],
-    mu: { kg: 40, b: [["Capacity", 0.08]] },
+    mu: { kg: 40, b: [["Capacity", 0.075]] },
   },
   {
     n: "Meteoric Gold",
@@ -2042,7 +2042,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [],
-    mu: { kg: 30, b: [["Sell Boost", 0.13]] },
+    mu: { kg: 30, b: [["Sell Boost", 0.125]] },
   },
   {
     n: "Selenite",
@@ -2159,7 +2159,7 @@ export default [
       ["Titanium Ring", "Common", 5, ""],
       ["Topaz Necklace", "Uncommon", 3, ""],
     ],
-    mu: { kg: 40, b: [["Dig Speed", 0.08]] },
+    mu: { kg: 40, b: [["Dig Speed", 0.075]] },
   },
   {
     n: "Topaz",
@@ -2187,7 +2187,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [["Topaz Necklace", "Uncommon", 1, ""]],
-    mu: { kg: 20, b: [["Capacity", 0.08]] },
+    mu: { kg: 20, b: [["Capacity", 0.075]] },
   },
   {
     n: "Zircon",
@@ -2203,7 +2203,7 @@ export default [
       ["The Void (when in the loot pool)", "1.8113%", "1 in 55"],
     ],
     u: [],
-    mu: { kg: 20, b: [["Size Boost", 0.05]] },
+    mu: { kg: 20, b: [["Size Boost", 0.0525]] },
   },
   {
     n: "Vortessence",
@@ -2427,7 +2427,7 @@ export default [
       ["Tomb Vein III", "0.5668%", "1 in 176"],
     ],
     u: [["Embalmer's Ring", "Exotic", 10, ""]],
-    mu: { kg: 40, b: [["Capacity", 0.13]] },
+    mu: { kg: 40, b: [["Capacity", 0.125]] },
   },
   {
     n: "Blue Faience",

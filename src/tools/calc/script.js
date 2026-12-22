@@ -32,7 +32,7 @@ const MUTATION_BY_NAME = Object.fromEntries(MUTS.map((m) => [m[0], m]));
 const mutLabel = (m) =>
   m[0] === "None" ? "No mutation" : `${m[0]} ×${m[1]}${Object.keys(m[2]).length ? " +" : ""}`;
 const MUSEUM_RARITY_BONUS = {
-  Common: 0.005,
+  Common: 0.0051,
   Uncommon: 0.0075,
   Rare: 0.0125,
   Epic: 0.02,
@@ -390,7 +390,7 @@ function compute(S0) {
     (b.sun ? 0.2 : 0) +
     (b.solo ? 0.2 : 0) +
     (+S.n.mastery || 0);
-  // Sun Blessing at full charge (assumed): +2× luck, +100% dig/shake speed, +0.4× capacity
+  // Sun Blessing at full charge (assumed): +2× luck, +100% dig/shake speed (added before the multipliers), +0.4× capacity
   if (!S.noSun && !S.sunKeep && sunGear(S).length === 1)
     notes.push(
       "Sun Blessing with one Pharaoh piece: up to +50% Dig and Shake Speed as the bar fills. Its luck and capacity need both the Pharaoh's Pan and the Pharaoh's Shovel.",
@@ -399,15 +399,15 @@ function compute(S0) {
   if (sunOn(S)) {
     const c = sunCharge(S);
     pile.Luck += 2 * c;
-    pile["Dig Speed"] += c;
-    pile["Shake Speed"] += c;
+    flat["Dig Speed"] += 100 * c;
+    flat["Shake Speed"] += 100 * c;
     pile.Capacity += 0.4 * Math.max(0, (c - 0.5) / 0.5);
   }
   // one Pharaoh piece alone still charges the bar: up to +50% dig and shake speed (each piece gives half of the set's +100%)
   else if (!S.noSun && sunGear(S).length === 1) {
     const c = sunCharge(S);
-    pile["Dig Speed"] += 0.5 * c;
-    pile["Shake Speed"] += 0.5 * c;
+    flat["Dig Speed"] += 50 * c;
+    flat["Shake Speed"] += 50 * c;
   }
   // Rhythmic shovel enchant at a full perfect-dig streak (assumed when ticked)
   if (rhythmOn(S)) {

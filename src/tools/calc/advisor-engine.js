@@ -155,11 +155,12 @@
       const r = compute(bare({ shovel: s, shEn: e, trinket: cd ? CANDY : "", rhy: rhy ? undefined : false }));
       return { b: sparse(r.base), p: sparse(r.pile), tm: r.totemMult };
     });
-  // what a pan and a shovel only do together (the Pharaoh Set's Sun Blessing)
+  // Sun Blessing of a pan and shovel: its flat speed, and what the two only do together
   const pairPart = (p, s, ch) =>
     kept("ps|" + p + "|" + s + "|" + ch, () => {
       const o = { noSun: false, sunCh: ch },
-        a = compute(bare(Object.assign({ pan: p, shovel: s }, o))).pile,
+        r = compute(bare(Object.assign({ pan: p, shovel: s }, o))),
+        a = r.pile,
         b = compute(bare(Object.assign({ pan: p }, o))).pile,
         d = compute(bare(Object.assign({ shovel: s }, o))).pile;
       const x = {};
@@ -167,7 +168,7 @@
         const v = a[k] - b[k] - d[k];
         if (Math.abs(v) > 1e-12) x[k] = v;
       });
-      return sparse(x);
+      return { p: sparse(x), f: sparse(r.flat) };
     });
   const trPart = (t, off) =>
     kept("t|" + t + "|" + off, () => {
@@ -285,7 +286,8 @@
     if (!st.noSun) {
       if (pn !== LK.p || sh !== LK.s || st.sunCh !== LK.c)
         LK = { p: pn, s: sh, c: st.sunCh, v: pairPart(pn, sh, st.sunCh) };
-      if (LK.v.length) add(PL_, LK.v);
+      add(PL_, LK.v.p);
+      add(FL, LK.v.f);
     }
     const sl = st.slots;
     for (let i = 0; i < EQUIP_SLOTS.length; i++) {

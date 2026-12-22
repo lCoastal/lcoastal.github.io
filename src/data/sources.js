@@ -92,7 +92,8 @@ export default {
       ["community", "The odds are the ones the game shows. Other players' tests say the real odds lean better with many ores."]
     ],
     calc: [
-      ["unverified", "Sun Blessing below full charge: the game only gives the full-charge numbers. Luck and speed are counted in step with the charge; capacity starts at 50% charge, as the update says."]
+      ["unverified", "Sun Blessing below full charge: the game only gives the full-charge numbers. Luck and speed are counted in step with the charge; capacity starts at 50% charge, as the update says."],
+      ["community", "Common, Uncommon and Rare museum boosts use the exact values from a player's sheet. The game shows them rounded to 2 decimals."]
     ]
   }
 };
