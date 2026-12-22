@@ -1040,6 +1040,14 @@ window.ptGearReach = (g, ti = ptLastIdx()) => {
   const i = ptAreas().indexOf(ptAreaOf(g.location));
   return i >= 0 && i <= ti;
 };
+// runes: the area they're found in
+window.ptRuneReach = (n, ti = ptLastIdx()) => {
+  const r = ((gameData.x2 || {}).runes || []).find((x) => x.n === n);
+  if (!r || !r.where) return false;
+  if (r.where === "The Void") return ptVoidOk();
+  const i = ptAreas().indexOf(ptAreaOf(r.where));
+  return i >= 0 && i <= ti;
+};
 // equipment: every mineral in its recipe has to be reachable
 window.ptEqReach = (e, ti = ptLastIdx()) => !!e && !e.ev && (e.rec || []).every((x) => ptMinReach(x[1], ti));
 // enchants aren't asked for: pan enchant table 1, 2 and 3 count as reachable once your furthest area reaches the first zone with Aurorite, Aetherite and Aetherium; shovel enchants always count

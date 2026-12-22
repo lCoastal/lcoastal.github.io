@@ -21179,6 +21179,14 @@ window.ptGearReach = (g, ti = ptLastIdx()) => {
   const i = ptAreas().indexOf(ptAreaOf(g.location));
   return i >= 0 && i <= ti;
 };
+// runes: the area they're found in
+window.ptRuneReach = (n, ti = ptLastIdx()) => {
+  const r = ((gameData.x2 || {}).runes || []).find((x) => x.n === n);
+  if (!r || !r.where) return false;
+  if (r.where === "The Void") return ptVoidOk();
+  const i = ptAreas().indexOf(ptAreaOf(r.where));
+  return i >= 0 && i <= ti;
+};
 // equipment: every mineral in its recipe has to be reachable
 window.ptEqReach = (e, ti = ptLastIdx()) => !!e && !e.ev && (e.rec || []).every((x) => ptMinReach(x[1], ti));
 // enchants aren't asked for: pan enchant table 1, 2 and 3 count as reachable once your furthest area reaches the first zone with Aurorite, Aetherite and Aetherium; shovel enchants always count
@@ -27735,7 +27743,7 @@ histCommit();
     <div id="busyBar" role="status" hidden><span class="spin"><\/span><span id="busyTxt">Redoing your build…<\/span><small id="busyProg"><\/small><\/div>
     <div id="res"><\/div>
   <\/section>
-  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 21/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 22/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
 const byId = (id) => document.getElementById(id);
@@ -27787,7 +27795,6 @@ let pageState = {
   rollQ: 100,
   muts: ["Sunforged", "Prismatic"],
   ban: [],
-  mutsSet: 1,
   buffs: { luckTotem: "some", strTotem: "some" },
   unown: [],
   rOneTap: false,
@@ -28982,9 +28989,9 @@ function emptyAreas() {
   const o = ptInv.load(),
     out = [];
   if (pageState.budget === "all" || !pageState.gear) return out;
-  if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
-  // the rest comes from your last zone, except with only what you own
+  // everything comes from your last zone, except with only what you own
   if (pageState.budget !== "owned") return out;
+  if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
   if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one counts as not unlocked)");
   if (!TRINKETS.some((r) => ptInv.status("item", r, o))) out.push("Trinkets");
   if (![...gameData.gear.pans, ...gameData.gear.shovels].some((g) => ptInv.status("item", g.name, o)))
@@ -29004,6 +29011,7 @@ function canGet(n) {
     t = TRINKET_BY_NAME[n];
   if (e) return pageState.craft && ptEqReach(e, lastIdx());
   if (g) return ptGearReach(g, lastIdx());
+  if (RUNES.includes(n)) return ptRuneReach(n, lastIdx());
   if (t) {
     const i = ptAreas().indexOf(ptAreaOf(t.where));
     return i >= 0 && i <= lastIdx();
@@ -29030,13 +29038,13 @@ const canGetMin = (n) =>
     (MUSEUM_RARITIES.indexOf((MINERAL_BY_EXACT_NAME[n] || {}).r) <=
       MUSEUM_RARITIES.indexOf(pageState.musMax) &&
       ptMinReach(n, lastIdx())));
-// Sunforged only comes from the Pharaoh's Tomb, so it doesn't count before that unless you turned it on yourself
+// Sunforged only comes from the desert (Scarab Catalysts), so it never counts before that
+const sunforgedOk = () =>
+  pageState.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Sunscorched Desert");
 const mutsOn = () =>
   pageState.plain
     ? []
-    : pageState.mutsSet || pageState.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Pharaoh's Tomb")
-      ? pageState.muts
-      : pageState.muts.filter((m) => m !== "Sunforged");
+    : pageState.muts.filter((m) => m !== "Sunforged" || sunforgedOk());
 // the museum you can fill with what you own: your minerals with their modifier (or none if not known)
 function ownedPairs() {
   const o = ptInv.load(),
@@ -29198,7 +29206,7 @@ function fullSearchConfig(kind, scn) {
       if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true;
       else lock[k] = true;
     });
-  const allowRune = (r) => owns(r) || (!owned && pageState.gear && ptInv.status("item", r) === "want");
+  const allowRune = (r) => owns(r) || (!owned && canGet(r));
   // anything in the game: every piece, enchant, rune and mineral you haven't skipped
   if (kind === "up" && pageState.budget === "all") {
     const nsk = (n) => ptInv.status("item", n) !== "skip";
@@ -29508,7 +29516,7 @@ function drawForm() {
     .reverse()
     .map((r) => \`<option\${pageState.musMax === r ? " selected" : ""}>\${r}<\/option>\`)
     .join("");
-  byId("muts").innerHTML = MUTATION_NAMES.map(
+  byId("muts").innerHTML = MUTATION_NAMES.filter((m) => m !== "Sunforged" || sunforgedOk()).map(
     (m) =>
       \`<button type="button" class="chip" data-m="\${m}" aria-pressed="\${mutsOn().includes(m)}">\${m}<\/button>\`,
   ).join("");
@@ -29996,9 +30004,8 @@ document.addEventListener("click", (e) => {
   const m = e.target.closest("[data-m]");
   if (m) {
     const n = m.dataset.m,
-      on = mutsOn();
+      on = pageState.plain ? [] : pageState.muts;
     pageState.muts = on.includes(n) ? on.filter((x) => x !== n) : on.concat([n]);
-    pageState.mutsSet = 1;
     pageState.plain = false;
     save();
     drawForm();
@@ -31225,7 +31232,7 @@ function assumeHTML() {
     pageState.budget === "all"
       ? "Gear and minerals from the whole game"
       : ptLastIdx() >= 0
-        ? \`Your newest area is \${ptAreas()[ptLastIdx()]}: pans, shovels, trinkets, craftable equipment and museum minerals from later areas are left out\${pageState.gear ? ", unless you own or want them" : ""}. Limited-time minerals count if The Void can drop them\${ptVoidOk() ? ", and so do Voidstone and the Galactic tools" : ""}\`
+        ? \`Your newest area is \${ptAreas()[ptLastIdx()]}: pans, shovels, trinkets, runes, craftable equipment and museum minerals from later areas are left out\${pageState.gear ? ", unless you own or want them" : ""}. Limited-time minerals count if The Void can drop them\${ptVoidOk() ? ", and so do Voidstone and the Galactic tools" : ""}\`
         : "No area picked, so only the first one counts",
   );
   out.push(\`\${p.rings} ring slots, \${p.runes} rune slots\`);
@@ -31243,10 +31250,6 @@ function assumeHTML() {
         ? "Everything in My setup counts as owned"
         : "Only what you marked counts as owned",
   );
-  if (!pageState.gear && pageState.budget !== "all")
-    out.push(
-      "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” to count yours",
-    );
   if (pageState.gear && (pageState.unown || []).length)
     out.push(
       "You said you don't have: " + pageState.unown.map((x) => x.slice(x.indexOf("|") + 1)).join(", "),
@@ -31805,7 +31808,8 @@ function boostsHTML(st, c, o = {}) {
     \`<div class="bk boost"><div class="ic">\${ptBkPic(ptBkIC(kind, n), n)}<\/div><div><span class="lab">\${lab}<\/span><b>\${escapeHtml(n)}<\/b>\${fx ? \`<small>\${effectText(fx)}<\/small>\` : ""}\${g == null ? "" : gain(g)}\${sk}<\/div><\/div>\`;
   const runes = st.advRunes || [],
     kept = !!(pageState.gear && (pageState.locks || {}).runes);
-  const RB = Object.fromEntries((extraData.runes || []).map((r) => [r.n, r.d]));
+  const RB = Object.fromEntries((extraData.runes || []).map((r) => [r.n, r.d])),
+    RW = Object.fromEntries((extraData.runes || []).map((r) => [r.n, r.where]));
   const rGain = (i) => {
     const s2 = L.A.withRunes(
       st,
@@ -31818,13 +31822,11 @@ function boostsHTML(st, c, o = {}) {
     .map((r, i) => [r, rGain(i)])
     .sort((a, b) => b[1] - a[1])
     .map(([r, g]) =>
-      card("Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : ""),
+      card(RW[r] ? "Rune · " + escapeHtml(RW[r]) : "Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : ""),
     )
     .join("");
   const noRune =
-    !pageState.gear && pageState.budget !== "all"
-      ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” under What gear can it use? to use yours."
-      : !c.runeSlots
+    !c.runeSlots
         ? "You have no rune slots."
         : !(c.runes || []).length
           ? "No runes to pick from. Mark the ones you have in What I have."
@@ -38971,7 +38973,7 @@ render();
   <\/section>
   <div class="filters"><input type="search" id="q" placeholder="Search runes or effects…" aria-label="Search runes" autocomplete="off"><button type="button" class="chip" id="fFav" aria-pressed="false">★ Favourites<\/button><button type="button" class="chip" id="fOwn" aria-pressed="false">✓ Owned<\/button><\/div>
   <div id="list" data-lx="l-flex-col-g10"><\/div>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 22/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const byId = (id) => document.getElementById(id);
 const extraData = gameData.x2 || { runes: [], runeSlots: [] };
@@ -39089,7 +39091,7 @@ function render() {
   byId("fOwn").setAttribute("aria-pressed", String(pageState.own));
   const rows = RUNES.filter(
     (r) =>
-      (!q || (r.n + " " + r.d).toLowerCase().includes(q)) &&
+      (!q || (r.n + " " + r.d + " " + (r.where || "")).toLowerCase().includes(q)) &&
       (!pageState.fav || (all[r.n + " rune"] || {}).fav) &&
       (!pageState.own || (all[r.n + " rune"] || {}).own),
   );
@@ -39102,7 +39104,7 @@ function render() {
         return \`<p class="grp">\${g}<\/p><div class="grid">\${rs
           .map((r) => {
             const on = pageState.sel.includes(r.n);
-            return \`<article class="r\${on ? " on" : ""}" style="--rc:\${r.k[1]}"><div class="rh"><span class="nm">\${r.ic ? \`<img class="ric" src="\${r.ic}" alt="">\` : ""}<b>\${escapeHtml(r.n)}<\/b><\/span><button type="button" class="add" data-add="\${escapeHtml(r.n)}" aria-pressed="\${on}">\${on ? "✓ In loadout" : "Add"}<\/button><\/div><p>\${escapeHtml(r.d)}<\/p>\${tagsHtml(r.n + " rune")}<\/article>\`;
+            return \`<article class="r\${on ? " on" : ""}" style="--rc:\${r.k[1]}"><div class="rh"><span class="nm">\${r.ic ? \`<img class="ric" src="\${r.ic}" alt="">\` : ""}<b>\${escapeHtml(r.n)}<\/b><\/span><button type="button" class="add" data-add="\${escapeHtml(r.n)}" aria-pressed="\${on}">\${on ? "✓ In loadout" : "Add"}<\/button><\/div><p>\${escapeHtml(r.d)}<\/p>\${r.where ? \`<p class="muted">\${escapeHtml(r.where + (r.at ? ": " + r.at : ""))}<\/p>\` : ""}\${tagsHtml(r.n + " rune")}<\/article>\`;
           })
           .join("")}<\/div>\`;
       })
@@ -66227,111 +66229,154 @@ document.addEventListener("click", async (e) => {
       runes: [
         {
           n: "Abyssal",
+          where: "Abyssal Depth",
+          at: "In the maze: left after the obby, then right",
           d: "Gain 20% more luck during the night. Darkness increases 50% slower.",
           ic: "%%IMG:Rune: Abyssal%%",
         },
         {
           n: "Annihilation I",
+          where: "Overgrown Caves",
+          at: "In the tunnel from Deeproot Spring to the Enchanted Ruins",
           d: "Automatically destroy common and uncommon ores when panning.",
           ic: "%%IMG:Rune: Annihilation I%%",
         },
         {
           n: "Annihilation II",
+          where: "Fungal Marsh",
+          at: "Far back on the right, between red crystals",
           d: "Automatically destroy rare and epic ores when panning.",
           ic: "%%IMG:Rune: Annihilation II%%",
         },
         {
           n: "Annihilation III",
+          where: "Starfall River",
+          at: "Behind a tree, between red crystals",
           d: "Automatically destroy legendary ores when panning.",
           ic: "%%IMG:Rune: Annihilation III%%",
         },
         {
           n: "Bunny",
+          where: "Starfall River",
+          at: "On a cliff near the Meteor Golem",
           d: "Gain +5% modifier boost for every +1 bonus jump power.",
           ic: "%%IMG:Rune: Bunny%%",
         },
         {
           n: "Critical I",
+          where: "Sunset Beach",
+          at: "In the Merchant's hut",
           d: "Digging has a 20% chance to have 2x strength.",
           ic: "%%IMG:Rune: Critical I%%",
         },
         {
           n: "Critical II",
+          where: "Caldera Park",
+          at: "In a hut near the Ranger",
           d: "Digging has a 20% chance to have 2x strength.",
           ic: "%%IMG:Rune: Critical II%%",
         },
         {
           n: "Discovery",
+          where: "Windswept Beach",
+          at: "In the maze under the lighthouse, just past the entrance",
           d: "Chance of obtaining undiscovered ores is increased by 50%.",
           ic: "%%IMG:Rune: Discovery%%",
         },
         {
           n: "Equalizer",
+          where: "Fortune River Delta",
+          at: "In the hut behind the Old Prospector",
           d: "Your dig speed and shake speed are equalized to their average.",
           ic: "%%IMG:Rune: Equalizer%%",
         },
         {
           n: "Eternity",
+          where: "Timelocked Sanctuary",
           d: "Your totem timers decrease 20% slower.",
           ic: "%%IMG:Rune: Eternity%%",
         },
         {
           n: "Explorer",
+          where: "Fortune River Delta",
+          at: "On top of the stone mountain",
           d: "When collecting geodes, gain a 20% chance to collect another geode.",
           ic: "%%IMG:Rune: Explorer%%",
         },
         {
           n: "Mountain Climber",
+          where: "Snowy Mountains",
+          at: "Below the cliff the Freezing Prospector looks at",
           d: "Gain 3 walkspeed.",
           ic: "%%IMG:Rune: Mountain Climber%%",
         },
         {
           n: "Purity",
+          where: "Azuralite Oasis",
+          at: "Reward for the Botanist's quest (needs a Prismara)",
           d: "+1x Luck multiplier, BUT MODIFIERS CAN NO LONGER BE OBTAINED.",
           ic: "%%IMG:Rune: Purity%%",
         },
         {
           n: "Seeker's Mark",
+          where: "Sunscorched Desert",
+          at: "On top of the pyramid",
           d: "Items needed for your active quests are 10% easier to obtain.",
           ic: "%%IMG:Rune: Seeker's Mark%%",
         },
         {
           n: "Singularity I",
+          where: "Fungal Marsh",
+          at: "On the big meteor at Excavation Site E",
           d: "Status effect timers tick 10% slower. Does not apply if your status timer speed is already 0.5x lower before runes.",
           ic: "%%IMG:Rune: Singularity I%%",
         },
         {
           n: "Singularity II",
+          where: "The Void",
+          at: "At the back, across from the entrance",
           d: "Status effect timers tick 10% slower. Does not apply if your status timer speed is already 0.5x lower before runes.",
           ic: "%%IMG:Rune: Singularity II%%",
         },
         {
           n: "Solitude",
+          where: "Windswept Beach",
+          at: "Below the rocks near the lighthouse",
           d: "+20% Luck, but lose 10% Luck for every other player within 50 studs.",
           ic: "%%IMG:Rune: Solitude%%",
         },
         {
           n: "Speed I",
+          where: "Rubble Creek",
+          at: "Behind the rock at the statue",
           d: "Gain 2 walkspeed.",
           ic: "%%IMG:Rune: Speed I%%",
         },
         {
           n: "Summit Seeker",
+          where: "Frozen Peak",
+          at: "In front of the entrance",
           d: "Gain 5% dig and shake speed for every +1 bonus walkspeed.",
           ic: "%%IMG:Rune: Summit Seeker%%",
         },
         {
           n: "Sunblessed",
+          where: "Waterfall Temple",
+          at: "Behind the waterfall (needs an Emerald, a Diamond and a Starshine)",
           d: "Gain 20% more luck in the sunlight.",
           ic: "%%IMG:Rune: Sunblessed%%",
         },
         {
           n: "Veteran",
+          where: "Lifespring Oasis",
+          at: "Next to the right-hand Sphinx",
           d: "Gain 25% more luck in regions you've fully mastered.",
           ic: "%%IMG:Rune: Veteran%%",
         },
         {
           n: "Volcanic",
+          where: "Caldera Park",
+          at: "On top of the volcano",
           d: "Ores with the scorched modifier gain 25% size.",
           ic: "%%IMG:Rune: Volcanic%%",
         },
@@ -70756,7 +70801,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1038<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1039<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

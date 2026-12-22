@@ -114,7 +114,7 @@ function render() {
   byId("fOwn").setAttribute("aria-pressed", String(pageState.own));
   const rows = RUNES.filter(
     (r) =>
-      (!q || (r.n + " " + r.d).toLowerCase().includes(q)) &&
+      (!q || (r.n + " " + r.d + " " + (r.where || "")).toLowerCase().includes(q)) &&
       (!pageState.fav || (all[r.n + " rune"] || {}).fav) &&
       (!pageState.own || (all[r.n + " rune"] || {}).own),
   );
@@ -127,7 +127,7 @@ function render() {
         return `<p class="grp">${g}</p><div class="grid">${rs
           .map((r) => {
             const on = pageState.sel.includes(r.n);
-            return `<article class="r${on ? " on" : ""}" style="--rc:${r.k[1]}"><div class="rh"><span class="nm">${r.ic ? `<img class="ric" src="${r.ic}" alt="">` : ""}<b>${escapeHtml(r.n)}</b></span><button type="button" class="add" data-add="${escapeHtml(r.n)}" aria-pressed="${on}">${on ? "✓ In loadout" : "Add"}</button></div><p>${escapeHtml(r.d)}</p>${tagsHtml(r.n + " rune")}</article>`;
+            return `<article class="r${on ? " on" : ""}" style="--rc:${r.k[1]}"><div class="rh"><span class="nm">${r.ic ? `<img class="ric" src="${r.ic}" alt="">` : ""}<b>${escapeHtml(r.n)}</b></span><button type="button" class="add" data-add="${escapeHtml(r.n)}" aria-pressed="${on}">${on ? "✓ In loadout" : "Add"}</button></div><p>${escapeHtml(r.d)}</p>${r.where ? `<p class="muted">${escapeHtml(r.where + (r.at ? ": " + r.at : ""))}</p>` : ""}${tagsHtml(r.n + " rune")}</article>`;
           })
           .join("")}</div>`;
       })

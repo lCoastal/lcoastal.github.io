@@ -926,7 +926,7 @@ function assumeHTML() {
     pageState.budget === "all"
       ? "Gear and minerals from the whole game"
       : ptLastIdx() >= 0
-        ? `Your newest area is ${ptAreas()[ptLastIdx()]}: pans, shovels, trinkets, craftable equipment and museum minerals from later areas are left out${pageState.gear ? ", unless you own or want them" : ""}. Limited-time minerals count if The Void can drop them${ptVoidOk() ? ", and so do Voidstone and the Galactic tools" : ""}`
+        ? `Your newest area is ${ptAreas()[ptLastIdx()]}: pans, shovels, trinkets, runes, craftable equipment and museum minerals from later areas are left out${pageState.gear ? ", unless you own or want them" : ""}. Limited-time minerals count if The Void can drop them${ptVoidOk() ? ", and so do Voidstone and the Galactic tools" : ""}`
         : "No area picked, so only the first one counts",
   );
   out.push(`${p.rings} ring slots, ${p.runes} rune slots`);
@@ -944,10 +944,6 @@ function assumeHTML() {
         ? "Everything in My setup counts as owned"
         : "Only what you marked counts as owned",
   );
-  if (!pageState.gear && pageState.budget !== "all")
-    out.push(
-      "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” to count yours",
-    );
   if (pageState.gear && (pageState.unown || []).length)
     out.push(
       "You said you don't have: " + pageState.unown.map((x) => x.slice(x.indexOf("|") + 1)).join(", "),
@@ -1506,7 +1502,8 @@ function boostsHTML(st, c, o = {}) {
     `<div class="bk boost"><div class="ic">${ptBkPic(ptBkIC(kind, n), n)}</div><div><span class="lab">${lab}</span><b>${escapeHtml(n)}</b>${fx ? `<small>${effectText(fx)}</small>` : ""}${g == null ? "" : gain(g)}${sk}</div></div>`;
   const runes = st.advRunes || [],
     kept = !!(pageState.gear && (pageState.locks || {}).runes);
-  const RB = Object.fromEntries((extraData.runes || []).map((r) => [r.n, r.d]));
+  const RB = Object.fromEntries((extraData.runes || []).map((r) => [r.n, r.d])),
+    RW = Object.fromEntries((extraData.runes || []).map((r) => [r.n, r.where]));
   const rGain = (i) => {
     const s2 = L.A.withRunes(
       st,
@@ -1519,13 +1516,11 @@ function boostsHTML(st, c, o = {}) {
     .map((r, i) => [r, rGain(i)])
     .sort((a, b) => b[1] - a[1])
     .map(([r, g]) =>
-      card("Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : ""),
+      card(RW[r] ? "Rune · " + escapeHtml(RW[r]) : "Rune", "Rune", r, RB[r], g, o.skip && !kept ? (o.unown ? ptUnownBtn : ptSkipBtn)("item", r) : ""),
     )
     .join("");
   const noRune =
-    !pageState.gear && pageState.budget !== "all"
-      ? "Runes are left out, because the toolkit doesn't know which area they come from. Turn on “Use the gear I already have” under What gear can it use? to use yours."
-      : !c.runeSlots
+    !c.runeSlots
         ? "You have no rune slots."
         : !(c.runes || []).length
           ? "No runes to pick from. Mark the ones you have in What I have."

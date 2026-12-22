@@ -48,7 +48,6 @@ let pageState = {
   rollQ: 100,
   muts: ["Sunforged", "Prismatic"],
   ban: [],
-  mutsSet: 1,
   buffs: { luckTotem: "some", strTotem: "some" },
   unown: [],
   rOneTap: false,
@@ -1243,9 +1242,9 @@ function emptyAreas() {
   const o = ptInv.load(),
     out = [];
   if (pageState.budget === "all" || !pageState.gear) return out;
-  if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
-  // the rest comes from your last zone, except with only what you own
+  // everything comes from your last zone, except with only what you own
   if (pageState.budget !== "owned") return out;
+  if (!RUNES.some((r) => ptInv.status("item", r, o))) out.push("Runes");
   if (!(o.bp || []).length) out.push("Blueprints (equipment that needs one counts as not unlocked)");
   if (!TRINKETS.some((r) => ptInv.status("item", r, o))) out.push("Trinkets");
   if (![...gameData.gear.pans, ...gameData.gear.shovels].some((g) => ptInv.status("item", g.name, o)))
@@ -1265,6 +1264,7 @@ function canGet(n) {
     t = TRINKET_BY_NAME[n];
   if (e) return pageState.craft && ptEqReach(e, lastIdx());
   if (g) return ptGearReach(g, lastIdx());
+  if (RUNES.includes(n)) return ptRuneReach(n, lastIdx());
   if (t) {
     const i = ptAreas().indexOf(ptAreaOf(t.where));
     return i >= 0 && i <= lastIdx();
@@ -1291,13 +1291,13 @@ const canGetMin = (n) =>
     (MUSEUM_RARITIES.indexOf((MINERAL_BY_EXACT_NAME[n] || {}).r) <=
       MUSEUM_RARITIES.indexOf(pageState.musMax) &&
       ptMinReach(n, lastIdx())));
-// Sunforged only comes from the Pharaoh's Tomb, so it doesn't count before that unless you turned it on yourself
+// Sunforged only comes from the desert (Scarab Catalysts), so it never counts before that
+const sunforgedOk = () =>
+  pageState.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Sunscorched Desert");
 const mutsOn = () =>
   pageState.plain
     ? []
-    : pageState.mutsSet || pageState.budget === "all" || ptLastIdx() >= ptAreas().indexOf("Pharaoh's Tomb")
-      ? pageState.muts
-      : pageState.muts.filter((m) => m !== "Sunforged");
+    : pageState.muts.filter((m) => m !== "Sunforged" || sunforgedOk());
 // the museum you can fill with what you own: your minerals with their modifier (or none if not known)
 function ownedPairs() {
   const o = ptInv.load(),
@@ -1459,7 +1459,7 @@ function fullSearchConfig(kind, scn) {
       if (k.startsWith("slot:")) lock.slots[k.slice(5)] = true;
       else lock[k] = true;
     });
-  const allowRune = (r) => owns(r) || (!owned && pageState.gear && ptInv.status("item", r) === "want");
+  const allowRune = (r) => owns(r) || (!owned && canGet(r));
   // anything in the game: every piece, enchant, rune and mineral you haven't skipped
   if (kind === "up" && pageState.budget === "all") {
     const nsk = (n) => ptInv.status("item", n) !== "skip";
@@ -1769,7 +1769,7 @@ function drawForm() {
     .reverse()
     .map((r) => `<option${pageState.musMax === r ? " selected" : ""}>${r}</option>`)
     .join("");
-  byId("muts").innerHTML = MUTATION_NAMES.map(
+  byId("muts").innerHTML = MUTATION_NAMES.filter((m) => m !== "Sunforged" || sunforgedOk()).map(
     (m) =>
       `<button type="button" class="chip" data-m="${m}" aria-pressed="${mutsOn().includes(m)}">${m}</button>`,
   ).join("");
@@ -2257,9 +2257,8 @@ document.addEventListener("click", (e) => {
   const m = e.target.closest("[data-m]");
   if (m) {
     const n = m.dataset.m,
-      on = mutsOn();
+      on = pageState.plain ? [] : pageState.muts;
     pageState.muts = on.includes(n) ? on.filter((x) => x !== n) : on.concat([n]);
-    pageState.mutsSet = 1;
     pageState.plain = false;
     save();
     drawForm();
