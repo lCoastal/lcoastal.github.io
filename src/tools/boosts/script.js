@@ -80,7 +80,7 @@ function renderMods() {
     ([, st]) => stat === "All" || st.split(" + ").includes(stat),
   );
   document.getElementById("mods").innerHTML = rows.length
-    ? `<table><thead><tr><th class="pk" aria-label="Pick"></th><th>Modifier</th><th>Boosts</th>${R.map((r) => `<th class="w" style="color:var(--c-${r.toLowerCase()})">${r}</th>`).join("")}<th>How to get</th></tr></thead><tbody>${rows.map(([m, s, k, h]) => `<tr><td class="pk"><button type="button" class="star" data-mpick="${m}" aria-pressed="${pickedMutated.has(m)}" title="${pickedMutated.has(m) ? "Remove from" : "Add to"} your picks" aria-label="${pickedMutated.has(m) ? "Unpick" : "Pick"} ${m}">${pickedMutated.has(m) ? "★" : "☆"}</button></td><td class="n">${m}</td><td class="s">${s}</td>${R.map((r) => `<td class="w">${f(MUSEUM_RARITY_BONUS[r] * k)}</td>`).join("")}<td class="h">${h}</td></tr>`).join("")}</tbody></table>`
+    ? `<table><thead><tr><th class="pk" aria-label="Pick"></th><th>Modifier</th><th>Boosts</th>${R.map((r) => `<th class="w" style="color:var(--c-${r.toLowerCase()})">${r}</th>`).join("")}<th>How to get</th></tr></thead><tbody>${rows.map(([m, s, k, h]) => `<tr><td class="pk"><button type="button" class="star" data-mpick="${m}" aria-pressed="${pickedMutated.has(m)}" title="${pickedMutated.has(m) ? "Remove from" : "Add to"} your picks" aria-label="${pickedMutated.has(m) ? "Unpick" : "Pick"} ${m}">${pickedMutated.has(m) ? "★" : "☆"}</button></td><td class="n">${m}</td><td class="s">${s}</td>${R.map((r) => `<td class="w" data-l="${r}">${f(MUSEUM_RARITY_BONUS[r] * k)}</td>`).join("")}<td class="h">${h}</td></tr>`).join("")}</tbody></table>`
     : `<p class="empty" data-lx="l-9a3bf5">You haven't picked any mutations. Turn off “Only my picks” to star some.</p>`;
 }
 const STATS = [

@@ -1425,13 +1425,15 @@ function withoutBanned(c) {
 // the search setup for one scenario
 const baseSearchConfig = (kind, scn) => searchConfig(kind === "up" ? "upbase" : kind, scn);
 const searchConfig = (kind, scn) => withoutBanned(fullSearchConfig(kind, scn));
+// One-tap luck efficiency always wants one dig per pan. On the Simple page the same goal takes more digs when that finds more
+const needTap = () => pageState.rOneTap || (pageState.goal === "onetap" && !pageState.simple);
 function fullSearchConfig(kind, scn) {
   AUTO = null;
   const prog = progress();
   const perfect = prog.play !== "auto" && pageState.perfect;
   const useful = usefulOf();
   const reqs = [];
-  if (pageState.goal === "onetap" || pageState.rOneTap) reqs.push({ k: "onetap" });
+  if (needTap()) reqs.push({ k: "onetap" });
   if (pageState.rNoStr) reqs.push({ k: "onetap", noStr: true });
   const Z = zoneInfo().z;
   if (
@@ -1512,6 +1514,7 @@ function fullSearchConfig(kind, scn) {
     lowRoll: pageState.goal === "treasure" ? SLOW_EQUIPMENT : null,
     tieW: currentWeights(),
     plainMus: !!pageState.plain,
+    tidyMods: 0.004,
     skip: ptSkipSet(),
     // parts that do nothing for the goal show as "Any"
     goalOnly: true,
@@ -1530,7 +1533,7 @@ const SIMPLE_GOALS = [
   [
     "onetap",
     "Find rare minerals",
-    "A build with lots of luck that fills the pan in one dig. Good for most players.",
+    "The most rare finds per minute: lots of luck, a big pan and fast digging. Good for most players.",
   ],
   ["money", "Make money", "The most money per minute from everything you pan."],
   [
@@ -1562,8 +1565,7 @@ function hiddenOn() {
   if ((pageState.must || []).length) o.push("items you must use");
   if (pageState.gear && Object.values(pageState.locks || {}).some(Boolean)) o.push("pieces you keep");
   if ((pageState.lims || []).some((l) => l.min !== "" || l.max !== "")) o.push("stat limits");
-  if (pageState.rNoStr || pageState.rRings || (pageState.rOneTap && pageState.goal !== "onetap"))
-    o.push("rules");
+  if (pageState.rNoStr || pageState.rRings || pageState.rOneTap) o.push("rules");
   if (editOf()) o.push("changed stat weights");
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");

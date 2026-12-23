@@ -33,7 +33,12 @@ document.getElementById("act").innerHTML =
     : '<div class="empty">No active codes right now.</div>';
 document.getElementById("ext").innerHTML =
   `<tr>${expiredCodes.hdr.map((h) => `<th>${escapeHtml(cleanHeader(h))}</th>`).join("")}</tr>` +
-  expiredCodes.rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("");
+  expiredCodes.rows
+    .map(
+      (r) =>
+        `<tr>${r.map((c, i) => `<td${/^[-–—]?$/.test(String(c).trim()) ? ' class="no"' : ""} data-l="${escapeHtml(cleanHeader(expiredCodes.hdr[i]))}">${escapeHtml(c)}</td>`).join("")}</tr>`,
+    )
+    .join("");
 document.getElementById("exp").querySelector("summary").textContent =
   `Expired codes (${expiredCodes.rows.length})`;
 function toast(t) {

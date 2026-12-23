@@ -19734,6 +19734,80 @@
     :root[data-tool="npcs"] .ql button { padding:6px 0; }
     :root[data-tool="gear"] th button { min-height:32px; }
   }
+
+  /* phones: wide tables fit the screen */
+  @media (max-width:700px) {
+    /* Mutation Forge odds: 1, 5, 10, 15 and your own number of catalysts */
+    :root[data-tool="mutations"] .heat :is(th,td):is(:nth-child(n+3):nth-child(-n+5),:nth-child(n+7):nth-child(-n+10),:nth-child(n+12):nth-child(-n+15)) { display:none; }
+    :root[data-tool="mutations"] .heat :is(th,td) { min-width:0; padding-left:3px; padding-right:3px; }
+    :root[data-tool="mutations"] .heat th.cust label { flex-direction:column; gap:3px; }
+    :root[data-tool="mutations"] .heat th.cust input { min-height:32px; }
+    :root[data-tool="mechanics"] #modT td[colspan] { white-space:normal; text-align:left; }
+    :root[data-tool="sizefinder"] table.uc :is(th,td) { padding-left:3px; padding-right:3px; }
+    :root[data-tool="sizefinder"] table.uc th { white-space:normal; }
+    :root[data-tool="weightrange"] table.z :is(th,td) { padding-left:4px; padding-right:4px; }
+    :root[data-tool="weightrange"] table.z:not(.zf) td { font-size:12.5px; }
+    :root[data-tool="weightrange"] table.z th,
+    :root[data-tool="weightrange"] table.zf td:first-child { white-space:normal; }
+    :root[data-tool="weightrange"] table.zf :is(th,td):is(:nth-child(3),:nth-child(4)) { display:none; }
+    /* a code and its rewards, without the ones it didn't give */
+    :root[data-tool="codes"] table.ex,
+    :root[data-tool="codes"] table.ex tbody { display:block; }
+    :root[data-tool="codes"] table.ex tr { display:flex; flex-wrap:wrap; gap:2px 12px; padding:8px 0; border-bottom:1px dashed var(--line); }
+    :root[data-tool="codes"] table.ex tr:has(th),
+    :root[data-tool="codes"] table.ex td.no { display:none; }
+    :root[data-tool="codes"] table.ex td { padding:0; border:0; white-space:normal; }
+    :root[data-tool="codes"] table.ex td:first-child { flex:1 0 100%; }
+    :root[data-tool="codes"] table.ex td:nth-child(n+2)::before { content:attr(data-l) " "; font-size:11px; color:var(--muted); }
+    /* the item with its rarity under it, next to its catalyst with its rarity under it */
+    :root[data-tool="catalysts"] #cats,
+    :root[data-tool="catalysts"] #cats tbody { display:block; min-width:0; }
+    :root[data-tool="catalysts"] #cats thead { display:none; }
+    :root[data-tool="catalysts"] #cats tr { display:grid; grid-template-columns:1fr 1fr; gap:2px 10px; padding:9px 0; border-bottom:1px solid var(--line); }
+    :root[data-tool="catalysts"] #cats td { display:block; padding:0; border:0; min-width:0; max-width:none; width:auto; white-space:normal; }
+    :root[data-tool="catalysts"] #cats td[data-label="Equipment"],
+    :root[data-tool="catalysts"] #cats td[data-label="Catalyst"] { grid-row:1; }
+    :root[data-tool="catalysts"] #cats td[data-label="Limited"] { grid-column:1/3; }
+    :root[data-tool="catalysts"] #cats td:has(.ev.no) { display:none; }
+    :root[data-tool="catalysts"] #cats td[colspan] { grid-column:1/3; }
+    :root[data-tool="catalysts"] #cats .lk { min-height:28px; }
+  }
+  @media (max-width:600px) {
+    /* star and name with the weight on the right, the boosts under them */
+    :root[data-tool="boosts"] table,
+    :root[data-tool="boosts"] tbody { display:block; }
+    :root[data-tool="boosts"] thead { display:none; }
+    :root[data-tool="boosts"] tbody tr { display:grid; grid-template-columns:32px 1fr auto; gap:2px 6px; align-items:center; padding:7px 12px 9px 6px; border-bottom:1px solid var(--line); }
+    :root[data-tool="boosts"] tbody tr:last-child { border-bottom:0; }
+    :root[data-tool="boosts"] tbody td { box-sizing:border-box; padding:0!important; border:0; min-width:0; width:auto; }
+    :root[data-tool="boosts"] #list td.n { grid-area:1/2; white-space:normal; }
+    :root[data-tool="boosts"] #list td.w { grid-area:1/3; }
+    :root[data-tool="boosts"] #list td:has(.b) { grid-area:2/2/auto/4; }
+    :root[data-tool="boosts"] #mods tr { display:flex; flex-wrap:wrap; }
+    :root[data-tool="boosts"] #list td.w::before { content:"at "; font-family:var(--f-body); color:var(--muted); }
+    :root[data-tool="boosts"] #mods td.s { flex:1; text-align:right; color:var(--muted); font-size:13px; }
+    :root[data-tool="boosts"] #mods td.h { order:1; flex:1 0 100%; padding-left:38px!important; }
+    :root[data-tool="boosts"] #mods td.w { order:2; flex:0 0 calc(50% - 25px); display:flex; justify-content:space-between; font-size:12.5px; }
+    :root[data-tool="boosts"] #mods td.w:nth-child(even) { margin-left:38px; }
+    :root[data-tool="boosts"] #mods td.w::before { content:attr(data-l); font-family:var(--f-body); color:var(--muted); }
+    :root[data-tool="boosts"] .star { width:32px; height:32px; }
+    :root[data-tool="museumfind"] input.wn { min-height:32px; }
+    :root[data-tool="builds"] .previewcol .vtoggle button { min-height:32px; }
+    :root[data-tool="quests"] .donebtn,
+    :root[data-tool="runes"] .r .add,
+    :root[data-tool] .pt-mskip,
+    :root[data-tool="calc"] :is(.qbtn,.rst) { min-height:32px; }
+    :root[data-tool="gear"] .tg { gap:6px; }
+    :root[data-tool="gear"] .tg button { width:32px; height:32px; }
+    :root[data-tool="builds"] .dmv { min-width:32px; min-height:32px; }
+    :root[data-tool="calc"] .sw2 { margin:6px 0; }
+    :root[data-tool="calc"] .sw2::before { content:""; position:absolute; inset:-7px -5px; }
+  }
+  @media (max-width:600px) {
+    :root[data-tool="buildcmp"] button:is(.x,.sm),
+    :root[data-tool="checklist"] #clear,
+    :root[data-tool="calc"] :is(#musCopy,#runePage) { min-width:32px; min-height:32px; }
+  }
 </style>
 
 <header class="bar">
@@ -27743,7 +27817,7 @@ histCommit();
     <div id="busyBar" role="status" hidden><span class="spin"><\/span><span id="busyTxt">Redoing your build…<\/span><small id="busyProg"><\/small><\/div>
     <div id="res"><\/div>
   <\/section>
-  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 22/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 23/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
 const byId = (id) => document.getElementById(id);
@@ -29172,13 +29246,15 @@ function withoutBanned(c) {
 // the search setup for one scenario
 const baseSearchConfig = (kind, scn) => searchConfig(kind === "up" ? "upbase" : kind, scn);
 const searchConfig = (kind, scn) => withoutBanned(fullSearchConfig(kind, scn));
+// One-tap luck efficiency always wants one dig per pan. On the Simple page the same goal takes more digs when that finds more
+const needTap = () => pageState.rOneTap || (pageState.goal === "onetap" && !pageState.simple);
 function fullSearchConfig(kind, scn) {
   AUTO = null;
   const prog = progress();
   const perfect = prog.play !== "auto" && pageState.perfect;
   const useful = usefulOf();
   const reqs = [];
-  if (pageState.goal === "onetap" || pageState.rOneTap) reqs.push({ k: "onetap" });
+  if (needTap()) reqs.push({ k: "onetap" });
   if (pageState.rNoStr) reqs.push({ k: "onetap", noStr: true });
   const Z = zoneInfo().z;
   if (
@@ -29259,6 +29335,7 @@ function fullSearchConfig(kind, scn) {
     lowRoll: pageState.goal === "treasure" ? SLOW_EQUIPMENT : null,
     tieW: currentWeights(),
     plainMus: !!pageState.plain,
+    tidyMods: 0.004,
     skip: ptSkipSet(),
     // parts that do nothing for the goal show as "Any"
     goalOnly: true,
@@ -29277,7 +29354,7 @@ const SIMPLE_GOALS = [
   [
     "onetap",
     "Find rare minerals",
-    "A build with lots of luck that fills the pan in one dig. Good for most players.",
+    "The most rare finds per minute: lots of luck, a big pan and fast digging. Good for most players.",
   ],
   ["money", "Make money", "The most money per minute from everything you pan."],
   [
@@ -29309,8 +29386,7 @@ function hiddenOn() {
   if ((pageState.must || []).length) o.push("items you must use");
   if (pageState.gear && Object.values(pageState.locks || {}).some(Boolean)) o.push("pieces you keep");
   if ((pageState.lims || []).some((l) => l.min !== "" || l.max !== "")) o.push("stat limits");
-  if (pageState.rNoStr || pageState.rRings || (pageState.rOneTap && pageState.goal !== "onetap"))
-    o.push("rules");
+  if (pageState.rNoStr || pageState.rRings || pageState.rOneTap) o.push("rules");
   if (editOf()) o.push("changed stat weights");
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");
@@ -31043,7 +31119,7 @@ function showResult() {
     \${L.O ? \`<p class="hint">Click a column's name to see that build below. Every column uses the same zone and buffs, so they compare fairly.<\/p>\` : ""}\${pageState.simple ? "<\/details>" : ""}
     \${failsOf(R)}
     \${thinTap(A, sel, currentConfig(), fns)}
-    \${pageState.plain ? \`<p class="hint">This build has no mutations and no museum modifiers. <button type="button" class="lnk" data-plain="0">Show the best case with them<\/button><\/p>\` : pageState.simple ? \`<p class="hint"><b>This is the best case, so don't worry about matching all of it.<\/b> Mutations like Prismatic and museum modifiers like Treasured take a long time to get. The same pieces and minerals work without them, they just give less. <button type="button" class="lnk" data-plain="1">Show it without them<\/button><\/p>\` : ""}
+    \${pageState.plain ? \`<p class="hint">This build has no mutations and no museum modifiers. <button type="button" class="lnk" data-plain="0">Show the best case with them<\/button><\/p>\` : pageState.simple ? \`<p class="hint"><b>This is the best case, so don't worry about matching all of it.<\/b> Mutations like Prismatic and museum modifiers like Perfect take a long time to get. The same pieces and minerals work without them, they just give less. <button type="button" class="lnk" data-plain="1">Show it without them<\/button><\/p>\` : ""}
     \${L.U && !hideOwn ? \`<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="\${L.sel === "owned"}">With what you own<\/button><button type="button" class="chip" data-sel="up" aria-pressed="\${L.sel === "up"}">\${pageState.budget === "few" ? "With upgrades" : escapeHtml(upTo())}<\/button><\/div>\` : ""}
     \${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: currentConfig().ringSlots, stats: usefulOf(), note: rollNote(sel, currentConfig()) }, boostsHTML(sel, currentConfig(), { skip: true, unown: L.sel === "owned" }))}
     <p class="hint">Rings are in order of how much they help this goal, the most important first.<\/p>
@@ -34616,7 +34692,7 @@ document.getElementById("lname").placeholder = "Name this board";
     <div class="tw" id="mods"><\/div>
   <\/section>
 
-  <p class="foot">Last edited 22/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 23/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>// the shared game data (src/data/)
@@ -34701,7 +34777,7 @@ function renderMods() {
     ([, st]) => stat === "All" || st.split(" + ").includes(stat),
   );
   document.getElementById("mods").innerHTML = rows.length
-    ? \`<table><thead><tr><th class="pk" aria-label="Pick"><\/th><th>Modifier<\/th><th>Boosts<\/th>\${R.map((r) => \`<th class="w" style="color:var(--c-\${r.toLowerCase()})">\${r}<\/th>\`).join("")}<th>How to get<\/th><\/tr><\/thead><tbody>\${rows.map(([m, s, k, h]) => \`<tr><td class="pk"><button type="button" class="star" data-mpick="\${m}" aria-pressed="\${pickedMutated.has(m)}" title="\${pickedMutated.has(m) ? "Remove from" : "Add to"} your picks" aria-label="\${pickedMutated.has(m) ? "Unpick" : "Pick"} \${m}">\${pickedMutated.has(m) ? "★" : "☆"}<\/button><\/td><td class="n">\${m}<\/td><td class="s">\${s}<\/td>\${R.map((r) => \`<td class="w">\${f(MUSEUM_RARITY_BONUS[r] * k)}<\/td>\`).join("")}<td class="h">\${h}<\/td><\/tr>\`).join("")}<\/tbody><\/table>\`
+    ? \`<table><thead><tr><th class="pk" aria-label="Pick"><\/th><th>Modifier<\/th><th>Boosts<\/th>\${R.map((r) => \`<th class="w" style="color:var(--c-\${r.toLowerCase()})">\${r}<\/th>\`).join("")}<th>How to get<\/th><\/tr><\/thead><tbody>\${rows.map(([m, s, k, h]) => \`<tr><td class="pk"><button type="button" class="star" data-mpick="\${m}" aria-pressed="\${pickedMutated.has(m)}" title="\${pickedMutated.has(m) ? "Remove from" : "Add to"} your picks" aria-label="\${pickedMutated.has(m) ? "Unpick" : "Pick"} \${m}">\${pickedMutated.has(m) ? "★" : "☆"}<\/button><\/td><td class="n">\${m}<\/td><td class="s">\${s}<\/td>\${R.map((r) => \`<td class="w" data-l="\${r}">\${f(MUSEUM_RARITY_BONUS[r] * k)}<\/td>\`).join("")}<td class="h">\${h}<\/td><\/tr>\`).join("")}<\/tbody><\/table>\`
     : \`<p class="empty" data-lx="l-9a3bf5">You haven't picked any mutations. Turn off “Only my picks” to star some.<\/p>\`;
 }
 const STATS = [
@@ -50919,7 +50995,7 @@ render();
   <\/div>
   <div class="picker" id="picker" hidden><div class="pl"><input id="pkQ" type="search" placeholder="Search…" aria-label="Search items" autocomplete="off" role="combobox" aria-controls="pkList" aria-expanded="true"><div class="pklist" id="pkList" role="listbox"><\/div><\/div><div class="pvp" id="pkPv" aria-live="polite"><\/div><\/div>
 <div class="tip" id="tip" hidden><\/div>
-  <p class="foot">Last edited 22/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 23/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const byId = (id) => document.getElementById(id);
 const GEAR = gameData.gear;
@@ -55017,6 +55093,7 @@ document.addEventListener("click", (e) => {
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   plainMus                   museum minerals without modifiers
+//   tidyMods                   how much of the goal's score may go to have fewer different museum modifiers
 //   modOk(u) -> bool           a museum modifier may be used
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
@@ -55577,8 +55654,19 @@ document.addEventListener("click", (e) => {
           return true;
         }
       };
+      // Treasured and Entombed only come from chests and the Tomb, never from panning, so they're left out, except on a mineral
+      // already in your museum with one, or that comes with nothing else (Feather of Ma'at)
+      const chestMod = (u) => u === "Treasured" || u === "Entombed";
+      const shown = new Set(
+        Object.values(musBoard(setup) || {})
+          .flat()
+          .filter((x) => x && x.m && chestMod(x.u))
+          .map((x) => x.m + "|" + x.u),
+      );
       const modsFor = (n) => {
-        const al = MODN0.filter((u) => u === "None" || okMod(n, u));
+        const a0 = MODN0.filter((u) => u === "None" || okMod(n, u)),
+          a1 = a0.filter((u) => !chestMod(u) || shown.has(n + "|" + u)),
+          al = a1.some((u) => u !== "None") ? a1 : a0;
         return al.filter((u) => u === "None" || !al.some((v) => beats(v, u)));
       };
       MC = {};
@@ -55597,8 +55685,8 @@ document.addEventListener("click", (e) => {
           .forEach((m) => modsFor(m.n).forEach((u) => list.push({ m: m.n, u })));
         MC[r] = list;
         // when no mineral left helps, any mineral of that rarity still brings a modifier
-        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n))).filter((u) =>
-          MODN0.includes(u),
+        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n))).filter(
+          (u) => MODN0.includes(u) && !chestMod(u),
         );
         AM[r] = am.filter((u) => !am.some((v) => beats(v, u))).map((u) => ({ m: "Any", u }));
       });
@@ -56291,6 +56379,52 @@ document.addEventListener("click", (e) => {
     let r0 = ref();
     const same = () => Math.abs(ref() - r0) < (c.anyTol || 1e-9);
     const any = (f.anyParts = { slots: {} });
+    // c.tidyMods: as few different museum modifiers as possible, so there's less to hunt for. Displays move to one main modifier
+    // while that costs next to nothing (all of them together at most c.tidyMods of the goal)
+    if (c.tidyMods && freeMus && !c.musPairs) {
+      const cells = MUSEUM_ORDER.flatMap((r) => (f.museumBoard[r] || []).map((_, i) => [r, i]));
+      const kinds = () => {
+        const n = {};
+        cells.forEach(([r, i]) => {
+          const u = f.museumBoard[r][i].u;
+          if (u && u !== "None") n[u] = (n[u] || 0) + 1;
+        });
+        return Object.keys(n).sort((a, b) => n[b] - n[a]);
+      };
+      const b0 = clone(f.museumBoard);
+      let bestB = null;
+      const n0 = kinds().length;
+      for (const main of n0 > 1 ? kinds() : []) {
+        f.museumBoard = clone(b0);
+        for (;;) {
+          let pick = null,
+            pv = r0 - c.tidyMods;
+          for (const [r, i] of cells) {
+            const a = f.museumBoard[r],
+              o = a[i];
+            if (!o.u || o.u === "None" || o.u === main) continue;
+            for (const p of PL.MC[r].concat(PL.AM[r] || [])) {
+              if (p.u !== main || (p.m !== "Any" && a.some((x, j) => j !== i && x.m === p.m))) continue;
+              a[i] = { m: p.m, u: main };
+              const v = ref();
+              if (v > pv) {
+                pv = v;
+                pick = [r, i, a[i]];
+              }
+            }
+            a[i] = o;
+          }
+          if (!pick) break;
+          f.museumBoard[pick[0]][pick[1]] = pick[2];
+        }
+        const n = kinds().length,
+          v = ref();
+        if (n < n0 && (!bestB || n < bestB.n || (n === bestB.n && v > bestB.v)))
+          bestB = { n, v, b: clone(f.museumBoard) };
+      }
+      f.museumBoard = bestB ? bestB.b : b0;
+      r0 = ref();
+    }
     const needRings = (c.reqs || []).some((r) => r.k === "rings");
     if (c.museum && !lock.museum)
       MUSEUM_ORDER.forEach((r) =>
@@ -60681,7 +60815,7 @@ render();
     <p class="note" id="upd"><\/p><\/section>
   <section><div class="lab" data-lx="l-d51702">Active codes<\/div><div class="cards" id="act"><\/div><\/section>
   <details id="exp"><summary>Expired codes<\/summary><div class="tw"><table class="ex" id="ext"><\/table><\/div><\/details>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 23/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const codesData = gameData.codes || {};
 const activeCodes = codesData["Active Codes"] || { hdr: [], rows: [] },
@@ -60718,7 +60852,12 @@ document.getElementById("act").innerHTML =
     : '<div class="empty">No active codes right now.<\/div>';
 document.getElementById("ext").innerHTML =
   \`<tr>\${expiredCodes.hdr.map((h) => \`<th>\${escapeHtml(cleanHeader(h))}<\/th>\`).join("")}<\/tr>\` +
-  expiredCodes.rows.map((r) => \`<tr>\${r.map((c) => \`<td>\${escapeHtml(c)}<\/td>\`).join("")}<\/tr>\`).join("");
+  expiredCodes.rows
+    .map(
+      (r) =>
+        \`<tr>\${r.map((c, i) => \`<td\${/^[-–—]?$/.test(String(c).trim()) ? ' class="no"' : ""} data-l="\${escapeHtml(cleanHeader(expiredCodes.hdr[i]))}">\${escapeHtml(c)}<\/td>\`).join("")}<\/tr>\`,
+    )
+    .join("");
 document.getElementById("exp").querySelector("summary").textContent =
   \`Expired codes (\${expiredCodes.rows.length})\`;
 function toast(t) {
@@ -70803,7 +70942,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1040<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1041<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

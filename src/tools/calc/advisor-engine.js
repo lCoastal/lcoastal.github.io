@@ -17,6 +17,7 @@
 //   museum: true|false, musPairs: {rarity:[{m,u}]} (only these), musAvail(m) -> bool
 //   reqs [{k:"stat",s,min,max} | {k:"onetap",noStr} | {k:"tough",v} | {k:"must",n} | {k:"rings",n}]
 //   plainMus                   museum minerals without modifiers
+//   tidyMods                   how much of the goal's score may go to have fewer different museum modifiers
 //   modOk(u) -> bool           a museum modifier may be used
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
@@ -577,8 +578,19 @@
           return true;
         }
       };
+      // Treasured and Entombed only come from chests and the Tomb, never from panning, so they're left out, except on a mineral
+      // already in your museum with one, or that comes with nothing else (Feather of Ma'at)
+      const chestMod = (u) => u === "Treasured" || u === "Entombed";
+      const shown = new Set(
+        Object.values(musBoard(setup) || {})
+          .flat()
+          .filter((x) => x && x.m && chestMod(x.u))
+          .map((x) => x.m + "|" + x.u),
+      );
       const modsFor = (n) => {
-        const al = MODN0.filter((u) => u === "None" || okMod(n, u));
+        const a0 = MODN0.filter((u) => u === "None" || okMod(n, u)),
+          a1 = a0.filter((u) => !chestMod(u) || shown.has(n + "|" + u)),
+          al = a1.some((u) => u !== "None") ? a1 : a0;
         return al.filter((u) => u === "None" || !al.some((v) => beats(v, u)));
       };
       MC = {};
@@ -597,8 +609,8 @@
           .forEach((m) => modsFor(m.n).forEach((u) => list.push({ m: m.n, u })));
         MC[r] = list;
         // when no mineral left helps, any mineral of that rarity still brings a modifier
-        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n))).filter((u) =>
-          MODN0.includes(u),
+        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n))).filter(
+          (u) => MODN0.includes(u) && !chestMod(u),
         );
         AM[r] = am.filter((u) => !am.some((v) => beats(v, u))).map((u) => ({ m: "Any", u }));
       });
@@ -1291,6 +1303,52 @@
     let r0 = ref();
     const same = () => Math.abs(ref() - r0) < (c.anyTol || 1e-9);
     const any = (f.anyParts = { slots: {} });
+    // c.tidyMods: as few different museum modifiers as possible, so there's less to hunt for. Displays move to one main modifier
+    // while that costs next to nothing (all of them together at most c.tidyMods of the goal)
+    if (c.tidyMods && freeMus && !c.musPairs) {
+      const cells = MUSEUM_ORDER.flatMap((r) => (f.museumBoard[r] || []).map((_, i) => [r, i]));
+      const kinds = () => {
+        const n = {};
+        cells.forEach(([r, i]) => {
+          const u = f.museumBoard[r][i].u;
+          if (u && u !== "None") n[u] = (n[u] || 0) + 1;
+        });
+        return Object.keys(n).sort((a, b) => n[b] - n[a]);
+      };
+      const b0 = clone(f.museumBoard);
+      let bestB = null;
+      const n0 = kinds().length;
+      for (const main of n0 > 1 ? kinds() : []) {
+        f.museumBoard = clone(b0);
+        for (;;) {
+          let pick = null,
+            pv = r0 - c.tidyMods;
+          for (const [r, i] of cells) {
+            const a = f.museumBoard[r],
+              o = a[i];
+            if (!o.u || o.u === "None" || o.u === main) continue;
+            for (const p of PL.MC[r].concat(PL.AM[r] || [])) {
+              if (p.u !== main || (p.m !== "Any" && a.some((x, j) => j !== i && x.m === p.m))) continue;
+              a[i] = { m: p.m, u: main };
+              const v = ref();
+              if (v > pv) {
+                pv = v;
+                pick = [r, i, a[i]];
+              }
+            }
+            a[i] = o;
+          }
+          if (!pick) break;
+          f.museumBoard[pick[0]][pick[1]] = pick[2];
+        }
+        const n = kinds().length,
+          v = ref();
+        if (n < n0 && (!bestB || n < bestB.n || (n === bestB.n && v > bestB.v)))
+          bestB = { n, v, b: clone(f.museumBoard) };
+      }
+      f.museumBoard = bestB ? bestB.b : b0;
+      r0 = ref();
+    }
     const needRings = (c.reqs || []).some((r) => r.k === "rings");
     if (c.museum && !lock.museum)
       MUSEUM_ORDER.forEach((r) =>
