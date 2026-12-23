@@ -208,7 +208,7 @@ const equipValue = (s, l, q, mult) => {
 const ROLLING_TRINKETS = { "Beach Umbrella": 1, "Mass Reactor": 1 };
 function trinketLuck(n, cap, mb, max) {
   const c = Math.max(0, cap),
-    k = max ? 2.5 * Math.sqrt(c) : panItems(c),
+    k = max ? Math.floor(2.5 * Math.sqrt(c)) : panItems(c),
     pm = ptAnyMod(mb);
   return { n: k, pm, luck: n === "Beach Umbrella" ? 25 * k * pm : Math.max(0, 25 * (k - 20)) };
 }

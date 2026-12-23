@@ -87,7 +87,7 @@
       n = panItems(c),
       per = 1 - Math.pow(1 - q, n);
     $("capOut").innerHTML =
-      `Between <b>${Math.round(0.5 * Math.sqrt(c))}</b> and <b>${Math.round(2.5 * Math.sqrt(c))}</b> minerals per pan, <b>${n.toFixed(1)}</b> on average, so a ${p(q)} chance per mineral comes up in <b>${p(per)}</b> of pans (${oneIn(per)}).`;
+      `Between <b>${Math.max(1, Math.floor(0.5 * Math.sqrt(c)))}</b> and <b>${Math.max(1, Math.floor(2.5 * Math.sqrt(c)))}</b> minerals per pan, <b>${n.toFixed(1)}</b> on average, so a ${p(q)} chance per mineral comes up in <b>${p(per)}</b> of pans (${oneIn(per)}).`;
     {
       const g = (x) => panItems(x + 1000) / panItems(x) - 1,
         L2 = Math.max(1, +S.luck || 1);

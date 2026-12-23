@@ -39350,7 +39350,7 @@ render();
       <h3>The formula<\/h3>
       <div class="row"><span>Chance per pan<\/span><code>about chance per mineral × minerals per pan<\/code><\/div>
     <\/div><\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 23/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// luck events and autopan, shared by the luck tools: the luck you type is multiplied by these
 let luckMultipliers = { ev: 1, auto: false };
@@ -39490,7 +39490,7 @@ function shares(loc, L) {
         0.4924 * f(lo, hi, Math.max(1, 1.74153 * L))) /
         sn) *
       rareBand(tot / x.p);
-    return { ...x, base: x.p / tot, eff: q };
+    return { ...x, base: x.p / tot, eff: Math.min(1, q) };
   });
 }
 const perPan = () => panItems(pageState.cap);
@@ -41570,7 +41570,7 @@ window.ptYouChanged = () => window.ptRefresh();
     <div class="inputs"><label class="fld"><span class="lab">Minerals per pan<\/span><input type="number" id="want" min="1" inputmode="numeric" placeholder="e.g. 200"><\/label><\/div>
     <div class="big" id="need"><\/div>
   <\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 23/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(() => {
   const $ = (id) => document.getElementById(id);
@@ -41603,9 +41603,9 @@ window.ptYouChanged = () => window.ptRefresh();
     },
     "Estimates from a fitted model, so actual results can differ.",
   );
-  // fewest = ½√C, average = shared panItems (the game's formula), most = 2.5√C; the spread at your capacity comes from panSizeCdf
+  // fewest = ½√C and most = 2.5√C, both rounded down like in the game, average = shared panItems (the game's formula); the spread at your capacity comes from panSizeCdf
   const lo = (C) => Math.floor(0.5 * Math.sqrt(C)),
-    hi = (C) => 2.5 * Math.sqrt(C);
+    hi = (C) => Math.max(1, Math.floor(2.5 * Math.sqrt(C) + 1e-9));
   // how common each pan size is: share of logged full pans (14,306 pans, capacity 5,600-10,500) by minerals ÷ √capacity,
   // in steps of 0.05 starting at 0.45. Turned back into mineral counts for the capacity you type.
   const SHAPE = [
@@ -41629,7 +41629,7 @@ window.ptYouChanged = () => window.ptRefresh();
   function dist(C, n) {
     const r = Math.sqrt(C),
       a = lo(C),
-      b = Math.round(hi(C)),
+      b = hi(C),
       step = Math.max(1, Math.ceil((b - a + 1) / (n || 14))),
       rows = [];
     for (let s = a; s <= b; s += step) {
@@ -41836,7 +41836,7 @@ window.ptYouChanged = () => window.ptRefresh();
       $("sum").innerHTML =
         tile("Fewest", n0(a), "½ × √capacity, rounded down") +
         tile("Average", formatNumber(m, 1), "what you get over many pans", "avg") +
-        tile("Most", n0(b), "about 2.5 × √capacity");
+        tile("Most", n0(b), "2.5 × √capacity, rounded down");
       const x = (v) => (((v - a) / (b - a)) * 100).toFixed(1);
       $("range").innerHTML =
         \`<div class="track"><\/div><div class="mk" data-lx="l-27fc51"><\/div><div class="mk" style="left:\${x(m)}%"><\/div><div class="mk" data-lx="l-7f0142"><\/div>
@@ -41846,7 +41846,7 @@ window.ptYouChanged = () => window.ptRefresh();
     const n = +S.want || 0;
     if (n > 0) {
       let lo2 = 1,
-        hi2 = 1e9;
+        hi2 = Math.max(1e9, 4 * n * n);
       for (let i = 0; i < 100; i++) {
         const m = (lo2 + hi2) / 2;
         if (panItems(m) < n) lo2 = m;
@@ -51207,7 +51207,7 @@ const equipValue = (s, l, q, mult) => {
 const ROLLING_TRINKETS = { "Beach Umbrella": 1, "Mass Reactor": 1 };
 function trinketLuck(n, cap, mb, max) {
   const c = Math.max(0, cap),
-    k = max ? 2.5 * Math.sqrt(c) : panItems(c),
+    k = max ? Math.floor(2.5 * Math.sqrt(c)) : panItems(c),
     pm = ptAnyMod(mb);
   return { n: k, pm, luck: n === "Beach Umbrella" ? 25 * k * pm : Math.max(0, 25 * (k - 20)) };
 }
@@ -57950,7 +57950,7 @@ render();
     <\/ul>
   <\/section>
 
-  <p class="foot">Last edited 22/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 23/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(() => {
   const $ = (id) => document.getElementById(id);
@@ -58041,7 +58041,7 @@ render();
       n = panItems(c),
       per = 1 - Math.pow(1 - q, n);
     $("capOut").innerHTML =
-      \`Between <b>\${Math.round(0.5 * Math.sqrt(c))}<\/b> and <b>\${Math.round(2.5 * Math.sqrt(c))}<\/b> minerals per pan, <b>\${n.toFixed(1)}<\/b> on average, so a \${p(q)} chance per mineral comes up in <b>\${p(per)}<\/b> of pans (\${oneIn(per)}).\`;
+      \`Between <b>\${Math.max(1, Math.floor(0.5 * Math.sqrt(c)))}<\/b> and <b>\${Math.max(1, Math.floor(2.5 * Math.sqrt(c)))}<\/b> minerals per pan, <b>\${n.toFixed(1)}<\/b> on average, so a \${p(q)} chance per mineral comes up in <b>\${p(per)}<\/b> of pans (\${oneIn(per)}).\`;
     {
       const g = (x) => panItems(x + 1000) / panItems(x) - 1,
         L2 = Math.max(1, +S.luck || 1);
@@ -70942,7 +70942,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1041<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1042<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

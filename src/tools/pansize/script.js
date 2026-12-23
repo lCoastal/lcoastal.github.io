@@ -29,9 +29,9 @@
     },
     "Estimates from a fitted model, so actual results can differ.",
   );
-  // fewest = ½√C, average = shared panItems (the game's formula), most = 2.5√C; the spread at your capacity comes from panSizeCdf
+  // fewest = ½√C and most = 2.5√C, both rounded down like in the game, average = shared panItems (the game's formula); the spread at your capacity comes from panSizeCdf
   const lo = (C) => Math.floor(0.5 * Math.sqrt(C)),
-    hi = (C) => 2.5 * Math.sqrt(C);
+    hi = (C) => Math.max(1, Math.floor(2.5 * Math.sqrt(C) + 1e-9));
   // how common each pan size is: share of logged full pans (14,306 pans, capacity 5,600-10,500) by minerals ÷ √capacity,
   // in steps of 0.05 starting at 0.45. Turned back into mineral counts for the capacity you type.
   const SHAPE = [
@@ -55,7 +55,7 @@
   function dist(C, n) {
     const r = Math.sqrt(C),
       a = lo(C),
-      b = Math.round(hi(C)),
+      b = hi(C),
       step = Math.max(1, Math.ceil((b - a + 1) / (n || 14))),
       rows = [];
     for (let s = a; s <= b; s += step) {
@@ -262,7 +262,7 @@
       $("sum").innerHTML =
         tile("Fewest", n0(a), "½ × √capacity, rounded down") +
         tile("Average", formatNumber(m, 1), "what you get over many pans", "avg") +
-        tile("Most", n0(b), "about 2.5 × √capacity");
+        tile("Most", n0(b), "2.5 × √capacity, rounded down");
       const x = (v) => (((v - a) / (b - a)) * 100).toFixed(1);
       $("range").innerHTML =
         `<div class="track"></div><div class="mk" data-lx="l-27fc51"></div><div class="mk" style="left:${x(m)}%"></div><div class="mk" data-lx="l-7f0142"></div>
@@ -272,7 +272,7 @@
     const n = +S.want || 0;
     if (n > 0) {
       let lo2 = 1,
-        hi2 = 1e9;
+        hi2 = Math.max(1e9, 4 * n * n);
       for (let i = 0; i < 100; i++) {
         const m = (lo2 + hi2) / 2;
         if (panItems(m) < n) lo2 = m;

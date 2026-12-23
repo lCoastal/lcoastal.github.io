@@ -136,7 +136,7 @@ function shares(loc, L) {
         0.4924 * f(lo, hi, Math.max(1, 1.74153 * L))) /
         sn) *
       rareBand(tot / x.p);
-    return { ...x, base: x.p / tot, eff: q };
+    return { ...x, base: x.p / tot, eff: Math.min(1, q) };
   });
 }
 const perPan = () => panItems(pageState.cap);
