@@ -479,7 +479,12 @@ function ptExportKit() {
       root = document.documentElement;
     var theme = root.getAttribute("data-theme");
     if (!theme) theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    var css = (document.querySelector("style[data-site]") || {}).textContent || "";
+    // the site's styles plus the tool's own, so the picture looks like the page
+    var css = Array.from(document.querySelectorAll("head style"))
+      .map(function (s) {
+        return s.textContent;
+      })
+      .join("\n");
     var f = document.createElement("iframe");
     f.setAttribute("aria-hidden", "true");
     f.setAttribute("tabindex", "-1");
