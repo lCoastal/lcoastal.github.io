@@ -160,20 +160,30 @@ What rolls really **give**: one check for getting anything at all, 1 − 0.75^n,
 P(mutation) = (1 − 0.75^n) × (F^n − F_before^n)
 
 - **Community test**, 7,978 rolls with 1 to 20 catalysts, no event: chi² 119 on 105 degrees of freedom for this rule, over 6,000 for the shown odds. Granite ranks above Overclocked.
-- **Our rolls**, 24/12/26, Gold Ring with plain gold: 15 rolls of 8 without the event, 1 of 8 and 45 of 12 with it. All 61 together:
+- **Our rolls**, 24/12/26, Gold Ring with plain gold, 138 without the event and 86 with it. This rule fits at every size (p 0.51 on all 224 together), the shown odds at none (p 0.01 or less at each):
+
+| Catalysts | Rolls | Event | Prismatic got | This rule | Shown odds |
+|---|---|---|---|---|---|
+| 3 | 60 | none | 0 | 2.3 | 1.0 |
+| 5 | 80 | 40 of 80 | 10 | 6.2 | 2.1 |
+| 8 | 16 | 1 of 16 | 2 | 2.4 | 0.7 |
+| 12 | 45 | all | 10 | 9.6 | 2.7 |
+| 40 | 20 | none | 11 | 11.9 | 4.0 |
+
+One roll each of 1, 2 and 33 is only in the table below. All 224 together:
 
 | | Got | This rule | Shown odds |
 |---|---|---|---|
-| Prismatic | 12 | 12.0 | 3.4 |
-| Granite | 13 | 19.1 | 7.0 |
-| Overclocked | 17 | 11.5 | 6.2 |
-| Festive | 9 | 7.0 | 6.9 |
-| Diamond | 5 | 5.7 | 8.7 |
-| Gold | 1 | 2.5 | 13.1 |
-| Silver | 0 | 0.1 | 12.6 |
-| None | 4 | 3.0 | 3.0 |
+| Prismatic | 34 | 32.9 | 10.7 |
+| Granite | 37 | 43.6 | 20.5 |
+| Overclocked | 35 | 26.7 | 16.8 |
+| Festive | 14 | 13.2 | 10.2 |
+| Diamond | 26 | 25.1 | 24.7 |
+| Gold | 20 | 24.9 | 38.4 |
+| Silver | 12 | 9.1 | 54.1 |
+| None | 46 | 48.6 | 48.6 |
 
-Cheapest roll size per hit, no event: Prismatic 12 catalysts (52 on average), Granite or better 8 (20), Overclocked or better 6 (14), Diamond or better 5 (9). Splitting a pile into even rolls gives the most hits; checked against every possible split up to 400 catalysts. One roll with everything has a slightly higher chance of a single hit but uses the whole pile. Above 20 catalysts nothing is tested.
+Cheapest roll size per hit, no event: Prismatic 12 catalysts (52 on average), Granite or better 8 (20), Overclocked or better 6 (14), Diamond or better 5 (9). Splitting a pile into even rolls gives the most hits; checked against every possible split up to 400 catalysts. One roll with everything has a slightly higher chance of a single hit but uses the whole pile. Above 40 catalysts nothing is tested.
 
 The Catalyst calculator in the Mutations tool uses this rule. The table above it still shows the forge's own odds.
 
