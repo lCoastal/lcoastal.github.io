@@ -47,7 +47,7 @@ const PT_RESET = {
   museumopt: { keys: ["mo-s"] },
   quests: { keys: ["pq-f"], what: "filters (your ticked quests stay)" },
   items: { keys: ["pi-cur", "pi-hidetm", "pi-tab"] },
-  mutations: { keys: ["pmu-catf", "pmu-hide", "pmu-ofmt", "pmu-pan", "pmu-tab"] },
+  mutations: { keys: ["pmu-catf", "pmu-hide", "pmu-ofmt", "pmu-pan", "pmu-planev", "pmu-plann", "pmu-plant", "pmu-tab"] },
   equipment: { keys: ["pe-f"] },
   mechanics: { keys: ["pmc-s"] },
   calc: {

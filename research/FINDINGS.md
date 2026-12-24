@@ -151,7 +151,31 @@ Within about 10% everywhere (3.1M modified minerals at 1,917%). Lunar can't be c
 
 ## Gear mutations
 
-The toolkit shows the odds the game displays. A community test (111 to 888 crafts per ore count) shows those are off once you use several ores. The chance of no mutation matches, but results lean to the better mutations. At 10 ores: Prismatic 14.9% (game says 5.4%), Granite 31.7% (10%), Gold 7.9% (26%), Silver 0.1% (25%). Full table: [community/2026-11-25_tests.md](community/2026-11-25_tests.md#gear-mutation-odds-by-ore-used). Not in the toolkit yet.
+The toolkit shows the odds the game displays. A community test (111 to 888 crafts per ore count) shows those are off once you use several ores. The chance of no mutation matches, but results lean to the better mutations. At 10 ores: Prismatic 14.9% (game says 5.4%), Granite 31.7% (10%), Gold 7.9% (26%), Silver 0.1% (25%). Full table: [community/2026-11-25_tests.md](community/2026-11-25_tests.md#gear-mutation-odds-by-ore-used).
+
+What the forge **shows** for n catalysts: each one has a 25% chance to roll a mutation (weights Silver 50, Gold 20, Diamond 9, Overclocked 4.5, Granite 4.5, Prismatic 2, plus Festive 7.5 between Diamond and Overclocked while its event runs) and the best one is kept. That matches every number on the forge screen from 1 to 200 catalysts.
+
+What rolls really **give**: one check for getting anything at all, 1 − 0.75^n, and if it passes, the best of all n catalysts counts. With F the summed weights up to and including a mutation, divided by the total (90, or 97.5 with the event):
+
+P(mutation) = (1 − 0.75^n) × (F^n − F_before^n)
+
+- **Community test**, 7,978 rolls with 1 to 20 catalysts, no event: chi² 119 on 105 degrees of freedom for this rule, over 6,000 for the shown odds. Granite ranks above Overclocked.
+- **Our rolls**, 24/12/26, Gold Ring with plain gold: 15 rolls of 8 without the event, 1 of 8 and 45 of 12 with it. All 61 together:
+
+| | Got | This rule | Shown odds |
+|---|---|---|---|
+| Prismatic | 12 | 12.0 | 3.4 |
+| Granite | 13 | 19.1 | 7.0 |
+| Overclocked | 17 | 11.5 | 6.2 |
+| Festive | 9 | 7.0 | 6.9 |
+| Diamond | 5 | 5.7 | 8.7 |
+| Gold | 1 | 2.5 | 13.1 |
+| Silver | 0 | 0.1 | 12.6 |
+| None | 4 | 3.0 | 3.0 |
+
+Cheapest roll size per hit, no event: Prismatic 12 catalysts (52 on average), Granite or better 8 (20), Overclocked or better 6 (14), Diamond or better 5 (9). Splitting a pile into even rolls gives the most hits; checked against every possible split up to 400 catalysts. One roll with everything has a slightly higher chance of a single hit but uses the whole pile. Above 20 catalysts nothing is tested.
+
+The Catalyst calculator in the Mutations tool uses this rule. The table above it still shows the forge's own odds.
 
 ## Dig and shake speed
 
@@ -182,7 +206,7 @@ Raw numbers: [community/2026-11-25_tests.md](community/2026-11-25_tests.md).
 | Dig time, 143.9·DigSpd^−0.9324 | Yes, 159% to 603% |
 | Shakes per second | Yes, except 200% |
 | Modifier Boost | No: the toolkit is too low at high boost |
-| Gear mutation odds | No: the in-game odds the toolkit shows are wrong |
+| Gear mutation odds | Yes for the Catalyst calculator. The forge's own odds, still shown in the table, are too low for good mutations |
 
 ## Open questions
 

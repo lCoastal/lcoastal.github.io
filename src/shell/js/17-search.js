@@ -127,6 +127,14 @@ addEntry(
   () => show("catalysts"),
   "mutation forge material reroll list what which",
 );
+addEntry(
+  "Catalyst calculator",
+  "Catalyst",
+  "How many catalysts to use per roll for the mutation you want",
+  "",
+  () => callTool("mutations", "ptCatPlan"),
+  "mutation forge reroll best optimal split prismatic granite overclocked how many",
+);
 ((gameData.ench || {}).muts || []).forEach((m) => {
   if (m.cat)
     addEntry(m.cat, "Catalyst", "Gives equipment the " + m.n + " mutation", ptIcon("Relic", m.cat), () =>

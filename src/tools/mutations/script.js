@@ -157,6 +157,127 @@ byId("chance").addEventListener("input", (e) => {
 byId("chance").addEventListener("change", (e) => {
   if (e.target.id === "custN") e.target.value = customRolls;
 });
+// best way to use a pile of catalysts. Real rolls don't follow the odds the forge shows: there is one check for getting
+// anything at all (1 - 0.75^n), and if it passes the best of all n catalysts counts (research/FINDINGS.md, Gear mutations).
+// Festive is only in the list while its event runs.
+const PLAN_ORDER = [
+  ["Silver", 50],
+  ["Gold", 20],
+  ["Diamond", 9],
+  ["Festive", 7.5],
+  ["Overclocked", 4.5],
+  ["Granite", 4.5],
+  ["Prismatic", 2],
+];
+const planTargets = () => ["Prismatic", "Granite", "Overclocked", ...(planEvent ? ["Festive"] : []), "Diamond"];
+// chance that one roll with n catalysts gives the wanted mutation or a better one
+function hitChance(n, want) {
+  let below = 0;
+  for (const [k, w] of PLAN_ORDER) {
+    if (k === want) break;
+    if (k !== "Festive" || planEvent) below += w / (planEvent ? 97.5 : 90);
+  }
+  return (1 - Math.pow(0.75, n)) * (1 - Math.pow(below, n));
+}
+// total catalysts split as evenly as possible over a number of rolls, bigger rolls first
+const evenRolls = (total, rolls) =>
+  Array.from({ length: rolls }, (_, i) => Math.floor(total / rolls) + (i < total % rolls ? 1 : 0));
+function rollPlan(total, want) {
+  let best = null;
+  for (let r = 1; r <= total; r++) {
+    if (best && total / r < 3) break;
+    const size = Math.floor(total / r),
+      more = total % r,
+      hits = more * hitChance(size + 1, want) + (r - more) * hitChance(size, want);
+    if (!best || hits > best.hits + 1e-9) best = { rolls: r, hits };
+  }
+  best.sizes = evenRolls(total, best.rolls);
+  let miss = 1,
+    used = 0;
+  best.sizes.forEach((n) => {
+    used += miss * n;
+    miss *= 1 - hitChance(n, want);
+  });
+  return { ...best, chance: 1 - miss, used };
+}
+let planTotal = 100,
+  planWant = "Prismatic",
+  planEvent = false;
+try {
+  planEvent = localStorage.getItem("pmu-planev") === "1";
+  planTotal = Math.max(1, Math.min(9999, parseInt(localStorage.getItem("pmu-plann")) || 100));
+  if (planTargets().includes(localStorage.getItem("pmu-plant"))) planWant = localStorage.getItem("pmu-plant");
+} catch (e) {}
+const planPercent = (c) => (c > 0.9995 ? "over 99.9%" : +(c * 100).toFixed(1) + "%");
+const rollCount = (n) => `${n} roll${n === 1 ? "" : "s"}`;
+function planView() {
+  const p = rollPlan(planTotal, planWant),
+    big = p.sizes[0],
+    small = p.sizes[p.sizes.length - 1],
+    bigs = p.sizes.filter((n) => n === big).length,
+    one = p.sizes.length === 1;
+  const split = one
+    ? `1 roll with all ${planTotal}`
+    : big === small
+      ? `${rollCount(p.sizes.length)} of ${big}`
+      : `${rollCount(bigs)} of ${big}, then ${p.sizes.length - bigs} of ${small}`;
+  const name = planWant + (planWant === "Prismatic" ? "" : " or better");
+  const row = (label, chance, used) =>
+    `<tr><td class="nm">${label}</td><td class="r">${planPercent(chance)}</td><td class="r">${used}</td></tr>`;
+  byId("planOut").innerHTML =
+    `<p class="planbig"><b>${split}</b>${one ? "" : `<span>Stop as soon as you get ${name}. If a roll is worse, press Keep Previous.</span>`}</p>` +
+    `<div class="tw"><table class="t"><thead><tr><th></th><th class="r">Chance</th><th class="r">Used on average</th></tr></thead><tbody>${
+      one
+        ? row("One roll", p.chance, formatNumber(planTotal, 0))
+        : row("Split like this", p.chance, formatNumber(Math.round(p.used), 0)) +
+          row("All in one roll", hitChance(planTotal, planWant), formatNumber(planTotal, 0))
+    }</tbody></table></div>` +
+    (one
+      ? ""
+      : `<p class="muted" data-lx="l-3e65a2">Doing several items? Use the same roll sizes and move on after each hit. ${formatNumber(planTotal, 0)} catalysts get you about ${formatNumber(p.hits, 1)} on average.</p>`);
+}
+function planOptions() {
+  if (!planTargets().includes(planWant)) planWant = "Overclocked";
+  byId("planT").innerHTML = planTargets()
+    .map((t) => `<option value="${t}">${t}${t === "Prismatic" ? "" : " or better"}</option>`)
+    .join("");
+  byId("planT").value = planWant;
+}
+planOptions();
+byId("planN").value = planTotal;
+byId("planEv").checked = planEvent;
+function planSave() {
+  try {
+    localStorage.setItem("pmu-plann", String(planTotal));
+    localStorage.setItem("pmu-plant", planWant);
+    localStorage.setItem("pmu-planev", planEvent ? "1" : "0");
+  } catch (e) {}
+  planView();
+}
+byId("planN").oninput = (e) => {
+  const v = parseInt(e.target.value);
+  if (!(v >= 1)) return;
+  planTotal = Math.min(9999, v);
+  planSave();
+};
+byId("planN").onchange = (e) => (e.target.value = planTotal);
+byId("planT").onchange = (e) => {
+  planWant = e.target.value;
+  planSave();
+};
+byId("planEv").onchange = (e) => {
+  planEvent = e.target.checked;
+  planOptions();
+  planSave();
+};
+planView();
+// opened from the search
+window.ptCatPlan = () => {
+  window.ptOpenTab("mut");
+  const go = () => byId("planCard").scrollIntoView({ block: "start" });
+  requestAnimationFrame(go);
+  setTimeout(go, 250);
+};
 // catalyst list: search + slot, item rarity, catalyst, catalyst rarity filters; kept per browser
 const RARITY_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic", "Ascended"],
   RARITY_HEX = {

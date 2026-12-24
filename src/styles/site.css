@@ -14650,6 +14650,19 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   border-left:2px solid var(--accent);
   font-weight:700;
 }
+:where(:root[data-tool="mutations"]) #planN {
+  width:96px;
+}
+:where(:root[data-tool="mutations"]) .planbig {
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  margin:14px 0 10px;
+}
+:where(:root[data-tool="mutations"]) .planbig b {
+  font-size:1.35rem;
+  line-height:1.25;
+}
 
 /* ==== Tool: equipment =============================================
     */

@@ -14677,6 +14677,19 @@
     border-left:2px solid var(--accent);
     font-weight:700;
   }
+  :where(:root[data-tool="mutations"]) #planN {
+    width:96px;
+  }
+  :where(:root[data-tool="mutations"]) .planbig {
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    margin:14px 0 10px;
+  }
+  :where(:root[data-tool="mutations"]) .planbig b {
+    font-size:1.35rem;
+    line-height:1.25;
+  }
 
   /* ==== Tool: equipment =============================================
       */
@@ -49421,6 +49434,10 @@ render();
   <section id="p-mut" role="tabpanel" aria-labelledby="tab-mut" data-lx="l-flex-col-g14">
     <div class="card"><div class="top"><h2>What each mutation does<\/h2><button type="button" class="btn" id="imgMut">Save as image<\/button><\/div><p class="muted" data-lx="l-6cacdb">A mutation multiplies every stat on the item. Some also add a flat bonus on top. Each item can only have one mutation, and it's kept when you reforge or merge to 6★.<\/p><div class="mcards" id="mcards"><\/div><\/div>
     <div class="card"><h2>Chance per roll at the Mutation Forge<\/h2><p class="muted" data-lx="l-6cacdb">The forge at Frozen Peak rerolls the mutation using the item's catalyst. Putting in more catalysts makes the better mutations more likely. These are the odds without any event running. Type any number in the Custom column to see the odds for that many catalysts.<\/p><div class="tw"><table class="t heat" id="chance"><\/table><\/div><p class="muted" data-lx="l-3e65a2">A Diamond, Festive or Prismatic Catalyst applies that mutation directly, and a Scarab Catalyst applies Sunforged.<\/p><\/div>
+    <div class="card" id="planCard"><h2>Best way to use your catalysts<\/h2>
+      <div class="tool"><label class="lab" for="planN">Catalysts you have<\/label><input type="number" id="planN" min="1" max="9999" step="1" inputmode="numeric"><label class="lab" for="planT">You want<\/label><select id="planT"><\/select><label class="ck"><input type="checkbox" id="planEv"> Festive event is on<\/label><\/div>
+      <div id="planOut" aria-live="polite"><\/div>
+      <p class="muted" data-lx="l-3e65a2">The table above is what the forge shows, but the good mutations really come up more often. These chances fit 8,039 real rolls with 1 to 20 catalysts. Bigger rolls are worked out from the same rule.<\/p><\/div>
     <div class="card" id="catCard"><div class="top"><h2>Which catalyst each item needs<\/h2><button type="button" class="btn" id="imgCat">Save as image<\/button><\/div>
       <div class="tool"><input type="search" id="catQ" placeholder="Search equipment or catalyst…" aria-label="Search catalysts" autocomplete="off"><select id="catM" aria-label="Catalyst"><\/select><select id="catS" aria-label="Sort by"><option value="er">Sort: item rarity<\/option><option value="en">Sort: item name<\/option><option value="cn">Sort: catalyst<\/option><\/select><\/div>
       <div class="cfr"><span class="lab">Slot<\/span><span class="chips" id="catSlot"><\/span><\/div>
@@ -49443,7 +49460,7 @@ render();
       <div class="hidl" id="shHid"><\/div>
       <div class="tw"><table class="t cards" id="shovels"><\/table><\/div><\/div>
   <\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 24/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const byId = (id) => document.getElementById(id);
 const enchData = gameData.ench || { pan: [], shovel: [], muts: [], chances: {}, cat: {} };
@@ -49604,6 +49621,127 @@ byId("chance").addEventListener("input", (e) => {
 byId("chance").addEventListener("change", (e) => {
   if (e.target.id === "custN") e.target.value = customRolls;
 });
+// best way to use a pile of catalysts. Real rolls don't follow the odds the forge shows: there is one check for getting
+// anything at all (1 - 0.75^n), and if it passes the best of all n catalysts counts (research/FINDINGS.md, Gear mutations).
+// Festive is only in the list while its event runs.
+const PLAN_ORDER = [
+  ["Silver", 50],
+  ["Gold", 20],
+  ["Diamond", 9],
+  ["Festive", 7.5],
+  ["Overclocked", 4.5],
+  ["Granite", 4.5],
+  ["Prismatic", 2],
+];
+const planTargets = () => ["Prismatic", "Granite", "Overclocked", ...(planEvent ? ["Festive"] : []), "Diamond"];
+// chance that one roll with n catalysts gives the wanted mutation or a better one
+function hitChance(n, want) {
+  let below = 0;
+  for (const [k, w] of PLAN_ORDER) {
+    if (k === want) break;
+    if (k !== "Festive" || planEvent) below += w / (planEvent ? 97.5 : 90);
+  }
+  return (1 - Math.pow(0.75, n)) * (1 - Math.pow(below, n));
+}
+// total catalysts split as evenly as possible over a number of rolls, bigger rolls first
+const evenRolls = (total, rolls) =>
+  Array.from({ length: rolls }, (_, i) => Math.floor(total / rolls) + (i < total % rolls ? 1 : 0));
+function rollPlan(total, want) {
+  let best = null;
+  for (let r = 1; r <= total; r++) {
+    if (best && total / r < 3) break;
+    const size = Math.floor(total / r),
+      more = total % r,
+      hits = more * hitChance(size + 1, want) + (r - more) * hitChance(size, want);
+    if (!best || hits > best.hits + 1e-9) best = { rolls: r, hits };
+  }
+  best.sizes = evenRolls(total, best.rolls);
+  let miss = 1,
+    used = 0;
+  best.sizes.forEach((n) => {
+    used += miss * n;
+    miss *= 1 - hitChance(n, want);
+  });
+  return { ...best, chance: 1 - miss, used };
+}
+let planTotal = 100,
+  planWant = "Prismatic",
+  planEvent = false;
+try {
+  planEvent = localStorage.getItem("pmu-planev") === "1";
+  planTotal = Math.max(1, Math.min(9999, parseInt(localStorage.getItem("pmu-plann")) || 100));
+  if (planTargets().includes(localStorage.getItem("pmu-plant"))) planWant = localStorage.getItem("pmu-plant");
+} catch (e) {}
+const planPercent = (c) => (c > 0.9995 ? "over 99.9%" : +(c * 100).toFixed(1) + "%");
+const rollCount = (n) => \`\${n} roll\${n === 1 ? "" : "s"}\`;
+function planView() {
+  const p = rollPlan(planTotal, planWant),
+    big = p.sizes[0],
+    small = p.sizes[p.sizes.length - 1],
+    bigs = p.sizes.filter((n) => n === big).length,
+    one = p.sizes.length === 1;
+  const split = one
+    ? \`1 roll with all \${planTotal}\`
+    : big === small
+      ? \`\${rollCount(p.sizes.length)} of \${big}\`
+      : \`\${rollCount(bigs)} of \${big}, then \${p.sizes.length - bigs} of \${small}\`;
+  const name = planWant + (planWant === "Prismatic" ? "" : " or better");
+  const row = (label, chance, used) =>
+    \`<tr><td class="nm">\${label}<\/td><td class="r">\${planPercent(chance)}<\/td><td class="r">\${used}<\/td><\/tr>\`;
+  byId("planOut").innerHTML =
+    \`<p class="planbig"><b>\${split}<\/b>\${one ? "" : \`<span>Stop as soon as you get \${name}. If a roll is worse, press Keep Previous.<\/span>\`}<\/p>\` +
+    \`<div class="tw"><table class="t"><thead><tr><th><\/th><th class="r">Chance<\/th><th class="r">Used on average<\/th><\/tr><\/thead><tbody>\${
+      one
+        ? row("One roll", p.chance, formatNumber(planTotal, 0))
+        : row("Split like this", p.chance, formatNumber(Math.round(p.used), 0)) +
+          row("All in one roll", hitChance(planTotal, planWant), formatNumber(planTotal, 0))
+    }<\/tbody><\/table><\/div>\` +
+    (one
+      ? ""
+      : \`<p class="muted" data-lx="l-3e65a2">Doing several items? Use the same roll sizes and move on after each hit. \${formatNumber(planTotal, 0)} catalysts get you about \${formatNumber(p.hits, 1)} on average.<\/p>\`);
+}
+function planOptions() {
+  if (!planTargets().includes(planWant)) planWant = "Overclocked";
+  byId("planT").innerHTML = planTargets()
+    .map((t) => \`<option value="\${t}">\${t}\${t === "Prismatic" ? "" : " or better"}<\/option>\`)
+    .join("");
+  byId("planT").value = planWant;
+}
+planOptions();
+byId("planN").value = planTotal;
+byId("planEv").checked = planEvent;
+function planSave() {
+  try {
+    localStorage.setItem("pmu-plann", String(planTotal));
+    localStorage.setItem("pmu-plant", planWant);
+    localStorage.setItem("pmu-planev", planEvent ? "1" : "0");
+  } catch (e) {}
+  planView();
+}
+byId("planN").oninput = (e) => {
+  const v = parseInt(e.target.value);
+  if (!(v >= 1)) return;
+  planTotal = Math.min(9999, v);
+  planSave();
+};
+byId("planN").onchange = (e) => (e.target.value = planTotal);
+byId("planT").onchange = (e) => {
+  planWant = e.target.value;
+  planSave();
+};
+byId("planEv").onchange = (e) => {
+  planEvent = e.target.checked;
+  planOptions();
+  planSave();
+};
+planView();
+// opened from the search
+window.ptCatPlan = () => {
+  window.ptOpenTab("mut");
+  const go = () => byId("planCard").scrollIntoView({ block: "start" });
+  requestAnimationFrame(go);
+  setTimeout(go, 250);
+};
 // catalyst list: search + slot, item rarity, catalyst, catalyst rarity filters; kept per browser
 const RARITY_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic", "Ascended"],
   RARITY_HEX = {
@@ -70942,7 +71080,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1042<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1043<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -71469,7 +71607,7 @@ document.addEventListener("click", async (e) => {
     museumopt: { keys: ["mo-s"] },
     quests: { keys: ["pq-f"], what: "filters (your ticked quests stay)" },
     items: { keys: ["pi-cur", "pi-hidetm", "pi-tab"] },
-    mutations: { keys: ["pmu-catf", "pmu-hide", "pmu-ofmt", "pmu-pan", "pmu-tab"] },
+    mutations: { keys: ["pmu-catf", "pmu-hide", "pmu-ofmt", "pmu-pan", "pmu-planev", "pmu-plann", "pmu-plant", "pmu-tab"] },
     equipment: { keys: ["pe-f"] },
     mechanics: { keys: ["pmc-s"] },
     calc: {
@@ -73087,6 +73225,14 @@ document.addEventListener("click", async (e) => {
     "",
     () => show("catalysts"),
     "mutation forge material reroll list what which",
+  );
+  addEntry(
+    "Catalyst calculator",
+    "Catalyst",
+    "How many catalysts to use per roll for the mutation you want",
+    "",
+    () => callTool("mutations", "ptCatPlan"),
+    "mutation forge reroll best optimal split prismatic granite overclocked how many",
   );
   ((gameData.ench || {}).muts || []).forEach((m) => {
     if (m.cat)

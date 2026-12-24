@@ -60,7 +60,7 @@ Christmas 2026 update: North Pole chances from the all-deposits drop-rate table,
 - **Luck model at high luck:** too few mid-rare minerals at 90k+ luck; Enchanted Ruins, Magma Furnace, Sunset Beach, Windswept Beach and Overgrown Grotto come out much lower than shown at high luck.
 - **Very rare minerals** drop about 1.9× more often than the model says.
 - **Modifier chance at about 1,900% boost:** our logs say 20% unmodified, a community test says 4%.
-- **Gear mutation odds:** the toolkit shows the game's odds; a community test found much better results with many ores (Prismatic 14.9% at 10 ores against 5.4% shown).
+- **Gear mutation odds:** the toolkit shows the game's odds; a community test found much better results with many ores (Prismatic 14.9% at 10 ores against 5.4% shown). The Catalyst calculator uses the real ones (see FINDINGS.md, Gear mutations).
 - **Weights below about 2,000 capacity** come out lighter than the model says.
 - **The ×1.1 single-mineral stretches** (k up to 17): cause unknown, the toolkit averages them in at 1.6%.
 - **LuckyRandom** in the pan formula is fitted, not from code; behaviour far outside 5,800–9,200 capacity is unchecked.
