@@ -15,7 +15,7 @@ const MUTATION_NAMES = [
 const extraData = gameData.x2 || {};
 let pageState = {
   goal: "onetap",
-  mod: "Cosmic",
+  mod: "Any",
   min: "",
   kg: "",
   bestZone: true,
@@ -77,10 +77,10 @@ const save = () => {
     localStorage.setItem("pt-advisor", JSON.stringify(pageState));
   } catch (e) {}
 };
-// Hybrid got a new score: slider changes saved against the old one no longer mean the same, so they start over once
-if (pageState.hybV !== 2) {
-  if (pageState.adj) delete pageState.adj.hybrid;
-  pageState.hybV = 2;
+// Some goals got a new score: slider changes saved against the old one no longer mean the same, so they start over once
+if (pageState.hybV !== 3) {
+  if (pageState.adj) ["hybrid", "hybmod", "tombhy", "tomb", "modifier"].forEach((k) => delete pageState.adj[k]);
+  pageState.hybV = 3;
   save();
 }
 // "I'll reforge for a top roll" (6★, 100% quality) is on by default: settings saved before that start with it on once
@@ -123,17 +123,17 @@ const GOALS = [
   [
     "hybrid",
     "Hybrid (luck)",
-    "For museum hunting, leaning on luck: finds that are rare, have a strong modifier (Cosmic or better) and are heavy enough for a good museum boost. Modifier Boost counts most. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel), then luck, capacity and speed take over.",
+    "For museum hunting, leaning on luck: rare finds per minute, a high Modifier Boost and finds heavy enough for a good museum boost. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel).",
   ],
   [
     "hybmod",
     "Hybrid (modifiers & size)",
-    "For museum hunting, leaning on modifiers and weight: the same as Hybrid (luck), but Modifier Boost and Size Boost count much more and luck less. Picks builds with more Cosmic-or-better finds at full museum weight, even if they're a bit less rare.",
+    "For museum hunting, leaning on modifiers and weight: the same as Hybrid (luck), but it goes for a much higher Modifier Boost and Size Boost and gives up some luck for them.",
   ],
   [
     "modifier",
-    "Modifier hunting",
-    "Most finds per minute with the modifier you pick: minerals per minute × the chance one gets it. Pick a mineral too, and only that one counts. More Modifier Boost isn't always better: it turns common modifiers like Shiny into rarer ones.",
+    "Modifier Boost",
+    "The highest Modifier Boost there is, so more of your finds have a modifier and the rare ones come up more. Rare finds per minute only decide between builds with about the same boost. Voidtorn and Crystalline come from a shovel enchant instead: for those it's the most finds per minute with that enchant.",
   ],
   [
     "size",
@@ -162,13 +162,13 @@ const GOALS = [
   ],
   [
     "tomb",
-    "Tomb (best per pan)",
-    "Best odds per pan, for when pans are limited rather than time, like the Pharaoh's Tomb: your target mineral's chance per pan, or luck × minerals per pan with no target. Speed doesn't count.",
+    "Tomb (best per vein)",
+    "The most from each vein in the Pharaoh's Tomb: your target mineral's chance per vein, or rare finds per vein with no target. A vein gives 7 pans, 8 with the Ring of Ra. Speed doesn't count, and totems don't either: they can't be placed in there.",
   ],
   [
     "tombhy",
     "Tomb Raider hybrid",
-    "Hybrid for the Pharaoh's Tomb, where each vein only gives 6 pans: rare finds per pan (not per minute) with a strong modifier (Cosmic or better) at museum weight, for Entombed minerals and crafting. Speed doesn't count. Charge your Nomad's Compass before a run.",
+    "Hybrid for the Pharaoh's Tomb: rare finds per vein (7 pans, 8 with the Ring of Ra) with a high Modifier Boost and good museum weight, for Entombed minerals and crafting. Speed doesn't count, and totems don't either: they can't be placed in there. Charge your Nomad's Compass before a run.",
   ],
   [
     "geode",
@@ -178,29 +178,26 @@ const GOALS = [
   ["walk", "Walk speed", "The most Walk Speed, for getting around the map."],
   ["custom", "Custom", "You set how much each stat matters."],
 ];
-// the modifiers a build can go for: [value, label]
+// what a Modifier Boost build can go for: [value, label]. Every panned modifier wants the same thing, the highest Modifier Boost
 const HUNT_MODIFIERS = [
-  ["Any", "Any modifier"],
-  ["Cosmic+", "Cosmic or rarer"],
-].concat(
-  MODIFIER_WEIGHTS.map(([k]) => [k, k + (k === "Lunar" ? " (night only)" : "")]),
-  [
-    ["Voidtorn", "Voidtorn (Void Touched shovel)"],
-    ["Crystalline", "Crystalline (Crystal Touch shovel)"],
-  ],
-);
-const huntLabel = () =>
-  pageState.mod === "Any" ? "modified" : pageState.mod === "Cosmic+" ? "Cosmic or rarer" : pageState.mod;
+  ["Any", "Shiny to Perfect"],
+  ["Lunar", "Lunar (night only)"],
+  ["Voidtorn", "Voidtorn (Void Touched shovel)"],
+  ["Crystalline", "Crystalline (Crystal Touch shovel)"],
+];
+if (!HUNT_MODIFIERS.some(([k]) => k === pageState.mod)) pageState.mod = "Any";
+// Voidtorn and Crystalline come from an enchant at a known rate, whatever your Modifier Boost
+const enchantHunt = () => !!MODIFIER_ENCHANTS[pageState.mod];
 const nightOn = () => pageState.night || (pageState.goal === "modifier" && pageState.mod === "Lunar");
 const GOAL_STATS = {
   modifier: [
     "Modifier Boost",
+    "Luck",
     "Capacity",
     "Dig Strength",
     "Dig Speed",
     "Shake Strength",
     "Shake Speed",
-    "Luck",
   ],
   persell: ["Size Boost", "Modifier Boost", "Sell Boost", "Luck", "Capacity", "Inventory Size"],
   dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
@@ -413,15 +410,15 @@ const WEIGHT_REFERENCE = {
 const SHARD_EQUIPMENT = gameData.equip
   .map((e) => ({ n: e.n, s: e.st.find((x) => x[0] === "Shard Find") }))
   .filter((x) => x.s);
+const SHARD_STAT = new Map(SHARD_EQUIPMENT.map((x) => [x.n, x.s]));
 const shardFind = (st) => {
   let a = 0;
   const sl = (st && st.slots) || {};
   for (const k in sl) {
-    const v = sl[k];
-    if (!v || !v.n) continue;
-    for (let i = 0; i < SHARD_EQUIPMENT.length; i++) {
-      if (SHARD_EQUIPMENT[i].n !== v.n) continue;
-      const s = SHARD_EQUIPMENT[i].s,
+    const v = sl[k],
+      s = v && v.n ? SHARD_STAT.get(v.n) : null;
+    if (s) {
+      const
         m = v.manualRoll,
         lo = v.l === "5" || v.l === "0" ? 1 : 3;
       a +=
@@ -439,18 +436,40 @@ const shardFind = (st) => {
 const TREASURE_MAP_EQUIPMENT = gameData.equip
   .map((e) => ({ n: e.n, s: e.st.find((x) => x[0] === "Treasure Map Chance") }))
   .filter((x) => x.s);
+// the tomb: a vein gives 7 pans, and pieces with Vein Pans (Ring of Ra) add theirs. Totems can't be placed in there
+const VEIN_PANS = 7,
+  VEIN_STAT = new Map(
+    gameData.equip
+      .map((e) => [e.n, e.st.find((x) => x[0] === "Vein Pans")])
+      .filter((x) => x[1])
+      .map(([n, x]) => [n, x[4]]),
+  );
+const veinPans = (st) => {
+  let a = VEIN_PANS;
+  const sl = (st && st.slots) || {};
+  for (const k in sl) if (sl[k] && VEIN_STAT.has(sl[k].n)) a += VEIN_STAT.get(sl[k].n);
+  return a;
+};
+// panning in the tomb: a zone in it, or one of its goals (unless the mineral you're after only drops outside)
+const tombGoal = () => pageState.goal === "tomb" || pageState.goal === "tombhy";
+const inTomb = () => {
+  const z = zoneInfo().z;
+  return (!!z && isTomb(z)) || (tombGoal() && !targetMineral());
+};
+const TOTEM_BOOSTS = ["luckTotem", "strTotem", "lumTotem", "friendTotem"];
 const SLOW_EQUIPMENT = new Set(
   gameData.equip.filter((e) => e.st.some((x) => x[0] === "Dig Speed" && x[3] < 0)).map((e) => e.n),
 );
+const TREASURE_STAT = new Map(TREASURE_MAP_EQUIPMENT.map((x) => [x.n, x.s])),
+  MUTATION_X = new Map(gameData.ench.muts.map((x) => [x.n, x.x]));
 const treasureMapChance = (st) => {
   let a = 0;
   const sl = (st && st.slots) || {};
   for (const k in sl) {
-    const v = sl[k];
-    if (!v || !v.n) continue;
-    for (let i = 0; i < TREASURE_MAP_EQUIPMENT.length; i++) {
-      if (TREASURE_MAP_EQUIPMENT[i].n !== v.n) continue;
-      const s = TREASURE_MAP_EQUIPMENT[i].s,
+    const v = sl[k],
+      s = v && v.n ? TREASURE_STAT.get(v.n) : null;
+    if (s) {
+      const
         m = v.manualRoll,
         lo = v.l === "5" || v.l === "0" ? 1 : 3;
       a +=
@@ -460,15 +479,18 @@ const treasureMapChance = (st) => {
         m.key === JSON.stringify([v.n, v.m || "None", v.l || "6"])
           ? +m.values["Treasure Map Chance"] || 0
           : (s[lo] + ((s[lo + 1] - s[lo]) * (v.q ?? 100)) / 100) *
-            ptMutMul(s[0], (gameData.ench.muts.find((x) => x.n === v.m) || { x: 1 }).x);
+            ptMutMul(s[0], MUTATION_X.get(v.m) || 1);
     }
   }
   return a;
 };
 // the share of zones a build's Toughness can dig (for treasure: more zones to hunt maps in)
 const ZONE_TOUGHNESS = LOCS.map((l) => parseFloat(l.t)).filter((x) => isFinite(x) && x > 0);
-const toughShare = (t) =>
-  ZONE_TOUGHNESS.filter((x) => x <= (+t.Toughness || 0)).length / Math.max(1, ZONE_TOUGHNESS.length);
+const toughShare = (t) => {
+  let n = 0;
+  for (let i = 0; i < ZONE_TOUGHNESS.length; i++) if (ZONE_TOUGHNESS[i] <= (+t.Toughness || 0)) n++;
+  return n / Math.max(1, ZONE_TOUGHNESS.length);
+};
 // the Golden Chalice trinket: 20% of dug-up maps give a Legendary Treasure Chest worth 2 chests, so 1.2 chests per map on average
 const CHALICE = "Golden Chalice";
 const treasureMapMult = (st) =>
@@ -576,6 +598,11 @@ function goalFns(raw) {
     const zb = zoneFor(t, st);
     return PI(t, st, zb.z) * zb.v * common(t, st, zb.z);
   };
+  // pans in a tomb vein (1 when it's not the tomb: then it's per pan)
+  const TOMB = inTomb(),
+    pansOf = (st) => (TOMB ? veinPans(st) : 1);
+  // the Modifier Boost number itself, as a multiplier (+4,900% = 50). Not turned into chances: only a higher number counts
+  const modX = (t, st) => (st && st.b && st.b.purity ? 0.01 : 1 + Math.max(0, +t["Modifier Boost"] || 0) / 100);
   const kg = +pageState.kg || 0;
   const reach = (t, st) => {
     if (!m || !kg) return 1;
@@ -624,13 +651,6 @@ function goalFns(raw) {
       k = musK(t, st),
       s = t.scorch || 0;
     return (1 - s) * musAvgAt(w, k) + (s ? s * musAvgAt(w, k / scorchingFactor(t)) : 0);
-  };
-  // the chance a find has a modifier worth displaying: Cosmic or better
-  const musMod = (t, st) => {
-    if (st && st.b && st.b.purity) return 0;
-    return (
-      ptAnyMod(t["Modifier Boost"]) * modTopChance(t["Modifier Boost"], t.Luck, pageState.night, "Cosmic")
-    );
   };
   // Dredge Master: each request in its best zone for the build
   // (c: its chance there by luck; pm: at each luck cap, the best of that cap and every lower one). Zones you've reached, and never
@@ -722,6 +742,10 @@ function goalFns(raw) {
     0.3 *
       (short1(t.Capacity / digFill(1) / ptCritX(t), t["Dig Strength"]) +
         short1(t.Capacity, t["Shake Strength"]));
+  const hybridText = (v) =>
+    v >= 10 ? formatNumber(v, 0) : v >= 0.01 ? formatNumber(v, 2) : v > 0 ? "Under 0.01" : "0";
+  // a vein's pans are what counts; among builds that get about the same from one, the faster build
+  const veinSpeed = (v, t) => v + 0.05 * safeLog(perMin(t));
   const F = {
     shards: {
       val: (t, st) => perMin(t) * (1 + shardFind(st) / 100),
@@ -760,15 +784,17 @@ function goalFns(raw) {
         : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => formatNumber(v, 0) },
     tomb: ef
       ? {
-          val: (t, st) => 1 - Math.pow(1 - each(effectiveLuck(t, st)).p, PI(t, st)),
-          lab: `${m.n} chance per pan`,
+          val: (t, st) => 1 - Math.pow(1 - each(effectiveLuck(t, st)).p, PI(t, st) * pansOf(st)),
+          lab: `${m.n} chance per ${TOMB ? "vein" : "pan"}`,
           fmt: (v) =>
             v >= 0.01 ? formatNumber(v * 100, 1) + "%" : "1 in " + formatNumber(1 / Math.max(1e-12, v), 0),
+          tune: veinSpeed,
         }
       : {
-          val: (t, st) => effectiveLuck(t, st) * PI(t, st),
-          lab: "Rare finds per pan",
+          val: (t, st) => effectiveLuck(t, st) * PI(t, st) * pansOf(st),
+          lab: "Rare finds per vein",
           fmt: (v) => formatNumber(v, 0),
+          tune: veinSpeed,
         },
     treasure: {
       val: (t, st) => digsOf(t) * treasureMapMult(st),
@@ -792,58 +818,70 @@ function goalFns(raw) {
       fmt: (v) => "$" + formatNumber(v, 0) + "/min",
     },
     sell: {
-      val: (t, st) => (1 + t["Sell Boost"] / 100) * Math.pow(effectiveLuck(t, st), 0.001),
+      val: (t) => 1 + t["Sell Boost"] / 100,
       lab: "Sell multiplier",
       fmt: (v) => "×" + formatNumber(v, 2),
+      tune: (v, t, st) => v + 0.001 * safeLog(effectiveLuck(t, st)),
     },
-    // museum hunting: finds per minute × the chance of a strong modifier × the average museum boost, weighed so Modifier Boost leads,
-    // then Size Boost until finds reach museum weight, then luck, capacity and speed
-    // one modifier, on one mineral or on anything (the whisker for finds keeps the search moving before the enchant it needs is on)
-    modifier: {
-      val: (t, st) =>
-        (modChance(pageState.mod, t, st, nightOn()) + 1e-7) *
-        (ef ? each(effectiveLuck(t, st)).p : 1) *
-        PI(t, st) *
-        perMin(t),
-      lab: `${huntLabel()} ${m ? m.n : "finds"} per minute`.replace(/^./, (c) => c.toUpperCase()),
-      fmt: formatRate,
-    },
+    // Modifier Boost: the highest number. Rare finds per minute (or your mineral's) are only a whisker on top, so what the boost
+    // doesn't need goes into them. Voidtorn and Crystalline: finds per minute with their enchant on
+    modifier: enchantHunt()
+      ? {
+          val: (t, st) =>
+            (modChance(pageState.mod, t, st, false) + 1e-7) *
+            (ef ? each(effectiveLuck(t, st)).p : 1) *
+            PI(t, st) *
+            perMin(t),
+          lab: `${pageState.mod} ${m ? m.n : "finds"} per minute`,
+          fmt: formatRate,
+        }
+      : {
+          val: modX,
+          lab: "Modifier Boost",
+          fmt: (v) => formatStatValue("Modifier Boost", Math.max(0, (v - 1) * 100)),
+          // (under 15 pans a minute it does cost: a few more % aren't worth a build that hardly pans)
+          tune: (v, t, st) =>
+            v +
+            0.2 * Math.min(0, safeLog(perMin(t) / 15)) +
+            (ef
+              ? 0.1 * safeLog(each(effectiveLuck(t, st)).p * PI(t, st) * perMin(t))
+              : 0.02 * safeLog(rarePM(t, st))),
+        },
+    // museum hunting: rare finds per minute, the average museum boost of a find, and the Modifier Boost number
     hybrid: {
       val: (t, st) =>
-        1000 *
+        10 *
         Math.pow(ef ? each(effectiveLuck(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.5) *
-        Math.pow(musAvg(t, st), 2) *
-        Math.pow(musMod(t, st) + 1e-9, 1.5),
+        Math.pow(musAvg(t, st), 1.5) *
+        Math.pow(modX(t, st), 0.75),
       lab: ef ? `${m.n} hybrid score` : "Hybrid score",
-      fmt: (v) =>
-        v >= 10 ? formatNumber(v, 0) : v >= 0.01 ? formatNumber(v, 2) : v > 0 ? "Under 0.01" : "0",
+      fmt: hybridText,
     },
-    // Hybrid (modifiers & size): rare finds count less, museum weight and Cosmic-or-better odds more
+    // Hybrid (modifiers & size): Modifier Boost and museum weight lead, rare finds count less
     hybmod: {
       val: (t, st) =>
-        1000 *
-        Math.pow(ef ? each(effectiveLuck(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.25) *
-        Math.pow(musAvg(t, st), 3) *
-        Math.pow(musMod(t, st) + 1e-9, 2.5),
+        10 *
+        Math.pow(ef ? each(effectiveLuck(t, st)).p * PI(t, st) * perMin(t) : rarePM(t, st) / 1e6, 0.125) *
+        Math.pow(musAvg(t, st), 1.5) *
+        modX(t, st),
       lab: ef ? `${m.n} hybrid score` : "Hybrid score",
-      fmt: (v) =>
-        v >= 10 ? formatNumber(v, 0) : v >= 0.01 ? formatNumber(v, 2) : v > 0 ? "Under 0.01" : "0",
+      fmt: hybridText,
     },
-    // Tomb Raider hybrid: Hybrid per pan (the tomb limits pans, not time)
+    // Tomb Raider hybrid: per vein (the tomb limits pans, not time), and luck counts a bit more than in Hybrid
     tombhy: {
       val: (t, st) =>
-        1000 *
+        10 *
         Math.pow(
           ef
-            ? 1 - Math.pow(1 - each(effectiveLuck(t, st)).p, PI(t, st))
-            : (effectiveLuck(t, st) * PI(t, st)) / 1e6,
+            ? 1 - Math.pow(1 - each(effectiveLuck(t, st)).p, PI(t, st) * pansOf(st))
+            : (effectiveLuck(t, st) * PI(t, st) * pansOf(st)) / 1e6,
           0.5,
         ) *
-        Math.pow(musAvg(t, st), 2) *
-        Math.pow(musMod(t, st) + 1e-9, 1.5),
+        Math.pow(musAvg(t, st), 1.5) *
+        Math.pow(modX(t, st), 0.5),
       lab: ef ? `${m.n} tomb hybrid score` : "Tomb hybrid score",
-      fmt: (v) =>
-        v >= 10 ? formatNumber(v, 0) : v >= 0.01 ? formatNumber(v, 2) : v > 0 ? "Under 0.01" : "0",
+      fmt: hybridText,
+      tune: veinSpeed,
     },
     // geodes: luck sets how rare, Size Boost how big; nothing about panning counts
     geode: {
@@ -853,9 +891,10 @@ function goalFns(raw) {
     },
     // walk speed, with a whisker of luck so ties go to the luckier build
     walk: {
-      val: (t, st) => (1 + Math.max(0, +t["Walk Speed"] || 0)) * Math.pow(effectiveLuck(t, st), 1e-5),
+      val: (t) => 1 + Math.max(0, +t["Walk Speed"] || 0),
       lab: "Walk Speed",
       fmt: (v) => formatNumber(v - 1, 1),
+      tune: (v, t, st) => v + 1e-5 * safeLog(effectiveLuck(t, st)),
     },
     size:
       m && kg && ef
@@ -869,10 +908,10 @@ function goalFns(raw) {
               sizeX(st, Z) *
               scorchingSize(t) *
               (1 + t["Size Boost"] / 100) *
-              weightModelFor(t.Capacity).mean *
-              Math.pow(effectiveLuck(t, st), 0.01),
+              weightModelFor(t.Capacity).mean,
             lab: "Average size score",
             fmt: (v) => formatNumber(v, 2),
+            tune: (v, t, st) => v + 0.01 * safeLog(effectiveLuck(t, st)) + 0.02 * safeLog(PI(t, st) * perMin(t)),
           },
     items: ef
       ? {
@@ -961,7 +1000,6 @@ function goalFns(raw) {
     g,
     musShare,
     musAvg,
-    musMod,
     each: ef ? each : null,
     m,
     Z,
@@ -1149,7 +1187,9 @@ function pickedSet() {
 let hurtingBoosts = new Set();
 function buffSet(scn) {
   const PK = pickedSet();
+  const tomb = inTomb();
   const on = (k) =>
+    !(tomb && TOTEM_BOOSTS.includes(k)) &&
     !hurtingBoosts.has(k) &&
     (PK.b.includes(k) ||
       (PK.pots.includes(k.replace(/^pot:/, "")) && k.startsWith("pot:")) ||
@@ -1451,9 +1491,7 @@ function fullSearchConfig(kind, scn) {
   });
   const owned = kind === "owned";
   const needEn =
-    pageState.goal === "modifier" && MODIFIER_ENCHANTS[pageState.mod]
-      ? MODIFIER_ENCHANTS[pageState.mod][0]
-      : "";
+    pageState.goal === "modifier" && enchantHunt() ? MODIFIER_ENCHANTS[pageState.mod][0] : "";
   const lock = { slots: {} };
   if (pageState.gear)
     Object.entries(pageState.locks || {}).forEach(([k, v]) => {
@@ -1510,17 +1548,21 @@ function fullSearchConfig(kind, scn) {
         ? SHARD_EQUIPMENT.map((x) => x.n)
         : pageState.goal === "treasure"
           ? TREASURE_MAP_EQUIPMENT.map((x) => x.n).concat([...SLOW_EQUIPMENT])
-          : null,
+          : tombGoal()
+            ? [...VEIN_STAT.keys()]
+            : null,
     lowRoll: pageState.goal === "treasure" ? SLOW_EQUIPMENT : null,
     tieW: currentWeights(),
     plainMus: !!pageState.plain,
-    tidyMods: 0.004,
+    tidyMods: 0.001,
     skip: ptSkipSet(),
     // parts that do nothing for the goal show as "Any"
     goalOnly: true,
     curShovel: !owned && pageState.budget !== "all" && countWorn() && setupState ? setupState.shovel : "",
     // the shard score is stretched for the search (shardTune), so its random steps are too
     ...(pageState.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
+    // dredge: very different builds come out nearly the same, so each search takes longer
+    ...(pageState.goal === "dredge" ? { n: 80000 } : {}),
     // luck only breaks ties for walk speed, so it doesn't keep a part
     ...(pageState.goal === "walk" ? { anyTol: 3e-4 } : {}),
   };
@@ -1543,8 +1585,8 @@ const SIMPLE_GOALS = [
   ],
   [
     "modifier",
-    "Hunt a modifier",
-    "The most finds with the modifier you pick, like Mutated or Perfect. Pick a mineral too if you need a certain one.",
+    "Get modifiers",
+    "The highest Modifier Boost, for more and rarer modifiers like Mutated and Perfect.",
   ],
   [
     "shards",
@@ -1659,7 +1701,7 @@ function drawForm() {
         ? "Counts the 10% from the Crystal Touch shovel enchant. Every mineral from a geode is Crystalline too."
         : pageState.mod === "Lunar"
           ? "Only at night, so this counts as playing at night."
-          : "Treasured and Entombed only come from chests and the Tomb, so no build helps with them.";
+          : "All of these want the same build: the highest Modifier Boost.";
   byId("minWhy").textContent =
     pageState.goal === "modifier"
       ? "Pick the mineral you need it on. Leave it empty for any mineral."
@@ -1985,15 +2027,15 @@ const PRESET_WEIGHTS = {
   money: { Luck: 1, Capacity: 1, "Size Boost": 1, "Modifier Boost": 1, "Sell Boost": 1 },
   sell: { "Sell Boost": 5 },
   persell: { "Size Boost": 2, "Modifier Boost": 2, "Sell Boost": 2, Luck: 0.5, Capacity: 0.3 },
-  hybrid: { "Rare finds per minute": 2, "Modifier Boost": 5, "Size Boost": 2.5 },
-  hybmod: { "Rare finds per minute": 1, "Modifier Boost": 5, "Size Boost": 4 },
+  hybrid: { "Rare finds per minute": 3.5, "Modifier Boost": 5, "Size Boost": 2.5 },
+  hybmod: { "Rare finds per minute": 0.6, "Modifier Boost": 5, "Size Boost": 2 },
   size: { "Size Boost": 5, Luck: 0.1 },
   items: { "Minerals per minute": 5 },
   shards: { "Dig Speed": 5, "Shake Speed": 4, "Shake Strength": 2, "Dig Strength": 2 },
-  modifier: { "Minerals per minute": 5, "Modifier Boost": 3 },
+  modifier: { "Modifier Boost": 5 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
   tomb: { Luck: 1, Capacity: 0.6 },
-  tombhy: { "Modifier Boost": 5, "Size Boost": 2.5, Luck: 1, Capacity: 0.6 },
+  tombhy: { "Modifier Boost": 5, "Size Boost": 2.5, Luck: 3.5, Capacity: 2 },
   geode: { Luck: 5, "Size Boost": 5 },
   walk: { "Walk Speed": 5 },
   treasure: { Capacity: 3 },
@@ -2035,9 +2077,6 @@ async function formulaWeights() {
     return;
   }
   const t0 = Object.assign({}, tot);
-  // with hardly any Modifier Boost, every bit of it changes the odds so much that all other weights would read 0: read Hybrid from 800% up
-  if (pageState.goal === "hybrid" || pageState.goal === "hybmod" || pageState.goal === "tombhy")
-    t0["Modifier Boost"] = Math.max(800, +t0["Modifier Boost"] || 0);
   const v0 = g.val(t0, st);
   if (!(v0 > 0) || !isFinite(v0)) return;
   const e = {};

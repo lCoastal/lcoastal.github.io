@@ -83,19 +83,33 @@ const luckCurve = (f) => {
   return g;
 };
 // the richest of several zones at a luck: zs [{z, t, val}] (t = Toughness it needs, val = a luckCurve)
+// (worked out at the same fixed luck steps, once per set of zones a shovel can dig)
+const richestCache = new WeakMap();
 const richest = (zs, L, tough) => {
-  const x = luckStep(L);
-  let z = "",
-    v = 0;
-  for (let i = 0; i < zs.length; i++) {
-    if (zs[i].t > tough) continue;
-    const y = zs[i].val.at(x);
-    if (y > v) {
-      v = y;
-      z = zs[i].z;
-    }
-  }
-  return { z, v };
+  let R = richestCache.get(zs);
+  if (!R) richestCache.set(zs, (R = { t: [...new Set(zs.map((x) => x.t))].sort((a, b) => a - b), at: [] }));
+  let n = 0;
+  while (n < R.t.length && R.t[n] <= tough) n++;
+  const C = R.at[n] || (R.at[n] = []),
+    at = (k) => {
+      if (C[k]) return C[k];
+      let z = "",
+        v = 0;
+      for (let i = 0; i < zs.length; i++) {
+        if (zs[i].t > tough) continue;
+        const y = zs[i].val.at(k);
+        if (y > v) {
+          v = y;
+          z = zs[i].z;
+        }
+      }
+      return (C[k] = { z, v });
+    };
+  const x = luckStep(L),
+    k = Math.floor(x),
+    a = at(k),
+    b = at(k + 1);
+  return { z: a.z, v: a.v + (b.v - a.v) * (x - k) };
 };
 // how a pan goes (same timing as Pan speed)
 // (digs are an average when some of them crit: t.crit, from My setup's totals)
@@ -178,18 +192,26 @@ const modAverage = (N, T) => {
   }
   return s;
 };
+// (kept as a curve over the modifier strength, at steps of 0.5%)
+const modPriceCurve = [0, 1].map((n) => {
+  const C = [];
+  return (k) => {
+    if (C[k] !== undefined) return C[k];
+    const T = modValueTableFor(!!n),
+      L = Math.exp(k / 200);
+    return (C[k] =
+      MODIFIER_MIX[0] * modAverage(1, T) +
+      MODIFIER_MIX[1] * modAverage(Math.max(1, L * MODIFIER_PART), T) +
+      MODIFIER_MIX[2] * modAverage(L, T));
+  };
+});
 const modValue = (mb, luck, night) => {
   const q = ptAnyMod(mb),
-    T = modValueTableFor(night),
-    L = modStrength(Math.max(1, mb) / 100, luck || 0);
-  return (
-    1 -
-    q +
-    q *
-      (MODIFIER_MIX[0] * modAverage(1, T) +
-        MODIFIER_MIX[1] * modAverage(Math.max(1, L * MODIFIER_PART), T) +
-        MODIFIER_MIX[2] * modAverage(L, T))
-  );
+    x = Math.log(modStrength(Math.max(1, mb) / 100, luck || 0)) * 200,
+    k = Math.floor(x),
+    C = modPriceCurve[night ? 1 : 0],
+    a = C(k);
+  return 1 - q + q * (a + (C(k + 1) - a) * (x - k));
 };
 // the chance that a modified find has one of the n rarest modifiers (n counted in MODIFIER_WEIGHTS's order)
 const modTopChance = (mb, luck, night, last) => {

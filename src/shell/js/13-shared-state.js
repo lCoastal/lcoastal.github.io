@@ -271,7 +271,7 @@ window.ptBuildStats = (st) =>
 // Which special modifiers a mineral can have (used by the museum tools):
 // Treasured: non-Exotic minerals from the treasure-chest zones, anything from the Pharaoh's Tomb deposits, and Feather of Ma'at.
 // Entombed: only minerals from the tomb deposits. Feather of Ma'at only ever comes Treasured.
-(function () {
+function ptModRules(w) {
   const CHEST = new Set([
     "Sunset Beach",
     "Volcanic Sands",
@@ -286,7 +286,7 @@ window.ptBuildStats = (st) =>
   const build = () => {
     T = new Set();
     E = new Set();
-    ((window.PTDATA || {}).mins || []).forEach((m) => {
+    ((w.PTDATA || {}).mins || []).forEach((m) => {
       const zs = (m.ch || []).map((c) => String(c[0]).replace(/\s*\(.*\)$/, ""));
       const tomb = zs.some((z) => /^Tomb Vein/.test(z));
       if (tomb) {
@@ -297,15 +297,15 @@ window.ptBuildStats = (st) =>
     });
     Object.keys(ONLY).forEach((n) => T.add(n));
   };
-  window.ptModAllowed = (name, mod) => {
+  w.ptModAllowed = (name, mod) => {
     if (!T) build();
     if (ONLY[name]) return mod === ONLY[name] || mod === "Any";
     if (mod === "Treasured") return T.has(name);
     if (mod === "Entombed") return E.has(name);
     return true;
   };
-  window.ptModOnly = (name) => ONLY[name] || null;
-  window.ptModWhy = (name, mod) =>
+  w.ptModOnly = (name) => ONLY[name] || null;
+  w.ptModWhy = (name, mod) =>
     ONLY[name]
       ? `${name} only comes ${ONLY[name]}`
       : mod === "Treasured"
@@ -313,4 +313,5 @@ window.ptBuildStats = (st) =>
         : mod === "Entombed"
           ? `${name} isn't found in the tomb deposits`
           : "";
-})();
+}
+ptModRules(window);

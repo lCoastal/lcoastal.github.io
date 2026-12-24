@@ -77,7 +77,7 @@ function numbers(A, st, c, fns, both) {
     r.cap = e.cap;
   }
   r.mus = fns.musShare(t, st);
-  if (pageState.goal === "modifier") r.modP = modChance(pageState.mod, t, st, nightOn());
+  if (pageState.goal === "modifier" && enchantHunt()) r.modP = modChance(pageState.mod, t, st, false);
   if (pageState.goal === "shards") r.shard = shardFind(st);
   if (pageState.goal === "treasure") {
     r.tm = treasureMapChance(st);
@@ -86,7 +86,6 @@ function numbers(A, st, c, fns, both) {
   }
   if (pageState.goal === "hybrid" || pageState.goal === "hybmod" || pageState.goal === "tombhy") {
     r.musA = fns.musAvg(t, st);
-    r.musM = fns.musMod(t, st);
   }
   if ((fns.Z || fns.useBest) && fns.mixN) {
     r.money = fns.moneyPerPan(t, st);
@@ -96,27 +95,57 @@ function numbers(A, st, c, fns, both) {
   return r;
 }
 
-// one search. For shards every build is within a few % of the best, and the Pharaoh's Set only pays off with both pieces, so a search can
-// settle just short of it: that set is also searched on its own, and the better build wins
-const SHARD_SET = ["Pharaoh's Pan", "Pharaoh's Shovel"];
-async function findBuild(A, c, sf, prog) {
-  const a = await A.search(c, sf, prog),
-    lock = c.lock || {},
-    skip = (c.skip || {}).item || [];
-  if (
-    pageState.goal !== "shards" ||
-    lock.pan ||
-    lock.shovel ||
-    SHARD_SET.some((n) => skip.includes(n) || !c.avail(n))
-  )
-    return a;
-  const b = await A.search(
-    Object.assign({}, c, { avail: (n) => (GEAR_BY_NAME[n] ? SHARD_SET.includes(n) : c.avail(n)) }),
-    sf,
-    prog,
-  );
-  return b.viol < a.viol - 1e-9 || (b.viol < a.viol + 1e-9 && b.sc > a.sc) ? b : a;
+// how good a build is for the search. scn "always": the buffs that are always on, with the ones you sometimes use counted by how often
+// you do; "both": all of them on
+function scorer(A, fns, c, scn) {
+  const w = scn === "always" ? +pageState.pSome || 0 : 0,
+    both = w > 0 && someOn() ? buffSet("both") : null;
+  if (scn === "both") return (t, st) => goalLogScore(fns.g, t, st);
+  return (t, st) => {
+    let v = goalLogScore(fns.g, t, st);
+    if (both) {
+      const t2 = A.evalBuild(st, c, both.b, { n: both.n, pots: both.pots, cons: both.cons });
+      v = (1 - w) * v + w * goalLogScore(fns.g, t2, st);
+    }
+    if (pageState.pCheap)
+      Object.values(st.slots || {}).forEach((x) => {
+        if (x && x.n && !owns(x.n)) {
+          const e = EQUIP_BY_NAME[x.n];
+          if (e && e.cur === "$") v -= 0.004 * Math.log10(1 + e.price / 1e4);
+        }
+      });
+    return v;
+  };
 }
+// the search on several threads (shell/js/21-search-team.js). Their answers are scored again here, and one that doesn't come out the same
+// isn't used. Without threads it runs on the page
+async function searchAll(A, kind, scn, c, sf, prog) {
+  prog(0);
+  let R = null;
+  try {
+    R = await parentWin.ptSearchTeam(
+      { page: pageState, setup: setupState, hurt: [...hurtingBoosts], kind, scn },
+      prog,
+    );
+  } catch (e) {}
+  let best = null;
+  (R || []).forEach((r) => {
+    r.tot = A.evalBuild(r.st, c);
+    const q = A.checkReqs(r.st, c);
+    if (Math.abs(sf(r.tot, r.st) - r.sc) > 1e-3 || Math.abs(q.v - r.viol) > 1e-6) return;
+    if (!best || r.viol < best.viol - 1e-9 || (r.viol < best.viol + 1e-9 && r.sc > best.sc)) best = r;
+  });
+  return best || A.search(c, sf, (i, n) => prog((i + 1) / n));
+}
+// one search, the way a thread runs it: this page's code with the settings of the page that asked
+window.ptSearchJob = (A, job, prog) => {
+  Object.keys(pageState).forEach((k) => delete pageState[k]);
+  Object.assign(pageState, job.page);
+  setupState = job.setup;
+  hurtingBoosts = new Set(job.hurt);
+  const c = Object.assign(searchConfig(job.kind, job.scn), job.how);
+  return A.search(c, scorer(A, goalFns(), c, job.scn), prog);
+};
 
 // busy state: spinner next to the button; with a result already showing, it dims and a bar says it's being redone
 const setProgress = (t) => {
@@ -202,29 +231,10 @@ byId("run").onclick = async () => {
     return;
   }
   const some = someOn();
-  const sbBoth = some ? buffSet("both") : null;
-  const mkSf = (c, scn) => {
-    const w = scn === "always" ? +pageState.pSome || 0 : 0;
-    return (t, st) => {
-      let v = goalLogScore(fns.g, t, st);
-      if (w > 0 && sbBoth) {
-        const t2 = A.evalBuild(st, c, sbBoth.b, { n: sbBoth.n, pots: sbBoth.pots, cons: sbBoth.cons });
-        v = (1 - w) * v + w * goalLogScore(fns.g, t2, st);
-      }
-      if (pageState.pCheap)
-        Object.values(st.slots || {}).forEach((x) => {
-          if (x && x.n && !owns(x.n)) {
-            const e = EQUIP_BY_NAME[x.n];
-            if (e && e.cur === "$") v -= 0.004 * Math.log10(1 + e.price / 1e4);
-          }
-        });
-      return v;
-    };
-  };
-  const prog = (lab) => (i, n) => setProgress(`${lab}… ${i + 1} of ${n}`);
+  const prog = (lab) => (x) => setProgress(`${lab}… ${Math.min(99, Math.round(x * 100))}%`);
   const cO = searchConfig("owned", "always"),
-    sfO = mkSf(cO, "always");
-  const O = pageState.gear ? await findBuild(A, cO, sfO, prog("With what you own")) : null;
+    sfO = scorer(A, fns, cO, "always");
+  const O = pageState.gear ? await searchAll(A, "owned", "always", cO, sfO, prog("With what you own")) : null;
   let U = null,
     cU = null,
     sfU = null,
@@ -232,8 +242,8 @@ byId("run").onclick = async () => {
     nUB = 0;
   if (pageState.budget !== "owned") {
     cU = searchConfig("up", "always");
-    sfU = mkSf(cU, "always");
-    U = await findBuild(A, cU, sfU, prog(pageState.gear ? "With upgrades" : "Finding your build"));
+    sfU = scorer(A, fns, cU, "always");
+    U = await searchAll(A, "up", "always", cU, sfU, prog(pageState.gear ? "With upgrades" : "Finding your build"));
     if (pageState.budget === "few") {
       setProgress("Picking the upgrades that help most…");
       await new Promise((r) => setTimeout(r, 10));
@@ -246,9 +256,9 @@ byId("run").onclick = async () => {
   let B = null,
     cB = null;
   if (some) {
-    cB = searchConfig(pageState.budget === "owned" ? "owned" : "up", "both");
-    const sfB = (t, st) => goalLogScore(fns.g, t, st);
-    B = await findBuild(A, cB, sfB, prog("With your occasional buffs"));
+    const kind = pageState.budget === "owned" ? "owned" : "up";
+    cB = searchConfig(kind, "both");
+    B = await searchAll(A, kind, "both", cB, scorer(A, fns, cB, "both"), prog("With your occasional buffs"));
   }
   const cNow = Object.assign({}, cO, { runes: null });
   const nowSt = A.base(cNow);
@@ -623,8 +633,8 @@ function showResult() {
     ${fns.each ? row("Luck cap", (n) => (n.cap ? formatNumber(n.cap, 0) : "None")) : ""}
     ${fns.useBest ? row("Best zone", (n) => escapeHtml(n.zone || "-")) : ""}
     ${pageState.goal === "persell" && fns.mixN ? row("A full backpack (× Inventory Size)", (n) => (n.t["Inventory Size"] > 0 ? "$" + formatNumber(n.sell1 * n.t["Inventory Size"], 0) : "-")) : ""}
-    ${pageState.goal === "modifier" ? row(`Chance a find is ${escapeHtml(huntLabel())}`, (n) => modifierPercent(n.modP)) : ""}
-    ${pageState.goal === "hybrid" || pageState.goal === "hybmod" || pageState.goal === "tombhy" ? row("Finds with Cosmic or better", (n) => formatNumber(n.musM * 100, n.musM < 0.1 ? 2 : 1) + "%") + row("Average museum boost of a find", (n) => formatNumber(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => formatNumber(n.mus * 100, 1) + "%") : ""}
+    ${pageState.goal === "modifier" && enchantHunt() ? row(`Chance a find is ${escapeHtml(pageState.mod)}`, (n) => modifierPercent(n.modP)) : ""}
+    ${pageState.goal === "hybrid" || pageState.goal === "hybmod" || pageState.goal === "tombhy" ? row("Average museum boost of a find", (n) => formatNumber(n.musA * 100, 0) + "% of full") + row("Finds at museum weight", (n) => formatNumber(n.mus * 100, 1) + "%") : ""}
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + formatNumber(n.money, 0)) : ""}
     ${keyStats.map((k) => row(escapeHtml(k), (n) => formatStatValue(k, n.t[k]))).join("")}
     ${pageState.goal === "shards" ? row("Shard Find", (n) => formatNumber(n.shard, 2) + "%") : ""}
@@ -719,10 +729,10 @@ function showResult() {
               ? `<b>${formatNumber((x - 1) * 100, 0)}% better</b> for this goal than what's in My setup now. `
               : "About as good as what's in My setup now. ";
     const hunt =
-      pageState.goal === "modifier"
-        ? `${escapeHtml(fns.g.lab.replace(/ per minute$/, ""))}: <b>${fns.g.fmt(b.v)}${b.v >= 0.1 ? " per minute" : ""}</b>${fns.m ? `. One ${escapeHtml(fns.m.n)} in ${b.modP > 0 ? formatNumber(1 / b.modP, b.modP > 0.1 ? 1 : 0) : "-"} is ${escapeHtml(huntLabel())}` : ""}. `
+      pageState.goal === "modifier" && enchantHunt()
+        ? `${escapeHtml(fns.g.lab.replace(/ per minute$/, ""))}: <b>${fns.g.fmt(b.v)}${b.v >= 0.1 ? " per minute" : ""}</b>${fns.m ? `. One ${escapeHtml(fns.m.n)} in ${b.modP > 0 ? formatNumber(1 / b.modP, b.modP > 0.1 ? 1 : 0) : "-"} is ${escapeHtml(pageState.mod)}` : ""}. `
         : "";
-    return `<p class="easy">${hunt}${gain}${(pageState.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((pageState.goal === "shards" ? ["Dig Speed", "Shake Speed"] : pageState.goal === "treasure" ? ["Dig Speed", "Capacity", "Toughness"] : pageState.goal === "geode" ? ["Luck", "Size Boost"] : pageState.goal === "walk" ? ["Walk Speed"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${formatStatValue(k, t[k])}`).join(", ")}, ${digsTxt(b.digs)} dig${digsTxt(b.digs) === "1" ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
+    return `<p class="easy">${hunt}${gain}${(pageState.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((pageState.goal === "shards" ? ["Dig Speed", "Shake Speed"] : pageState.goal === "treasure" ? ["Dig Speed", "Capacity", "Toughness"] : pageState.goal === "geode" ? ["Luck", "Size Boost"] : pageState.goal === "walk" ? ["Walk Speed"] : pageState.goal === "sell" ? ["Sell Boost"] : pageState.goal === "size" ? ["Size Boost", "Capacity"] : pageState.goal === "modifier" && !enchantHunt() ? ["Modifier Boost", "Luck"] : ["hybrid", "hybmod", "tombhy"].includes(pageState.goal) ? ["Modifier Boost", "Size Boost", "Luck"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${formatStatValue(k, t[k])}`).join(", ")}, ${digsTxt(b.digs)} dig${digsTxt(b.digs) === "1" ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
   const head = `<div class="advhead"><h2>${L.sel === "up" ? (pageState.budget === "few" ? "Your build with a few upgrades" : pageState.budget === "all" ? "The best build in the game" : "Your build: " + escapeHtml(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2><div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" id="copyTxt">Copy as text</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${pageState.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
@@ -961,10 +971,8 @@ function assumeHTML() {
   );
   if (bannedStats().length) out.push("Nothing that gives " + bannedStats().join(" or "));
   if (pageState.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
-  if (pageState.goal === "modifier")
-    out.push(
-      "Modifier chances come from the same model as Modifier odds, a rough guess since the December update. The Alchemist's Crucible can upgrade modifiers, but its order isn't known, so it isn't counted",
-    );
+  if (inTomb() && TOTEM_BOOSTS.some((k) => buffState(k) !== "never"))
+    out.push("Totems aren't counted: they can't be placed in the Pharaoh's Tomb");
   if (pageState.goal === "treasure")
     out.push(
       "Treasure Map Chance counts first, then Dig Speed down to its 10% minimum (the game doesn't go lower), then many digs and few shakes per pan, and Toughness for more zones. Treasure Map Chance adds up from the pieces (Excalibur, Scarab Signet), and the Treasure Hunter shovel enchant doubles it. The Golden Chalice trinket makes 20% of maps a Legendary Treasure Chest worth 2 chests, so it counts as 1.2 chests per map. Every dig counts as one chance at a map, so more digs per pan is better. How the game rolls maps isn't known, so this is a guess. Pieces that lower Dig Speed can be counted at their lowest roll (0%)",
@@ -983,7 +991,7 @@ function assumeHTML() {
     );
   if (pageState.goal === "tombhy")
     out.push(
-      "Scored per pan, not per minute: each tomb vein only gives 6 pans, so potions and other boosts matter more than speed",
+      "Scored per vein, not per minute: a tomb vein only gives 7 pans (8 with the Ring of Ra), so speed doesn't matter",
     );
   if (pageState.goal === "shards")
     out.push(
@@ -1318,7 +1326,7 @@ function shotName(fns) {
     dr = pageState.goal === "dredge";
   if (pageState.goal === "modifier")
     return {
-      title: huntLabel().replace(/^./, (c) => c.toUpperCase()) + " hunting build",
+      title: enchantHunt() ? pageState.mod + " build" : "Modifier Boost build",
       sub: [fns.m && fns.m.n, fns.Z && !fns.useBest && highestArea(fns) === null && "in " + fns.Z]
         .filter(Boolean)
         .join(" "),

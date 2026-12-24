@@ -437,7 +437,7 @@ byId("run").onclick = async () => {
   ];
   const one = pageState.mode === "one";
   const useF = one ? USE : USE.filter((k) => k !== "Sell Boost");
-  const cF = searchConfig(cw, { runs: 12, n: 60000, useful: useF, musUseful: useF.slice(0, -1) });
+  const cF = searchConfig(cw, { useful: useF, musUseful: useF.slice(0, -1) });
   if (one) {
     const F = await A.search(cF, (t, st) => rate(t, st) + safeLog(1 + t["Sell Boost"] / 100), prog("Build"));
     const tF = A.evalBuild(F.st, cF);
