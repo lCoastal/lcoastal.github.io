@@ -160,30 +160,36 @@ What rolls really **give**: one check for getting anything at all, 1 − 0.75^n,
 P(mutation) = (1 − 0.75^n) × (F^n − F_before^n)
 
 - **Community test**, 7,978 rolls with 1 to 20 catalysts, no event: chi² 119 on 105 degrees of freedom for this rule, over 6,000 for the shown odds. Granite ranks above Overclocked.
-- **Our rolls**, 24/12/26, Gold Ring with plain gold, 138 without the event and 86 with it. This rule fits at every size (p 0.51 on all 224 together), the shown odds at none (p 0.01 or less at each):
+- **Our rolls**, 24/12/26, Gold Ring with plain gold, 208 without the event and 86 with it. On all 294 together this rule fits (p 0.43) and the shown odds do not (p below 0.0001). At every size with 20 rolls or more this rule fits and the shown odds fail (p 0.01 or less at each). The oddest bit is Overclocked, 49 against 37 expected, with all four rolls of 16 giving it:
 
 | Catalysts | Rolls | Event | Prismatic got | This rule | Shown odds |
 |---|---|---|---|---|---|
 | 3 | 60 | none | 0 | 2.3 | 1.0 |
+| 4 | 8 | none | 1 | 0.5 | 0.2 |
 | 5 | 80 | 40 of 80 | 10 | 6.2 | 2.1 |
-| 8 | 16 | 1 of 16 | 2 | 2.4 | 0.7 |
-| 12 | 45 | all | 10 | 9.6 | 2.7 |
-| 40 | 20 | none | 11 | 11.9 | 4.0 |
+| 8 | 37 | 1 of 37 | 5 | 5.5 | 1.6 |
+| 12 | 66 | 45 of 66 | 11 | 14.4 | 4.1 |
+| 16 | 4 | none | 0 | 1.2 | 0.3 |
+| 24 | 5 | none | 1 | 2.1 | 0.6 |
+| 40 | 23 | none | 13 | 13.6 | 4.6 |
+| 72 | 5 | none | 4 | 4.0 | 1.7 |
 
-One roll each of 1, 2 and 33 is only in the table below. All 224 together:
+The few rolls of 1, 2, 6, 33 and 38 are only in the table below. All 294 together:
 
 | | Got | This rule | Shown odds |
 |---|---|---|---|
-| Prismatic | 34 | 32.9 | 10.7 |
-| Granite | 37 | 43.6 | 20.5 |
-| Overclocked | 35 | 26.7 | 16.8 |
+| Prismatic | 46 | 51.1 | 16.6 |
+| Granite | 61 | 63.6 | 30.8 |
+| Overclocked | 49 | 37.0 | 24.5 |
 | Festive | 14 | 13.2 | 10.2 |
-| Diamond | 26 | 25.1 | 24.7 |
-| Gold | 20 | 24.9 | 38.4 |
-| Silver | 12 | 9.1 | 54.1 |
-| None | 46 | 48.6 | 48.6 |
+| Diamond | 33 | 34.8 | 35.8 |
+| Gold | 26 | 30.1 | 53.2 |
+| Silver | 13 | 9.8 | 68.7 |
+| None | 52 | 54.3 | 54.3 |
 
-Cheapest roll size per hit, no event: Prismatic 12 catalysts (52 on average), Granite or better 8 (20), Overclocked or better 6 (14), Diamond or better 5 (9). Splitting a pile into even rolls gives the most hits; checked against every possible split up to 400 catalysts. One roll with everything has a slightly higher chance of a single hit but uses the whole pile. Above 40 catalysts nothing is tested.
+Letting each number move on its own, our rolls give a check chance of 25.5% (95%: 22.0 to 29.1) and weights of Silver 53 (43 to 65), Gold 17 (11 to 25), Diamond 9.3 (6.4 to 13.2), Festive 9.3 (5.1 to 15.7), Overclocked 5.8 (4.3 to 7.6), Granite 3.9 (3.0 to 5.0) and Prismatic 1.7 (1.3 to 2.3). The numbers behind the shown odds are inside every range.
+
+Cheapest roll size per hit, no event: Prismatic 12 catalysts (52 on average), Granite or better 8 (20), Overclocked or better 6 (14), Diamond or better 5 (9). Splitting a pile into even rolls gives the most hits; checked against every possible split up to 400 catalysts. One roll with everything has a slightly higher chance of a single hit but uses the whole pile. Above 72 catalysts nothing is tested.
 
 The Catalyst calculator in the Mutations tool uses this rule. The table above it still shows the forge's own odds.
 
