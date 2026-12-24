@@ -10,9 +10,10 @@ Test logs and findings behind the Prospecting Toolkit ([lcoastal.github.io](http
 
 ## Start here
 
-- [FINDINGS.md](FINDINGS.md): everything measured so far (weight, zone factors, luck, modifiers, mutations, speed), what the logs showed, and what's still open. Read this first.
+- [FINDINGS.md](FINDINGS.md): everything measured so far (weight, zone factors, luck, modifiers, mutations, speed), what the logs showed, and what's still open. Read this first; it starts with where we left off.
 - [SOURCES.md](SOURCES.md): where every dataset and formula in the toolkit comes from, how sure we are, and the suspected inaccuracies.
 - Test logs: kept out of the repo's files to keep it small. See [Getting the logs](#getting-the-logs); read them with [scripts/load.py](scripts/load.py).
+- [mutation-rolls.csv](mutation-rolls.csv): our own Mutation Forge rolls (catalysts used, mutation, candy cane event or not). Check the odds against them with `node research/scripts/mutation_odds.mjs`.
 - [community/](community/): tests other players shared, with their raw numbers ([2026-11-25_tests.md](community/2026-11-25_tests.md)).
 - [reference/](reference/): equipment stats (5★ and 6★), treasure chest drop tables, Umbrite Ring Prismatic vs Festive.
 

@@ -6,12 +6,13 @@ tags: [findings, formulas, logs]
 
 # Prospecting findings
 
-Everything measured so far about Prospecting (Roblox): the formulas the toolkit at [lcoastal.github.io](https://lcoastal.github.io) uses, what the logs in this repo showed, and what's still open. Last updated 01/12/26, toolkit version 597.
+Everything measured so far about Prospecting (Roblox): the formulas the toolkit at [lcoastal.github.io](https://lcoastal.github.io) uses, what the logs in this repo showed, and what's still open. Last updated 24/12/26, toolkit version 1048.
 
 **The toolkit's code is the final word.** If this file and the code disagree, the code wins: the weight model and zone factors are in [src/shared/common.html](../src/shared/common.html), the stat calculator in [src/tools/calc/script.js](../src/tools/calc/script.js), test write-ups in [src/tools/testlog/script.js](../src/tools/testlog/script.js).
 
 ## Contents
 
+- [Where we left off (24/12/26)](#where-we-left-off-241226)
 - [The data in this repo](#the-data-in-this-repo)
 - [Weight](#weight)
 - [Zone weight factors](#zone-weight-factors)
@@ -20,11 +21,32 @@ Everything measured so far about Prospecting (Roblox): the formulas the toolkit 
 - [Modifiers](#modifiers)
 - [Gear mutations](#gear-mutations)
 - [Dig and shake speed](#dig-and-shake-speed)
+- [Confirmed in the game (December)](#confirmed-in-the-game-december)
 - [Things that skew logs](#things-that-skew-logs)
 - [Community tests (25/11/26)](#community-tests-251126)
 - [Open questions](#open-questions)
 - [Formulas page](#formulas-page)
 - [Test log](#test-log)
+
+## Where we left off (24/12/26)
+
+**Gear mutation odds.** The forge shows the wrong odds. The real rule is worked out, fits all 343 of our own rolls and is live on the Mutations page (Real odds table and Catalyst calculator). Details in [Gear mutations](#gear-mutations), every roll in [mutation-rolls.csv](mutation-rolls.csv), and the check is one command from the repository root: `node research/scripts/mutation_odds.mjs`.
+
+Still running: 1,228 golds are left for more rolls. The plan is random sizes from 5 to 19, about 8 of each in shuffled order. Rolls 324 to 343 are from that plan: every size once, then 17, 5, 11, 16 and 10.
+
+How the rolls are done, so new ones can be compared:
+
+1. Gold Ring at the Mutation Forge in Frozen Peak, plain gold only (golds with a modifier are fine), no Diamond, Festive or Prismatic Catalysts.
+2. Always **Keep Previous**, never Apply: the ring is already Prismatic.
+3. Write down the number of golds really used, from the gold counter. Clicks sometimes miss.
+4. Candy cane is "yes" only when Festive is in the forge's list. Meteor showers and Modifier Surge don't change the list.
+5. Add the rolls to the CSV, run the script, then update the numbers here.
+
+What more rolls can still settle: the exact chance at big sizes (only 2 rolls of 100), and 16 (18 rolls, 3 Prismatic against 5.2 expected, which is still within luck). What they can't: whether 11, 12 or 13 is best, which would take millions. Not tested by us at all: other equipment, other ores, and mixed ores.
+
+**Quest minerals 1.1× heavier.** Almost explained, see [Weight](#weight). Missing: a log with the Seeker's Mark rune off while a quest still needs a mineral (about 10 minutes), then one with it on.
+
+**Dig quality.** The owner thinks it changes how much of the pan a dig fills. The toolkit counts every dig as Dig Strength × 1.5, which would then be a perfect dig. How much other digs fill isn't known.
 
 ## The data in this repo
 
@@ -51,6 +73,7 @@ weight = base weight × (1 + Size Boost) × zone factor × k   (× 1.5 with the 
 
 - **k is between 0.75 and 15.5 most of the time.** The lightest is exactly 0.75 in every zone.
 - **The 15.5 to 17 tail is one mineral at a time** (27/11 log, 2.79M minerals). Now and then one or a few minerals in a zone come out exactly 1.1× heavier for a while: lightest 0.825, about 20% of them past 15.5, top 17.05. The other minerals in the same pans stay between 0.75 and 15.5. Over the log, Diamond (84,000) and Aetherite (43,000) never passed 15.5, Pyrelith did on 20% and Bone on 19%. It happened more while luck was capped (14% of mineral-minutes) than uncapped (5%). This log had 2.6% past 15.5 overall, so the toolkit's 1.6% is an average that depends on what you pan. Cause unknown.
+- **It is most likely the mineral an active quest still needs** (two logs of 23/12/26). Radium came out 1.1× heavier up to the pan with the 2,500th one, exactly what the quest asked for, and normal after that. Its drop rate didn't change (×1.009 ± 0.033). The Seeker's Mark rune was on, so the rune is the likely cause, but there is no log with it off yet.
 - **k reaches 17.0 at times.** On all logs (5.1M minerals) 17.0 in every zone and 1.58% past 15.5; the toolkit uses 1.6%. The share past 15.5 varies a lot between zones (0.1% to 8.6%) and luck ranges, which fits it coming and going over time rather than following luck or the modifier. 18 rows past 17 were the same 6 Bloodstones logged three times with identical weights (minerals coming back from storage).
    In some stretches about a quarter of minerals come out 1.1× heavier (15.5 × 1.1 = 17.05). Across 2.57M minerals about 1.4% landed between 15.5 and 17. It switches on and off by time (10-minute windows go from 0% to 4.6%), doesn't depend on the modifier, and the lightest stays 0.75 while it's on. Cause unknown.
 - **The spread depends on capacity.** 26.1% are small (k evenly between 0.75 and 1.88). A share h(cap) is skewed heavy (k = 0.75 + 14.75 × Beta(a, 1.99)). The rest are even between 0.75 and 15.5. h = 0.533 × (1 − e^−((cap − 1797) / 2266)), a = 4.24 + 0.000667 × cap. Fitted on 1,856 to 7,240 capacity and confirmed within about 1% (median, mean, top 10%) from 6,692 to 8,638 capacity, and within about 1.5% from 9,750 to 11,513 capacity and at Size Boost 33.3× (27/11 log, 2.3M minerals).
@@ -160,36 +183,51 @@ What rolls really **give**: one check for getting anything at all, 1 − 0.75^n,
 P(mutation) = (1 − 0.75^n) × (F^n − F_before^n)
 
 - **Community test**, 7,978 rolls with 1 to 20 catalysts, no event: chi² 119 on 105 degrees of freedom for this rule, over 6,000 for the shown odds. Granite ranks above Overclocked.
-- **Our rolls**, 24/12/26, Gold Ring with plain gold, 208 without the event and 86 with it. On all 294 together this rule fits (p 0.43) and the shown odds do not (p below 0.0001). At every size with 20 rolls or more this rule fits and the shown odds fail (p 0.01 or less at each). The oddest bit is Overclocked, 49 against 37 expected, with all four rolls of 16 giving it:
-
-| Catalysts | Rolls | Event | Prismatic got | This rule | Shown odds |
-|---|---|---|---|---|---|
-| 3 | 60 | none | 0 | 2.3 | 1.0 |
-| 4 | 8 | none | 1 | 0.5 | 0.2 |
-| 5 | 80 | 40 of 80 | 10 | 6.2 | 2.1 |
-| 8 | 37 | 1 of 37 | 5 | 5.5 | 1.6 |
-| 12 | 66 | 45 of 66 | 11 | 14.4 | 4.1 |
-| 16 | 4 | none | 0 | 1.2 | 0.3 |
-| 24 | 5 | none | 1 | 2.1 | 0.6 |
-| 40 | 23 | none | 13 | 13.6 | 4.6 |
-| 72 | 5 | none | 4 | 4.0 | 1.7 |
-
-The few rolls of 1, 2, 6, 33 and 38 are only in the table below. All 294 together:
+- **Our rolls**, 24/12/26, Gold Ring with plain gold, 240 without the event and 103 with it, in [mutation-rolls.csv](mutation-rolls.csv). On all 343 together this rule fits (p 0.82) and the shown odds do not (p below 0.0001). The rule was fixed before the last 49 rolls, and it fits those on their own too.
 
 | | Got | This rule | Shown odds |
 |---|---|---|---|
-| Prismatic | 46 | 51.1 | 16.6 |
-| Granite | 61 | 63.6 | 30.8 |
-| Overclocked | 49 | 37.0 | 24.5 |
-| Festive | 14 | 13.2 | 10.2 |
-| Diamond | 33 | 34.8 | 35.8 |
-| Gold | 26 | 30.1 | 53.2 |
-| Silver | 13 | 9.8 | 68.7 |
-| None | 52 | 54.3 | 54.3 |
+| Prismatic | 60 | 64.9 | 20.9 |
+| Granite | 80 | 80.4 | 38.5 |
+| Overclocked | 53 | 45.2 | 30.5 |
+| Festive | 17 | 15.2 | 12.9 |
+| Diamond | 38 | 39.4 | 44.0 |
+| Gold | 29 | 31.8 | 63.7 |
+| Silver | 13 | 10.0 | 76.6 |
+| None | 53 | 56.0 | 56.0 |
 
-Letting each number move on its own, our rolls give a check chance of 25.5% (95%: 22.0 to 29.1) and weights of Silver 53 (43 to 65), Gold 17 (11 to 25), Diamond 9.3 (6.4 to 13.2), Festive 9.3 (5.1 to 15.7), Overclocked 5.8 (4.3 to 7.6), Granite 3.9 (3.0 to 5.0) and Prismatic 1.7 (1.3 to 2.3). The numbers behind the shown odds are inside every range.
+Prismatics by roll size:
 
-Cheapest roll size per hit, no event: Prismatic 12 catalysts (52 on average), Granite or better 8 (20), Overclocked or better 6 (14), Diamond or better 5 (9). Splitting a pile into even rolls gives the most hits; checked against every possible split up to 400 catalysts. One roll with everything has a slightly higher chance of a single hit but uses the whole pile. Above 72 catalysts nothing is tested.
+| Catalysts | Rolls | During the event | Prismatic got | This rule | Shown odds |
+|---|---|---|---|---|---|
+| 1 to 4 | 70 | 0 | 1 | 2.8 | 1.2 |
+| 5 | 82 | 40 | 10 | 6.4 | 2.2 |
+| 6 to 11 | 48 | 2 | 7 | 7.2 | 2.1 |
+| 12 | 67 | 45 | 12 | 14.6 | 4.1 |
+| 13 to 15 | 13 | 7 | 2 | 3.2 | 0.9 |
+| 16 | 18 | 8 | 3 | 5.2 | 1.5 |
+| 17 to 24 | 13 | 0 | 5 | 5.0 | 1.5 |
+| 33 to 40 | 25 | 0 | 14 | 14.7 | 5.0 |
+| 72 | 5 | 0 | 4 | 4.0 | 1.7 |
+| 100 | 2 | 1 | 2 | 1.8 | 0.8 |
+
+At sizes 3, 5, 8, 12 and 40, the ones with 20 rolls or more, this rule fits and the shown odds fail (p 0.01 or less at each). The other sizes have too few rolls to tell on their own.
+
+Letting each number move on its own, our rolls give a check chance of 25.7% (95%: 22.4 to 29.3), 0.96 draws per catalyst (0.85 to 1.08), and weights of Silver 54 (44 to 65), Gold 18 (12 to 26), Diamond 8.9 (6.3 to 12.3), Festive 9.0 (5.2 to 14.7), Overclocked 5.0 (3.8 to 6.6), Granite 4.2 (3.3 to 5.2) and Prismatic 1.8 (1.4 to 2.3). The numbers behind the shown odds are inside every range.
+
+Real odds without the event:
+
+| Catalysts | Prismatic | Granite | Overclocked | Diamond | Gold | Silver | None |
+|---|---|---|---|---|---|---|---|
+| 5 | 8.1% | 15.7% | 12.7% | 18.0% | 17.7% | 4.0% | 23.7% |
+| 8 | 14.8% | 25.8% | 17.7% | 19.7% | 11.2% | 0.8% | 10.0% |
+| 12 | 22.9% | 34.6% | 19.1% | 15.5% | 4.7% | 0.1% | 3.2% |
+| 13 | 24.7% | 36.1% | 18.9% | 14.2% | 3.7% | under 0.1% | 2.4% |
+| 16 | 29.9% | 39.3% | 17.5% | 10.5% | 1.8% | under 0.1% | 1.0% |
+| 19 | 34.6% | 41.0% | 15.6% | 7.5% | 0.8% | under 0.1% | 0.4% |
+| 100 | 89.4% | 10.5% | 0.1% | under 0.1% | under 0.1% | under 0.1% | under 0.1% |
+
+Cheapest roll size per hit, no event: Prismatic 12 catalysts (52 on average), Granite or better 8 (20), Overclocked or better 6 (14), Diamond or better 5 (9). Splitting a pile into even rolls gives the most hits; checked against every possible split up to 400 catalysts. One roll with everything has a slightly higher chance of a single hit but uses the whole pile. 11, 12 and 13 are as good as tied for Prismatic (52.44, 52.43 and 52.56 catalysts per hit), and 12 is also best during the event. Above 72 catalysts there are only 2 rolls, both of 100.
 
 The Real odds table and the Catalyst calculator in the Mutations tool use this rule. The table called What the forge shows has the game's own odds.
 
@@ -201,6 +239,20 @@ Used by the toolkit's Rolls per Minute tool. Speeds in percent (100% is base).
 - **Shakes per second:** 23.514 × Shake Speed ÷ (442.88 + Shake Speed). Within a few percent of the test from 250% to 2,000%, 23% too fast at 200%. Tested at 6 shakes per pan.
 - **Digs per pan** = Capacity ÷ Dig Strength, rounded up. **Shakes per pan** = Capacity ÷ Shake Strength, rounded up. Neither can be more than the capacity.
 - **Time per pan** = digs × time per dig + shakes ÷ shakes per second + about 1.15 s.
+
+## Confirmed in the game (December)
+
+Confirmed by the owner:
+
+- **Alchemist's Crucible** upgrades along the base modifiers only: Shiny, Pure, Glowing, Scorching, Irradiated, Iridescent, Cosmic, Mutated, Perfect. Mutated and Lunar both become Perfect. Others, like Jolly, don't change.
+- **Treasured** comes from treasure chests only.
+- **The Void's** drop table rotates.
+- **Senet Die** averages ×1.33 luck.
+- **Sun Blessing** charges by day and drains at night, in the tomb too. Luck and shake speed scale evenly with the charge, capacity only starts after 50%. The +100% speed is added to base Dig Speed and Shake Speed before the multipliers; luck and capacity are multipliers.
+- **Tomb veins** give 7 pans each, 8 with Ring of Ra.
+- **Modifier Surge** makes modifiers on minerals more frequent and the rare ones more common. The exact odds aren't known.
+
+**Museum boosts** are shown rounded in the game. The exact ones are Common 0.051 (size 0.0357), Uncommon 0.075 (size 0.0525) and Rare 0.125 (size 0.0875), and the Common modifier bonus is 0.0051. With those the highest possible Size Boost comes out at 8,073.95, and the game shows 8,074.
 
 ## Things that skew logs
 
@@ -227,7 +279,9 @@ Raw numbers: [community/2026-11-25_tests.md](community/2026-11-25_tests.md).
 ## Open questions
 
 - Modifier chance at high boost: 4% (community) or 20% (our steady hours) unmodified at about 1,900%? Needs a clean log.
-- What makes a single mineral come out ×1.1 for a while (k up to 17)? It's one mineral at a time, more often while luck is capped.
+- Is it the Seeker's Mark rune that makes quest minerals 1.1× heavier? In the 23/12/26 logs Radium was, up to the pan where the quest had its 2,500, and then stopped. Needs a log with the rune off during a quest.
+- Mutation odds with other equipment and other ores, and at 100 or more catalysts.
+- How much of the pan a dig fills when it isn't perfect.
 - Why the game says an eruption doubles size when every logged one was 1.5×. (Volcanic Sands and Volcanic Springs get the ×1.5 too, and a Solar Flare is ×1.5 weight: confirmed by the owner, 14/12/26. The Solar Magnifier's ×1.5 is measured too: the owner, 14/12/26.)
 - Zone factors for Tomb Vein I, II and III, The Void, North Pole and Seashell Beach; more Haunted Creek (580 minerals so far).
 - The weight spread below about 1,800 capacity.
