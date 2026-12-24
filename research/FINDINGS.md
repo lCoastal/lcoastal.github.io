@@ -151,7 +151,7 @@ Within about 10% everywhere (3.1M modified minerals at 1,917%). Lunar can't be c
 
 ## Gear mutations
 
-The toolkit shows the odds the game displays. A community test (111 to 888 crafts per ore count) shows those are off once you use several ores. The chance of no mutation matches, but results lean to the better mutations. At 10 ores: Prismatic 14.9% (game says 5.4%), Granite 31.7% (10%), Gold 7.9% (26%), Silver 0.1% (25%). Full table: [community/2026-11-25_tests.md](community/2026-11-25_tests.md#gear-mutation-odds-by-ore-used).
+The Mutations tool shows both the real odds and the ones the game displays. A community test (111 to 888 crafts per ore count) shows those are off once you use several ores. The chance of no mutation matches, but results lean to the better mutations. At 10 ores: Prismatic 14.9% (game says 5.4%), Granite 31.7% (10%), Gold 7.9% (26%), Silver 0.1% (25%). Full table: [community/2026-11-25_tests.md](community/2026-11-25_tests.md#gear-mutation-odds-by-ore-used).
 
 What the forge **shows** for n catalysts: each one has a 25% chance to roll a mutation (weights Silver 50, Gold 20, Diamond 9, Overclocked 4.5, Granite 4.5, Prismatic 2, plus Festive 7.5 between Diamond and Overclocked while its event runs) and the best one is kept. That matches every number on the forge screen from 1 to 200 catalysts.
 
@@ -191,7 +191,7 @@ Letting each number move on its own, our rolls give a check chance of 25.5% (95%
 
 Cheapest roll size per hit, no event: Prismatic 12 catalysts (52 on average), Granite or better 8 (20), Overclocked or better 6 (14), Diamond or better 5 (9). Splitting a pile into even rolls gives the most hits; checked against every possible split up to 400 catalysts. One roll with everything has a slightly higher chance of a single hit but uses the whole pile. Above 72 catalysts nothing is tested.
 
-The Catalyst calculator in the Mutations tool uses this rule. The table above it still shows the forge's own odds.
+The Real odds table and the Catalyst calculator in the Mutations tool use this rule. The table called What the forge shows has the game's own odds.
 
 ## Dig and shake speed
 
@@ -222,7 +222,7 @@ Raw numbers: [community/2026-11-25_tests.md](community/2026-11-25_tests.md).
 | Dig time, 143.9·DigSpd^−0.9324 | Yes, 159% to 603% |
 | Shakes per second | Yes, except 200% |
 | Modifier Boost | No: the toolkit is too low at high boost |
-| Gear mutation odds | Yes for the Catalyst calculator. The forge's own odds, still shown in the table, are too low for good mutations |
+| Gear mutation odds | Yes for the real odds and the Catalyst calculator. The forge's own odds, shown next to them, are too low for good mutations |
 
 ## Open questions
 

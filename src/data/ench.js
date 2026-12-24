@@ -192,7 +192,7 @@ export default {
       "7.5%",
       "8%",
     ],
-    Overclocked: [
+    Granite: [
       "1.3%",
       "2.5%",
       "3.7%",
@@ -209,7 +209,7 @@ export default {
       "15%",
       "16%",
     ],
-    Granite: [
+    Overclocked: [
       "1.2%",
       "2.4%",
       "3.6%",

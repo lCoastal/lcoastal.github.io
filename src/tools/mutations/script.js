@@ -75,15 +75,15 @@ byId("mcards").innerHTML = enchData.muts
       }${m.ev ? `, ${escapeHtml(m.ev)}` : ""}</small></div>`,
   )
   .join("");
-const order = ["Prismatic", "Overclocked", "Granite", "Diamond", "Gold", "Silver", "None"];
-// the table above follows one rule: each catalyst has a 25% chance to roll a mutation (Silver 50, Gold 20, Diamond 9,
-// Granite 4.5, Overclocked 4.5, Prismatic 2 out of 90) and you keep the best one rolled. That gives the custom column.
+const order = ["Prismatic", "Granite", "Overclocked", "Diamond", "Gold", "Silver", "None"];
+// what the forge shows follows one rule: each catalyst has a 25% chance to roll a mutation (Silver 50, Gold 20, Diamond 9,
+// Overclocked 4.5, Granite 4.5, Prismatic 2 out of 90) and you keep the best one rolled. That gives the custom column.
 const CUSTOM_WEIGHTS = [
   ["Silver", 50],
   ["Gold", 20],
   ["Diamond", 9],
-  ["Granite", 4.5],
   ["Overclocked", 4.5],
+  ["Granite", 4.5],
   ["Prismatic", 2],
 ];
 function chanceAt(n) {
@@ -96,6 +96,21 @@ function chanceAt(n) {
     F += w / 90;
     const cur = Math.pow(1 - q + q * F, n);
     out[k] = (cur - prev) * 100;
+    prev = cur;
+  });
+  return out;
+}
+// what rolls really give: one check for getting anything at all, and if it passes the best of all n catalysts counts
+// (research/FINDINGS.md, Gear mutations)
+function realChanceAt(n) {
+  const none = Math.pow(0.75, n),
+    out = { None: none * 100 };
+  let F = 0,
+    prev = 0;
+  CUSTOM_WEIGHTS.forEach(([k, w]) => {
+    F += w / 90;
+    const cur = Math.pow(F, n);
+    out[k] = (1 - none) * (cur - prev) * 100;
     prev = cur;
   });
   return out;
@@ -114,38 +129,47 @@ let customRolls = 20;
 try {
   customRolls = Math.max(1, Math.min(999, parseInt(localStorage.getItem("pmu-catn")) || 20));
 } catch (e) {}
-function chanceTable() {
-  const c = chanceAt(customRolls);
-  byId("chance").innerHTML =
-    `<tr><th>Catalysts</th>${Array.from({ length: 15 }, (_, i) => `<th data-lx="l-13076d">${i + 1}</th>`).join("")}<th class="cust"><label>Custom <input type="number" id="custN" min="1" max="999" step="1" value="${customRolls}" aria-label="Number of catalysts"></label></th></tr>` +
+const FORGE_ROLLS = Array.from({ length: 15 }, (_, i) => i + 1);
+const heat = (p) => Math.min(60, p * 1.6).toFixed(0) + "%";
+// one odds table: rows holds the text for 1 to 15 catalysts, at(n) gives the custom column
+function chanceTable(id, rows, at, customHead) {
+  const c = at(customRolls);
+  byId(id).innerHTML =
+    `<tr><th>Catalysts</th>${FORGE_ROLLS.map((n) => `<th data-lx="l-13076d">${n}</th>`).join("")}<th class="cust">${customHead}</th></tr>` +
     order
       .filter((k) => enchData.chances[k])
       .map(
         (k) =>
-          `<tr><td class="nm" style="color:${MUTATION_HEX[k] || "var(--muted)"}">${k === "None" ? "No mutation" : k}</td>${enchData.chances[
-            k
-          ]
-            .map((v) => {
-              const p = parseFloat(v);
-              return `<td class="h" style="--p:${Math.min(60, p * 1.6).toFixed(0)}%">${escapeHtml(v)}</td>`;
-            })
-            .join(
-              "",
-            )}<td class="h cust" data-k="${k}" style="--p:${Math.min(60, c[k] * 1.6).toFixed(0)}%">${formatPercent(c[k])}</td></tr>`,
+          `<tr><td class="nm" style="color:${MUTATION_HEX[k] || "var(--muted)"}">${k === "None" ? "No mutation" : k}</td>${rows(k)
+            .map((v) => `<td class="h" style="--p:${heat(parseFloat(v))}">${escapeHtml(v)}</td>`)
+            .join("")}<td class="h cust" data-k="${k}" style="--p:${heat(c[k])}">${formatPercent(c[k])}</td></tr>`,
       )
       .join("");
 }
+const realRolls = FORGE_ROLLS.map(realChanceAt);
+chanceTable(
+  "chanceReal",
+  (k) => realRolls.map((c) => formatPercent(c[k])),
+  realChanceAt,
+  `<label>Custom <input type="number" id="custN" min="1" max="999" step="1" value="${customRolls}" aria-label="Number of catalysts"></label>`,
+);
+chanceTable("chance", (k) => enchData.chances[k], chanceAt, `<span id="custShown">${customRolls}</span>`);
 function updateCustom() {
-  const c = chanceAt(customRolls);
-  document.querySelectorAll("#chance td.cust").forEach((td) => {
-    const v = c[td.dataset.k];
-    td.textContent = formatPercent(v);
-    td.style.setProperty("--p", Math.min(60, v * 1.6).toFixed(0) + "%");
+  byId("custShown").textContent = customRolls;
+  [
+    ["chanceReal", realChanceAt],
+    ["chance", chanceAt],
+  ].forEach(([id, at]) => {
+    const c = at(customRolls);
+    byId(id)
+      .querySelectorAll("td.cust")
+      .forEach((td) => {
+        td.textContent = formatPercent(c[td.dataset.k]);
+        td.style.setProperty("--p", heat(c[td.dataset.k]));
+      });
   });
 }
-chanceTable();
-byId("chance").addEventListener("input", (e) => {
-  if (e.target.id !== "custN") return;
+byId("custN").oninput = (e) => {
   const v = parseInt(e.target.value);
   if (!(v >= 1)) return;
   customRolls = Math.min(999, v);
@@ -153,10 +177,8 @@ byId("chance").addEventListener("input", (e) => {
     localStorage.setItem("pmu-catn", String(customRolls));
   } catch (x) {}
   updateCustom();
-});
-byId("chance").addEventListener("change", (e) => {
-  if (e.target.id === "custN") e.target.value = customRolls;
-});
+};
+byId("custN").onchange = (e) => (e.target.value = customRolls);
 // best way to use a pile of catalysts. Real rolls don't follow the odds the forge shows: there is one check for getting
 // anything at all (1 - 0.75^n), and if it passes the best of all n catalysts counts (research/FINDINGS.md, Gear mutations).
 // Festive is only in the list while its event runs.
