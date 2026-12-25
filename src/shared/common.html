@@ -1254,7 +1254,7 @@ function ptMuseumTotal(board, cw) {
   // two rows when there is room (more on narrow screens), the stats lined up in columns
   const cols = Math.ceil(keys.length / 2);
   return `<div class="pt-mustot" style="--cols:${cols}">${keys
-    .map((k) => `<span class="pt-mustat"><b class="pt-musk">${escapeHtml(k)}</b><span class="pt-musv">${t[k] < 0 ? "−" : "+"}${formatNumber(Math.abs(t[k]), 2)}×</span></span>`)
+    .map((k) => `<span class="pt-mustat"><b class="pt-musk" style="color:${statVar(k)}">${escapeHtml(k)}</b><span class="pt-musv${t[k] < 0 ? " neg" : ""}">${t[k] < 0 ? "−" : "+"}${formatNumber(Math.abs(t[k]), 2)}×</span></span>`)
     .join("")}</div>`;
 }
 function ptMuseumView(board, o) {

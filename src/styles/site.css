@@ -1239,7 +1239,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   font-family:var(--f-mono);
   color:var(--fg);
 }
-:where(:root[data-tool]) .pt-mslot em.neg {
+:where(:root[data-tool]) :is(.pt-mslot em, .pt-musv).neg {
   color:var(--neg);
 }
 :where(:root[data-tool]) .pt-mls {
