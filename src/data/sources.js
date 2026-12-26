@@ -55,15 +55,15 @@ export default {
     weightrange: [
       ["measured", "The lightest roll (0.75 × base weight) and the zone factors are measured in test logs."],
       ["measured", "The heaviest roll counted is 15.5 × base weight, the top seen in test logs. Now and then a mineral comes out 1.1× heavier, up to about 17, which isn't counted. The game's real limits could be a bit wider."],
-      ["fitted", "How often each weight shows up comes from a model fitted on test logs, least sure at very low or very high capacity."],
+      ["fitted", "How often each weight shows up comes from a model fitted on test logs, least sure below 1,000 or above 11,500 capacity."],
       ["measured", "Volcanic Eruptions are ×1.5 in every logged eruption."]
     ],
     sizefinder: [
       ["measured", "The minimum assumes the heaviest roll is 15.5 × base weight, the top seen in test logs. It isn't confirmed."],
-      ["fitted", "The chances come from a model fitted on test logs, least sure at very low or very high capacity."]
+      ["fitted", "The chances come from a model fitted on test logs, least sure below 1,000 or above 11,500 capacity."]
     ],
     museumsize: [
-      ["fitted", "The % comes from the weight model fitted on test logs, least sure at very low or very high capacity."],
+      ["fitted", "The % comes from the weight model fitted on test logs, least sure below 1,000 or above 11,500 capacity."],
       ["measured", "Volcanic Eruptions are ×1.5 in every logged eruption."],
       ["measured", "The Solar Magnifier and Solar Flare spots are ×1.5 weight."]
     ],

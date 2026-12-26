@@ -91,8 +91,8 @@
       );
     $("note").textContent = [
       +S.cap > 0 ? "" : "No capacity typed, so 4,000 is used.",
-      cap < 1856 || cap > 8700
-        ? "Your capacity is outside what the weight model was fitted on (1,856 to 8,638), so this is a rougher estimate."
+      cap < WT_CAP_LO || cap > WT_CAP_HI
+        ? "Your capacity is outside what the weights were checked on (1,000 to 11,500), so this is a rougher estimate."
         : "",
       has ? odd.join(" ") : "",
     ]

@@ -241,7 +241,7 @@
     $("chart").innerHTML = chart(base, model, M);
     CUR = [base, M];
     $("chartNote").textContent =
-      `Each bar is an equal slice of the weight range, and its height is how many of your drops land there. Hover a bar to see which percentiles it covers.${cap && (cap < 1856 || cap > 7240) ? " At capacity this far out the shape is a rougher estimate." : ""}`;
+      `Each bar is an equal slice of the weight range, and its height is how many of your drops land there. Hover a bar to see which percentiles it covers.${cap && (cap < WT_CAP_LO || cap > WT_CAP_HI) ? " At capacity this far out the shape is a rougher estimate." : ""}`;
     $("pct").innerHTML = [
       [0.5, "Top half"],
       [0.25, "Top 25%"],

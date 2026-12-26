@@ -260,12 +260,27 @@ const scorchingMoney = (t, mod) =>
 // the same for a build: the Purity rune stops modifiers, so every ore sells at ×1
 const modValueForBuild = (t, st, night) =>
   st && st.b && st.b.purity ? 1 : modValue(t["Modifier Boost"], t.Luck, night);
-// weight model, kept per capacity step (it's slow to build)
+// weight model, kept per capacity step. Its sf reads from a table (filled on first use), as builds are scored with it millions of times
 const weightModelCache = {};
 const weightModelFor = (cap) => {
   const k = Math.round(Math.max(1, cap) / 50) * 50;
-  return weightModelCache[k] || (weightModelCache[k] = buildWeightModel(k));
+  return weightModelCache[k] || (weightModelCache[k] = tabledWeightModel(k));
 };
+function tabledWeightModel(cap) {
+  const model = buildWeightModel(cap),
+    N = 590, // steps of 0.025, so the bend at 1.875 falls on one
+    step = (WT_MAX - WT_MIN) / N;
+  let table = null;
+  const sf = (x) => {
+    if (x <= WT_MIN) return 1;
+    if (x >= WT_MAX) return 0;
+    if (!table) table = Float64Array.from({ length: N + 2 }, (_, i) => model.sf(WT_MIN + i * step));
+    const at = (x - WT_MIN) / step,
+      i = Math.floor(at);
+    return table[i] + (table[i + 1] - table[i]) * (at - i);
+  };
+  return { ...model, sf };
+}
 const price = (m) => parseFloat(String(m.v || "0").replace(/,/g, "")) || 0;
 // Pharaoh's Tomb zones (limited pans, so never a farming zone)
 const isTomb = (z) =>

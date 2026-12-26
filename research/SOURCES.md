@@ -41,7 +41,7 @@ Christmas 2026 update: North Pole chances from the all-deposits drop-rate table,
 | Formula | Where | Source |
 |---|---|---|
 | Minerals per pan: ⌊√C × (R + B)⌋, average √C(1 + L/(L+40)) − ½ | `panItems`, `panCdf`, `panGrowth` in `src/shared/common.html` | Game code (developer); LuckyRandom fitted to 22,000 pans |
-| Weight = base × (1 + Size Boost) × zone factor × k | `src/shared/common.html`, Weight Range, Size Boost Finder | Measured (k from 0.75); the spread by capacity and the top roll is set to 15.5 |
+| Weight = base × (1 + Size Boost) × zone factor × k | `src/shared/common.html`, Weight Range, Size Boost Finder | Measured (k from 0.75, top roll set to 15.5); the spread by capacity is fitted on 3.0M minerals, 5,837 to 11,125 capacity (26/12/26) |
 | Zone weight factors | Weight Range, Size Boost Finder, Locations | Measured on 7.9M minerals; six zones not measured (counted as ×1) |
 | Eruption ×1.5 | Weight tools | Measured; the game's text says 2× |
 | Luck model (how luck reshapes drop weights) | Luck Odds, Best Luck Cap and every tool built on them | Fitted |
@@ -61,7 +61,7 @@ Christmas 2026 update: North Pole chances from the all-deposits drop-rate table,
 - **Very rare minerals** drop about 1.9× more often than the model says.
 - **Modifier chance at about 1,900% boost:** our logs say 20% unmodified, a community test says 4%.
 - **Gear mutation odds:** the toolkit shows the game's odds; a community test found much better results with many ores (Prismatic 14.9% at 10 ores against 5.4% shown). The Catalyst calculator uses the real ones (see FINDINGS.md, Gear mutations).
-- **Weights below about 2,000 capacity** come out lighter than the model says.
+- **Weights below 1,001 capacity** aren't measured; the formula is carried on down to there.
 - **The ×1.1 single-mineral stretches** (k up to 17): cause unknown, the toolkit averages them in at 1.6%.
 - **LuckyRandom** in the pan formula is fitted, not from code; behaviour far outside 5,800–9,200 capacity is unchecked.
 - **Reforge pity:** the game has one, its size is unknown, so real reforge counts are lower than shown.

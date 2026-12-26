@@ -11,6 +11,31 @@ const TOPICS = {
 };
 const TESTS = [
   {
+    id: "smallpans-2612",
+    date: "26/12/26",
+    title: "Weights in small pans, and one formula for every capacity",
+    zone: "All logged runs",
+    topics: ["kg", "cp"],
+    kind: "wt",
+    setup: { Capacity: "5,837 – 11,125, checked on 1,001 – 9,997" },
+    amount: { ["Minerals re-checked"]: 3000000 },
+    tested: [
+      "How weights spread at every capacity, with one formula for small and big pans",
+      "Whether that formula also fits a separate test at 1,001 to 9,997 capacity that it wasn't fitted on",
+    ],
+    found: [
+      "A roll is a small base (even from 0.75 to 1.875) plus up to 13.625 more. For about a third of minerals the extra is almost always tiny, whatever the pan. For the rest it grows with capacity: slowly for about 1 in 6, faster for about half",
+      "On 3 million minerals from 5,837 to 11,125 capacity it's within about 0.3% of the logs on average. The old formula was about 2% off",
+      "Small pans give much lighter minerals than the toolkit showed: the average roll at 1,001 capacity is 4.8 (6.3 before)",
+      "On the separate test it fits much better at 1,001 and 2,002 capacity, about the same from 5,000 to 9,000, and a little worse at 2,999, 4,002 and 9,997, with about 200 minerals at each",
+      "Not tested: anything below 1,001 capacity. The formula is carried on down to there, so those weights are rougher",
+    ],
+    changed: [
+      "Every tool that uses weights now uses this formula",
+      "Prices of 3 tools and 7 sluices, and the capacity of 12 sluices, updated to the November update",
+    ],
+  },
+  {
     id: "pancode-0112",
     date: "01/12/26",
     title: "The game's pan size code, and what LuckyRandom does",
@@ -502,8 +527,8 @@ const FIND = [
     ["big-1111", "fixed-1211", "mods-1711"],
   ],
   [
-    "A mineral weighs base × (1 + Size Boost) × zone factor × k, with k from 0.75 to 15.5. About 26% roll small; the rest lean heavier the bigger your pan. Zones multiply weights by ×0.80 (Rubble Creek) up to ×1.20 (Timelocked Sanctuary).",
-    ["weights-kg-1711", "logger4-1711", "galaxis-2011"],
+    "A mineral weighs base × (1 + Size Boost) × zone factor × k, with k from 0.75 to 15.5. About a third roll small; the rest lean heavier the bigger your pan. Zones multiply weights by ×0.80 (Rubble Creek) up to ×1.20 (Timelocked Sanctuary).",
+    ["smallpans-2612", "weights-kg-1711", "logger4-1711", "galaxis-2011"],
   ],
   [
     "A luck cap pans like 56% of its number, the same for every cap from 100 to 50,000 and in every zone tested.",
@@ -519,7 +544,7 @@ const OPEN = [
   "Why the modifier rate at the same boost is about 40% in some sessions and 52–57% in others (zone, weather or a totem?).",
   "The Void: fixed table (Voidstone 1 in 91.4M) or rotating pool (1 in 138M)?",
   "Modifier Boost above 16.6× and luck above 267,000 are untested.",
-  "How weights spread below 1,856 or above 11,500 capacity, and whether a Volcanic Eruption stacks with the Solar Magnifier.",
+  "How weights spread below 1,001 or above 11,500 capacity, and whether a Volcanic Eruption stacks with the Solar Magnifier.",
   "What makes a single mineral come out 1.1× heavier for a while.",
   "Why zones change weights (×0.80 to ×1.20), and the factor for zones not logged yet (Meteor Falls is assumed ×1).",
 ];

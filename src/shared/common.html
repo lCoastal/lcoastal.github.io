@@ -431,19 +431,27 @@ function tieSpan(list, x, tot) {
   const g = m.get(x.p);
   return [g[0] / tot, g[1] / tot, g[2]];
 }
-// Mineral weight (fitted 17/11/26 on ~1.5M logged minerals, capacity 1,856-7,240; top checked 24/11/26 on 2.57M):
-// Weight = BaseWeight x (1 + Size Boost) x zone factor x k (x1.5 Solar Magnifier). Most k are between 0.75 and 15.5:
-// 26.1% small k~U(0.75,1.88); h(cap) skewed k=0.75+14.75*Beta(a,1.99); the rest k~U(0.75,15.5).
-// h = 0.533(1-e^-((cap-1797)/2266)), a = 4.24 + 0.000667 cap
+// Mineral weight (fitted 26/12/26 on 3M logged minerals, capacity 5,837-11,125; checked on a separate test at 1,001-9,997):
+// Weight = BaseWeight x (1 + Size Boost) x zone factor x k (x1.5 Solar Magnifier), k from 0.75 to 15.5:
+// k = r + 13.625 x u^(1/n), r even from 0.75 to 1.875, u even from 0 to 1. The higher n, the heavier.
+// Three groups of minerals: 33% have n = 0.05 (almost always small), 15.5% n = capacity / 5,250, 51.5% n = capacity / 1,395.
+// n never goes below 0.05. That floor is a best guess: it only matters under about 260 capacity, and no test goes below 1,001.
 // The heaviest roll counted is 15.5. (Single minerals that come out x1.1 for a while can go past it, up to about 17,
-// but every tool counts 15.5 as the top: WT_TAIL is 0, so nothing is spread past it.)
+// but every tool counts 15.5 as the top.)
 const WT_MIN = 0.75,
   WT_TOP = 15.5,
   WT_MAX = 15.5,
-  WT_TAIL = 0,
-  WT_SMALL_SHARE = 0.261,
-  WT_SMALL_MAX = 1.88,
-  WT_BETA_B = 1.99;
+  WT_SMALL_MAX = 1.875,
+  WT_N_MIN = 0.05,
+  // [share of minerals, capacity where n = 1]
+  WT_GROUPS = [
+    [0.33, Infinity],
+    [0.155, 5250],
+    [0.515, 1395],
+  ],
+  // the capacities the spread was checked on; outside them it's a rougher estimate
+  WT_CAP_LO = 1000,
+  WT_CAP_HI = 11500;
 // zone size factor: every weight in a zone is multiplied by this. Measured on every log so far (7.9M minerals, 29 zones; last checked 27/11/26):
 // each zone's lightest roll is exactly 0.75 x its factor, and the factors come in steps (0.80, 0.88, 0.92, 0.96, 1.00, 1.04, 1.12, 1.20).
 // Haunted Creek is from only 580 minerals (lightest 0.82, so most likely the 0.80 step). Zones not listed count as 1.
@@ -560,62 +568,29 @@ function syncWeightZone(select, state, mineral) {
 
 function buildWeightModel(cap) {
   cap = Math.max(1, +cap || 0);
-  const h = Math.max(0, 0.533 * (1 - Math.exp(-(cap - 1797) / 2266))),
-    a = Math.max(1.01, 4.24 + 0.000667 * cap),
-    pu = 1 - WT_SMALL_SHARE - h;
-  // worked in logs, so a huge capacity (a in the millions) doesn't underflow to 0/0
-  const N = 2000,
-    cdf = new Float64Array(N + 1),
-    lv = new Float64Array(N + 1);
-  let mx = -Infinity;
-  for (let i = 0; i <= N; i++) {
-    const r = i / N;
-    lv[i] = r <= 0 || r >= 1 ? -Infinity : (a - 1) * Math.log(r) + (WT_BETA_B - 1) * Math.log(1 - r);
-    if (lv[i] > mx) mx = lv[i];
-  }
-  let acc = 0,
-    prev = 0;
-  for (let i = 0; i <= N; i++) {
-    const v = isFinite(lv[i]) ? Math.exp(lv[i] - mx) : 0;
-    if (i) acc += (prev + v) / 2;
-    cdf[i] = acc;
-    prev = v;
-  }
-  for (let i = 0; i <= N; i++) cdf[i] /= acc;
-  const bcdf = (r) => {
-    if (r <= 0) return 0;
-    if (r >= 1) return 1;
-    const x = r * N,
-      i = Math.floor(x);
-    return cdf[i] + (cdf[i + 1] - cdf[i]) * (x - i);
-  };
-  const cl = (v) => Math.min(1, Math.max(0, v)),
-    W = WT_TOP - WT_MIN,
-    TL = Math.max(1e-9, WT_MAX - WT_TOP);
-  // the usual roll, 0.75 to 15.5
-  const sf0 = (x) =>
-    WT_SMALL_SHARE * cl((WT_SMALL_MAX - x) / (WT_SMALL_MAX - WT_MIN)) +
-    pu * cl((WT_TOP - x) / W) +
-    h * (1 - bcdf((x - WT_MIN) / W));
-  const pdf0 = (x) =>
-    x < WT_MIN || x > WT_TOP
-      ? 0
-      : (x <= WT_SMALL_MAX ? WT_SMALL_SHARE / (WT_SMALL_MAX - WT_MIN) : 0) +
-        pu / W +
-        (h * ((bcdf((x - WT_MIN) / W + 0.0005) - bcdf((x - WT_MIN) / W - 0.0005)) / 0.001)) / W;
+  const R = WT_SMALL_MAX - WT_MIN,
+    M = WT_TOP - WT_SMALL_MAX,
+    G = WT_GROUPS.map(([share, c]) => {
+      const n = Math.max(WT_N_MIN, cap / c);
+      return { share, n, n1: n + 1, full: M / (n + 1) };
+    });
+  // the chance that M x u^(1/n) is at most y, added up from 0 to y
+  const sum = (y, g) => (y <= 0 ? 0 : y < M ? g.full * Math.pow(y / M, g.n1) : g.full + y - M);
+  const under = (y, g) => (y <= 0 ? 0 : y < M ? Math.pow(y / M, g.n) : 1);
   // chance that k is at least x
-  const sf = (x) =>
-    x >= WT_MAX
-      ? 0
-      : x > WT_TOP
-        ? WT_TAIL * Math.pow((WT_MAX - x) / TL, 2)
-        : (1 - WT_TAIL) * sf0(x) + WT_TAIL;
-  const pdf = (x) =>
-    x < WT_MIN || x > WT_MAX
-      ? 0
-      : x > WT_TOP
-        ? (2 * WT_TAIL * (WT_MAX - x)) / (TL * TL)
-        : (1 - WT_TAIL) * pdf0(x);
+  const sf = (x) => {
+    if (x <= WT_MIN) return 1;
+    if (x >= WT_MAX) return 0;
+    let c = 0;
+    for (const g of G) c += g.share * (sum(x - WT_MIN, g) - sum(x - WT_SMALL_MAX, g));
+    return Math.min(1, Math.max(0, 1 - c / R));
+  };
+  const pdf = (x) => {
+    if (x < WT_MIN || x > WT_MAX) return 0;
+    let c = 0;
+    for (const g of G) c += g.share * (under(x - WT_MIN, g) - under(x - WT_SMALL_MAX, g));
+    return Math.max(0, c / R);
+  };
   // k with chance p of being beaten
   const q = (p) => {
     if (p >= 1) return WT_MIN;
@@ -628,13 +603,8 @@ function buildWeightModel(cap) {
     }
     return (lo + hi) / 2;
   };
-  const mean =
-    (1 - WT_TAIL) *
-      ((WT_SMALL_SHARE * (WT_MIN + WT_SMALL_MAX)) / 2 +
-        (pu * (WT_MIN + WT_TOP)) / 2 +
-        h * (WT_MIN + (W * a) / (a + WT_BETA_B))) +
-    WT_TAIL * (WT_TOP + TL / 3);
-  return { sf, pdf, q, mean, h, a, pu, cap };
+  const mean = (WT_MIN + WT_SMALL_MAX) / 2 + M * G.reduce((a, g) => a + (g.share * g.n) / g.n1, 0);
+  return { sf, pdf, q, mean, cap };
 }
 // your stats (luck, capacity, Size Boost, magnifier, modifier boost, pans per hour) are typed once and shared by every tool:
 // ptYouLink(S,{stateKey:sharedKey},redraw) fills S from the shared copy now and whenever another tool changes it,

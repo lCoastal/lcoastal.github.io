@@ -20660,19 +20660,27 @@ function tieSpan(list, x, tot) {
   const g = m.get(x.p);
   return [g[0] / tot, g[1] / tot, g[2]];
 }
-// Mineral weight (fitted 17/11/26 on ~1.5M logged minerals, capacity 1,856-7,240; top checked 24/11/26 on 2.57M):
-// Weight = BaseWeight x (1 + Size Boost) x zone factor x k (x1.5 Solar Magnifier). Most k are between 0.75 and 15.5:
-// 26.1% small k~U(0.75,1.88); h(cap) skewed k=0.75+14.75*Beta(a,1.99); the rest k~U(0.75,15.5).
-// h = 0.533(1-e^-((cap-1797)/2266)), a = 4.24 + 0.000667 cap
+// Mineral weight (fitted 26/12/26 on 3M logged minerals, capacity 5,837-11,125; checked on a separate test at 1,001-9,997):
+// Weight = BaseWeight x (1 + Size Boost) x zone factor x k (x1.5 Solar Magnifier), k from 0.75 to 15.5:
+// k = r + 13.625 x u^(1/n), r even from 0.75 to 1.875, u even from 0 to 1. The higher n, the heavier.
+// Three groups of minerals: 33% have n = 0.05 (almost always small), 15.5% n = capacity / 5,250, 51.5% n = capacity / 1,395.
+// n never goes below 0.05. That floor is a best guess: it only matters under about 260 capacity, and no test goes below 1,001.
 // The heaviest roll counted is 15.5. (Single minerals that come out x1.1 for a while can go past it, up to about 17,
-// but every tool counts 15.5 as the top: WT_TAIL is 0, so nothing is spread past it.)
+// but every tool counts 15.5 as the top.)
 const WT_MIN = 0.75,
   WT_TOP = 15.5,
   WT_MAX = 15.5,
-  WT_TAIL = 0,
-  WT_SMALL_SHARE = 0.261,
-  WT_SMALL_MAX = 1.88,
-  WT_BETA_B = 1.99;
+  WT_SMALL_MAX = 1.875,
+  WT_N_MIN = 0.05,
+  // [share of minerals, capacity where n = 1]
+  WT_GROUPS = [
+    [0.33, Infinity],
+    [0.155, 5250],
+    [0.515, 1395],
+  ],
+  // the capacities the spread was checked on; outside them it's a rougher estimate
+  WT_CAP_LO = 1000,
+  WT_CAP_HI = 11500;
 // zone size factor: every weight in a zone is multiplied by this. Measured on every log so far (7.9M minerals, 29 zones; last checked 27/11/26):
 // each zone's lightest roll is exactly 0.75 x its factor, and the factors come in steps (0.80, 0.88, 0.92, 0.96, 1.00, 1.04, 1.12, 1.20).
 // Haunted Creek is from only 580 minerals (lightest 0.82, so most likely the 0.80 step). Zones not listed count as 1.
@@ -20789,62 +20797,29 @@ function syncWeightZone(select, state, mineral) {
 
 function buildWeightModel(cap) {
   cap = Math.max(1, +cap || 0);
-  const h = Math.max(0, 0.533 * (1 - Math.exp(-(cap - 1797) / 2266))),
-    a = Math.max(1.01, 4.24 + 0.000667 * cap),
-    pu = 1 - WT_SMALL_SHARE - h;
-  // worked in logs, so a huge capacity (a in the millions) doesn't underflow to 0/0
-  const N = 2000,
-    cdf = new Float64Array(N + 1),
-    lv = new Float64Array(N + 1);
-  let mx = -Infinity;
-  for (let i = 0; i <= N; i++) {
-    const r = i / N;
-    lv[i] = r <= 0 || r >= 1 ? -Infinity : (a - 1) * Math.log(r) + (WT_BETA_B - 1) * Math.log(1 - r);
-    if (lv[i] > mx) mx = lv[i];
-  }
-  let acc = 0,
-    prev = 0;
-  for (let i = 0; i <= N; i++) {
-    const v = isFinite(lv[i]) ? Math.exp(lv[i] - mx) : 0;
-    if (i) acc += (prev + v) / 2;
-    cdf[i] = acc;
-    prev = v;
-  }
-  for (let i = 0; i <= N; i++) cdf[i] /= acc;
-  const bcdf = (r) => {
-    if (r <= 0) return 0;
-    if (r >= 1) return 1;
-    const x = r * N,
-      i = Math.floor(x);
-    return cdf[i] + (cdf[i + 1] - cdf[i]) * (x - i);
-  };
-  const cl = (v) => Math.min(1, Math.max(0, v)),
-    W = WT_TOP - WT_MIN,
-    TL = Math.max(1e-9, WT_MAX - WT_TOP);
-  // the usual roll, 0.75 to 15.5
-  const sf0 = (x) =>
-    WT_SMALL_SHARE * cl((WT_SMALL_MAX - x) / (WT_SMALL_MAX - WT_MIN)) +
-    pu * cl((WT_TOP - x) / W) +
-    h * (1 - bcdf((x - WT_MIN) / W));
-  const pdf0 = (x) =>
-    x < WT_MIN || x > WT_TOP
-      ? 0
-      : (x <= WT_SMALL_MAX ? WT_SMALL_SHARE / (WT_SMALL_MAX - WT_MIN) : 0) +
-        pu / W +
-        (h * ((bcdf((x - WT_MIN) / W + 0.0005) - bcdf((x - WT_MIN) / W - 0.0005)) / 0.001)) / W;
+  const R = WT_SMALL_MAX - WT_MIN,
+    M = WT_TOP - WT_SMALL_MAX,
+    G = WT_GROUPS.map(([share, c]) => {
+      const n = Math.max(WT_N_MIN, cap / c);
+      return { share, n, n1: n + 1, full: M / (n + 1) };
+    });
+  // the chance that M x u^(1/n) is at most y, added up from 0 to y
+  const sum = (y, g) => (y <= 0 ? 0 : y < M ? g.full * Math.pow(y / M, g.n1) : g.full + y - M);
+  const under = (y, g) => (y <= 0 ? 0 : y < M ? Math.pow(y / M, g.n) : 1);
   // chance that k is at least x
-  const sf = (x) =>
-    x >= WT_MAX
-      ? 0
-      : x > WT_TOP
-        ? WT_TAIL * Math.pow((WT_MAX - x) / TL, 2)
-        : (1 - WT_TAIL) * sf0(x) + WT_TAIL;
-  const pdf = (x) =>
-    x < WT_MIN || x > WT_MAX
-      ? 0
-      : x > WT_TOP
-        ? (2 * WT_TAIL * (WT_MAX - x)) / (TL * TL)
-        : (1 - WT_TAIL) * pdf0(x);
+  const sf = (x) => {
+    if (x <= WT_MIN) return 1;
+    if (x >= WT_MAX) return 0;
+    let c = 0;
+    for (const g of G) c += g.share * (sum(x - WT_MIN, g) - sum(x - WT_SMALL_MAX, g));
+    return Math.min(1, Math.max(0, 1 - c / R));
+  };
+  const pdf = (x) => {
+    if (x < WT_MIN || x > WT_MAX) return 0;
+    let c = 0;
+    for (const g of G) c += g.share * (under(x - WT_MIN, g) - under(x - WT_SMALL_MAX, g));
+    return Math.max(0, c / R);
+  };
   // k with chance p of being beaten
   const q = (p) => {
     if (p >= 1) return WT_MIN;
@@ -20857,13 +20832,8 @@ function buildWeightModel(cap) {
     }
     return (lo + hi) / 2;
   };
-  const mean =
-    (1 - WT_TAIL) *
-      ((WT_SMALL_SHARE * (WT_MIN + WT_SMALL_MAX)) / 2 +
-        (pu * (WT_MIN + WT_TOP)) / 2 +
-        h * (WT_MIN + (W * a) / (a + WT_BETA_B))) +
-    WT_TAIL * (WT_TOP + TL / 3);
-  return { sf, pdf, q, mean, h, a, pu, cap };
+  const mean = (WT_MIN + WT_SMALL_MAX) / 2 + M * G.reduce((a, g) => a + (g.share * g.n) / g.n1, 0);
+  return { sf, pdf, q, mean, cap };
 }
 // your stats (luck, capacity, Size Boost, magnifier, modifier boost, pans per hour) are typed once and shared by every tool:
 // ptYouLink(S,{stateKey:sharedKey},redraw) fills S from the shared copy now and whenever another tool changes it,
@@ -22753,12 +22723,27 @@ const scorchingMoney = (t, mod) =>
 // the same for a build: the Purity rune stops modifiers, so every ore sells at ×1
 const modValueForBuild = (t, st, night) =>
   st && st.b && st.b.purity ? 1 : modValue(t["Modifier Boost"], t.Luck, night);
-// weight model, kept per capacity step (it's slow to build)
+// weight model, kept per capacity step. Its sf reads from a table (filled on first use), as builds are scored with it millions of times
 const weightModelCache = {};
 const weightModelFor = (cap) => {
   const k = Math.round(Math.max(1, cap) / 50) * 50;
-  return weightModelCache[k] || (weightModelCache[k] = buildWeightModel(k));
+  return weightModelCache[k] || (weightModelCache[k] = tabledWeightModel(k));
 };
+function tabledWeightModel(cap) {
+  const model = buildWeightModel(cap),
+    N = 590, // steps of 0.025, so the bend at 1.875 falls on one
+    step = (WT_MAX - WT_MIN) / N;
+  let table = null;
+  const sf = (x) => {
+    if (x <= WT_MIN) return 1;
+    if (x >= WT_MAX) return 0;
+    if (!table) table = Float64Array.from({ length: N + 2 }, (_, i) => model.sf(WT_MIN + i * step));
+    const at = (x - WT_MIN) / step,
+      i = Math.floor(at);
+    return table[i] + (table[i + 1] - table[i]) * (at - i);
+  };
+  return { ...model, sf };
+}
 const price = (m) => parseFloat(String(m.v || "0").replace(/,/g, "")) || 0;
 // Pharaoh's Tomb zones (limited pans, so never a farming zone)
 const isTomb = (z) =>
@@ -36648,7 +36633,7 @@ render();
     <nav class="side" id="side" aria-label="Locations"><\/nav>
     <div class="detail" id="detail"><\/div>
   <\/div>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 26/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>const LOCS = [
@@ -36798,7 +36783,7 @@ render();
     "d": "Underground roots curl around this precious fountain.",
     "x": [
       "Cut the vines with Enchanted Scissors from the Old Druid to get in.",
-      "Sells the Lifetouched Pan ($100B), Shovel ($80B) and Sluice ($50B).",
+      "Sells the Lifetouched Pan ($100B), Shovel ($80B) and Sluice ($30B).",
       "Firefly Zones can spawn here.",
     ],
   },
@@ -40645,7 +40630,7 @@ window.ptYouChanged = () => window.ptRefresh();
     <p class="hint" id="zfnote"><\/p>
     <div class="tw" id="zftbl"><\/div>
   <\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 26/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(() => {
   const $ = (id) => document.getElementById(id);
@@ -40890,7 +40875,7 @@ window.ptYouChanged = () => window.ptRefresh();
     $("chart").innerHTML = chart(base, model, M);
     CUR = [base, M];
     $("chartNote").textContent =
-      \`Each bar is an equal slice of the weight range, and its height is how many of your drops land there. Hover a bar to see which percentiles it covers.\${cap && (cap < 1856 || cap > 7240) ? " At capacity this far out the shape is a rougher estimate." : ""}\`;
+      \`Each bar is an equal slice of the weight range, and its height is how many of your drops land there. Hover a bar to see which percentiles it covers.\${cap && (cap < WT_CAP_LO || cap > WT_CAP_HI) ? " At capacity this far out the shape is a rougher estimate." : ""}\`;
     $("pct").innerHTML = [
       [0.5, "Top half"],
       [0.25, "Top 25%"],
@@ -41092,7 +41077,7 @@ window.ptYouChanged = () => window.ptRefresh();
     <div id="chart" class="chart"><\/div>
     <div class="tw" id="tbl"><\/div>
   <\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 26/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(() => {
   const $ = (id) => document.getElementById(id);
@@ -41285,13 +41270,13 @@ window.ptYouChanged = () => window.ptRefresh();
     const row = (c, ratio) => {
       const md = MODEL(c),
         need2 = (k) => Math.max(0, (ratio / (M * k) - 1) * 100);
-      return \`<tr\${c === cap ? ' class="on"' : ""}><td>\${formatNumber(c, 0)}\${c === cap ? " (yours)" : ""}\${c < 1856 || c > 8700 ? " *" : ""}<\/td><td>\${pc(need2(TOP()))}<\/td><td>\${pc(need2(md.q(0.01)))}<\/td><td>\${pc(need2(qOf(md, good)))}<\/td><td>\${pc(need2(md.q(0.5)))}<\/td>\${mine != null ? \`<td>\${oneIn(md.sf(ratio / (M * (1 + mine / 100))))}<\/td>\` : ""}<\/tr>\`;
+      return \`<tr\${c === cap ? ' class="on"' : ""}><td>\${formatNumber(c, 0)}\${c === cap ? " (yours)" : ""}\${c < WT_CAP_LO || c > WT_CAP_HI ? " *" : ""}<\/td><td>\${pc(need2(TOP()))}<\/td><td>\${pc(need2(md.q(0.01)))}<\/td><td>\${pc(need2(qOf(md, good)))}<\/td><td>\${pc(need2(md.q(0.5)))}<\/td>\${mine != null ? \`<td>\${oneIn(md.sf(ratio / (M * (1 + mine / 100))))}<\/td>\` : ""}<\/tr>\`;
     };
     const head = \`<tr><th>Capacity<\/th><th>Possible at all<\/th><th>1 in 100<\/th><th>\${gl}<\/th><th>Half of them<\/th>\${mine != null ? \`<th>Your chance at \${pc(mine)}<\/th>\` : ""}<\/tr>\`;
     $("uhead").innerHTML =
       \`<div><b>Size Boost for a museum max-boost weight<\/b><br><span>Every mineral maxes its museum boost at \${formatNumber(main, 0)}× its base weight\${odd.length ? \` (\${odd.map((r) => R[r].join(", ") + " at " + formatNumber(r, 0) + "×").join("; ")})\` : ""}, so the Size Boost it takes is the same for all of them. It depends only on capacity\${S.mag ? ", the Solar Magnifier" : ""}\${S.eruption && erupts() ? ", the eruption" : ""}\${zoneSize(S.wz) !== 1 ? \` and the zone (×\${zoneSize(S.wz).toFixed(2)})\` : ""}.<\/span><\/div>\`;
     $("utbl").innerHTML = \`<table class="t uc">\${head}\${caps.map((c) => row(c, main)).join("")}<\/table>
-    <p class="hint" data-lx="l-d43169">* Outside the capacities the weight model was fitted on (1,856 to 8,638), so a rougher estimate. Below about 2,000 capacity minerals come out lighter than the model says, so you\\'ll need more Size Boost than shown. Pick a mineral above to work out any other weight for it.<\/p>\`;
+    <p class="hint" data-lx="l-d43169">\${caps.some((c) => c < WT_CAP_LO || c > WT_CAP_HI) ? "* Outside the capacities the weights were checked on (1,000 to 11,500), so a rougher estimate. " : ""}Pick a mineral above to work out any other weight for it.<\/p>\`;
     // minerals that max out at another multiple: folded away under the main table
     $("uodd").hidden = !odd.length;
     $("uoddH").textContent = odd
@@ -41438,7 +41423,7 @@ window.ptYouChanged = () => window.ptRefresh();
     <details class="pt-how tblfold" data-noexport><summary><h2>At other Size Boosts<\/h2><\/summary>
     <div class="tw" id="tbl"><\/div><\/details>
   <\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 26/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(() => {
   const $ = (id) => document.getElementById(id);
@@ -41533,8 +41518,8 @@ window.ptYouChanged = () => window.ptRefresh();
       );
     $("note").textContent = [
       +S.cap > 0 ? "" : "No capacity typed, so 4,000 is used.",
-      cap < 1856 || cap > 8700
-        ? "Your capacity is outside what the weight model was fitted on (1,856 to 8,638), so this is a rougher estimate."
+      cap < WT_CAP_LO || cap > WT_CAP_HI
+        ? "Your capacity is outside what the weights were checked on (1,000 to 11,500), so this is a rougher estimate."
         : "",
       has ? odd.join(" ") : "",
     ]
@@ -58603,7 +58588,7 @@ render();
     <h2>Weight: how heavy a mineral comes out<\/h2>
     <p class="txt">A mineral's weight is <b>base weight × (1 + Size Boost) × zone factor × a roll between 0.75 and 15.5<\/b>, with Size Boost as a number (1,476% is 14.76). So the lightest is about 0.75 × base × (1 + Size Boost) and the heaviest about 15.5 × base × (1 + Size Boost). Both are best guesses from the lowest and highest rolls in our test logs, not confirmed limits. The Solar Magnifier multiplies the final weight by 1.5, and so does a Volcanic Eruption in its zones.<\/p>
     <p class="txt"><b>The zone matters too.<\/b> Every zone multiplies weights by its own factor, from <b>×0.80 in Rubble Creek<\/b> to <b>×1.20 in Timelocked Sanctuary<\/b>; most zones are within a few percent of ×1. Pick the zone below to include it.<\/p>
-    <p class="txt">The roll isn't spread evenly. About <b>a quarter<\/b> of minerals always roll small, right near the bottom. The rest spread across the whole range, evenly at low capacity, and the bigger your pan, the more of them lean towards the heavy end. The heaviest possible doesn't change with capacity, only how often you get close to it. <b>Luck, the modifier and which mineral it is make no difference.<\/b><\/p>
+    <p class="txt">The roll isn't spread evenly. About <b>a third<\/b> of minerals almost always roll small, whatever your pan. The rest depend on your capacity: a small pan gives mostly light ones, and the bigger your pan, the more of them lean towards the heavy end. The heaviest possible doesn't change with capacity, only how often you get close to it. <b>Luck, the modifier and which mineral it is make no difference.<\/b><\/p>
     <div class="row"><label class="fld"><span class="lab">Base weight (kg)<\/span><input type="number" id="bw" min="0" step="0.01" value="0.2"><\/label><label class="fld"><span class="lab">Size Boost (%)<\/span><input type="number" id="sb" min="0" step="any" value="1476"><\/label><label class="fld"><span class="lab">Capacity<\/span><input type="number" id="wcap" min="1" value="7240"><\/label><label class="fld"><span class="lab">Zone<\/span><select id="wz"><\/select><\/label><label class="ck"><input type="checkbox" id="mag"> Solar Magnifier<\/label><\/div>
     <p class="big" id="wOut"><\/p>
     <p class="note">Weight range shows the full spread for any mineral, and Size Boost finder works backwards from the weight you want.<\/p>
@@ -58626,7 +58611,7 @@ render();
     <\/ul>
   <\/section>
 
-  <p class="foot">Last edited 23/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 26/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>(() => {
   const $ = (id) => document.getElementById(id);
@@ -59931,7 +59916,7 @@ chance = 1 − (1 − each)^n\`,
   <div class="frow" id="topics"><span class="lab">Topic<\/span><\/div>
   <div class="frow"><label class="srch"><span class="lab">Search<\/span><input id="q" type="search" placeholder="Zone, mineral, modifier…" aria-label="Search sessions"><\/label><span class="count" id="count" aria-live="polite"><\/span><\/div>
   <section id="list" class="sessions"><\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 26/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const byId = (id) => document.getElementById(id);
 // Test Log: a written summary of every test session behind the toolkit's formulas (no raw data).
@@ -59945,6 +59930,31 @@ const TOPICS = {
   kg: "Weights",
 };
 const TESTS = [
+  {
+    id: "smallpans-2612",
+    date: "26/12/26",
+    title: "Weights in small pans, and one formula for every capacity",
+    zone: "All logged runs",
+    topics: ["kg", "cp"],
+    kind: "wt",
+    setup: { Capacity: "5,837 – 11,125, checked on 1,001 – 9,997" },
+    amount: { ["Minerals re-checked"]: 3000000 },
+    tested: [
+      "How weights spread at every capacity, with one formula for small and big pans",
+      "Whether that formula also fits a separate test at 1,001 to 9,997 capacity that it wasn't fitted on",
+    ],
+    found: [
+      "A roll is a small base (even from 0.75 to 1.875) plus up to 13.625 more. For about a third of minerals the extra is almost always tiny, whatever the pan. For the rest it grows with capacity: slowly for about 1 in 6, faster for about half",
+      "On 3 million minerals from 5,837 to 11,125 capacity it's within about 0.3% of the logs on average. The old formula was about 2% off",
+      "Small pans give much lighter minerals than the toolkit showed: the average roll at 1,001 capacity is 4.8 (6.3 before)",
+      "On the separate test it fits much better at 1,001 and 2,002 capacity, about the same from 5,000 to 9,000, and a little worse at 2,999, 4,002 and 9,997, with about 200 minerals at each",
+      "Not tested: anything below 1,001 capacity. The formula is carried on down to there, so those weights are rougher",
+    ],
+    changed: [
+      "Every tool that uses weights now uses this formula",
+      "Prices of 3 tools and 7 sluices, and the capacity of 12 sluices, updated to the November update",
+    ],
+  },
   {
     id: "pancode-0112",
     date: "01/12/26",
@@ -60437,8 +60447,8 @@ const FIND = [
     ["big-1111", "fixed-1211", "mods-1711"],
   ],
   [
-    "A mineral weighs base × (1 + Size Boost) × zone factor × k, with k from 0.75 to 15.5. About 26% roll small; the rest lean heavier the bigger your pan. Zones multiply weights by ×0.80 (Rubble Creek) up to ×1.20 (Timelocked Sanctuary).",
-    ["weights-kg-1711", "logger4-1711", "galaxis-2011"],
+    "A mineral weighs base × (1 + Size Boost) × zone factor × k, with k from 0.75 to 15.5. About a third roll small; the rest lean heavier the bigger your pan. Zones multiply weights by ×0.80 (Rubble Creek) up to ×1.20 (Timelocked Sanctuary).",
+    ["smallpans-2612", "weights-kg-1711", "logger4-1711", "galaxis-2011"],
   ],
   [
     "A luck cap pans like 56% of its number, the same for every cap from 100 to 50,000 and in every zone tested.",
@@ -60454,7 +60464,7 @@ const OPEN = [
   "Why the modifier rate at the same boost is about 40% in some sessions and 52–57% in others (zone, weather or a totem?).",
   "The Void: fixed table (Voidstone 1 in 91.4M) or rotating pool (1 in 138M)?",
   "Modifier Boost above 16.6× and luck above 267,000 are untested.",
-  "How weights spread below 1,856 or above 11,500 capacity, and whether a Volcanic Eruption stacks with the Solar Magnifier.",
+  "How weights spread below 1,001 or above 11,500 capacity, and whether a Volcanic Eruption stacks with the Solar Magnifier.",
   "What makes a single mineral come out 1.1× heavier for a while.",
   "Why zones change weights (×0.80 to ×1.20), and the factor for zones not logged yet (Meteor Falls is assumed ×1).",
 ];
@@ -64309,7 +64319,7 @@ document.addEventListener("click", async (e) => {
           name: "Worldshaker",
           description: "A relic from an ancient civilization. Despite its age, immense power still lies within.",
           "name color": "#ff9831",
-          price: "125,000,000",
+          price: "80,000,000",
           luck: "125",
           capacity: "160",
           strength: "5",
@@ -64619,7 +64629,7 @@ document.addEventListener("click", async (e) => {
           image: "EarthbreakerShovel.png",
           name: "Earthbreaker",
           description: "A relic from an ancient civilization. Despite its age, incredible power still lingers within.",
-          price: "125,000,000",
+          price: "80,000,000",
           strength: "30",
           speed: "1",
           toughness: "5",
@@ -64652,7 +64662,7 @@ document.addEventListener("click", async (e) => {
           image: "Icebreaker.png",
           name: "Icebreaker",
           description: "A frozen shovel that can crush through frozen deposits.",
-          price: "10,000,000,000",
+          price: "6,000,000,000",
           strength: "60",
           speed: "1.1",
           toughness: "6",
@@ -64771,7 +64781,7 @@ document.addEventListener("click", async (e) => {
           description: "A box that automatically filters valuables from running water, even when offline!",
           price: "5,000",
           luck: "80",
-          capacity: "30",
+          capacity: "60",
           efficiency: "1",
           toughness: "1",
           location: "Rubble Creek",
@@ -64784,7 +64794,7 @@ document.addEventListener("click", async (e) => {
           description: "A standard sluice box used by prospectors to filter for gold. Collects offline!",
           price: "100,000",
           luck: "200",
-          capacity: "60",
+          capacity: "90",
           efficiency: "1.5",
           toughness: "2",
           location: "Rubble Creek",
@@ -64797,7 +64807,7 @@ document.addEventListener("click", async (e) => {
           description: "A high quality sluice plated with gold, protecting it from corrosion.",
           price: "655,000",
           luck: "400",
-          capacity: "75",
+          capacity: "120",
           efficiency: "2",
           toughness: "3",
           location: "Rubble Creek",
@@ -64810,7 +64820,7 @@ document.addEventListener("click", async (e) => {
           description: "A sleek obsidian sluice that cuts through the water, allowing it to sift valuables with ease.",
           price: "4,000,000",
           luck: "1,000",
-          capacity: "100",
+          capacity: "160",
           efficiency: "2",
           toughness: "4",
           location: "Shady Merchant",
@@ -64824,7 +64834,7 @@ document.addEventListener("click", async (e) => {
             "A sluice enchanted with a variety of powerful spells, boosting its luck and efficiency at the cost of capacity.",
           price: "12,000,000",
           luck: "2,500",
-          capacity: "75",
+          capacity: "120",
           efficiency: "3",
           toughness: "4",
           location: "Shady Merchant",
@@ -64835,9 +64845,9 @@ document.addEventListener("click", async (e) => {
           image: "DragonflameSluice.png",
           name: "Dragonflame Sluice",
           description: "A draconic sluice that turns ore into fuel, leaving only the most valuable behind.",
-          price: "200,000,000",
+          price: "100,000,000",
           luck: "5,000",
-          capacity: "125",
+          capacity: "200",
           efficiency: "2",
           toughness: "5",
           location: "Magma Furnace",
@@ -64849,9 +64859,9 @@ document.addEventListener("click", async (e) => {
           name: "Fossilized Sluice",
           description:
             "An ancient sluice that has been fossilized with age. Incredibly slow, but provides great yield once full.",
-          price: "800,000,000",
+          price: "300,000,000",
           luck: "30,000",
-          capacity: "200",
+          capacity: "320",
           efficiency: "1",
           toughness: "6",
           location: "Ancient Ruins",
@@ -64862,9 +64872,9 @@ document.addEventListener("click", async (e) => {
           image: "Arctic Sluice.png",
           name: "Arctic Sluice",
           description: "An icy and fast sluice designed for cold arctic waters.",
-          price: "10,000,000,000",
+          price: "3,000,000,000",
           luck: "25,000",
-          capacity: "200",
+          capacity: "320",
           efficiency: "4",
           toughness: "6",
           location: "Frozen Peak",
@@ -64875,9 +64885,9 @@ document.addEventListener("click", async (e) => {
           image: "Lifetouched Sluice.png",
           name: "Lifetouched Sluice",
           description: "A living sluice that feeds on sediment, leaving valuable ore behind.",
-          price: "50,000,000,000",
+          price: "30,000,000,000",
           luck: "60,000",
-          capacity: "250",
+          capacity: "400",
           efficiency: "5",
           toughness: "7",
           location: "Deeproot Spring",
@@ -64888,9 +64898,9 @@ document.addEventListener("click", async (e) => {
           image: "Corrodedsluice.png",
           name: "Corroded Sluice",
           description: "A standard sluice box used by prospectors to filter for gold. Collect offline!",
-          price: "500,000,000,000",
+          price: "150,000,000,000",
           luck: "110,000",
-          capacity: "300",
+          capacity: "480",
           efficiency: "10",
           toughness: "8",
           location: "Fungal Marsh",
@@ -64901,9 +64911,9 @@ document.addEventListener("click", async (e) => {
           image: "starblossom.png",
           name: "Starblossom Sluice",
           description: "A sluice with an strange alien flower growing on it, feeding on ores that pass through.",
-          price: "25,000,000,000,000",
+          price: "10,000,000,000,000",
           luck: "250,000",
-          capacity: "400",
+          capacity: "640",
           efficiency: "20",
           toughness: "9",
           location: "Astral Caverns",
@@ -64914,9 +64924,9 @@ document.addEventListener("click", async (e) => {
           image: "Pharaoh_sluice.png",
           name: "Pharaoh's Sluice",
           description: "A sluice box forged for the ruler of an ancient empire.",
-          price: "100,000,000,000,000",
+          price: "30,000,000,000,000",
           luck: "600,000",
-          capacity: "500",
+          capacity: "800",
           toughness: "10",
           efficiency: "25",
           location: "Mystic Floodplains",
@@ -69376,7 +69386,7 @@ document.addEventListener("click", async (e) => {
         d: "Underground roots curl around this precious fountain.",
         x: [
           "Cut the vines with Enchanted Scissors from the Old Druid to get in.",
-          "Sells the Lifetouched Pan ($100B), Shovel ($80B) and Sluice ($50B).",
+          "Sells the Lifetouched Pan ($100B), Shovel ($80B) and Sluice ($30B).",
           "Firefly Zones can spawn here.",
         ],
       },
@@ -70521,15 +70531,15 @@ document.addEventListener("click", async (e) => {
         weightrange: [
           ["measured", "The lightest roll (0.75 × base weight) and the zone factors are measured in test logs."],
           ["measured", "The heaviest roll counted is 15.5 × base weight, the top seen in test logs. Now and then a mineral comes out 1.1× heavier, up to about 17, which isn't counted. The game's real limits could be a bit wider."],
-          ["fitted", "How often each weight shows up comes from a model fitted on test logs, least sure at very low or very high capacity."],
+          ["fitted", "How often each weight shows up comes from a model fitted on test logs, least sure below 1,000 or above 11,500 capacity."],
           ["measured", "Volcanic Eruptions are ×1.5 in every logged eruption."]
         ],
         sizefinder: [
           ["measured", "The minimum assumes the heaviest roll is 15.5 × base weight, the top seen in test logs. It isn't confirmed."],
-          ["fitted", "The chances come from a model fitted on test logs, least sure at very low or very high capacity."]
+          ["fitted", "The chances come from a model fitted on test logs, least sure below 1,000 or above 11,500 capacity."]
         ],
         museumsize: [
-          ["fitted", "The % comes from the weight model fitted on test logs, least sure at very low or very high capacity."],
+          ["fitted", "The % comes from the weight model fitted on test logs, least sure below 1,000 or above 11,500 capacity."],
           ["measured", "Volcanic Eruptions are ×1.5 in every logged eruption."],
           ["measured", "The Solar Magnifier and Solar Flare spots are ×1.5 weight."]
         ],
@@ -71618,7 +71628,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1054<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1055<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written

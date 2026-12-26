@@ -76,8 +76,11 @@ weight = base weight × (1 + Size Boost) × zone factor × k   (× 1.5 with the 
 - **It is most likely the mineral an active quest still needs** (two logs of 23/12/26). Radium came out 1.1× heavier up to the pan with the 2,500th one, exactly what the quest asked for, and normal after that. Its drop rate didn't change (×1.009 ± 0.033). The Seeker's Mark rune was on, so the rune is the likely cause, but there is no log with it off yet.
 - **k reaches 17.0 at times.** On all logs (5.1M minerals) 17.0 in every zone and 1.58% past 15.5; the toolkit uses 1.6%. The share past 15.5 varies a lot between zones (0.1% to 8.6%) and luck ranges, which fits it coming and going over time rather than following luck or the modifier. 18 rows past 17 were the same 6 Bloodstones logged three times with identical weights (minerals coming back from storage).
    In some stretches about a quarter of minerals come out 1.1× heavier (15.5 × 1.1 = 17.05). Across 2.57M minerals about 1.4% landed between 15.5 and 17. It switches on and off by time (10-minute windows go from 0% to 4.6%), doesn't depend on the modifier, and the lightest stays 0.75 while it's on. Cause unknown.
-- **The spread depends on capacity.** 26.1% are small (k evenly between 0.75 and 1.88). A share h(cap) is skewed heavy (k = 0.75 + 14.75 × Beta(a, 1.99)). The rest are even between 0.75 and 15.5. h = 0.533 × (1 − e^−((cap − 1797) / 2266)), a = 4.24 + 0.000667 × cap. Fitted on 1,856 to 7,240 capacity and confirmed within about 1% (median, mean, top 10%) from 6,692 to 8,638 capacity, and within about 1.5% from 9,750 to 11,513 capacity and at Size Boost 33.3× (27/11 log, 2.3M minerals).
-- **Below about 2,000 capacity minerals come out lighter than the model says.** The community's 1,001-capacity sample had a median of 0.67 kg where the model says 1.06.
+- **The spread depends on capacity** (refitted 26/12/26). k = r + 13.625 × u^(1/n), with r even from 0.75 to 1.875 and u even from 0 to 1. Three groups of minerals: 33% have n = 0.05, 15.5% n = capacity / 5,250, 51.5% n = capacity / 1,395 (n never below 0.05). Fitted on 3.0M minerals from the 19/11 to 26/11 logs, 5,837 to 11,125 capacity, without the 1.1× stretches and eruptions: 0.27% average gap to the logs, 0.85% at worst. The old formula (a small share, an even share and a skewed share) was 2.0% off on average.
+- **The old formula gave every pan under about 1,800 capacity the same spread**, which was too heavy.
+- **Small pans, checked on the community test** (about 200 minerals per capacity, not used for the fit). Average weight at 1,001: 0.92 ± 0.05 kg, new formula 0.89, old 1.18. At 2,002: 1.06 ± 0.06, new 1.16, old 1.21. Over all ten capacities the new one fits better (log-likelihood −8,054 against −8,072), but a little worse at 2,999, 4,002 and 9,997. Not a perfect match: at 1,001 the middle weight was 0.67 kg and the new formula says 0.52.
+- **The "half beat 5.6× at 1,856 capacity" in the 17/11 test** is exactly what the old formula gives there, so it isn't a separate check. The new one says 5.1×. Those logs aren't kept here. A log at 1,000 to 3,000 capacity would settle it.
+- **Below 1,001 capacity nothing is measured.** The 0.05 floor for n is a best guess and only matters under about 260 capacity.
 - **Volcanic eruption: everything 1.5× heavier while it lasts**, and about 1.5× more minerals per pan. The game's text says 2× size; every logged eruption was exactly 1.5× (the toolkit uses 1.5× since version 592). On 26/11 to 27/11, five eruptions in Magma Furnace and Infernal Heart: 13:30 (both zones), 00:00, 01:00 and 07:00 (Magma Furnace), each starting on the hour or half hour and over 15 minutes later (00:15, 01:15). Not every half hour: Magma Furnace at 15:00 and 06:00 to 06:15 and Infernal Heart at 14:30 and 17:30 had none. Earlier, also twice in Windswept Beach: 19/11 from 13:00 to 13:20 (all 2,986 minerals), and 24/11 from 05:30 until you left the zone at 05:31 (7,208 minerals, switching on between one minute and the next). Lightest and heaviest both exactly 1.5×. That eruption is why Windswept Beach was once measured at 1.12 instead of 0.96. The game lists Volcanic Sands, Windswept Beach, Volcanic Springs, Magma Furnace and Infernal Heart; three of those are confirmed in logs.
 - **Museum max boost is at 200× base weight for every mineral** (Sandsteel at 150×). So the Size Boost a museum max needs is the same for every mineral and depends only on capacity: possible at all from 1,076% Size Boost (17× roll), and at 8,000 capacity 1 in 10 reach it at 1,273%, half at 1,670%.
 
@@ -270,7 +273,7 @@ Raw numbers: [community/2026-11-25_tests.md](community/2026-11-25_tests.md).
 | Test | Matches us? |
 |---|---|
 | Items per pan, 0.688·Cap^0.563 | Yes, within 0.6% |
-| Weights by capacity, 1,001 to 9,997 | From 2k to 10k yes, within the noise of about 200 minerals each. At 1,001 our model is too heavy |
+| Weights by capacity, 1,001 to 9,997 | Yes, within the noise of about 200 minerals each, since the 26/12/26 refit (before it, 1,001 was too heavy) |
 | Dig time, 143.9·DigSpd^−0.9324 | Yes, 159% to 603% |
 | Shakes per second | Yes, except 200% |
 | Modifier Boost | No: the toolkit is too low at high boost |
@@ -284,7 +287,7 @@ Raw numbers: [community/2026-11-25_tests.md](community/2026-11-25_tests.md).
 - How much of the pan a dig fills when it isn't perfect.
 - Why the game says an eruption doubles size when every logged one was 1.5×. (Volcanic Sands and Volcanic Springs get the ×1.5 too, and a Solar Flare is ×1.5 weight: confirmed by the owner, 14/12/26. The Solar Magnifier's ×1.5 is measured too: the owner, 14/12/26.)
 - Zone factors for Tomb Vein I, II and III, The Void, North Pole and Seashell Beach; more Haunted Creek (580 minerals so far).
-- The weight spread below about 1,800 capacity.
+- The weight spread below 1,001 capacity, and more minerals from 1,000 to 5,000.
 - The luck model at 90k+ luck, especially Enchanted Ruins, Magma Furnace, Sunset Beach, Windswept Beach and Overgrown Grotto; Aurorite vs Moonstone in Fortune River Delta; Firefly Zone drop rates.
 - Dig time above about 600% Dig Speed; shakes per second when a pan needs many more than 6 shakes.
 
@@ -392,7 +395,31 @@ part = how much of the max boost you get (×100 for %), W = the piece's weight (
 
 ## Test log
 
-The toolkit's Test Log as of version 592, newest first.
+The toolkit's Test Log as of version 592, newest first, with later sessions added on top.
+
+### 26/12/26: Weights in small pans, and one formula for every capacity
+
+Zone: All logged runs
+
+Setup: Capacity 5,837 – 11,125, checked on 1,001 – 9,997
+
+Amount: Minerals re-checked 3,000,000
+
+**Tested**
+- How weights spread at every capacity, with one formula for small and big pans
+- Whether that formula also fits a separate test at 1,001 to 9,997 capacity that it wasn't fitted on
+
+**Found**
+- A roll is a small base (even from 0.75 to 1.875) plus up to 13.625 more. For about a third of minerals the extra is almost always tiny, whatever the pan. For the rest it grows with capacity: slowly for about 1 in 6, faster for about half
+- On 3 million minerals from 5,837 to 11,125 capacity it's within about 0.3% of the logs on average. The old formula was about 2% off
+- Small pans give much lighter minerals than the toolkit showed: the average roll at 1,001 capacity is 4.8 (6.3 before)
+- On the separate test it fits much better at 1,001 and 2,002 capacity, about the same from 5,000 to 9,000, and a little worse at 2,999, 4,002 and 9,997, with about 200 minerals at each
+- Not tested: anything below 1,001 capacity. The formula is carried on down to there, so those weights are rougher
+
+**Changed in the toolkit**
+- Every tool that uses weights now uses this formula
+- Prices of 3 tools and 7 sluices, and the capacity of 12 sluices, updated to the November update
+
 
 ### 27/11/26: Eruptions in Magma Furnace and Infernal Heart, single minerals 1.1× heavier, and weights up to 11,500 capacity
 

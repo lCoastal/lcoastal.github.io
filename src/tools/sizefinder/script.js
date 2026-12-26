@@ -189,13 +189,13 @@
     const row = (c, ratio) => {
       const md = MODEL(c),
         need2 = (k) => Math.max(0, (ratio / (M * k) - 1) * 100);
-      return `<tr${c === cap ? ' class="on"' : ""}><td>${formatNumber(c, 0)}${c === cap ? " (yours)" : ""}${c < 1856 || c > 8700 ? " *" : ""}</td><td>${pc(need2(TOP()))}</td><td>${pc(need2(md.q(0.01)))}</td><td>${pc(need2(qOf(md, good)))}</td><td>${pc(need2(md.q(0.5)))}</td>${mine != null ? `<td>${oneIn(md.sf(ratio / (M * (1 + mine / 100))))}</td>` : ""}</tr>`;
+      return `<tr${c === cap ? ' class="on"' : ""}><td>${formatNumber(c, 0)}${c === cap ? " (yours)" : ""}${c < WT_CAP_LO || c > WT_CAP_HI ? " *" : ""}</td><td>${pc(need2(TOP()))}</td><td>${pc(need2(md.q(0.01)))}</td><td>${pc(need2(qOf(md, good)))}</td><td>${pc(need2(md.q(0.5)))}</td>${mine != null ? `<td>${oneIn(md.sf(ratio / (M * (1 + mine / 100))))}</td>` : ""}</tr>`;
     };
     const head = `<tr><th>Capacity</th><th>Possible at all</th><th>1 in 100</th><th>${gl}</th><th>Half of them</th>${mine != null ? `<th>Your chance at ${pc(mine)}</th>` : ""}</tr>`;
     $("uhead").innerHTML =
       `<div><b>Size Boost for a museum max-boost weight</b><br><span>Every mineral maxes its museum boost at ${formatNumber(main, 0)}× its base weight${odd.length ? ` (${odd.map((r) => R[r].join(", ") + " at " + formatNumber(r, 0) + "×").join("; ")})` : ""}, so the Size Boost it takes is the same for all of them. It depends only on capacity${S.mag ? ", the Solar Magnifier" : ""}${S.eruption && erupts() ? ", the eruption" : ""}${zoneSize(S.wz) !== 1 ? ` and the zone (×${zoneSize(S.wz).toFixed(2)})` : ""}.</span></div>`;
     $("utbl").innerHTML = `<table class="t uc">${head}${caps.map((c) => row(c, main)).join("")}</table>
-    <p class="hint" data-lx="l-d43169">* Outside the capacities the weight model was fitted on (1,856 to 8,638), so a rougher estimate. Below about 2,000 capacity minerals come out lighter than the model says, so you\'ll need more Size Boost than shown. Pick a mineral above to work out any other weight for it.</p>`;
+    <p class="hint" data-lx="l-d43169">${caps.some((c) => c < WT_CAP_LO || c > WT_CAP_HI) ? "* Outside the capacities the weights were checked on (1,000 to 11,500), so a rougher estimate. " : ""}Pick a mineral above to work out any other weight for it.</p>`;
     // minerals that max out at another multiple: folded away under the main table
     $("uodd").hidden = !odd.length;
     $("uoddH").textContent = odd

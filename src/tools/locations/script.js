@@ -145,7 +145,7 @@ const LOCS = [
     "d": "Underground roots curl around this precious fountain.",
     "x": [
       "Cut the vines with Enchanted Scissors from the Old Druid to get in.",
-      "Sells the Lifetouched Pan ($100B), Shovel ($80B) and Sluice ($50B).",
+      "Sells the Lifetouched Pan ($100B), Shovel ($80B) and Sluice ($30B).",
       "Firefly Zones can spawn here.",
     ],
   },
