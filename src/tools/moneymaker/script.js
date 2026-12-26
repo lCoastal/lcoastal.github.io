@@ -109,7 +109,7 @@ const EXTRAS = [
     ],
   ],
   ["Potions", (extraData.potions || []).map((p) => ["pot:" + p.n, p.n, p.fx])],
-  ["Relics", []],
+  ["Relics", [["b:cookie", "XP Cookie", "+1× most stats for 1 min (not Toughness or Inventory Size)"]]],
 ];
 // potions bought with money ($), ticked all at once
 const MONEY_POTS = (extraData.potions || []).filter(ptMoneyPot).map((p) => p.n);
@@ -168,27 +168,31 @@ document.addEventListener("change", (e) => {
 (async () => {
   try {
     const cw = await parentWin.ptCalcWin();
-    EXTRAS.find((x) => x[0] === "Relics")[1] = (cw.ptConsumables ? cw.ptConsumables() : []).map((c) => [
-      "cons:" + c.n,
-      c.n,
-      c.fx,
-    ]);
+    EXTRAS.find((x) => x[0] === "Relics")[1].push(
+      ...(cw.ptConsumables ? cw.ptConsumables() : []).map((c) => ["cons:" + c.n, c.n, c.fx]),
+    );
   } catch (e) {}
   drawBoosts();
 })();
 drawBoosts();
+// every boost off, so one left on in My setup isn't counted here
+const boostsOff = () => ({
+  luckTotem: false,
+  strTotem: false,
+  lumTotem: false,
+  daily: false,
+  dailyStr: false,
+  meteor: false,
+  weather: false,
+  mbEv: false,
+  xmas: false,
+  luck4: false,
+  cookie: false,
+});
 // the boosts for the search: none, the picked ones, or My setup's (null)
 function buffSet() {
   if (pageState.boostMode === "mine") return null;
-  const b = {
-    luckTotem: false,
-    strTotem: false,
-    lumTotem: false,
-    daily: false,
-    dailyStr: false,
-    meteor: false,
-    weather: false,
-  };
+  const b = boostsOff();
   Object.keys(b).forEach((k) => (b[k] = boostPicked("b:" + k)));
   return {
     b,
@@ -340,15 +344,7 @@ function searchConfig(cw, extra) {
     near = !pageState.mine && pageState.area === "my";
   const early = pageState.area === "my" && ptLastIdx() < ptAreas().indexOf("Pharaoh's Tomb");
   const noBoosts = {
-    b: {
-      luckTotem: false,
-      strTotem: false,
-      lumTotem: false,
-      daily: false,
-      dailyStr: false,
-      meteor: false,
-      weather: false,
-    },
+    b: boostsOff(),
     n: { friendTotem: -1 },
     pots: [],
     cons: [],
