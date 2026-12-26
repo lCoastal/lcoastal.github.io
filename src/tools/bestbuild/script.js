@@ -123,7 +123,7 @@ const GOALS = [
   [
     "hybrid",
     "Hybrid (luck)",
-    "For museum hunting, leaning on luck: rare finds per minute, a high Modifier Boost and finds heavy enough for a good museum boost. Size Boost counts until your finds reach their full museum boost (200× base weight, 150× for Sandsteel).",
+    "For museum hunting, leaning on luck: rare finds per minute, a high Modifier Boost and finds heavy enough for a good museum boost. Size Boost counts until your finds reach their full museum boost (200× base weight).",
   ],
   [
     "hybmod",
@@ -620,16 +620,16 @@ function goalFns(raw) {
         Math.max(0, (digFill(t["Dig Strength"]) * ptCritX(t) - t.Capacity) / Math.max(1, 0.1 * t.Capacity)),
       );
   // museum hunting: the target at its full-boost weight
-  const mkg = m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0;
+  const mkg = m ? 200 * (m.bw || 0) : 0;
   // the chance a find is at least w kg; a whisker more for more Size Boost, so an out-of-reach weight still pulls towards it
   const reachKg = (t, w) => {
     if (!m || !w) return 1;
     const k = w / Math.max(1e-9, (m.bw || 1) * (1 + t["Size Boost"] / 100) * zs);
     return weightModelFor(t.Capacity).sf(k) + 1e-12 * (1 + t["Size Boost"] / 100);
   };
-  // share of finds at museum weight (200× base, Sandsteel 150×)
+  // share of finds at museum weight (200× base)
   const musK = (t, st) =>
-    (m && m.n === "Sandsteel" ? 150 : 200) / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
+    200 / Math.max(1e-9, (1 + t["Size Boost"] / 100) * zs * sizeX(st, Z));
   const musShare = (t, st) => sfV(t, musK(t, st));
   // the share of its full museum boost an average find gives: (weight ÷ full-boost weight)^0.42, never over 1 (the curve in Formulas).
   // Grows steadily with Size Boost and levels off as finds reach museum weight; Scorching ones are bigger with the Volcanic rune

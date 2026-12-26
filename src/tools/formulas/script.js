@@ -48,7 +48,7 @@ Wmax = 15.5 × B × (1 + S) × Z`,
       "Reaching museum size",
       `roll = 200 ÷ ((1 + S) × Z × E)
 S = 200 ÷ (15.5 × Z × E) − 1`,
-      "roll = the weight roll a find needs to max its museum boost. Rolls go from 0.75 to 15.5, so above 15.5 it can't happen. The second line is the lowest Size Boost where it can. S = Size Boost as a number (1,476% = 14.76), Z = the zone's size factor, E = 1.5 for the Solar Magnifier (or a Solar Flare spot), 1.5 for a Volcanic Eruption, otherwise 1. Both events at once isn't tested. The same for every mineral, except Sandsteel: use 150 instead of 200. Museum size chance turns this into a %.",
+      "roll = the weight roll a find needs to max its museum boost. Rolls go from 0.75 to 15.5, so above 15.5 it can't happen. The second line is the lowest Size Boost where it can. S = Size Boost as a number (1,476% = 14.76), Z = the zone's size factor, E = 1.5 for the Solar Magnifier (or a Solar Flare spot), 1.5 for a Volcanic Eruption, otherwise 1. Both events at once isn't tested. The same for every mineral. Museum size chance turns this into a %.",
     ],
     [
       "Weight",

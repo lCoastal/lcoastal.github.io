@@ -2042,7 +2042,7 @@ export default [
       ["The Void (when in the loot pool)", "0.09057%", "1 in 1,104"],
     ],
     u: [],
-    mu: { kg: 30, b: [["Sell Boost", 0.125]] },
+    mu: { kg: 40, b: [["Sell Boost", 0.125]] },
   },
   {
     n: "Selenite",

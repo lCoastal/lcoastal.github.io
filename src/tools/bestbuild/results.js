@@ -24,7 +24,7 @@ const extraStats = () =>
       usefulOf().includes(k) || (pageState.lims || []).some((l) => l.s === k && (+l.min > 0 || +l.max > 0)),
   );
 const itemLabel = (v) => (v && v.n ? v.n + (v.m && v.m !== "None" ? ` (${v.m})` : "") : "Empty");
-const maxKg = (m) => (m ? (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0) : 0);
+const maxKg = (m) => (m ? 200 * (m.bw || 0) : 0);
 // Have and Want tags (not with "Anything in the game", where what you own doesn't matter)
 const statusTag = (k, n) => {
   if (pageState.budget === "all" || !pageState.gear || k === "en") return "";

@@ -27,8 +27,8 @@
       ...Object.entries(x.a || {}).map(([k, v]) => `+${v}${/Speed|Boost/.test(k) ? "%" : ""} ${k}`),
       ...Object.entries(x.m || {}).map(([k, v]) => `×${v} ${k}`),
     ].join(", ");
-  // museum minerals: the full boost and the weight it needs (every mineral maxes at 200× its base weight, Sandsteel at 150×)
-  const maxKg = (m) => (m.n === "Sandsteel" ? 150 : 200) * (m.bw || 0);
+  // museum minerals: the full boost and the weight it needs (every mineral maxes at 200× its base weight)
+  const maxKg = (m) => 200 * (m.bw || 0);
   const kgFmt = (v) => formatNumber(v, v < 10 ? 2 : v < 100 ? 1 : 0);
   const sgn = (v) => (v < 0 ? "−" + Math.abs(v) : "+" + v);
   const musTxt = (m) => m.mu.b.map(([st, v]) => `${sgn(v)}× ${st}`).join(", ") + `, ${kgFmt(maxKg(m))} kg`;
