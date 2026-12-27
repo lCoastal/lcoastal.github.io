@@ -19101,6 +19101,9 @@
   [data-tool] .skipbar .skipg .lab { margin: 0; padding-top: 5px; }
   [data-tool] .skipbar .skipg .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
   [data-tool] .skipbar .skipg .chip { display: inline-flex; align-items: center; gap: 5px; }
+  [data-tool] .eqnotes { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  [data-tool] .eqnotes .lab { margin: 0 0 2px; }
+  [data-tool] .eqnotes ul { margin: 0; padding: 0; list-style: none; }
   [data-tool] .pt-mslot .pt-ml .bkskip { position: static; margin-left: 4px; white-space: nowrap; }
   [data-tool] .skipbar .skipg .chip img { width: 18px; height: 18px; object-fit: contain; }
   @media (max-width: 560px) { [data-tool] .skipbar .skipg { grid-template-columns: minmax(0, 1fr); } }
@@ -21415,6 +21418,8 @@ function ptBuildCards(st, cw, o, after) {
   // the trinket sits in the pan, so it's shown on the pan card
   const trk = \`<small class="trk">\${A.trinket ? "Any trinket" : st.trinket ? escapeHtml(st.trinket) : "No trinket"}\${st.trinket && !A.trinket ? SK("item", st.trinket) : ""}<\/small>\`;
   const top = \`<div class="bgrid2 btop">\${tool("Pan", "Pan", st.pan, st.panEn, A.pan, A.panEn, trk)}\${tool("Shovel", "Shovel", st.shovel, st.shEn, A.shovel, A.shEn)}<\/div>\`;
+  // notes about a piece go in one list under the equipment, so the cards stay the same size
+  const notes = [];
   const card = ([k, l]) => {
     const v = (st.slots || {})[k];
     if (!v || !v.n)
@@ -21423,8 +21428,12 @@ function ptBuildCards(st, cw, o, after) {
         : \`<div class="bk eq empty"><span class="lab">\${l}<\/span><b>-<\/b><\/div>\`;
     const x = ptBkEQ[v.n] || {};
     const col = rarityColor(x.r || "");
-    const nt = o.note ? o.note(k, v) || "" : "";
-    return \`<div class="bk eq" style="--rc:\${col}" data-equip="\${escapeHtml(v.n)}" role="button" tabindex="0" title="Open \${escapeHtml(v.n)}"><div class="ic">\${ptBkPic(ptBkIC("Equipment", v.n), v.n)}<\/div><div><span class="lab">\${l}<\/span><b style="color:\${col}">\${escapeHtml(v.n)}<\/b><small>\${escapeHtml(x.r || "")}, \${v.l === "5" ? "5" : "6"}★\${v.m && v.m !== "None" ? \`, <span class="mu" style="color:var(--m-\${escapeHtml(String(v.m).toLowerCase())},inherit)">\${escapeHtml(v.m)}<\/span>\` : ""}\${(v.q ?? 100) !== 100 && !nt ? \`, \${v.q}%\` : ""}<\/small>\${nt}\${SK("item", v.n)}<\/div><\/div>\`;
+    const nt = o.note ? o.note(k, v) : null;
+    if (nt) {
+      const li = \`<li><b style="color:\${col}">\${escapeHtml(v.n)}<\/b>: \${nt}<\/li>\`;
+      if (!notes.includes(li)) notes.push(li);
+    }
+    return \`<div class="bk eq" style="--rc:\${col}" data-equip="\${escapeHtml(v.n)}" role="button" tabindex="0" title="Open \${escapeHtml(v.n)}"><div class="ic">\${ptBkPic(ptBkIC("Equipment", v.n), v.n)}<\/div><div><span class="lab">\${l}<\/span><b style="color:\${col}">\${escapeHtml(v.n)}<\/b><small>\${escapeHtml(x.r || "")}, \${v.l === "5" ? "5" : "6"}★\${v.m && v.m !== "None" ? \`, <span class="mu" style="color:var(--m-\${escapeHtml(String(v.m).toLowerCase())},inherit)">\${escapeHtml(v.m)}<\/span>\` : ""}\${(v.q ?? 100) !== 100 && !nt ? \`, \${v.q}%\` : ""}<\/small>\${SK("item", v.n)}<\/div><\/div>\`;
   };
   const defs = cw.ptSlotDefs(),
     eq = \`<div class="bgrid2">\${defs
@@ -21433,7 +21442,7 @@ function ptBuildCards(st, cw, o, after) {
       .join("")}<\/div><div class="rings">\${defs
       .filter((d) => d[2] === "Ring" && (!o.rings || +d[0].slice(1) < o.rings || (st.slots || {})[d[0]]))
       .map(card)
-      .join("")}<\/div>\`;
+      .join("")}<\/div>\${notes.length ? \`<div class="eqnotes"><span class="lab">\${escapeHtml(o.noteHead || "")}<\/span><ul>\${notes.join("")}<\/ul><\/div>\` : ""}\`;
   let mus = "";
   const bd = ptSortBoard(st.museumBoard, o.stats);
   if (bd && Object.values(bd).some((a) => (a || []).some((x) => x && x.m)))
@@ -27848,7 +27857,7 @@ histCommit();
     <div id="busyBar" role="status" hidden><span class="spin"><\/span><span id="busyTxt">Redoing your build…<\/span><small id="busyProg"><\/small><\/div>
     <div id="res"><\/div>
   <\/section>
-  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 27/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 28/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
 const byId = (id) => document.getElementById(id);
@@ -30795,6 +30804,7 @@ byId("run").onclick = async () => {
 const clone = (o) => JSON.parse(JSON.stringify(o));
 // a treasure build counts pieces that lower Dig Speed at their lowest roll, which is rarely what you get: say which roll is enough
 // (the weakest Dig Speed roll that still keeps the build at the 10% minimum, on a plain piece and on a Prismatic one)
+const ROLL_HEAD = "Base Dig Speed rolls you need";
 function rollNote(st, c) {
   if (pageState.goal !== "treasure" || !LAST) return null;
   const A = LAST.A;
@@ -30827,20 +30837,20 @@ function rollNote(st, c) {
       mx = m ? (gameData.ench.muts.find((x) => x.n === m) || { x: 1 }).x : 1;
     const qm = need(m || "None"),
       q0 = m ? need("None") : null;
+    // short: "−59.4% or lower (−95% with Prismatic), not possible without a mutation"
     const main =
       qm == null
-        ? \`No Dig Speed roll is low enough\${m ? " even with " + m : ""}.\`
+        ? \`no roll is low enough\${m ? " even with " + m : ""}\`
         : qm >= 100
-          ? "Any Dig Speed roll is low enough."
-          : \`Needs a base Dig Speed roll of \${pct(roll(qm))} or lower\${m ? \` (\${pct(roll(qm) * mx)} once \${m} boosts it)\` : ""}.\`;
-    const plain = !m
-      ? ""
-      : q0 == null
-        ? " Without a mutation, no roll is low enough."
-        : q0 >= 100
-          ? " Without a mutation, any roll works."
-          : \` Without a mutation it needs \${pct(roll(q0))} or lower.\`;
-    return \`<small class="hint">\${main}\${plain}<\/small>\`;
+          ? "any roll"
+          : \`\${pct(roll(qm))} or lower\${m ? \` (\${pct(roll(qm) * mx)} with \${m})\` : ""}\`;
+    const plain =
+      !m || qm == null || q0 === qm
+        ? ""
+        : q0 == null
+          ? ", not possible without a mutation"
+          : \`, \${pct(roll(q0))} or lower without a mutation\`;
+    return main + plain;
   };
 }
 // no zone or mineral picked: name your highest area instead of one zone ("" when that's the last one in the game). null: there is a zone to name
@@ -31243,7 +31253,7 @@ function showResult() {
     \${thinTap(A, sel, currentConfig(), fns)}
     \${pageState.plain ? \`<p class="hint">This build has no mutations and no museum modifiers. <button type="button" class="lnk" data-plain="0">Show the best case with them<\/button><\/p>\` : pageState.simple ? \`<p class="hint"><b>This is the best case, so don't worry about matching all of it.<\/b> Mutations like Prismatic and museum modifiers like Perfect take a long time to get. The same pieces and minerals work without them, they just give less. <button type="button" class="lnk" data-plain="1">Show it without them<\/button><\/p>\` : ""}
     \${L.U && !hideOwn ? \`<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="\${L.sel === "owned"}">With what you own<\/button><button type="button" class="chip" data-sel="up" aria-pressed="\${L.sel === "up"}">\${pageState.budget === "few" ? "With upgrades" : escapeHtml(upTo())}<\/button><\/div>\` : ""}
-    \${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: currentConfig().ringSlots, stats: usefulOf(), note: rollNote(sel, currentConfig()) }, boostsHTML(sel, currentConfig(), { skip: true, unown: L.sel === "owned" }))}
+    \${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: currentConfig().ringSlots, stats: usefulOf(), note: rollNote(sel, currentConfig()), noteHead: ROLL_HEAD }, boostsHTML(sel, currentConfig(), { skip: true, unown: L.sel === "owned" }))}
     <p class="hint">Rings are in order of how much they help this goal, the most important first.<\/p>
     <div id="picks"><\/div>
     \${L.O ? unownBar() : ""}
@@ -31943,7 +31953,7 @@ function shotHTML(st, c, both) {
     );
   const runes = st.advRunes || st.runes || [];
   return \`\${tiles.length ? \`<div class="shstats">\${tiles.join("")}<\/div>\` : ""}
-    \${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots, stats: usefulOf(), note: rollNote(st, c) })}
+    \${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots, stats: usefulOf(), note: rollNote(st, c), noteHead: ROLL_HEAD })}
     \${runes.length ? \`<h3 class="sec">Runes<\/h3><div class="shrunes">\${runes.map((r) => \`<span>\${ptBkPic(ptBkIC("Rune", r), r)}\${escapeHtml(r)}<\/span>\`).join("")}<\/div>\` : ""}
     \${shotCons(st, c, both)}
     \${checklistHTML(st, c, true)}\`;
@@ -71685,7 +71695,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1058<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1059<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
