@@ -833,7 +833,8 @@ window.ptSetSkips = (a) => {
   } catch (e) {}
 };
 window.ptSkipSet = () => {
-  const o = { item: [], en: [], min: [] };
+  // mod: one modifier on one mineral, "Key of Life|Perfect"
+  const o = { item: [], en: [], min: [], mod: [] };
   ptSkips().forEach((x) => {
     const i = x.indexOf("|");
     const k = x.slice(0, i),
@@ -1045,6 +1046,7 @@ const ptSkipKind = (x) => {
     X = gameData.x2 || {},
     has = (l) => (l || []).some((y) => y.n === n);
   if (k === "min") return ["Museum", "Mineral"];
+  if (k === "mod") return ["Modifiers", "Mineral"];
   if (k === "en") return ["Enchants", ""];
   if (ptBkEQ[n]) return ["Equipment", "Equipment"];
   if (has(X.trinkets)) return ["Tools", "Trinket"];
@@ -1054,7 +1056,7 @@ const ptSkipKind = (x) => {
   );
   return t ? ["Tools", t] : ["Consumables", "Consumable"];
 };
-const PT_SKIP_GROUPS = ["Tools", "Equipment", "Museum", "Consumables", "Runes", "Enchants"];
+const PT_SKIP_GROUPS = ["Tools", "Equipment", "Museum", "Modifiers", "Consumables", "Runes", "Enchants"];
 // the skipped list: open with one row per type, unless you hide it (remembered)
 window.ptSkipBar = () => {
   const a = ptSkips();
@@ -1077,9 +1079,10 @@ window.ptSkipBar = () => {
           g
         ]
           .map(([x, ic]) => {
-            const n = x.slice(x.indexOf("|") + 1),
+            // a skipped modifier reads "Key of Life: Perfect"
+            const [n, md] = x.slice(x.indexOf("|") + 1).split("|"),
               u = ic && ptBkIC(ic, n);
-            return `<button type="button" class="chip" data-bunskip="${escapeHtml(x)}" title="Use ${escapeHtml(n)} again">${u ? `<img src="${u}" alt="">` : ""}${escapeHtml(n)} ×</button>`;
+            return `<button type="button" class="chip" data-bunskip="${escapeHtml(x)}" title="Use ${escapeHtml(md ? md + " " + n : n)} again">${u ? `<img src="${u}" alt="">` : ""}${escapeHtml(md ? n + ": " + md : n)} ×</button>`;
           })
           .join("")}</div></div>`,
     )
@@ -1134,6 +1137,9 @@ document.addEventListener("keydown", (e) => {
 // "Skip" on a build card: for parts you can't get; the tool reruns without them (o.skip)
 const ptSkipBtn = (kind, n) =>
   `<button type="button" class="bkskip" data-bskip="${escapeHtml(kind + "|" + n)}" title="Can't get ${escapeHtml(n)}? Skip it and find the next best build">Skip</button>`;
+// "Skip Perfect" on a museum mineral: only that modifier, only on that mineral
+const ptSkipModBtn = (n, u) =>
+  `<button type="button" class="bkskip" data-bskip="${escapeHtml("mod|" + n + "|" + u)}" title="Can't get ${escapeHtml(u)} on ${escapeHtml(n)}? Skip it on this mineral only">Skip ${escapeHtml(u)}</button>`;
 // "Don't have": marks a part as not owned, and the Build advisor finds the next best build you own
 const ptUnownBtn = (kind, n) =>
   `<button type="button" class="bkskip bkunown" data-bunown="${escapeHtml(kind + "|" + n)}" title="You don't have ${escapeHtml(n)}? Find the next best build without it">Don't have</button>`;
@@ -1257,7 +1263,7 @@ function ptMuseumView(board, o) {
             return `<div class="pt-mslot"><span class="pt-many" aria-hidden="true">?</span><div><b>Any ${escapeHtml(r)}</b><span>${u ? "Any mineral, for its modifier " + u : "Any mineral, or leave it empty"}</span></div></div>`;
           const m = MI[String(sl.m).toLowerCase()];
           if (!m) return `<div class="pt-mslot"><div><b>${escapeHtml(sl.m)}</b>${u}</div></div>`;
-          return `<div class="pt-mslot" data-mineral="${escapeHtml(m.n)}" title="Ctrl+click to open ${escapeHtml(m.n)}">${m.ic ? `<img src="${m.ic}" alt="" loading="lazy">` : ""}<div><b>${escapeHtml(m.n)}</b>${m.mu && m.mu.b ? `<span class="pt-mls">${m.mu.b.map(([st, v]) => `<span class="pt-ml">${escapeHtml(st)} ${eff(v)}</span>`).join("")}</span>` : ""}${o.bskip ? ptSkipBtn("min", m.n) : ""}${o.unown ? ptUnownBtn("min", m.n) : ""}${u || (m.mu && m.mu.kg) ? `<span class="pt-ml">${[u, m.mu && m.mu.kg ? `${m.mu.kg} kg` : ""].filter(Boolean).join(", ")}</span>` : ""}</div>${o.skip ? `<button type="button" class="pt-mskip" data-skip="${escapeHtml(m.n)}" title="Leave ${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip</button>` : ""}</div>`;
+          return `<div class="pt-mslot" data-mineral="${escapeHtml(m.n)}" title="Ctrl+click to open ${escapeHtml(m.n)}">${m.ic ? `<img src="${m.ic}" alt="" loading="lazy">` : ""}<div><b>${escapeHtml(m.n)}</b>${m.mu && m.mu.b ? `<span class="pt-mls">${m.mu.b.map(([st, v]) => `<span class="pt-ml">${escapeHtml(st)} ${eff(v)}</span>`).join("")}</span>` : ""}${o.bskip ? ptSkipBtn("min", m.n) : ""}${o.unown ? ptUnownBtn("min", m.n) : ""}${u || (m.mu && m.mu.kg) ? `<span class="pt-ml">${[u, m.mu && m.mu.kg ? `${m.mu.kg} kg` : ""].filter(Boolean).join(", ")}${o.bskip && u ? " " + ptSkipModBtn(m.n, sl.u) : ""}</span>` : ""}</div>${o.skip ? `<button type="button" class="pt-mskip" data-skip="${escapeHtml(m.n)}" title="Leave ${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip</button>` : ""}</div>`;
         })
         .join("")}</div></div>`;
     })

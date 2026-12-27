@@ -19,6 +19,7 @@
 //   plainMus                   museum minerals without modifiers
 //   tidyMods                   how much of the goal's score may go to have fewer different museum modifiers
 //   modOk(u) -> bool           a museum modifier may be used
+//   skip {item,en,min,mod}     never used: items, enchants, minerals, and one modifier on one mineral ("Key of Life|Perfect")
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
 //   anyTol                     a score change smaller than this counts as nothing when picking what becomes "Any"
@@ -617,7 +618,8 @@
     const skip = c.skip || { item: [], en: [], min: [] };
     const skI = new Set(skip.item || []),
       skE = new Set(skip.en || []),
-      skM = new Set(skip.min || []);
+      skM = new Set(skip.min || []),
+      skD = new Set(skip.mod || []);
     const ok = (n) => !skI.has(n) && (!c.avail || c.avail(n));
     const okE = (n) => !skE.has(n) && (!c.availEn || c.availEn(n));
     const EN = gameData.ench || { pan: [], shovel: [] };
@@ -644,7 +646,16 @@
     const musUseful = c.musUseful || c.useful || ["Luck", "Capacity"];
     let MC;
     const AM = {};
-    if (c.musPairs) MC = c.musPairs;
+    // a skipped modifier only goes from that mineral, which then counts plain
+    if (c.musPairs)
+      MC = Object.fromEntries(
+        Object.entries(c.musPairs).map(([r, a]) => [
+          r,
+          a
+            .map((x) => (skD.has(x.m + "|" + x.u) ? { m: x.m, u: "None" } : x))
+            .filter((x, i, b) => b.findIndex((y) => y.m === x.m && y.u === x.u) === i),
+        ]),
+      );
     else {
       const MODN0 = Object.keys(MODS).filter(
         (u) =>
@@ -678,7 +689,7 @@
       const modsFor = (n) => {
         const a0 = MODN0.filter((u) => u === "None" || okMod(n, u)),
           a1 = a0.filter((u) => !chestMod(u) || shown.has(n + "|" + u)),
-          al = a1.some((u) => u !== "None") ? a1 : a0;
+          al = (a1.some((u) => u !== "None") ? a1 : a0).filter((u) => !skD.has(n + "|" + u));
         return al.filter((u) => u === "None" || !al.some((v) => beats(v, u)));
       };
       MC = {};
@@ -697,16 +708,16 @@
           .forEach((m) => modsFor(m.n).forEach((u) => list.push({ m: m.n, u })));
         MC[r] = list;
         // when no mineral left helps, any mineral of that rarity still brings a modifier
-        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n))).filter(
+        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n)), skD).filter(
           (u) => MODN0.includes(u) && !chestMod(u),
         );
         AM[r] = am.filter((u) => !am.some((v) => beats(v, u))).map((u) => ({ m: "Any", u }));
       });
     }
-    return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, AM, skI, skE, skM };
+    return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, AM, skI, skE, skM, skD };
   }
   // modifiers that "Any <rarity>" can carry: at least as many minerals as that rarity has displays can roll it, so there's always one left
-  function anyMods(r, avail) {
+  function anyMods(r, avail, skD) {
     const okMod = (n, u) => {
       try {
         return window.parent.ptModAllowed ? window.parent.ptModAllowed(n, u) : true;
@@ -716,7 +727,7 @@
     };
     const L = gameData.mins.filter((m) => m.r === r && m.mu && (!avail || avail(m.n)));
     return Object.keys(MODS).filter(
-      (u) => u !== "None" && L.filter((m) => okMod(m.n, u)).length >= MUSEUM_SLOTS[r],
+      (u) => u !== "None" && L.filter((m) => okMod(m.n, u) && !(skD && skD.has(m.n + "|" + u))).length >= MUSEUM_SLOTS[r],
     );
   }
   // the ways a piece can go in a slot: as you own it, or new (6★ and a 100% roll when reforging is allowed)
@@ -820,7 +831,7 @@
           const x = a[i];
           a[i] =
             x && x.m && (x.m === "Any" || PL.MC[r].some((p) => p.m === x.m))
-              ? { m: x.m, u: x.u || "None" }
+              ? { m: x.m, u: PL.skD.has(x.m + "|" + x.u) ? "None" : x.u || "None" }
               : { m: "Any", u: "None" };
         }
         start.museumBoard[r] = a;
@@ -1801,7 +1812,7 @@
           const keep = x;
           a[i] = { m: "Any", u: "None" };
           if (same()) return;
-          if (x.u && x.u !== "None" && !c.musPairs && anyMods(r, c.musAvail).includes(x.u)) {
+          if (x.u && x.u !== "None" && !c.musPairs && anyMods(r, c.musAvail, PL.skD).includes(x.u)) {
             a[i] = { m: "Any", u: x.u };
             if (same()) return;
           }

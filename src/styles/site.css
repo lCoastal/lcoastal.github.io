@@ -19074,6 +19074,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 [data-tool] .skipbar .skipg .lab { margin: 0; padding-top: 5px; }
 [data-tool] .skipbar .skipg .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 [data-tool] .skipbar .skipg .chip { display: inline-flex; align-items: center; gap: 5px; }
+[data-tool] .pt-mslot .pt-ml .bkskip { position: static; margin-left: 4px; white-space: nowrap; }
 [data-tool] .skipbar .skipg .chip img { width: 18px; height: 18px; object-fit: contain; }
 @media (max-width: 560px) { [data-tool] .skipbar .skipg { grid-template-columns: minmax(0, 1fr); } }
 

@@ -1443,6 +1443,31 @@ const withoutBannedPairs = (P, B = bannedStats()) =>
   Object.fromEntries(
     Object.entries(P).map(([r, a]) => [r, a.filter((x) => !mineralGives(x.m, B) && !modifierGives(x.u, B))]),
   );
+// ---- "Skip a modifier on one mineral": kept in the shared skip list, so it also shows under Skipped ----
+let modSkipMin = "";
+function drawModSkips() {
+  const n = modSkipMin,
+    P = window.parent,
+    only = n && P.ptModOnly && P.ptModOnly(n),
+    sk = ptSkips();
+  byId("modSkipFld").hidden = !!pageState.plain;
+  if (document.activeElement !== byId("msQ")) byId("msQ").value = n;
+  // Treasured and Entombed are never suggested, so they're only listed on a mineral that comes with nothing else
+  byId("msU").innerHTML = !n
+    ? ""
+    : (gameData.mods || [])
+        .map((m) => m[0])
+        .filter((u) => u !== "None" && (only ? u === only : u !== "Treasured" && u !== "Entombed"))
+        .map((u) => {
+          const k = "mod|" + n + "|" + u,
+            on = sk.includes(k);
+          return `<button type="button" class="chip" ${on ? "data-bunskip" : "data-bskip"}="${escapeHtml(k)}" aria-pressed="${on}">${on ? "✕ " : ""}${escapeHtml(u)}</button>`;
+        })
+        .join("");
+  byId("msTxt").textContent = n
+    ? `Click the ones you can't get on ${n}. Other minerals can still have them.`
+    : "Pick a mineral, then the modifiers you can't get on it. Other minerals can still have them.";
+}
 // the search setup without those parts. "Must use" items and parts you keep stay in
 function withoutBanned(c) {
   const B = bannedStats();
@@ -1828,6 +1853,7 @@ function drawForm() {
   byId("banTxt").textContent = ban.length
     ? "Leaves out every piece, passive, enchant, rune, trinket, museum mineral and modifier that raises it. A pan's and shovel's own stats don't count. Boosts you turn on yourself, Must use items and parts you keep stay."
     : "Pick a stat and the build won't use anything that raises it.";
+  drawModSkips();
   const roll = rollPick();
   byId("stars").innerHTML = ["5", "6"]
     .map(
@@ -2239,6 +2265,22 @@ byId("mq").addEventListener("change", () => {
     save();
     drawForm();
   }
+});
+makeAutocomplete({
+  inp: byId("msQ"),
+  free: true,
+  strict: "pick",
+  items: MINS.filter((m) => m.mu && m.mu.b).map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rarityColor(m.r) })),
+  icon: () => (MINS.find((x) => x.n === modSkipMin) || {}).ic,
+  pick: (x) => {
+    modSkipMin = x.n;
+    drawForm();
+  },
+});
+byId("msQ").addEventListener("change", () => {
+  if (byId("msQ").value.trim()) return;
+  modSkipMin = "";
+  drawModSkips();
 });
 makeAutocomplete({
   inp: byId("mustQ"),
