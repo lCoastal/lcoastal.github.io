@@ -158,7 +158,7 @@ const GOALS = [
   [
     "treasure",
     "Treasure hunting",
-    "Treasure maps, in this order: the most Treasure Map Chance, then Dig Speed down to its 10% minimum (with pieces that lower it, like a low-roll Venomshank), then as many digs and as few shakes per pan as possible, with enough Toughness to dig in more zones. Treasure Hunter on the shovel doubles the chance. Pan speed doesn't count.",
+    "The most treasure chests per minute, from maps you dig up. Treasure Map Chance and the Treasure Hunter shovel enchant count most. A dig finds a map more often the lower your Dig Speed is, down to 10%, so it uses 1★ pieces that lower it, like Venomshank. Near ties go to more luck.",
   ],
   [
     "tomb",
@@ -420,19 +420,19 @@ const shardFind = (st) => {
     if (s) {
       const
         m = v.manualRoll,
-        lo = v.l === "5" || v.l === "0" ? 1 : 3;
+        [lo, hi] = ptStarRange(s, v.l);
       a +=
         m &&
         m.values &&
         m.values["Shard Find"] != null &&
         m.key === JSON.stringify([v.n, v.m || "None", v.l || "6"])
           ? +m.values["Shard Find"] || 0
-          : s[lo] + ((s[lo + 1] - s[lo]) * (v.q ?? 100)) / 100;
+          : lo + ((hi - lo) * (v.q ?? 100)) / 100;
     }
   }
   return a;
 };
-// a build's Treasure Map Chance in %, read from the pieces the same way, and the pieces that lower Dig Speed (for a treasure build, their lowest roll helps)
+// a build's Treasure Map Chance in %, read from the pieces the same way, and the pieces that lower Dig Speed (for a treasure build, a 1★ one helps)
 const TREASURE_MAP_EQUIPMENT = gameData.equip
   .map((e) => ({ n: e.n, s: e.st.find((x) => x[0] === "Treasure Map Chance") }))
   .filter((x) => x.s);
@@ -471,19 +471,22 @@ const treasureMapChance = (st) => {
     if (s) {
       const
         m = v.manualRoll,
-        lo = v.l === "5" || v.l === "0" ? 1 : 3;
+        [lo, hi] = ptStarRange(s, v.l);
       a +=
         m &&
         m.values &&
         m.values["Treasure Map Chance"] != null &&
         m.key === JSON.stringify([v.n, v.m || "None", v.l || "6"])
           ? +m.values["Treasure Map Chance"] || 0
-          : (s[lo] + ((s[lo + 1] - s[lo]) * (v.q ?? 100)) / 100) *
+          : (lo + ((hi - lo) * (v.q ?? 100)) / 100) *
             ptMutMul(s[0], MUTATION_X.get(v.m) || 1);
     }
   }
   return a;
 };
+const slowPieces = (st) => Object.values((st && st.slots) || {}).filter((v) => v && SLOW_EQUIPMENT.has(v.n)).length;
+// maps from one dig: a 0.2% base chance that goes up as Dig Speed goes down (wiki, Treasure Map)
+const mapsPerDig = (t) => (0.002 * 100) / Math.max(10, t["Dig Speed"]);
 // the share of zones a build's Toughness can dig (for treasure: more zones to hunt maps in)
 const ZONE_TOUGHNESS = LOCS.map((l) => parseFloat(l.t)).filter((x) => isFinite(x) && x > 0);
 const toughShare = (t) => {
@@ -797,15 +800,13 @@ function goalFns(raw) {
           tune: veinSpeed,
         },
     treasure: {
-      val: (t, st) => digsOf(t) * treasureMapMult(st),
-      lab: "Digs per pan × treasure chance",
-      fmt: (v) => formatNumber(v, 1), // digs counted smoothly (Capacity ÷ what a dig fills), so every bit of Capacity counts, not only what adds a whole dig
+      val: (t, st) => digsOf(t) * mapsPerDig(t) * treasureMapMult(st) * perMin(t),
+      lab: "Treasure chests per minute",
+      fmt: (v) => formatNumber(v, 2),
+      // digging is nearly all of a slow build's time, so most parts change this by under 1%. Near ties go to more luck (twice the
+      // luck is worth about 0.7%), to more zones your shovel can dig (0.3% each) and to fewer pieces that lower Dig Speed (2% each)
       tune: (v, t, st) =>
-        1000 * safeLog(treasureMapMult(st)) -
-        0.3 * Math.max(0, t["Dig Speed"] - 10) +
-        safeLog(Math.max(1, t.Capacity / digFill(t["Dig Strength"]) / ptCritX(t))) -
-        0.5 * safeLog(Math.max(1, t.Capacity / Math.max(1e-9, t["Shake Strength"]))) +
-        3 * toughShare(t),
+        8 * (v + 0.01 * safeLog(effectiveLuck(t, st)) + 0.06 * toughShare(t) - 0.02 * slowPieces(st)),
     },
     persell: {
       val: (t, st) => perMineral(t, st),
@@ -1621,7 +1622,7 @@ const SIMPLE_GOALS = [
   [
     "treasure",
     "Hunt treasure",
-    "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones.",
+    "The most treasure chests per minute from maps you dig up.",
   ],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],

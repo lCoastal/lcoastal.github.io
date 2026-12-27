@@ -4048,7 +4048,7 @@ function calcState(b0, ringCount) {
       ? {
           n: e.name.trim(),
           m: e.mut || "None",
-          l: /5★/.test(e.note || "") ? "5" : /0★/.test(e.note || "") ? "0" : "6",
+          l: /5★/.test(e.note || "") ? "5" : /1★/.test(e.note || "") ? "1" : /0★/.test(e.note || "") ? "0" : "6",
           q: (() => {
             const m = String(e.note || "").match(/(\d+)%\s*quality/);
             return m ? +m[1] : 100;

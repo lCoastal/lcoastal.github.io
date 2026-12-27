@@ -194,7 +194,7 @@ byId("run").onclick = async () => {
   const fns = goalFns();
   // a boost that makes the goal worse (like Dig Strength for treasure) is left off: tried one at a time on your current build
   hurtingBoosts = new Set();
-  // treasure: the Strength Totem only adds Dig Strength, which means fewer digs, so it is never part of a treasure build
+  // treasure: the Strength Totem means fewer digs per pan, so it is never part of a treasure build
   if (pageState.goal === "treasure") hurtingBoosts.add("strTotem");
   {
     const c0 = searchConfig("owned", "both"),
@@ -299,23 +299,22 @@ byId("run").onclick = async () => {
   } else byId("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
-// a treasure build counts pieces that lower Dig Speed at their lowest roll, which is rarely what you get: say which roll is enough
-// (the weakest Dig Speed roll that still keeps the build at the 10% minimum, on a plain piece and on a Prismatic one)
-const ROLL_HEAD = "Base Dig Speed rolls you need";
+// a treasure build uses 1★ pieces to lower Dig Speed: say which 1★ roll is enough for the 10% minimum, the other pieces as they are
+const ROLL_HEAD = "Make these 1★: you want their Dig Speed as low as it goes";
 function rollNote(st, c) {
   if (pageState.goal !== "treasure" || !LAST) return null;
   const A = LAST.A;
   return (k, v) => {
-    if (v.q !== 0) return "";
+    if (v.l !== "1") return "";
     const s = ((EQUIP_BY_NAME[v.n] || {}).st || []).find((x) => x[0] === "Dig Speed");
     if (!s) return "";
-    const lo = v.l === "5" || v.l === "0" ? s[1] : s[3],
-      hi = v.l === "5" || v.l === "0" ? s[2] : s[4];
+    const [lo, hi] = ptStarRange(s, "1");
     const ok = (m, q) => {
       const s2 = clone(st);
       s2.slots[k] = Object.assign({}, v, { m, q });
       return A.evalBuild(s2, c)["Dig Speed"] <= 10 + 1e-9;
     };
+    // the highest roll that's still enough (100: any, null: none)
     const need = (m) => {
       if (!ok(m, 0)) return null;
       if (ok(m, 100)) return 100;
@@ -328,26 +327,20 @@ function rollNote(st, c) {
       }
       return a;
     };
-    const roll = (q) => lo + ((hi - lo) * q) / 100,
-      pct = (x) => "−" + formatNumber(Math.abs(x), 1) + "%";
+    const pct = (q) => "−" + formatNumber(Math.abs(lo + ((hi - lo) * q) / 100), 1) + "%";
     const m = v.m && v.m !== "None" ? v.m : "",
-      mx = m ? (gameData.ench.muts.find((x) => x.n === m) || { x: 1 }).x : 1;
-    const qm = need(m || "None"),
-      q0 = m ? need("None") : null;
-    // short: "−59.4% or lower (−95% with Prismatic), not possible without a mutation"
-    const main =
-      qm == null
-        ? `no roll is low enough${m ? " even with " + m : ""}`
-        : qm >= 100
-          ? "any roll"
-          : `${pct(roll(qm))} or lower${m ? ` (${pct(roll(qm) * mx)} with ${m})` : ""}`;
-    const plain =
-      !m || qm == null || q0 === qm
+      qm = need(m || "None"),
+      q0 = m ? need("None") : qm;
+    if (qm == null) return "the lower the better";
+    const main = qm >= 100 ? "any roll works" : `a base roll of ${pct(qm)} or lower`;
+    return (
+      main +
+      (q0 === qm
         ? ""
         : q0 == null
-          ? ", not possible without a mutation"
-          : `, ${pct(roll(q0))} or lower without a mutation`;
-    return main + plain;
+          ? ", but not without a mutation"
+          : `, or ${pct(q0)} or lower without a mutation`)
+    );
   };
 }
 // no zone or mineral picked: name your highest area instead of one zone ("" when that's the last one in the game). null: there is a zone to name
@@ -463,7 +456,9 @@ function diffParts(a, b) {
         if (x && x.n === y.n)
           return x.m !== y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100)
             ? `Switch your ${y.n} to ${y.m}`
-            : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`;
+            : y.l === "1"
+              ? `Use a 1★ ${y.n}`
+              : `Reforge your ${y.n} to ${y.l}★ at ${y.q ?? 100}%`;
         return (
           (owns(y.n)
             ? `Put on your ${y.n}`
@@ -471,7 +466,7 @@ function diffParts(a, b) {
               ? `Get the ${y.n} blueprint and craft it`
               : `Craft ${y.n}`) +
           (y.m && y.m !== "None" ? `, ${y.m}` : "") +
-          `, ${y.l}★ ${y.q === 0 ? "with the lowest Dig Speed roll you can get" : (y.q ?? 100) + "%"}` +
+          `, ${y.l}★${y.l === "1" ? "" : ` ${y.q ?? 100}%`}` +
           (x && x.n ? ` instead of ${itemLabel(x)}` : "")
         );
       },
@@ -639,7 +634,7 @@ function showResult() {
     ${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + formatNumber(n.money, 0)) : ""}
     ${keyStats.map((k) => row(escapeHtml(k), (n) => formatStatValue(k, n.t[k]))).join("")}
     ${pageState.goal === "shards" ? row("Shard Find", (n) => formatNumber(n.shard, 2) + "%") : ""}
-    ${pageState.goal === "treasure" ? row("Treasure Map Chance", (n) => "+" + formatNumber(n.tm, 1) + "%" + (n.th ? " <small>× 2 (Treasure Hunter)</small>" : "")) + row("Chests per map", (n) => (n.gc ? "1.2 <small>Golden Chalice: 20% of maps give 2 chests</small>" : "1")) + row("Zones it can dig", (n) => `${Math.round(toughShare(n.t) * ZONE_TOUGHNESS.length)} of ${ZONE_TOUGHNESS.length} <small>Toughness ${formatNumber(+n.t.Toughness || 0, 0)}</small>`) + row("Dig Speed at the 10% minimum", (n) => (n.t["Dig Speed"] <= 10 ? '<span class="pos">Yes</span>' : `<span class="neg">No, ${formatNumber(n.t["Dig Speed"], 1)}%</span> <small>treasure chance comes first</small>`)) : ""}
+    ${pageState.goal === "treasure" ? row("Treasure Map Chance", (n) => "+" + formatNumber(n.tm, 1) + "%" + (n.th ? " <small>× 2 (Treasure Hunter)</small>" : "")) + row("Chests per map", (n) => (n.gc ? "1.2 <small>Golden Chalice: 20% of maps give 2 chests</small>" : "1")) + row("Zones it can dig", (n) => `${Math.round(toughShare(n.t) * ZONE_TOUGHNESS.length)} of ${ZONE_TOUGHNESS.length} <small>Toughness ${formatNumber(+n.t.Toughness || 0, 0)}</small>`) + row("Dig Speed at the 10% minimum", (n) => (n.t["Dig Speed"] <= 10 ? '<span class="pos">Yes</span>' : `<span class="neg">No, ${formatNumber(n.t["Dig Speed"], 1)}%</span>`)) : ""}
     ${row("Digs and shakes per pan", (n) => `${digsTxt(n.digs)} / ${n.shakes}`)}
     ${row("One-tap margin", (n) => tap(n.margin))}
     ${
@@ -920,7 +915,7 @@ function checklistHTML(st = curBuild(), c = currentConfig(), shot = false) {
   if (/Pharaoh/.test(st.pan + st.shovel))
     items.push(
       pageState.goal === "treasure"
-        ? "Sun Blessing only adds Dig and Shake Speed here, so there is no need to charge it"
+        ? "Don't charge Sun Blessing: it raises Dig Speed, and you want that low"
         : "Keep Sun Blessing charged",
     );
   return items.length
@@ -976,7 +971,7 @@ function assumeHTML() {
     out.push("Totems aren't counted: they can't be placed in the Pharaoh's Tomb");
   if (pageState.goal === "treasure")
     out.push(
-      "Treasure Map Chance counts first, then Dig Speed down to its 10% minimum (the game doesn't go lower), then many digs and few shakes per pan, and Toughness for more zones. Treasure Map Chance adds up from the pieces (Excalibur, Scarab Signet), and the Treasure Hunter shovel enchant doubles it. The Golden Chalice trinket makes 20% of maps a Legendary Treasure Chest worth 2 chests, so it counts as 1.2 chests per map. Every dig counts as one chance at a map, so more digs per pan is better. How the game rolls maps isn't known, so this is a guess. Pieces that lower Dig Speed can be counted at their lowest roll (0%)",
+      "A dig has a 0.2% base chance at a map that goes up as Dig Speed goes down (from the wiki), until the 10% minimum. Digging and shaking times are the usual ones, so take the chests per minute as an estimate. Treasure Map Chance adds up from the pieces (Excalibur, Scarab Signet), and the Treasure Hunter shovel enchant doubles it. The Golden Chalice trinket makes 20% of maps a Legendary Treasure Chest worth 2 chests, so it counts as 1.2 chests per map. Pieces that lower Dig Speed count at 1★ with their highest Dig Speed roll, so any 1★ one is as good or better. Walking to the chests isn't counted",
     );
   {
     const z = zoneInfo().z,

@@ -746,9 +746,10 @@
     }
     if (!c.canNew || c.canNew(n)) {
       const nr = c.topRoll || c.reforge ? top : c.newRoll || { l: "5", q: 50 };
-      muts.forEach((m) => out.push({ n, l: nr.l, m, q: nr.q }));
-      // c.lowRoll: pieces whose worst roll helps the goal (a treasure build lowering Dig Speed)
-      if (c.lowRoll && c.lowRoll.has(n) && nr.q !== 0) muts.forEach((m) => out.push({ n, l: nr.l, m, q: 0 }));
+      // c.lowRoll: pieces a low stat helps (a treasure build lowering Dig Speed) are made 1★, which keeps every stat near its bottom.
+      // They're counted at the top of the 1★ range, so any 1★ roll does the job
+      const nl = c.lowRoll && c.lowRoll.has(n) ? { l: "1", q: 100 } : nr;
+      muts.forEach((m) => out.push({ n, l: nl.l, m, q: nl.q }));
     }
     return out;
   }

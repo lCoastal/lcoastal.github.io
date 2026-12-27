@@ -103,9 +103,7 @@ const owned = (l, k) => {
 };
 // one stat line on an item at its stars, quality and mutation
 const valOf = (s, v) => {
-  const lowStars = v.l === "0" || v.l === "5";
-  const lo = lowStars ? s[1] : s[3],
-    hi = lowStars ? s[2] : s[4];
+  const [lo, hi] = ptStarRange(s, v.l);
   return (
     (lo + ((hi - lo) * (v.q ?? 100)) / 100) * ptMutMul(s[0], (MUTATION_BY_NAME[v.m || "None"] || MUTS[0])[1])
   );
@@ -164,7 +162,7 @@ const valueText = (a, p) => (a < 0 ? "−" : "+") + formatNumber(Math.abs(a), 2)
 const starText = (v) =>
   ptEnteredStats(v)
     ? "Entered stats"
-    : (v.l === "5" ? "5★" : "6★") + ((v.q ?? 100) !== 100 ? `, ${v.q}%` : "");
+    : (v.l === "5" || v.l === "1" ? v.l + "★" : "6★") + ((v.q ?? 100) !== 100 ? `, ${v.q}%` : "");
 function tile(l, k, label, kind, big) {
   const own = owned(l, k);
   const v = l.slots[k];
@@ -175,7 +173,7 @@ function tile(l, k, label, kind, big) {
     return `<button type="button" class="tile empty${big ? " big" : ""}" data-slot="${k}" aria-label="Pick a ${kind.toLowerCase()} for ${escapeHtml(label)}"><span class="tk">${escapeHtml(label)}</span><span class="plus">+</span><span class="tag">Empty</span></button>`;
   const mu = v.m && v.m !== "None" ? v.m : "";
   const img = imageFor(x.n);
-  return `<button type="button" class="tile${big ? " big" : ""}" data-slot="${k}" data-tipk="${k}" style="--tc:var(--pt-no-rarity,${RARITY_HEX[x.r] || "#3a444d"});--mc:var(--pt-no-mutation,${MUTATION_HEX[mu] || "#fff"})" aria-label="${escapeHtml(label)}: ${escapeHtml(x.n)}"><span class="tk">${escapeHtml(label)}</span><span class="st">${ptEnteredStats(v) ? "Entered stats" : (v.l === "5" ? "5★" : "6★") + ", " + (v.q ?? 100) + "%"}</span>${img ? `<img src="${img}" alt="">` : ""}<span class="meta">${mu ? `<span class="mu">${escapeHtml(mu)}</span>` : ""}<span class="tn">${escapeHtml(x.n)}</span><span class="tag" style="color:var(--pt-no-rarity,${RARITY_HEX[x.r]})">${x.r}</span></span></button>`;
+  return `<button type="button" class="tile${big ? " big" : ""}" data-slot="${k}" data-tipk="${k}" style="--tc:var(--pt-no-rarity,${RARITY_HEX[x.r] || "#3a444d"});--mc:var(--pt-no-mutation,${MUTATION_HEX[mu] || "#fff"})" aria-label="${escapeHtml(label)}: ${escapeHtml(x.n)}"><span class="tk">${escapeHtml(label)}</span><span class="st">${ptEnteredStats(v) ? "Entered stats" : (v.l === "5" || v.l === "1" ? v.l + "★" : "6★") + ", " + (v.q ?? 100) + "%"}</span>${img ? `<img src="${img}" alt="">` : ""}<span class="meta">${mu ? `<span class="mu">${escapeHtml(mu)}</span>` : ""}<span class="tn">${escapeHtml(x.n)}</span><span class="tag" style="color:var(--pt-no-rarity,${RARITY_HEX[x.r]})">${x.r}</span></span></button>`;
 }
 function render() {
   const l = currentLoadout();

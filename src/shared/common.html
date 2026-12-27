@@ -47,6 +47,14 @@ const PT_LOWER = new Set(["Status Timer Speed"]),
   ptGood = (stat, d) => (PT_LOWER.has(stat) ? -d : d);
 // how much a mutation of ×mult multiplies this stat
 const ptMutMul = (stat, mult) => (PT_NO_MUT.has(stat) ? 1 : mult);
+// a stat line's lowest and highest roll at a star level. Each star only raises the top, by one step (6★ top − 5★ top), so 1★ ends four
+// steps under 5★ and starts at the same bottom
+const ptStarRange = (s, l) =>
+  l === "1"
+    ? [s[1], +Math.max(s[1], s[2] - 4 * (s[4] - s[2])).toFixed(9)]
+    : l === "5" || l === "0"
+      ? [s[1], s[2]]
+      : [s[3], s[4]];
 // shared favourite/owned store lives in the toolkit shell so every tool sees the same marks
 const Store = {
   get: (n) => {
@@ -1200,7 +1208,7 @@ function ptBuildCards(st, cw, o, after) {
       const li = `<li><b style="color:${col}">${escapeHtml(v.n)}</b>: ${nt}</li>`;
       if (!notes.includes(li)) notes.push(li);
     }
-    return `<div class="bk eq" style="--rc:${col}" data-equip="${escapeHtml(v.n)}" role="button" tabindex="0" title="Open ${escapeHtml(v.n)}"><div class="ic">${ptBkPic(ptBkIC("Equipment", v.n), v.n)}</div><div><span class="lab">${l}</span><b style="color:${col}">${escapeHtml(v.n)}</b><small>${escapeHtml(x.r || "")}, ${v.l === "5" ? "5" : "6"}★${v.m && v.m !== "None" ? `, <span class="mu" style="color:var(--m-${escapeHtml(String(v.m).toLowerCase())},inherit)">${escapeHtml(v.m)}</span>` : ""}${(v.q ?? 100) !== 100 && !nt ? `, ${v.q}%` : ""}</small>${SK("item", v.n)}</div></div>`;
+    return `<div class="bk eq" style="--rc:${col}" data-equip="${escapeHtml(v.n)}" role="button" tabindex="0" title="Open ${escapeHtml(v.n)}"><div class="ic">${ptBkPic(ptBkIC("Equipment", v.n), v.n)}</div><div><span class="lab">${l}</span><b style="color:${col}">${escapeHtml(v.n)}</b><small>${escapeHtml(x.r || "")}, ${v.l === "5" || v.l === "1" ? v.l : "6"}★${v.m && v.m !== "None" ? `, <span class="mu" style="color:var(--m-${escapeHtml(String(v.m).toLowerCase())},inherit)">${escapeHtml(v.m)}</span>` : ""}${(v.q ?? 100) !== 100 && !nt ? `, ${v.q}%` : ""}</small>${SK("item", v.n)}</div></div>`;
   };
   const defs = cw.ptSlotDefs(),
     eq = `<div class="bgrid2">${defs

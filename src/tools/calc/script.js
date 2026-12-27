@@ -106,13 +106,13 @@ function buildSlots() {
     const v = setup.slots[k] || {};
     return `<div class="slot"><span class="sl">${l}<small data-source="${k}"></small></span>
     <button type="button" class="pick it" data-pick="${k}" aria-haspopup="listbox" aria-label="${l}"></button>
-    <select data-lvl="${k}" aria-label="${l} stars"><option value="0">0★</option><option value="5">5★</option><option value="6">6★</option></select>
+    <select data-lvl="${k}" aria-label="${l} stars"><option value="0">0★</option><option value="1">1★</option><option value="5">5★</option><option value="6">6★</option></select>
     <select data-mut="${k}" data-ptmut aria-label="${l} mutation">${MUTS.map((m) => `<option value="${m[0]}">${mutLabel(m)}</option>`).join("")}</select>
-    <span class="qw"><button type="button" class="qbtn" data-qopen="${k}" title="Quality: where the roll lands (100% = best). Click to change"${(v.q ?? 100) !== 100 || v.l === "5" || v.l === "0" ? " hidden" : ""}>${ptEnteredStats(v) ? "Entered stats" : "100%"}</button><input type="number" min="0" max="100" data-q="${k}" value="${v.q ?? 100}" aria-label="${l} quality %" title="Quality %"${(v.q ?? 100) !== 100 || v.l === "5" || v.l === "0" ? "" : " hidden"}></span><button type="button" class="eds" data-edit-slot="${k}" title="Edit stats" aria-label="Edit stats for ${l}">✎</button></div>`;
+    <span class="qw"><button type="button" class="qbtn" data-qopen="${k}" title="Quality: where the roll lands (100% = best). Click to change"${(v.q ?? 100) !== 100 || ["0", "1", "5"].includes(v.l) ? " hidden" : ""}>${ptEnteredStats(v) ? "Entered stats" : "100%"}</button><input type="number" min="0" max="100" data-q="${k}" value="${v.q ?? 100}" aria-label="${l} quality %" title="Quality %"${(v.q ?? 100) !== 100 || ["0", "1", "5"].includes(v.l) ? "" : " hidden"}></span><button type="button" class="eds" data-edit-slot="${k}" title="Edit stats" aria-label="Edit stats for ${l}">✎</button></div>`;
   }).join("");
   EQUIP_SLOTS.forEach(([k, , slot]) => {
     const v = setup.slots[k] || {};
-    document.querySelector(`[data-lvl="${k}"]`).value = v.l === "5" || v.l === "0" ? v.l : "6";
+    document.querySelector(`[data-lvl="${k}"]`).value = ["0", "1", "5"].includes(v.l) ? v.l : "6";
     document.querySelector(`[data-mut="${k}"]`).value = v.m || "None";
   });
 }
@@ -198,8 +198,7 @@ function passive(p) {
   return { o, lm };
 }
 const equipValue = (s, l, q, mult) => {
-  const lo = l === "5" ? s[1] : s[3],
-    hi = l === "5" ? s[2] : s[4];
+  const [lo, hi] = ptStarRange(s, l);
   return (lo + ((hi - lo) * q) / 100) * ptMutMul(s[0], mult);
 };
 // Beach Umbrella and Mass Reactor add base luck for the next pan, from how many minerals a pan holds.
@@ -297,7 +296,7 @@ function compute(S0) {
     x.st.forEach((s) => {
       const n = s[0];
       if (!(n in base)) return;
-      base[n] += equipValue(s, v.l === "5" || v.l === "0" ? "5" : "6", v.q ?? 100, mu[1]);
+      base[n] += equipValue(s, v.l || "6", v.q ?? 100, mu[1]);
     });
     Object.entries(mu[2]).forEach(([n, a]) => (base[n] += a));
   });
@@ -313,7 +312,7 @@ function compute(S0) {
       const mu = MUTATION_BY_NAME[v.m || "None"] || MUTS[0];
       base.Luck +=
         ptEnteredStats(v)?.["Night Luck"] ??
-        equipValue(s, v.l === "5" || v.l === "0" ? "5" : "6", v.q ?? 100, mu[1]);
+        equipValue(s, v.l || "6", v.q ?? 100, mu[1]);
     });
   const flat = Object.fromEntries(STATS.map((s) => [s, 0]));
   flat.Luck = Math.max(0, +S.n.flatLuck || 0);
@@ -861,7 +860,7 @@ function breakdownSources(B) {
         key: "slot:" + k,
         label: `${l}: ${v.n}`,
         sub: [
-          v.l === "0" ? "0★" : v.l === "5" ? "5★" : "6★",
+          v.l === "0" ? "0★" : v.l === "1" ? "1★" : v.l === "5" ? "5★" : "6★",
           v.m && v.m !== "None" ? v.m : "",
           (v.q ?? 100) < 100 ? (v.q ?? 100) + "%" : "",
         ]
@@ -2733,7 +2732,7 @@ function itemStats(k, it) {
   const mu = MUTATION_BY_NAME[v.m || "None"] || MUTS[0];
   const out = it.x.st.map((s) => [
     s[0],
-    equipValue(s, v.l === "5" || v.l === "0" ? "5" : "6", v.q ?? 100, mu[1]),
+    equipValue(s, v.l || "6", v.q ?? 100, mu[1]),
   ]);
   Object.entries(mu[2]).forEach(([n, a]) => {
     const o = out.find((z) => z[0] === n);
@@ -2753,7 +2752,7 @@ function previewHtml(k, it, mode) {
   const v = setup.slots[k] || {};
   const sub =
     it && it.kind === "eq"
-      ? ` <span data-lx="l-e31b5f">${v.l === "0" ? "no stars" : v.l === "5" ? "5★" : "6★"}, ${v.m && v.m !== "None" ? v.m : "no mutation"}, ${v.q ?? 100}% quality</span>`
+      ? ` <span data-lx="l-e31b5f">${v.l === "0" ? "no stars" : v.l === "1" ? "1★" : v.l === "5" ? "5★" : "6★"}, ${v.m && v.m !== "None" ? v.m : "no mutation"}, ${v.q ?? 100}% quality</span>`
       : "";
   const st = itemStats(k, it)
     .map(([n, val]) =>
@@ -3171,7 +3170,7 @@ function toBuildSheet() {
   });
   const extra = (v) => {
     const t = [];
-    if (v.l === "5") t.push("5★");
+    if (v.l === "5" || v.l === "1") t.push(v.l + "★");
     else if (v.l === "0") t.push("0★");
     if ((v.q ?? 100) !== 100) t.push((v.q ?? 100) + "% quality");
     return t.join(", ");
@@ -3236,7 +3235,7 @@ function buildSheetText() {
   const tv = (s, v) => (PERCENT_STATS.has(s) ? formatNumber(v, 1) + "%" : formatNumber(v, 0));
   const eqT = (v) => {
     const t = [];
-    if (v.l === "5") t.push("5★");
+    if (v.l === "5" || v.l === "1") t.push(v.l + "★");
     else if (v.l === "0") t.push("0★");
     if ((v.q ?? 100) !== 100) t.push((v.q ?? 100) + "% quality");
     return `${v.n}${v.m && v.m !== "None" ? ` (${v.m})` : ""}${t.length ? " // " + t.join(", ") : ""}`;
