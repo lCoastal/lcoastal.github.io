@@ -20280,6 +20280,14 @@ const PT_LOWER = new Set(["Status Timer Speed"]),
   ptGood = (stat, d) => (PT_LOWER.has(stat) ? -d : d);
 // how much a mutation of ×mult multiplies this stat
 const ptMutMul = (stat, mult) => (PT_NO_MUT.has(stat) ? 1 : mult);
+// a stat line's lowest and highest roll at a star level. Each star only raises the top, by one step (6★ top − 5★ top), so 1★ ends four
+// steps under 5★ and starts at the same bottom
+const ptStarRange = (s, l) =>
+  l === "1"
+    ? [s[1], +Math.max(s[1], s[2] - 4 * (s[4] - s[2])).toFixed(9)]
+    : l === "5" || l === "0"
+      ? [s[1], s[2]]
+      : [s[3], s[4]];
 // shared favourite/owned store lives in the toolkit shell so every tool sees the same marks
 const Store = {
   get: (n) => {
@@ -21433,7 +21441,7 @@ function ptBuildCards(st, cw, o, after) {
       const li = \`<li><b style="color:\${col}">\${escapeHtml(v.n)}<\/b>: \${nt}<\/li>\`;
       if (!notes.includes(li)) notes.push(li);
     }
-    return \`<div class="bk eq" style="--rc:\${col}" data-equip="\${escapeHtml(v.n)}" role="button" tabindex="0" title="Open \${escapeHtml(v.n)}"><div class="ic">\${ptBkPic(ptBkIC("Equipment", v.n), v.n)}<\/div><div><span class="lab">\${l}<\/span><b style="color:\${col}">\${escapeHtml(v.n)}<\/b><small>\${escapeHtml(x.r || "")}, \${v.l === "5" ? "5" : "6"}★\${v.m && v.m !== "None" ? \`, <span class="mu" style="color:var(--m-\${escapeHtml(String(v.m).toLowerCase())},inherit)">\${escapeHtml(v.m)}<\/span>\` : ""}\${(v.q ?? 100) !== 100 && !nt ? \`, \${v.q}%\` : ""}<\/small>\${SK("item", v.n)}<\/div><\/div>\`;
+    return \`<div class="bk eq" style="--rc:\${col}" data-equip="\${escapeHtml(v.n)}" role="button" tabindex="0" title="Open \${escapeHtml(v.n)}"><div class="ic">\${ptBkPic(ptBkIC("Equipment", v.n), v.n)}<\/div><div><span class="lab">\${l}<\/span><b style="color:\${col}">\${escapeHtml(v.n)}<\/b><small>\${escapeHtml(x.r || "")}, \${v.l === "5" || v.l === "1" ? v.l : "6"}★\${v.m && v.m !== "None" ? \`, <span class="mu" style="color:var(--m-\${escapeHtml(String(v.m).toLowerCase())},inherit)">\${escapeHtml(v.m)}<\/span>\` : ""}\${(v.q ?? 100) !== 100 && !nt ? \`, \${v.q}%\` : ""}<\/small>\${SK("item", v.n)}<\/div><\/div>\`;
   };
   const defs = cw.ptSlotDefs(),
     eq = \`<div class="bgrid2">\${defs
@@ -21672,13 +21680,13 @@ function ptEquipmentEditor({ tool, entries, snapshot, restore, refresh, maximum,
 }
 function ptEquipmentFields(piece, mutation, stars) {
   const [, multiplier, additions] = mutation;
-  const lowIndex = stars === "0" || stars === "5" ? 1 : 3;
   const fields = piece.st.map((stat) => {
     const name = stat[0],
       bonus = additions[name] ?? 0,
       mult = ptMutMul(name, multiplier);
-    const a = stat[lowIndex] * mult + bonus,
-      b = stat[lowIndex + 1] * mult + bonus;
+    const [lo, hi] = ptStarRange(stat, stars),
+      a = lo * mult + bonus,
+      b = hi * mult + bonus;
     return [name, !!stat[5], Math.min(a, b), Math.max(a, b)];
   });
   for (const [name, value] of Object.entries(additions)) {
@@ -22949,7 +22957,7 @@ const temperedMultiplier = (st, t, z) =>
     <div class="previewcol"><div class="vtoggle" role="group" aria-label="Show the build as"><span>Show as<\/span><button type="button" data-view="table">Sheet<\/button><button type="button" data-view="text">Text<\/button><button type="button" data-view="edit">Edit as text<\/button><button type="button" data-view="tut">Tutorial<\/button><\/div><div id="sheet"><\/div><\/div>
   <\/div>
 
-  <p class="foot">Last edited 22/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 28/12/26, Made by @__coastal<\/p>
 <\/div>
 
 <script>// the shared game data (src/data/)
@@ -27002,7 +27010,7 @@ function calcState(b0, ringCount) {
       ? {
           n: e.name.trim(),
           m: e.mut || "None",
-          l: /5★/.test(e.note || "") ? "5" : /0★/.test(e.note || "") ? "0" : "6",
+          l: /5★/.test(e.note || "") ? "5" : /1★/.test(e.note || "") ? "1" : /0★/.test(e.note || "") ? "0" : "6",
           q: (() => {
             const m = String(e.note || "").match(/(\\d+)%\\s*quality/);
             return m ? +m[1] : 100;
@@ -28019,7 +28027,7 @@ const GOALS = [
   [
     "treasure",
     "Treasure hunting",
-    "Treasure maps, in this order: the most Treasure Map Chance, then Dig Speed down to its 10% minimum (with pieces that lower it, like a low-roll Venomshank), then as many digs and as few shakes per pan as possible, with enough Toughness to dig in more zones. Treasure Hunter on the shovel doubles the chance. Pan speed doesn't count.",
+    "The most treasure chests per minute, from maps you dig up. Treasure Map Chance and the Treasure Hunter shovel enchant count most. A dig finds a map more often the lower your Dig Speed is, down to 10%, so it uses 1★ pieces that lower it, like Venomshank. Near ties go to more luck.",
   ],
   [
     "tomb",
@@ -28281,19 +28289,19 @@ const shardFind = (st) => {
     if (s) {
       const
         m = v.manualRoll,
-        lo = v.l === "5" || v.l === "0" ? 1 : 3;
+        [lo, hi] = ptStarRange(s, v.l);
       a +=
         m &&
         m.values &&
         m.values["Shard Find"] != null &&
         m.key === JSON.stringify([v.n, v.m || "None", v.l || "6"])
           ? +m.values["Shard Find"] || 0
-          : s[lo] + ((s[lo + 1] - s[lo]) * (v.q ?? 100)) / 100;
+          : lo + ((hi - lo) * (v.q ?? 100)) / 100;
     }
   }
   return a;
 };
-// a build's Treasure Map Chance in %, read from the pieces the same way, and the pieces that lower Dig Speed (for a treasure build, their lowest roll helps)
+// a build's Treasure Map Chance in %, read from the pieces the same way, and the pieces that lower Dig Speed (for a treasure build, a 1★ one helps)
 const TREASURE_MAP_EQUIPMENT = gameData.equip
   .map((e) => ({ n: e.n, s: e.st.find((x) => x[0] === "Treasure Map Chance") }))
   .filter((x) => x.s);
@@ -28332,19 +28340,22 @@ const treasureMapChance = (st) => {
     if (s) {
       const
         m = v.manualRoll,
-        lo = v.l === "5" || v.l === "0" ? 1 : 3;
+        [lo, hi] = ptStarRange(s, v.l);
       a +=
         m &&
         m.values &&
         m.values["Treasure Map Chance"] != null &&
         m.key === JSON.stringify([v.n, v.m || "None", v.l || "6"])
           ? +m.values["Treasure Map Chance"] || 0
-          : (s[lo] + ((s[lo + 1] - s[lo]) * (v.q ?? 100)) / 100) *
+          : (lo + ((hi - lo) * (v.q ?? 100)) / 100) *
             ptMutMul(s[0], MUTATION_X.get(v.m) || 1);
     }
   }
   return a;
 };
+const slowPieces = (st) => Object.values((st && st.slots) || {}).filter((v) => v && SLOW_EQUIPMENT.has(v.n)).length;
+// maps from one dig: a 0.2% base chance that goes up as Dig Speed goes down (wiki, Treasure Map)
+const mapsPerDig = (t) => (0.002 * 100) / Math.max(10, t["Dig Speed"]);
 // the share of zones a build's Toughness can dig (for treasure: more zones to hunt maps in)
 const ZONE_TOUGHNESS = LOCS.map((l) => parseFloat(l.t)).filter((x) => isFinite(x) && x > 0);
 const toughShare = (t) => {
@@ -28658,15 +28669,13 @@ function goalFns(raw) {
           tune: veinSpeed,
         },
     treasure: {
-      val: (t, st) => digsOf(t) * treasureMapMult(st),
-      lab: "Digs per pan × treasure chance",
-      fmt: (v) => formatNumber(v, 1), // digs counted smoothly (Capacity ÷ what a dig fills), so every bit of Capacity counts, not only what adds a whole dig
+      val: (t, st) => digsOf(t) * mapsPerDig(t) * treasureMapMult(st) * perMin(t),
+      lab: "Treasure chests per minute",
+      fmt: (v) => formatNumber(v, 2),
+      // digging is nearly all of a slow build's time, so most parts change this by under 1%. Near ties go to more luck (twice the
+      // luck is worth about 0.7%), to more zones your shovel can dig (0.3% each) and to fewer pieces that lower Dig Speed (2% each)
       tune: (v, t, st) =>
-        1000 * safeLog(treasureMapMult(st)) -
-        0.3 * Math.max(0, t["Dig Speed"] - 10) +
-        safeLog(Math.max(1, t.Capacity / digFill(t["Dig Strength"]) / ptCritX(t))) -
-        0.5 * safeLog(Math.max(1, t.Capacity / Math.max(1e-9, t["Shake Strength"]))) +
-        3 * toughShare(t),
+        8 * (v + 0.01 * safeLog(effectiveLuck(t, st)) + 0.06 * toughShare(t) - 0.02 * slowPieces(st)),
     },
     persell: {
       val: (t, st) => perMineral(t, st),
@@ -29482,7 +29491,7 @@ const SIMPLE_GOALS = [
   [
     "treasure",
     "Hunt treasure",
-    "The most Treasure Map Chance, then Dig Speed at its 10% minimum, then many digs, few shakes and enough Toughness for more zones.",
+    "The most treasure chests per minute from maps you dig up.",
   ],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
@@ -30697,7 +30706,7 @@ byId("run").onclick = async () => {
   const fns = goalFns();
   // a boost that makes the goal worse (like Dig Strength for treasure) is left off: tried one at a time on your current build
   hurtingBoosts = new Set();
-  // treasure: the Strength Totem only adds Dig Strength, which means fewer digs, so it is never part of a treasure build
+  // treasure: the Strength Totem means fewer digs per pan, so it is never part of a treasure build
   if (pageState.goal === "treasure") hurtingBoosts.add("strTotem");
   {
     const c0 = searchConfig("owned", "both"),
@@ -30802,23 +30811,22 @@ byId("run").onclick = async () => {
   } else byId("resCard").scrollIntoView({ behavior: "smooth", block: "start" });
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
-// a treasure build counts pieces that lower Dig Speed at their lowest roll, which is rarely what you get: say which roll is enough
-// (the weakest Dig Speed roll that still keeps the build at the 10% minimum, on a plain piece and on a Prismatic one)
-const ROLL_HEAD = "Base Dig Speed rolls you need";
+// a treasure build uses 1★ pieces to lower Dig Speed: say which 1★ roll is enough for the 10% minimum, the other pieces as they are
+const ROLL_HEAD = "Make these 1★: you want their Dig Speed as low as it goes";
 function rollNote(st, c) {
   if (pageState.goal !== "treasure" || !LAST) return null;
   const A = LAST.A;
   return (k, v) => {
-    if (v.q !== 0) return "";
+    if (v.l !== "1") return "";
     const s = ((EQUIP_BY_NAME[v.n] || {}).st || []).find((x) => x[0] === "Dig Speed");
     if (!s) return "";
-    const lo = v.l === "5" || v.l === "0" ? s[1] : s[3],
-      hi = v.l === "5" || v.l === "0" ? s[2] : s[4];
+    const [lo, hi] = ptStarRange(s, "1");
     const ok = (m, q) => {
       const s2 = clone(st);
       s2.slots[k] = Object.assign({}, v, { m, q });
       return A.evalBuild(s2, c)["Dig Speed"] <= 10 + 1e-9;
     };
+    // the highest roll that's still enough (100: any, null: none)
     const need = (m) => {
       if (!ok(m, 0)) return null;
       if (ok(m, 100)) return 100;
@@ -30831,26 +30839,20 @@ function rollNote(st, c) {
       }
       return a;
     };
-    const roll = (q) => lo + ((hi - lo) * q) / 100,
-      pct = (x) => "−" + formatNumber(Math.abs(x), 1) + "%";
+    const pct = (q) => "−" + formatNumber(Math.abs(lo + ((hi - lo) * q) / 100), 1) + "%";
     const m = v.m && v.m !== "None" ? v.m : "",
-      mx = m ? (gameData.ench.muts.find((x) => x.n === m) || { x: 1 }).x : 1;
-    const qm = need(m || "None"),
-      q0 = m ? need("None") : null;
-    // short: "−59.4% or lower (−95% with Prismatic), not possible without a mutation"
-    const main =
-      qm == null
-        ? \`no roll is low enough\${m ? " even with " + m : ""}\`
-        : qm >= 100
-          ? "any roll"
-          : \`\${pct(roll(qm))} or lower\${m ? \` (\${pct(roll(qm) * mx)} with \${m})\` : ""}\`;
-    const plain =
-      !m || qm == null || q0 === qm
+      qm = need(m || "None"),
+      q0 = m ? need("None") : qm;
+    if (qm == null) return "the lower the better";
+    const main = qm >= 100 ? "any roll works" : \`a base roll of \${pct(qm)} or lower\`;
+    return (
+      main +
+      (q0 === qm
         ? ""
         : q0 == null
-          ? ", not possible without a mutation"
-          : \`, \${pct(roll(q0))} or lower without a mutation\`;
-    return main + plain;
+          ? ", but not without a mutation"
+          : \`, or \${pct(q0)} or lower without a mutation\`)
+    );
   };
 }
 // no zone or mineral picked: name your highest area instead of one zone ("" when that's the last one in the game). null: there is a zone to name
@@ -30966,7 +30968,9 @@ function diffParts(a, b) {
         if (x && x.n === y.n)
           return x.m !== y.m && x.l === y.l && (x.q ?? 100) === (y.q ?? 100)
             ? \`Switch your \${y.n} to \${y.m}\`
-            : \`Reforge your \${y.n} to \${y.l}★ at \${y.q ?? 100}%\`;
+            : y.l === "1"
+              ? \`Use a 1★ \${y.n}\`
+              : \`Reforge your \${y.n} to \${y.l}★ at \${y.q ?? 100}%\`;
         return (
           (owns(y.n)
             ? \`Put on your \${y.n}\`
@@ -30974,7 +30978,7 @@ function diffParts(a, b) {
               ? \`Get the \${y.n} blueprint and craft it\`
               : \`Craft \${y.n}\`) +
           (y.m && y.m !== "None" ? \`, \${y.m}\` : "") +
-          \`, \${y.l}★ \${y.q === 0 ? "with the lowest Dig Speed roll you can get" : (y.q ?? 100) + "%"}\` +
+          \`, \${y.l}★\${y.l === "1" ? "" : \` \${y.q ?? 100}%\`}\` +
           (x && x.n ? \` instead of \${itemLabel(x)}\` : "")
         );
       },
@@ -31142,7 +31146,7 @@ function showResult() {
     \${(fns.Z || fns.useBest) && fns.mixN ? row("Money per pan (estimate)", (n) => "$" + formatNumber(n.money, 0)) : ""}
     \${keyStats.map((k) => row(escapeHtml(k), (n) => formatStatValue(k, n.t[k]))).join("")}
     \${pageState.goal === "shards" ? row("Shard Find", (n) => formatNumber(n.shard, 2) + "%") : ""}
-    \${pageState.goal === "treasure" ? row("Treasure Map Chance", (n) => "+" + formatNumber(n.tm, 1) + "%" + (n.th ? " <small>× 2 (Treasure Hunter)<\/small>" : "")) + row("Chests per map", (n) => (n.gc ? "1.2 <small>Golden Chalice: 20% of maps give 2 chests<\/small>" : "1")) + row("Zones it can dig", (n) => \`\${Math.round(toughShare(n.t) * ZONE_TOUGHNESS.length)} of \${ZONE_TOUGHNESS.length} <small>Toughness \${formatNumber(+n.t.Toughness || 0, 0)}<\/small>\`) + row("Dig Speed at the 10% minimum", (n) => (n.t["Dig Speed"] <= 10 ? '<span class="pos">Yes<\/span>' : \`<span class="neg">No, \${formatNumber(n.t["Dig Speed"], 1)}%<\/span> <small>treasure chance comes first<\/small>\`)) : ""}
+    \${pageState.goal === "treasure" ? row("Treasure Map Chance", (n) => "+" + formatNumber(n.tm, 1) + "%" + (n.th ? " <small>× 2 (Treasure Hunter)<\/small>" : "")) + row("Chests per map", (n) => (n.gc ? "1.2 <small>Golden Chalice: 20% of maps give 2 chests<\/small>" : "1")) + row("Zones it can dig", (n) => \`\${Math.round(toughShare(n.t) * ZONE_TOUGHNESS.length)} of \${ZONE_TOUGHNESS.length} <small>Toughness \${formatNumber(+n.t.Toughness || 0, 0)}<\/small>\`) + row("Dig Speed at the 10% minimum", (n) => (n.t["Dig Speed"] <= 10 ? '<span class="pos">Yes<\/span>' : \`<span class="neg">No, \${formatNumber(n.t["Dig Speed"], 1)}%<\/span>\`)) : ""}
     \${row("Digs and shakes per pan", (n) => \`\${digsTxt(n.digs)} / \${n.shakes}\`)}
     \${row("One-tap margin", (n) => tap(n.margin))}
     \${
@@ -31423,7 +31427,7 @@ function checklistHTML(st = curBuild(), c = currentConfig(), shot = false) {
   if (/Pharaoh/.test(st.pan + st.shovel))
     items.push(
       pageState.goal === "treasure"
-        ? "Sun Blessing only adds Dig and Shake Speed here, so there is no need to charge it"
+        ? "Don't charge Sun Blessing: it raises Dig Speed, and you want that low"
         : "Keep Sun Blessing charged",
     );
   return items.length
@@ -31479,7 +31483,7 @@ function assumeHTML() {
     out.push("Totems aren't counted: they can't be placed in the Pharaoh's Tomb");
   if (pageState.goal === "treasure")
     out.push(
-      "Treasure Map Chance counts first, then Dig Speed down to its 10% minimum (the game doesn't go lower), then many digs and few shakes per pan, and Toughness for more zones. Treasure Map Chance adds up from the pieces (Excalibur, Scarab Signet), and the Treasure Hunter shovel enchant doubles it. The Golden Chalice trinket makes 20% of maps a Legendary Treasure Chest worth 2 chests, so it counts as 1.2 chests per map. Every dig counts as one chance at a map, so more digs per pan is better. How the game rolls maps isn't known, so this is a guess. Pieces that lower Dig Speed can be counted at their lowest roll (0%)",
+      "A dig has a 0.2% base chance at a map that goes up as Dig Speed goes down (from the wiki), until the 10% minimum. Digging and shaking times are the usual ones, so take the chests per minute as an estimate. Treasure Map Chance adds up from the pieces (Excalibur, Scarab Signet), and the Treasure Hunter shovel enchant doubles it. The Golden Chalice trinket makes 20% of maps a Legendary Treasure Chest worth 2 chests, so it counts as 1.2 chests per map. Pieces that lower Dig Speed count at 1★ with their highest Dig Speed roll, so any 1★ one is as good or better. Walking to the chests isn't counted",
     );
   {
     const z = zoneInfo().z,
@@ -45088,14 +45092,14 @@ addEventListener("resize", () => {
     <div class="bar"><h2 data-lx="l-m0">Compare<\/h2><span class="sp"><\/span><label class="lab" for="cmpSel">With<\/label><select id="cmpSel" aria-label="Compare with"><\/select><\/div>
     <div id="cmp"><\/div>
   <\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 28/12/26, Made by @__coastal<\/p>
 <\/div>
 <div class="tip" id="tip" role="tooltip"><\/div>
 <div class="ov" id="ov" hidden><div class="pick" role="dialog" aria-modal="true" aria-labelledby="pkT">
   <div class="ph"><h2 id="pkT">Pick<\/h2><button type="button" class="btn" id="pkX">Close<\/button><\/div>
   <div class="opts">
     <input type="search" id="pkQ" placeholder="Search…" aria-label="Search equipment" autocomplete="off" data-lx="l-373d71">
-    <label>Stars <select id="pkL"><option value="6">6★<\/option><option value="5">5★<\/option><\/select><\/label>
+    <label>Stars <select id="pkL"><option value="6">6★<\/option><option value="5">5★<\/option><option value="1">1★<\/option><\/select><\/label>
     <label>Quality <input type="number" id="pkP" min="0" max="100" step="1">%<\/label>
     <label>Mutation <select id="pkM" data-ptmut><\/select><\/label>
   <\/div>
@@ -45207,9 +45211,7 @@ const owned = (l, k) => {
 };
 // one stat line on an item at its stars, quality and mutation
 const valOf = (s, v) => {
-  const lowStars = v.l === "0" || v.l === "5";
-  const lo = lowStars ? s[1] : s[3],
-    hi = lowStars ? s[2] : s[4];
+  const [lo, hi] = ptStarRange(s, v.l);
   return (
     (lo + ((hi - lo) * (v.q ?? 100)) / 100) * ptMutMul(s[0], (MUTATION_BY_NAME[v.m || "None"] || MUTS[0])[1])
   );
@@ -45268,7 +45270,7 @@ const valueText = (a, p) => (a < 0 ? "−" : "+") + formatNumber(Math.abs(a), 2)
 const starText = (v) =>
   ptEnteredStats(v)
     ? "Entered stats"
-    : (v.l === "5" ? "5★" : "6★") + ((v.q ?? 100) !== 100 ? \`, \${v.q}%\` : "");
+    : (v.l === "5" || v.l === "1" ? v.l + "★" : "6★") + ((v.q ?? 100) !== 100 ? \`, \${v.q}%\` : "");
 function tile(l, k, label, kind, big) {
   const own = owned(l, k);
   const v = l.slots[k];
@@ -45279,7 +45281,7 @@ function tile(l, k, label, kind, big) {
     return \`<button type="button" class="tile empty\${big ? " big" : ""}" data-slot="\${k}" aria-label="Pick a \${kind.toLowerCase()} for \${escapeHtml(label)}"><span class="tk">\${escapeHtml(label)}<\/span><span class="plus">+<\/span><span class="tag">Empty<\/span><\/button>\`;
   const mu = v.m && v.m !== "None" ? v.m : "";
   const img = imageFor(x.n);
-  return \`<button type="button" class="tile\${big ? " big" : ""}" data-slot="\${k}" data-tipk="\${k}" style="--tc:var(--pt-no-rarity,\${RARITY_HEX[x.r] || "#3a444d"});--mc:var(--pt-no-mutation,\${MUTATION_HEX[mu] || "#fff"})" aria-label="\${escapeHtml(label)}: \${escapeHtml(x.n)}"><span class="tk">\${escapeHtml(label)}<\/span><span class="st">\${ptEnteredStats(v) ? "Entered stats" : (v.l === "5" ? "5★" : "6★") + ", " + (v.q ?? 100) + "%"}<\/span>\${img ? \`<img src="\${img}" alt="">\` : ""}<span class="meta">\${mu ? \`<span class="mu">\${escapeHtml(mu)}<\/span>\` : ""}<span class="tn">\${escapeHtml(x.n)}<\/span><span class="tag" style="color:var(--pt-no-rarity,\${RARITY_HEX[x.r]})">\${x.r}<\/span><\/span><\/button>\`;
+  return \`<button type="button" class="tile\${big ? " big" : ""}" data-slot="\${k}" data-tipk="\${k}" style="--tc:var(--pt-no-rarity,\${RARITY_HEX[x.r] || "#3a444d"});--mc:var(--pt-no-mutation,\${MUTATION_HEX[mu] || "#fff"})" aria-label="\${escapeHtml(label)}: \${escapeHtml(x.n)}"><span class="tk">\${escapeHtml(label)}<\/span><span class="st">\${ptEnteredStats(v) ? "Entered stats" : (v.l === "5" || v.l === "1" ? v.l + "★" : "6★") + ", " + (v.q ?? 100) + "%"}<\/span>\${img ? \`<img src="\${img}" alt="">\` : ""}<span class="meta">\${mu ? \`<span class="mu">\${escapeHtml(mu)}<\/span>\` : ""}<span class="tn">\${escapeHtml(x.n)}<\/span><span class="tag" style="color:var(--pt-no-rarity,\${RARITY_HEX[x.r]})">\${x.r}<\/span><\/span><\/button>\`;
 }
 function render() {
   const l = currentLoadout();
@@ -51221,7 +51223,7 @@ render();
           <label class="fld sub"><span class="lab">Shovel enchant<\/span><select id="shEn"><\/select><\/label><label class="ck" id="rhyWrap" hidden title="Streak enchants build up with each perfect dig in a row"><input type="checkbox" id="rhy"> <span id="rhyTxt">Full perfect-dig streak<\/span><\/label><\/div><\/div><label class="fld sub" id="sunWrap" hidden title="Fills in the sun or from Luminant Totems. Full: +2× Luck, +100% Dig and Shake Speed, +0.4× Capacity (Capacity starts at 50%)"><span class="lab">Sun Blessing charge (Pharaoh Set)<\/span><select id="sunCh" data-native><option value="100">Full (100%)<\/option><option value="75">75%<\/option><option value="50">50%<\/option><option value="25">25%<\/option><option value="0">Empty<\/option><\/select><\/label><p class="hint" id="enNote"><\/p><\/section>
       <section class="card" id="eqCard" data-export><div data-lx="l-flex-between-g8-wrap-center"><h2>Equipment <button type="button" class="rst" data-reset="jewelry">Reset<\/button><\/h2>
         <span data-lx="l-flex-g8-center-wrap"><span class="seg" role="group" aria-label="Set every slot's stars"><button type="button" data-all="0">No ★<\/button><button type="button" data-all="5">All 5★<\/button><button type="button" data-all="6">All 6★<\/button><\/span><select id="allMut" data-ptmut aria-label="Set every slot's mutation"><option value="">Set all mutations…<\/option><\/select><\/span><\/div>
-        <details class="hintd"><summary>How stars, quality and mutations work<\/summary><p class="hint">Stars set the stat range (0★ uses the same range as 5★), quality is where the roll lands inside it (0% worst, 100% best), and the mutation multiplies the result on top.<br>This is a planner, so quality is spread evenly over every stat. In game a 50% item isn't always 50% on each stat: it could be 100% luck and 0% sell boost, which still averages out to 50%.<\/p><\/details>
+        <details class="hintd"><summary>How stars, quality and mutations work<\/summary><p class="hint">Stars set the stat range (0★ uses the same range as 5★, and 1★ has a lower top but the same bottom), quality is where the roll lands inside it (0% worst, 100% best), and the mutation multiplies the result on top.<br>This is a planner, so quality is spread evenly over every stat. In game a 50% item isn't always 50% on each stat: it could be 100% luck and 0% sell boost, which still averages out to 50%.<\/p><\/details>
         <div id="slots"><\/div>
 <details id="equipment-entry"><\/details><\/section>
       <section class="card" id="musCard" data-export><h2>Museum <button type="button" class="rst" data-reset="museum">Reset<\/button><\/h2>
@@ -51268,7 +51270,7 @@ render();
   <\/div>
   <div class="picker" id="picker" hidden><div class="pl"><input id="pkQ" type="search" placeholder="Search…" aria-label="Search items" autocomplete="off" role="combobox" aria-controls="pkList" aria-expanded="true"><div class="pklist" id="pkList" role="listbox"><\/div><\/div><div class="pvp" id="pkPv" aria-live="polite"><\/div><\/div>
 <div class="tip" id="tip" hidden><\/div>
-  <p class="foot">Last edited 27/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 28/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const byId = (id) => document.getElementById(id);
 const GEAR = gameData.gear;
@@ -51378,13 +51380,13 @@ function buildSlots() {
     const v = setup.slots[k] || {};
     return \`<div class="slot"><span class="sl">\${l}<small data-source="\${k}"><\/small><\/span>
     <button type="button" class="pick it" data-pick="\${k}" aria-haspopup="listbox" aria-label="\${l}"><\/button>
-    <select data-lvl="\${k}" aria-label="\${l} stars"><option value="0">0★<\/option><option value="5">5★<\/option><option value="6">6★<\/option><\/select>
+    <select data-lvl="\${k}" aria-label="\${l} stars"><option value="0">0★<\/option><option value="1">1★<\/option><option value="5">5★<\/option><option value="6">6★<\/option><\/select>
     <select data-mut="\${k}" data-ptmut aria-label="\${l} mutation">\${MUTS.map((m) => \`<option value="\${m[0]}">\${mutLabel(m)}<\/option>\`).join("")}<\/select>
-    <span class="qw"><button type="button" class="qbtn" data-qopen="\${k}" title="Quality: where the roll lands (100% = best). Click to change"\${(v.q ?? 100) !== 100 || v.l === "5" || v.l === "0" ? " hidden" : ""}>\${ptEnteredStats(v) ? "Entered stats" : "100%"}<\/button><input type="number" min="0" max="100" data-q="\${k}" value="\${v.q ?? 100}" aria-label="\${l} quality %" title="Quality %"\${(v.q ?? 100) !== 100 || v.l === "5" || v.l === "0" ? "" : " hidden"}><\/span><button type="button" class="eds" data-edit-slot="\${k}" title="Edit stats" aria-label="Edit stats for \${l}">✎<\/button><\/div>\`;
+    <span class="qw"><button type="button" class="qbtn" data-qopen="\${k}" title="Quality: where the roll lands (100% = best). Click to change"\${(v.q ?? 100) !== 100 || ["0", "1", "5"].includes(v.l) ? " hidden" : ""}>\${ptEnteredStats(v) ? "Entered stats" : "100%"}<\/button><input type="number" min="0" max="100" data-q="\${k}" value="\${v.q ?? 100}" aria-label="\${l} quality %" title="Quality %"\${(v.q ?? 100) !== 100 || ["0", "1", "5"].includes(v.l) ? "" : " hidden"}><\/span><button type="button" class="eds" data-edit-slot="\${k}" title="Edit stats" aria-label="Edit stats for \${l}">✎<\/button><\/div>\`;
   }).join("");
   EQUIP_SLOTS.forEach(([k, , slot]) => {
     const v = setup.slots[k] || {};
-    document.querySelector(\`[data-lvl="\${k}"]\`).value = v.l === "5" || v.l === "0" ? v.l : "6";
+    document.querySelector(\`[data-lvl="\${k}"]\`).value = ["0", "1", "5"].includes(v.l) ? v.l : "6";
     document.querySelector(\`[data-mut="\${k}"]\`).value = v.m || "None";
   });
 }
@@ -51470,8 +51472,7 @@ function passive(p) {
   return { o, lm };
 }
 const equipValue = (s, l, q, mult) => {
-  const lo = l === "5" ? s[1] : s[3],
-    hi = l === "5" ? s[2] : s[4];
+  const [lo, hi] = ptStarRange(s, l);
   return (lo + ((hi - lo) * q) / 100) * ptMutMul(s[0], mult);
 };
 // Beach Umbrella and Mass Reactor add base luck for the next pan, from how many minerals a pan holds.
@@ -51569,7 +51570,7 @@ function compute(S0) {
     x.st.forEach((s) => {
       const n = s[0];
       if (!(n in base)) return;
-      base[n] += equipValue(s, v.l === "5" || v.l === "0" ? "5" : "6", v.q ?? 100, mu[1]);
+      base[n] += equipValue(s, v.l || "6", v.q ?? 100, mu[1]);
     });
     Object.entries(mu[2]).forEach(([n, a]) => (base[n] += a));
   });
@@ -51585,7 +51586,7 @@ function compute(S0) {
       const mu = MUTATION_BY_NAME[v.m || "None"] || MUTS[0];
       base.Luck +=
         ptEnteredStats(v)?.["Night Luck"] ??
-        equipValue(s, v.l === "5" || v.l === "0" ? "5" : "6", v.q ?? 100, mu[1]);
+        equipValue(s, v.l || "6", v.q ?? 100, mu[1]);
     });
   const flat = Object.fromEntries(STATS.map((s) => [s, 0]));
   flat.Luck = Math.max(0, +S.n.flatLuck || 0);
@@ -52133,7 +52134,7 @@ function breakdownSources(B) {
         key: "slot:" + k,
         label: \`\${l}: \${v.n}\`,
         sub: [
-          v.l === "0" ? "0★" : v.l === "5" ? "5★" : "6★",
+          v.l === "0" ? "0★" : v.l === "1" ? "1★" : v.l === "5" ? "5★" : "6★",
           v.m && v.m !== "None" ? v.m : "",
           (v.q ?? 100) < 100 ? (v.q ?? 100) + "%" : "",
         ]
@@ -54005,7 +54006,7 @@ function itemStats(k, it) {
   const mu = MUTATION_BY_NAME[v.m || "None"] || MUTS[0];
   const out = it.x.st.map((s) => [
     s[0],
-    equipValue(s, v.l === "5" || v.l === "0" ? "5" : "6", v.q ?? 100, mu[1]),
+    equipValue(s, v.l || "6", v.q ?? 100, mu[1]),
   ]);
   Object.entries(mu[2]).forEach(([n, a]) => {
     const o = out.find((z) => z[0] === n);
@@ -54025,7 +54026,7 @@ function previewHtml(k, it, mode) {
   const v = setup.slots[k] || {};
   const sub =
     it && it.kind === "eq"
-      ? \` <span data-lx="l-e31b5f">\${v.l === "0" ? "no stars" : v.l === "5" ? "5★" : "6★"}, \${v.m && v.m !== "None" ? v.m : "no mutation"}, \${v.q ?? 100}% quality<\/span>\`
+      ? \` <span data-lx="l-e31b5f">\${v.l === "0" ? "no stars" : v.l === "1" ? "1★" : v.l === "5" ? "5★" : "6★"}, \${v.m && v.m !== "None" ? v.m : "no mutation"}, \${v.q ?? 100}% quality<\/span>\`
       : "";
   const st = itemStats(k, it)
     .map(([n, val]) =>
@@ -54443,7 +54444,7 @@ function toBuildSheet() {
   });
   const extra = (v) => {
     const t = [];
-    if (v.l === "5") t.push("5★");
+    if (v.l === "5" || v.l === "1") t.push(v.l + "★");
     else if (v.l === "0") t.push("0★");
     if ((v.q ?? 100) !== 100) t.push((v.q ?? 100) + "% quality");
     return t.join(", ");
@@ -54508,7 +54509,7 @@ function buildSheetText() {
   const tv = (s, v) => (PERCENT_STATS.has(s) ? formatNumber(v, 1) + "%" : formatNumber(v, 0));
   const eqT = (v) => {
     const t = [];
-    if (v.l === "5") t.push("5★");
+    if (v.l === "5" || v.l === "1") t.push(v.l + "★");
     else if (v.l === "0") t.push("0★");
     if ((v.q ?? 100) !== 100) t.push((v.q ?? 100) + "% quality");
     return \`\${v.n}\${v.m && v.m !== "None" ? \` (\${v.m})\` : ""}\${t.length ? " // " + t.join(", ") : ""}\`;
@@ -56095,9 +56096,10 @@ document.addEventListener("click", (e) => {
     }
     if (!c.canNew || c.canNew(n)) {
       const nr = c.topRoll || c.reforge ? top : c.newRoll || { l: "5", q: 50 };
-      muts.forEach((m) => out.push({ n, l: nr.l, m, q: nr.q }));
-      // c.lowRoll: pieces whose worst roll helps the goal (a treasure build lowering Dig Speed)
-      if (c.lowRoll && c.lowRoll.has(n) && nr.q !== 0) muts.forEach((m) => out.push({ n, l: nr.l, m, q: 0 }));
+      // c.lowRoll: pieces a low stat helps (a treasure build lowering Dig Speed) are made 1★, which keeps every stat near its bottom.
+      // They're counted at the top of the 1★ range, so any 1★ roll does the job
+      const nl = c.lowRoll && c.lowRoll.has(n) ? { l: "1", q: 100 } : nr;
+      muts.forEach((m) => out.push({ n, l: nl.l, m, q: nl.q }));
     }
     return out;
   }
@@ -71695,7 +71697,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1059<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1060<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
