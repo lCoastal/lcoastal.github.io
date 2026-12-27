@@ -1185,6 +1185,8 @@ function ptBuildCards(st, cw, o, after) {
   // the trinket sits in the pan, so it's shown on the pan card
   const trk = `<small class="trk">${A.trinket ? "Any trinket" : st.trinket ? escapeHtml(st.trinket) : "No trinket"}${st.trinket && !A.trinket ? SK("item", st.trinket) : ""}</small>`;
   const top = `<div class="bgrid2 btop">${tool("Pan", "Pan", st.pan, st.panEn, A.pan, A.panEn, trk)}${tool("Shovel", "Shovel", st.shovel, st.shEn, A.shovel, A.shEn)}</div>`;
+  // notes about a piece go in one list under the equipment, so the cards stay the same size
+  const notes = [];
   const card = ([k, l]) => {
     const v = (st.slots || {})[k];
     if (!v || !v.n)
@@ -1193,8 +1195,12 @@ function ptBuildCards(st, cw, o, after) {
         : `<div class="bk eq empty"><span class="lab">${l}</span><b>-</b></div>`;
     const x = ptBkEQ[v.n] || {};
     const col = rarityColor(x.r || "");
-    const nt = o.note ? o.note(k, v) || "" : "";
-    return `<div class="bk eq" style="--rc:${col}" data-equip="${escapeHtml(v.n)}" role="button" tabindex="0" title="Open ${escapeHtml(v.n)}"><div class="ic">${ptBkPic(ptBkIC("Equipment", v.n), v.n)}</div><div><span class="lab">${l}</span><b style="color:${col}">${escapeHtml(v.n)}</b><small>${escapeHtml(x.r || "")}, ${v.l === "5" ? "5" : "6"}★${v.m && v.m !== "None" ? `, <span class="mu" style="color:var(--m-${escapeHtml(String(v.m).toLowerCase())},inherit)">${escapeHtml(v.m)}</span>` : ""}${(v.q ?? 100) !== 100 && !nt ? `, ${v.q}%` : ""}</small>${nt}${SK("item", v.n)}</div></div>`;
+    const nt = o.note ? o.note(k, v) : null;
+    if (nt) {
+      const li = `<li><b style="color:${col}">${escapeHtml(v.n)}</b>: ${nt}</li>`;
+      if (!notes.includes(li)) notes.push(li);
+    }
+    return `<div class="bk eq" style="--rc:${col}" data-equip="${escapeHtml(v.n)}" role="button" tabindex="0" title="Open ${escapeHtml(v.n)}"><div class="ic">${ptBkPic(ptBkIC("Equipment", v.n), v.n)}</div><div><span class="lab">${l}</span><b style="color:${col}">${escapeHtml(v.n)}</b><small>${escapeHtml(x.r || "")}, ${v.l === "5" ? "5" : "6"}★${v.m && v.m !== "None" ? `, <span class="mu" style="color:var(--m-${escapeHtml(String(v.m).toLowerCase())},inherit)">${escapeHtml(v.m)}</span>` : ""}${(v.q ?? 100) !== 100 && !nt ? `, ${v.q}%` : ""}</small>${SK("item", v.n)}</div></div>`;
   };
   const defs = cw.ptSlotDefs(),
     eq = `<div class="bgrid2">${defs
@@ -1203,7 +1209,7 @@ function ptBuildCards(st, cw, o, after) {
       .join("")}</div><div class="rings">${defs
       .filter((d) => d[2] === "Ring" && (!o.rings || +d[0].slice(1) < o.rings || (st.slots || {})[d[0]]))
       .map(card)
-      .join("")}</div>`;
+      .join("")}</div>${notes.length ? `<div class="eqnotes"><span class="lab">${escapeHtml(o.noteHead || "")}</span><ul>${notes.join("")}</ul></div>` : ""}`;
   let mus = "";
   const bd = ptSortBoard(st.museumBoard, o.stats);
   if (bd && Object.values(bd).some((a) => (a || []).some((x) => x && x.m)))

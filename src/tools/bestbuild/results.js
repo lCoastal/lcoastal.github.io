@@ -301,6 +301,7 @@ byId("run").onclick = async () => {
 const clone = (o) => JSON.parse(JSON.stringify(o));
 // a treasure build counts pieces that lower Dig Speed at their lowest roll, which is rarely what you get: say which roll is enough
 // (the weakest Dig Speed roll that still keeps the build at the 10% minimum, on a plain piece and on a Prismatic one)
+const ROLL_HEAD = "Base Dig Speed rolls you need";
 function rollNote(st, c) {
   if (pageState.goal !== "treasure" || !LAST) return null;
   const A = LAST.A;
@@ -333,20 +334,20 @@ function rollNote(st, c) {
       mx = m ? (gameData.ench.muts.find((x) => x.n === m) || { x: 1 }).x : 1;
     const qm = need(m || "None"),
       q0 = m ? need("None") : null;
+    // short: "−59.4% or lower (−95% with Prismatic), not possible without a mutation"
     const main =
       qm == null
-        ? `No Dig Speed roll is low enough${m ? " even with " + m : ""}.`
+        ? `no roll is low enough${m ? " even with " + m : ""}`
         : qm >= 100
-          ? "Any Dig Speed roll is low enough."
-          : `Needs a base Dig Speed roll of ${pct(roll(qm))} or lower${m ? ` (${pct(roll(qm) * mx)} once ${m} boosts it)` : ""}.`;
-    const plain = !m
-      ? ""
-      : q0 == null
-        ? " Without a mutation, no roll is low enough."
-        : q0 >= 100
-          ? " Without a mutation, any roll works."
-          : ` Without a mutation it needs ${pct(roll(q0))} or lower.`;
-    return `<small class="hint">${main}${plain}</small>`;
+          ? "any roll"
+          : `${pct(roll(qm))} or lower${m ? ` (${pct(roll(qm) * mx)} with ${m})` : ""}`;
+    const plain =
+      !m || qm == null || q0 === qm
+        ? ""
+        : q0 == null
+          ? ", not possible without a mutation"
+          : `, ${pct(roll(q0))} or lower without a mutation`;
+    return main + plain;
   };
 }
 // no zone or mineral picked: name your highest area instead of one zone ("" when that's the last one in the game). null: there is a zone to name
@@ -749,7 +750,7 @@ function showResult() {
     ${thinTap(A, sel, currentConfig(), fns)}
     ${pageState.plain ? `<p class="hint">This build has no mutations and no museum modifiers. <button type="button" class="lnk" data-plain="0">Show the best case with them</button></p>` : pageState.simple ? `<p class="hint"><b>This is the best case, so don't worry about matching all of it.</b> Mutations like Prismatic and museum modifiers like Perfect take a long time to get. The same pieces and minerals work without them, they just give less. <button type="button" class="lnk" data-plain="1">Show it without them</button></p>` : ""}
     ${L.U && !hideOwn ? `<div class="chips" role="group" aria-label="Which build"><button type="button" class="chip" data-sel="owned" aria-pressed="${L.sel === "owned"}">With what you own</button><button type="button" class="chip" data-sel="up" aria-pressed="${L.sel === "up"}">${pageState.budget === "few" ? "With upgrades" : escapeHtml(upTo())}</button></div>` : ""}
-    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: currentConfig().ringSlots, stats: usefulOf(), note: rollNote(sel, currentConfig()) }, boostsHTML(sel, currentConfig(), { skip: true, unown: L.sel === "owned" }))}
+    ${ptBuildCards(sel, L.cw, { skip: true, unown: L.sel === "owned", rings: currentConfig().ringSlots, stats: usefulOf(), note: rollNote(sel, currentConfig()), noteHead: ROLL_HEAD }, boostsHTML(sel, currentConfig(), { skip: true, unown: L.sel === "owned" }))}
     <p class="hint">Rings are in order of how much they help this goal, the most important first.</p>
     <div id="picks"></div>
     ${L.O ? unownBar() : ""}
@@ -1449,7 +1450,7 @@ function shotHTML(st, c, both) {
     );
   const runes = st.advRunes || st.runes || [];
   return `${tiles.length ? `<div class="shstats">${tiles.join("")}</div>` : ""}
-    ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots, stats: usefulOf(), note: rollNote(st, c) })}
+    ${ptBuildCards(st, L.cw, { skip: false, rings: c.ringSlots, stats: usefulOf(), note: rollNote(st, c), noteHead: ROLL_HEAD })}
     ${runes.length ? `<h3 class="sec">Runes</h3><div class="shrunes">${runes.map((r) => `<span>${ptBkPic(ptBkIC("Rune", r), r)}${escapeHtml(r)}</span>`).join("")}</div>` : ""}
     ${shotCons(st, c, both)}
     ${checklistHTML(st, c, true)}`;
