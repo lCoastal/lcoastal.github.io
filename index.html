@@ -19101,6 +19101,7 @@
   [data-tool] .skipbar .skipg .lab { margin: 0; padding-top: 5px; }
   [data-tool] .skipbar .skipg .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
   [data-tool] .skipbar .skipg .chip { display: inline-flex; align-items: center; gap: 5px; }
+  [data-tool] .pt-mslot .pt-ml .bkskip { position: static; margin-left: 4px; white-space: nowrap; }
   [data-tool] .skipbar .skipg .chip img { width: 18px; height: 18px; object-fit: contain; }
   @media (max-width: 560px) { [data-tool] .skipbar .skipg { grid-template-columns: minmax(0, 1fr); } }
 
@@ -21062,7 +21063,8 @@ window.ptSetSkips = (a) => {
   } catch (e) {}
 };
 window.ptSkipSet = () => {
-  const o = { item: [], en: [], min: [] };
+  // mod: one modifier on one mineral, "Key of Life|Perfect"
+  const o = { item: [], en: [], min: [], mod: [] };
   ptSkips().forEach((x) => {
     const i = x.indexOf("|");
     const k = x.slice(0, i),
@@ -21274,6 +21276,7 @@ const ptSkipKind = (x) => {
     X = gameData.x2 || {},
     has = (l) => (l || []).some((y) => y.n === n);
   if (k === "min") return ["Museum", "Mineral"];
+  if (k === "mod") return ["Modifiers", "Mineral"];
   if (k === "en") return ["Enchants", ""];
   if (ptBkEQ[n]) return ["Equipment", "Equipment"];
   if (has(X.trinkets)) return ["Tools", "Trinket"];
@@ -21283,7 +21286,7 @@ const ptSkipKind = (x) => {
   );
   return t ? ["Tools", t] : ["Consumables", "Consumable"];
 };
-const PT_SKIP_GROUPS = ["Tools", "Equipment", "Museum", "Consumables", "Runes", "Enchants"];
+const PT_SKIP_GROUPS = ["Tools", "Equipment", "Museum", "Modifiers", "Consumables", "Runes", "Enchants"];
 // the skipped list: open with one row per type, unless you hide it (remembered)
 window.ptSkipBar = () => {
   const a = ptSkips();
@@ -21306,9 +21309,10 @@ window.ptSkipBar = () => {
           g
         ]
           .map(([x, ic]) => {
-            const n = x.slice(x.indexOf("|") + 1),
+            // a skipped modifier reads "Key of Life: Perfect"
+            const [n, md] = x.slice(x.indexOf("|") + 1).split("|"),
               u = ic && ptBkIC(ic, n);
-            return \`<button type="button" class="chip" data-bunskip="\${escapeHtml(x)}" title="Use \${escapeHtml(n)} again">\${u ? \`<img src="\${u}" alt="">\` : ""}\${escapeHtml(n)} ×<\/button>\`;
+            return \`<button type="button" class="chip" data-bunskip="\${escapeHtml(x)}" title="Use \${escapeHtml(md ? md + " " + n : n)} again">\${u ? \`<img src="\${u}" alt="">\` : ""}\${escapeHtml(md ? n + ": " + md : n)} ×<\/button>\`;
           })
           .join("")}<\/div><\/div>\`,
     )
@@ -21363,6 +21367,9 @@ document.addEventListener("keydown", (e) => {
 // "Skip" on a build card: for parts you can't get; the tool reruns without them (o.skip)
 const ptSkipBtn = (kind, n) =>
   \`<button type="button" class="bkskip" data-bskip="\${escapeHtml(kind + "|" + n)}" title="Can't get \${escapeHtml(n)}? Skip it and find the next best build">Skip<\/button>\`;
+// "Skip Perfect" on a museum mineral: only that modifier, only on that mineral
+const ptSkipModBtn = (n, u) =>
+  \`<button type="button" class="bkskip" data-bskip="\${escapeHtml("mod|" + n + "|" + u)}" title="Can't get \${escapeHtml(u)} on \${escapeHtml(n)}? Skip it on this mineral only">Skip \${escapeHtml(u)}<\/button>\`;
 // "Don't have": marks a part as not owned, and the Build advisor finds the next best build you own
 const ptUnownBtn = (kind, n) =>
   \`<button type="button" class="bkskip bkunown" data-bunown="\${escapeHtml(kind + "|" + n)}" title="You don't have \${escapeHtml(n)}? Find the next best build without it">Don't have<\/button>\`;
@@ -21486,7 +21493,7 @@ function ptMuseumView(board, o) {
             return \`<div class="pt-mslot"><span class="pt-many" aria-hidden="true">?<\/span><div><b>Any \${escapeHtml(r)}<\/b><span>\${u ? "Any mineral, for its modifier " + u : "Any mineral, or leave it empty"}<\/span><\/div><\/div>\`;
           const m = MI[String(sl.m).toLowerCase()];
           if (!m) return \`<div class="pt-mslot"><div><b>\${escapeHtml(sl.m)}<\/b>\${u}<\/div><\/div>\`;
-          return \`<div class="pt-mslot" data-mineral="\${escapeHtml(m.n)}" title="Ctrl+click to open \${escapeHtml(m.n)}">\${m.ic ? \`<img src="\${m.ic}" alt="" loading="lazy">\` : ""}<div><b>\${escapeHtml(m.n)}<\/b>\${m.mu && m.mu.b ? \`<span class="pt-mls">\${m.mu.b.map(([st, v]) => \`<span class="pt-ml">\${escapeHtml(st)} \${eff(v)}<\/span>\`).join("")}<\/span>\` : ""}\${o.bskip ? ptSkipBtn("min", m.n) : ""}\${o.unown ? ptUnownBtn("min", m.n) : ""}\${u || (m.mu && m.mu.kg) ? \`<span class="pt-ml">\${[u, m.mu && m.mu.kg ? \`\${m.mu.kg} kg\` : ""].filter(Boolean).join(", ")}<\/span>\` : ""}<\/div>\${o.skip ? \`<button type="button" class="pt-mskip" data-skip="\${escapeHtml(m.n)}" title="Leave \${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip<\/button>\` : ""}<\/div>\`;
+          return \`<div class="pt-mslot" data-mineral="\${escapeHtml(m.n)}" title="Ctrl+click to open \${escapeHtml(m.n)}">\${m.ic ? \`<img src="\${m.ic}" alt="" loading="lazy">\` : ""}<div><b>\${escapeHtml(m.n)}<\/b>\${m.mu && m.mu.b ? \`<span class="pt-mls">\${m.mu.b.map(([st, v]) => \`<span class="pt-ml">\${escapeHtml(st)} \${eff(v)}<\/span>\`).join("")}<\/span>\` : ""}\${o.bskip ? ptSkipBtn("min", m.n) : ""}\${o.unown ? ptUnownBtn("min", m.n) : ""}\${u || (m.mu && m.mu.kg) ? \`<span class="pt-ml">\${[u, m.mu && m.mu.kg ? \`\${m.mu.kg} kg\` : ""].filter(Boolean).join(", ")}\${o.bskip && u ? " " + ptSkipModBtn(m.n, sl.u) : ""}<\/span>\` : ""}<\/div>\${o.skip ? \`<button type="button" class="pt-mskip" data-skip="\${escapeHtml(m.n)}" title="Leave \${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip<\/button>\` : ""}<\/div>\`;
         })
         .join("")}<\/div><\/div>\`;
     })
@@ -27737,6 +27744,7 @@ histCommit();
       <label class="ck"><input type="checkbox" id="extras"> <span><b>Count mutations and museum modifiers<\/b><small>Off: plain gear and plain minerals, which is easier to get when you're starting out<\/small><\/span><\/label>
     <\/div>
     <div class="fld"><span class="lab">Never use items that give <small class="opt">optional<\/small><\/span><div id="banS" class="chips ban" role="group" aria-label="Never use items that give"><\/div><small class="hint" id="banTxt"><\/small><\/div>
+    <div class="fld ban" id="modSkipFld"><span class="lab">Skip a modifier on one mineral <small class="opt">optional<\/small><\/span><input type="search" id="msQ" placeholder="Search a mineral, e.g. Key of Life" autocomplete="off" aria-label="Mineral to skip a modifier on"><div class="chips" id="msU" role="group" aria-label="Modifiers to skip on it"><\/div><small class="hint" id="msTxt"><\/small><\/div>
     <h3 class="sec">What you have<\/h3>
     <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have<\/b><small>Off: you don't select anything. On: counts what you own and compares the build with it<\/small><\/span><\/label>
     <div id="gearBox" hidden>
@@ -27840,7 +27848,7 @@ histCommit();
     <div id="busyBar" role="status" hidden><span class="spin"><\/span><span id="busyTxt">Redoing your build…<\/span><small id="busyProg"><\/small><\/div>
     <div id="res"><\/div>
   <\/section>
-  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 26/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 27/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
 const byId = (id) => document.getElementById(id);
@@ -29287,6 +29295,31 @@ const withoutBannedPairs = (P, B = bannedStats()) =>
   Object.fromEntries(
     Object.entries(P).map(([r, a]) => [r, a.filter((x) => !mineralGives(x.m, B) && !modifierGives(x.u, B))]),
   );
+// ---- "Skip a modifier on one mineral": kept in the shared skip list, so it also shows under Skipped ----
+let modSkipMin = "";
+function drawModSkips() {
+  const n = modSkipMin,
+    P = window.parent,
+    only = n && P.ptModOnly && P.ptModOnly(n),
+    sk = ptSkips();
+  byId("modSkipFld").hidden = !!pageState.plain;
+  if (document.activeElement !== byId("msQ")) byId("msQ").value = n;
+  // Treasured and Entombed are never suggested, so they're only listed on a mineral that comes with nothing else
+  byId("msU").innerHTML = !n
+    ? ""
+    : (gameData.mods || [])
+        .map((m) => m[0])
+        .filter((u) => u !== "None" && (only ? u === only : u !== "Treasured" && u !== "Entombed"))
+        .map((u) => {
+          const k = "mod|" + n + "|" + u,
+            on = sk.includes(k);
+          return \`<button type="button" class="chip" \${on ? "data-bunskip" : "data-bskip"}="\${escapeHtml(k)}" aria-pressed="\${on}">\${on ? "✕ " : ""}\${escapeHtml(u)}<\/button>\`;
+        })
+        .join("");
+  byId("msTxt").textContent = n
+    ? \`Click the ones you can't get on \${n}. Other minerals can still have them.\`
+    : "Pick a mineral, then the modifiers you can't get on it. Other minerals can still have them.";
+}
 // the search setup without those parts. "Must use" items and parts you keep stay in
 function withoutBanned(c) {
   const B = bannedStats();
@@ -29672,6 +29705,7 @@ function drawForm() {
   byId("banTxt").textContent = ban.length
     ? "Leaves out every piece, passive, enchant, rune, trinket, museum mineral and modifier that raises it. A pan's and shovel's own stats don't count. Boosts you turn on yourself, Must use items and parts you keep stay."
     : "Pick a stat and the build won't use anything that raises it.";
+  drawModSkips();
   const roll = rollPick();
   byId("stars").innerHTML = ["5", "6"]
     .map(
@@ -30083,6 +30117,22 @@ byId("mq").addEventListener("change", () => {
     save();
     drawForm();
   }
+});
+makeAutocomplete({
+  inp: byId("msQ"),
+  free: true,
+  strict: "pick",
+  items: MINS.filter((m) => m.mu && m.mu.b).map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rarityColor(m.r) })),
+  icon: () => (MINS.find((x) => x.n === modSkipMin) || {}).ic,
+  pick: (x) => {
+    modSkipMin = x.n;
+    drawForm();
+  },
+});
+byId("msQ").addEventListener("change", () => {
+  if (byId("msQ").value.trim()) return;
+  modSkipMin = "";
+  drawModSkips();
 });
 makeAutocomplete({
   inp: byId("mustQ"),
@@ -51208,7 +51258,7 @@ render();
   <\/div>
   <div class="picker" id="picker" hidden><div class="pl"><input id="pkQ" type="search" placeholder="Search…" aria-label="Search items" autocomplete="off" role="combobox" aria-controls="pkList" aria-expanded="true"><div class="pklist" id="pkList" role="listbox"><\/div><\/div><div class="pvp" id="pkPv" aria-live="polite"><\/div><\/div>
 <div class="tip" id="tip" hidden><\/div>
-  <p class="foot">Last edited 26/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 27/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const byId = (id) => document.getElementById(id);
 const GEAR = gameData.gear;
@@ -55308,6 +55358,7 @@ document.addEventListener("click", (e) => {
 //   plainMus                   museum minerals without modifiers
 //   tidyMods                   how much of the goal's score may go to have fewer different museum modifiers
 //   modOk(u) -> bool           a museum modifier may be used
+//   skip {item,en,min,mod}     never used: items, enchants, minerals, and one modifier on one mineral ("Key of Life|Perfect")
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
 //   anyTol                     a score change smaller than this counts as nothing when picking what becomes "Any"
@@ -55906,7 +55957,8 @@ document.addEventListener("click", (e) => {
     const skip = c.skip || { item: [], en: [], min: [] };
     const skI = new Set(skip.item || []),
       skE = new Set(skip.en || []),
-      skM = new Set(skip.min || []);
+      skM = new Set(skip.min || []),
+      skD = new Set(skip.mod || []);
     const ok = (n) => !skI.has(n) && (!c.avail || c.avail(n));
     const okE = (n) => !skE.has(n) && (!c.availEn || c.availEn(n));
     const EN = gameData.ench || { pan: [], shovel: [] };
@@ -55933,7 +55985,16 @@ document.addEventListener("click", (e) => {
     const musUseful = c.musUseful || c.useful || ["Luck", "Capacity"];
     let MC;
     const AM = {};
-    if (c.musPairs) MC = c.musPairs;
+    // a skipped modifier only goes from that mineral, which then counts plain
+    if (c.musPairs)
+      MC = Object.fromEntries(
+        Object.entries(c.musPairs).map(([r, a]) => [
+          r,
+          a
+            .map((x) => (skD.has(x.m + "|" + x.u) ? { m: x.m, u: "None" } : x))
+            .filter((x, i, b) => b.findIndex((y) => y.m === x.m && y.u === x.u) === i),
+        ]),
+      );
     else {
       const MODN0 = Object.keys(MODS).filter(
         (u) =>
@@ -55967,7 +56028,7 @@ document.addEventListener("click", (e) => {
       const modsFor = (n) => {
         const a0 = MODN0.filter((u) => u === "None" || okMod(n, u)),
           a1 = a0.filter((u) => !chestMod(u) || shown.has(n + "|" + u)),
-          al = a1.some((u) => u !== "None") ? a1 : a0;
+          al = (a1.some((u) => u !== "None") ? a1 : a0).filter((u) => !skD.has(n + "|" + u));
         return al.filter((u) => u === "None" || !al.some((v) => beats(v, u)));
       };
       MC = {};
@@ -55986,16 +56047,16 @@ document.addEventListener("click", (e) => {
           .forEach((m) => modsFor(m.n).forEach((u) => list.push({ m: m.n, u })));
         MC[r] = list;
         // when no mineral left helps, any mineral of that rarity still brings a modifier
-        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n))).filter(
+        const am = anyMods(r, (n) => !skM.has(n) && (!c.musAvail || c.musAvail(n)), skD).filter(
           (u) => MODN0.includes(u) && !chestMod(u),
         );
         AM[r] = am.filter((u) => !am.some((v) => beats(v, u))).map((u) => ({ m: "Any", u }));
       });
     }
-    return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, AM, skI, skE, skM };
+    return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, AM, skI, skE, skM, skD };
   }
   // modifiers that "Any <rarity>" can carry: at least as many minerals as that rarity has displays can roll it, so there's always one left
-  function anyMods(r, avail) {
+  function anyMods(r, avail, skD) {
     const okMod = (n, u) => {
       try {
         return window.parent.ptModAllowed ? window.parent.ptModAllowed(n, u) : true;
@@ -56005,7 +56066,7 @@ document.addEventListener("click", (e) => {
     };
     const L = gameData.mins.filter((m) => m.r === r && m.mu && (!avail || avail(m.n)));
     return Object.keys(MODS).filter(
-      (u) => u !== "None" && L.filter((m) => okMod(m.n, u)).length >= MUSEUM_SLOTS[r],
+      (u) => u !== "None" && L.filter((m) => okMod(m.n, u) && !(skD && skD.has(m.n + "|" + u))).length >= MUSEUM_SLOTS[r],
     );
   }
   // the ways a piece can go in a slot: as you own it, or new (6★ and a 100% roll when reforging is allowed)
@@ -56109,7 +56170,7 @@ document.addEventListener("click", (e) => {
           const x = a[i];
           a[i] =
             x && x.m && (x.m === "Any" || PL.MC[r].some((p) => p.m === x.m))
-              ? { m: x.m, u: x.u || "None" }
+              ? { m: x.m, u: PL.skD.has(x.m + "|" + x.u) ? "None" : x.u || "None" }
               : { m: "Any", u: "None" };
         }
         start.museumBoard[r] = a;
@@ -57090,7 +57151,7 @@ document.addEventListener("click", (e) => {
           const keep = x;
           a[i] = { m: "Any", u: "None" };
           if (same()) return;
-          if (x.u && x.u !== "None" && !c.musPairs && anyMods(r, c.musAvail).includes(x.u)) {
+          if (x.u && x.u !== "None" && !c.musPairs && anyMods(r, c.musAvail, PL.skD).includes(x.u)) {
             a[i] = { m: "Any", u: x.u };
             if (same()) return;
           }
@@ -71624,7 +71685,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1057<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1058<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
