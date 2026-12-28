@@ -32,14 +32,10 @@ const MINS = gameData.mins.filter((m) => m.mu && m.mu.b && SLOTS[m.r]);
 const MIN_BY = Object.fromEntries(MINS.map((m) => [m.n, m]));
 if (!Array.isArray(pageState.know)) pageState.know = [];
 if (!Array.isArray(pageState.skip)) pageState.skip = [];
-// "isn't in it" and "not Treasured" are skips now
+// "isn't in it" is a skip now
 pageState.know = pageState.know.filter((k) => {
   if (!k || !MIN_BY[k.n]) return false;
   if (k.k === "out") pageState.skip.push(k.n);
-  if (k.k === "not") {
-    pageState.skip.push(k.n + "|Treasured");
-    k.k = "in";
-  }
   return k.k !== "out";
 });
 pageState.skip = [...new Set(pageState.skip)].filter((x) => MIN_BY[String(x).split("|")[0]]);
@@ -370,8 +366,73 @@ function guessMuseum(J) {
       r: x.picks.map((c, i) => ({ g: c.p.map(([n, g]) => ({ n, a: g.a, b: g.b, id: g.id })), ms: x.m.p[i].ms, e: c.e })),
       other: x.m.other, c: x.m.c })), sets: all.length, done, ms: Date.now() - t0, always };
 }
+// In how many ways the modifiers can be split on one museum's minerals and still give the same boosts (Treasured and Entombed
+// count as one). Rarity by rarity, splits that add up to the same are kept together. null: too many to go through
+function countSplits(J, x) {
+  const N = 10,
+    { lo, hi, mods } = J,
+    v0 = Array(N).fill(0);
+  x.r.forEach((c) => c.g.forEach((g) => g.b.forEach((b, q) => (v0[q] += b * g.n))));
+  const steps = x.r.map((c, i) => {
+    let S = new Map([["", { v: Array(N).fill(0), n: 1 }]]);
+    c.g.forEach((g) =>
+      g.a.slice(0, g.n).forEach(([, mask]) => {
+        const T = new Map();
+        S.forEach((s) =>
+          mods.forEach((m, k) => {
+            if (!((mask >> k) & 1)) return;
+            const v = s.v.map((y, q) => y + m.v[q] * J.rar[i].b);
+            if (v.some((y, q) => v0[q] + y > hi[q])) return;
+            const key = v.join(),
+              o = T.get(key);
+            if (o) o.n += s.n;
+            else T.set(key, { v, n: s.n });
+          }),
+        );
+        S = T;
+      }),
+    );
+    return [...S.values()];
+  });
+  const rest = [Array(N).fill(0)],
+    sum = [0];
+  for (let i = steps.length - 1; i >= 0; i--) {
+    rest.unshift(rest[0].map((y, q) => y + steps[i].reduce((a, s) => Math.max(a, s.v[q]), 0)));
+    sum.unshift(sum[0] + steps[i].reduce((a, s) => Math.max(a, s.v.reduce((p, y, q) => p + (lo[q] > -1e8 ? y : 0), 0)), 0));
+  }
+  let S = new Map([["", { v: v0, n: 1 }]]);
+  for (let i = 0; i < steps.length; i++) {
+    const T = new Map();
+    for (const s of S.values())
+      for (const o of steps[i]) {
+        let ok = true,
+          gap = 0;
+        const v = new Array(N);
+        for (let q = 0; q < N; q++) {
+          v[q] = s.v[q] + o.v[q];
+          if (v[q] > hi[q] || v[q] + rest[i + 1][q] < lo[q]) {
+            ok = false;
+            break;
+          }
+          if (v[q] < lo[q]) gap += lo[q] - v[q];
+        }
+        if (!ok || gap > sum[i + 1]) continue;
+        const key = v.join(),
+          t = T.get(key);
+        if (t) t.n += s.n * o.n;
+        else T.set(key, { v, n: s.n * o.n });
+      }
+    if (T.size > 150000) return null;
+    S = T;
+  }
+  let n = 0;
+  for (const s of S.values()) n += s.n;
+  return n;
+}
+// a mineral you know is in it, but not Treasured or Entombed
+const notDoubled = (n) => pageState.know.some((k) => k.n === n && k.k === "not");
 // the modifiers skipped on a mineral, one bit each
-const skippedMods = (n) => MODS.reduce((a, m, i) => a | (pageState.skip.includes(n + "|" + m.n) ? 1 << i : 0), 0);
+const skippedMods = (n) => MODS.reduce((a, m, i) => a | (pageState.skip.includes(n + "|" + m.n) || (m.n === "Treasured" && notDoubled(n)) ? 1 << i : 0), 0);
 // every mineral that gives the same as this one and can have this modifier
 const sameAs = (n, m) => {
   const me = JOB_MINS.find((x) => x.n === n),
@@ -406,7 +467,7 @@ function job() {
     mods: MODS,
     know: pageState.know.map((k) => ({
       n: k.n,
-      mod: k.k === "in" ? null : Math.max(0, MODS.findIndex((m) => m.n === k.k)),
+      mod: k.k === "in" || k.k === "not" ? null : Math.max(0, MODS.findIndex((m) => m.n === k.k)),
     })),
     luck: STATS.indexOf("Luck"),
     ms: 15000,
@@ -492,6 +553,15 @@ function drawSkips() {
 let RES = null,
   cur = 0;
 const some = (n, a) => (a.length > n ? (n > 1 ? n + " of " : "") + a.join(" / ") : a.join(", "));
+// how many ways the modifiers can be split on the minerals shown (counted after the search, so it can come a moment later)
+function splitText() {
+  const w = RES.ways && RES.ways[cur];
+  if (w === undefined) return "Counting how many ways the modifiers can be split…";
+  if (w === null) return "The modifiers can be split in too many ways to count, all with these boosts. This is the simplest one.";
+  return w > 1
+    ? `The modifiers can be split in <b>${formatNumber(w, 0)}</b> ways that all give these boosts. This is the simplest one.`
+    : "With exactly the minerals shown, the modifiers fit only this way.";
+}
 function draw() {
   const m = byId("msg"),
     o = byId("res");
@@ -521,13 +591,16 @@ function draw() {
     fmtN = formatNumber(n, 0);
   let h = "";
   if (n === 1 && RES.done)
-    h += `<p><b>${B.free ? "Only these minerals fit." : "Only this museum fits."}</b>${B.free ? " The modifiers could also be split another way. This is the simplest way. If one of them is wrong, press Skip next to it." : ""}</p>`;
+    h += B.free
+      ? `<p><b>Only these minerals fit.</b> ${splitText()} If one of them is wrong, press Skip next to it.</p>`
+      : "<p><b>Only this museum fits.</b></p>";
   else {
     const sure = RES.always.flatMap((r) => r.map((x) => some(x.n, x.a)));
-    h += `<p><b>${RES.done ? fmtN : "At least " + fmtN} museums fit.</b> ${n > RES.list.length ? `These are the ${RES.list.length} simplest. ` : "The simplest is first. "}To narrow it down, press Skip on anything that isn't in it, or add a mineral you know is in it.</p>`;
+    h += `<p><b>${RES.done ? fmtN : "At least " + fmtN} sets of minerals fit.</b> ${n > RES.list.length ? `These are the ${RES.list.length} simplest. ` : "The simplest is first. "}To narrow it down, press Skip on anything that isn't in it, or add a mineral you know is in it.</p>`;
     if (sure.length && RES.done) h += `<p class="hint">In all of them: ${escapeHtml(sure.join(", "))}</p>`;
     if (RES.list.length > 1)
       h += `<div class="gpick" role="group" aria-label="Museums that fit">${RES.list.map((_, i) => `<button type="button" class="chip" data-go="${i}" aria-pressed="${i === cur}">${i + 1}</button>`).join("")}</div>`;
+    if (B.free) h += `<p>${splitText()}</p>`;
   }
   m.innerHTML = h;
   const hid = STATS.map((s, q) => [s, 1 + t[q] / 1e4]).filter(([s, v]) => typed(s) == null && v < 0.995);
@@ -593,18 +666,35 @@ function run() {
       clearTimeout(timer);
       RES = r;
       draw();
+    },
+    count = (i, n) => {
+      if (me !== turn || !RES || !RES.list) return;
+      (RES.ways = RES.ways || [])[i] = n;
+      if (i === cur) draw();
     };
   RES = { wait: true };
   timer = setTimeout(draw, 250);
-  const here = () => setTimeout(() => me === turn && done(guessMuseum(J)), 20);
+  const here = () =>
+    setTimeout(() => {
+      if (me !== turn) return;
+      const r = guessMuseum(J);
+      done(r);
+      r.list.forEach((x, i) => setTimeout(() => me === turn && count(i, countSplits(J, x)), 20));
+    }, 20);
   try {
     const url = URL.createObjectURL(
-      new Blob([guessMuseum.toString() + "\nonmessage=e=>postMessage(guessMuseum(e.data));"], {
-        type: "text/javascript",
-      }),
+      new Blob(
+        [
+          guessMuseum.toString() +
+            "\n" +
+            countSplits.toString() +
+            "\nonmessage=e=>{const r=guessMuseum(e.data);postMessage(r);r.list.forEach((x,i)=>postMessage({i,n:countSplits(e.data,x)}));};",
+        ],
+        { type: "text/javascript" },
+      ),
     );
     worker = new Worker(url);
-    worker.onmessage = (e) => done(e.data);
+    worker.onmessage = (e) => (e.data.list ? done(e.data) : count(e.data.i, e.data.n));
     worker.onerror = here;
     worker.postMessage(J);
     URL.revokeObjectURL(url);
@@ -665,7 +755,7 @@ function drawKnow() {
         : MODS.filter((x) => x.n !== "Treasured" || doubled(k.n).length).map((x) =>
             opt(x.n, x.n === "None" ? "No modifier" : modText(k.n, x.n)),
           );
-      return `<div class="gk">${m.ic ? `<img src="${m.ic}" alt="">` : ""}<b style="color:${rarityColor(m.r)}">${escapeHtml(k.n)}</b><select data-k="${i}" data-native aria-label="Modifier on ${escapeHtml(k.n)}">${opt("in", "Any modifier")}${mods.join("")}</select><button type="button" class="btn" data-kx="${i}" aria-label="Remove ${escapeHtml(k.n)}">✕</button></div>`;
+      return `<div class="gk">${m.ic ? `<img src="${m.ic}" alt="">` : ""}<b style="color:${rarityColor(m.r)}">${escapeHtml(k.n)}</b><select data-k="${i}" data-native aria-label="Modifier on ${escapeHtml(k.n)}">${opt("in", "Any modifier")}${!one && doubled(k.n).length ? opt("not", `Not ${doubled(k.n).join(" / ")}`) : ""}${mods.join("")}</select><button type="button" class="btn" data-kx="${i}" aria-label="Remove ${escapeHtml(k.n)}">✕</button></div>`;
     })
     .join("");
 }
