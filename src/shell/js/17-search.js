@@ -40,6 +40,7 @@ const KEYWORDS = {
   boosts: "museum boost each mineral max weight value",
   museumcheck:
     "museum piece check display boost weight kg percent of max modifier mutation cosmic perfect treasured my mineral",
+  museumguess: "museum guesser guess which minerals someone else's museum from stats boosts reverse work out",
   museumfind: "best museum fill goal optimise optimize",
   museumopt: "improve museum better upgrade",
   farmroute: "farm route where to farm zones museum order",

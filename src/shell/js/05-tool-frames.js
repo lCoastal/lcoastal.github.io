@@ -10,6 +10,7 @@ function ptSteadyInit() {
     craftquality: "#verdict",
     reforge: "#res",
     museumfind: "#tot,#board",
+    museumguess: "#res",
     museumopt: "#curSum",
     sizefinder: "#uout,#out",
     museumsize: "#out",

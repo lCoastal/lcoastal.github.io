@@ -56,6 +56,7 @@ const GROUPS = [
       ["farmroute", "Farm route"],
       ["boosts", "Museum boosts"],
       ["museumcheck", "Piece check"],
+      ["museumguess", "Guesser"],
     ],
     "Fill and improve your museum",
   ],

@@ -44,6 +44,7 @@ const PT_RESET = {
   reforge: { keys: ["rf-s"] },
   eqcompare: { keys: ["eqc-s"] },
   museumfind: { keys: ["pmf-s"] },
+  museumguess: { keys: ["pmg-s"] },
   museumopt: { keys: ["mo-s"] },
   quests: { keys: ["pq-f"], what: "filters (your ticked quests stay)" },
   items: { keys: ["pi-cur", "pi-hidetm", "pi-tab"] },

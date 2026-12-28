@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Museum guesser</title>
+
+%%COMMON%%
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Museum guesser</h1>
+    <p class="lede">Type the boosts a museum shows in the game. It works out which minerals and modifiers are in it.</p>
+  </header>
+  <div class="split">
+    <div class="side">
+      <section class="card"><h2>What the museum shows</h2>
+        <div class="gstats" id="stats"></div>
+        <label class="gst"><span>Displays filled</span><input type="number" id="disp" min="1" max="18" step="1" inputmode="numeric"></label>
+        <p class="hint">Leave a boost empty if the game doesn't list it. Boosts below 1× aren't listed.</p></section>
+      <section class="card"><h2>What you already know <small class="hint">(optional)</small></h2>
+        <div id="know" class="gknow"></div>
+        <input type="search" id="kAdd" placeholder="Add a mineral" autocomplete="off" aria-label="Add a mineral you know about">
+        <p class="hint">If more than one museum fits, one mineral you know is in it (or isn't) can narrow it down.</p></section>
+    </div>
+    <section class="card">
+      <div data-lx="l-flex-between-g8-wrap-center"><h2>The museum</h2>
+        <div class="acts"><button type="button" class="btn" id="cpTxt">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button><button type="button" class="btn" id="toPlanner">Open in Museum planner</button></div></div>
+      <div id="msg" aria-live="polite"></div>
+      <div id="res" data-export></div>
+    </section>
+  </div>
+  <p class="foot">Last edited %%EDITED%%, Made by @__coastal</p>
+</div>
+<script data-file="script.js"></script>
+
+</body>
+</html>

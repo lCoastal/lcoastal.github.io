@@ -45,6 +45,7 @@ const LIST = [
   },
   { id: "mododds", name: "Modifier odds", desc: "Chance of each modifier, and how many pans it takes" },
   { id: "farmroute", name: "Museum farm route", desc: "Which zones to farm, in order, to fill it" },
+  { id: "museumguess", name: "Museum guesser", desc: "Type a museum's boosts, see what's in it" },
   { id: "museumfind", name: "Best museum", desc: "Fills a whole museum for a goal" },
   { id: "museumopt", name: "Improve my museum", desc: "Paste your museum, find better swaps" },
   { id: "sluiceplan", name: "Sluice upgrades", desc: "Spend upgrade points, see stats and cost" },

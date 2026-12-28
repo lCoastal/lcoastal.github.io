@@ -13331,6 +13331,86 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   flex-wrap:wrap;
 }
 
+/* ==== Tool: museumguess ===========================================
+    */
+:where(:root[data-tool="museumguess"]) .split {
+  display:grid;
+  grid-template-columns:minmax(280px,340px) minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+}
+:where(:root[data-tool="museumguess"]) .side {
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  min-width:0;
+}
+@media (max-width:860px) {
+  :where(:root[data-tool="museumguess"]) .split {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+:where(:root[data-tool="museumguess"]) .gstats {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+:where(:root[data-tool="museumguess"]) .gst {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 110px;
+  gap:8px;
+  align-items:center;
+  font-size:14px;
+  font-weight:600;
+}
+:where(:root[data-tool="museumguess"]) .gst + .hint,
+:where(:root[data-tool="museumguess"]) .gstats + .gst {
+  margin-top:10px;
+}
+:where(:root[data-tool="museumguess"]) .gknow {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+:where(:root[data-tool="museumguess"]) .gknow:not(:empty) {
+  margin-bottom:10px;
+}
+:where(:root[data-tool="museumguess"]) .gk {
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr) auto;
+  gap:6px 8px;
+  align-items:center;
+}
+:where(:root[data-tool="museumguess"]) .gk img {
+  width:24px;
+  height:24px;
+  object-fit:contain;
+}
+:where(:root[data-tool="museumguess"]) .gk select {
+  grid-column:1 / 3;
+  grid-row:2;
+  min-width:0;
+}
+:where(:root[data-tool="museumguess"]) .gk .btn {
+  grid-column:3;
+  grid-row:2;
+}
+:where(:root[data-tool="museumguess"]) .acts {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+:where(:root[data-tool="museumguess"]) .gpick {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:8px 0 12px;
+}
+:where(:root[data-tool="museumguess"]) .pt-mslot .galt {
+  display:block;
+  color:var(--muted);
+}
+
 /* ==== Tool: museumopt =============================================
     */
 :where(:root[data-tool="museumopt"]) .split {
