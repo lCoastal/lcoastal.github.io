@@ -17,7 +17,7 @@ const STATS = [
   "Walk Speed",
 ];
 const DISPLAYS = 18;
-let pageState = { t: {}, n: DISPLAYS, know: [] };
+let pageState = { t: {}, n: DISPLAYS, know: [], skip: [] }; // skip: "Mineral" or "Mineral|Modifier"
 try {
   const s = JSON.parse(localStorage.getItem("pmg-s") || "null");
   if (s && s.t) pageState = Object.assign(pageState, s);
@@ -31,7 +31,18 @@ const steps = (v) => Math.round(v * 1e4);
 const MINS = gameData.mins.filter((m) => m.mu && m.mu.b && SLOTS[m.r]);
 const MIN_BY = Object.fromEntries(MINS.map((m) => [m.n, m]));
 if (!Array.isArray(pageState.know)) pageState.know = [];
-pageState.know = pageState.know.filter((k) => k && MIN_BY[k.n]);
+if (!Array.isArray(pageState.skip)) pageState.skip = [];
+// "isn't in it" and "not Treasured" are skips now
+pageState.know = pageState.know.filter((k) => {
+  if (!k || !MIN_BY[k.n]) return false;
+  if (k.k === "out") pageState.skip.push(k.n);
+  if (k.k === "not") {
+    pageState.skip.push(k.n + "|Treasured");
+    k.k = "in";
+  }
+  return k.k !== "out";
+});
+pageState.skip = [...new Set(pageState.skip)].filter((x) => MIN_BY[String(x).split("|")[0]]);
 const allowed = (n, u) => {
   try {
     return window.parent.ptModAllowed(n, u);
@@ -78,12 +89,14 @@ function guessMuseum(J) {
     J.mins.forEach((m) => {
       if (m.r !== r.n) return;
       const k = know[m.n];
-      if (k && k.out) return;
       let mask = m.only ? 1 << DBL : m.dbl ? ALL : ALL & ~(1 << DBL);
-      if (k && k.not) mask &= ~(1 << DBL);
+      mask &= ~(m.no || 0);
       if (k && k.mod != null) mask &= 1 << k.mod;
-      if (k && !mask) bad = true;
-      const key = m.b.join() + (k ? "|" + m.n : "") + (m.only ? "|o" : "");
+      if (!mask) {
+        if (k) bad = true;
+        return;
+      }
+      const key = m.b.join() + (k ? "|" + m.n : "") + (m.only ? "|o" : "") + (m.no ? "|x" + m.no : "");
       (g[key] = g[key] || { b: m.b, a: [], must: !!k }).a.push([m.n, mask]);
     });
     const G = Object.values(g).sort((x, y) => y.must - x.must);
@@ -332,17 +345,48 @@ function guessMuseum(J) {
     heads.forEach((h) => all.push(...h.f));
   }
   all.sort((x, y) => x.m.c - y.m.c);
+  // minerals with the same boosts can be in two groups (when a modifier is skipped on one of them): that's still one museum
+  const by = new Map();
+  all.forEach((x) => {
+    const k = x.picks.map((c) => c.p.flatMap(([n, g]) => Array(n).fill(g.id)).sort().join("/")).join("|"),
+      o = by.get(k);
+    if (!o) return by.set(k, x);
+    if (x.m.other || x.m.p.some((q, i) => q.ms.join() !== o.m.p[i].ms.join())) o.m = Object.assign({}, o.m, { other: true });
+  });
+  all.splice(0, all.length, ...by.values());
   const always = R.map((r, i) => {
     if (!all.length) return [];
-    const cnt = (x, id) => (x.picks[i].p.find(([, g]) => g.id === id) || [0])[0];
-    return all[0].picks[i].p
-      .map(([n, g]) => ({ n: all.reduce((a, x) => Math.min(a, cnt(x, g.id)), n), a: g.a.map((p) => p[0]) }))
+    const cnt = (x, id) => x.picks[i].p.reduce((a, [n, g]) => a + (g.id === id ? n : 0), 0),
+      ids = new Map();
+    combos[i].forEach((c) => c.p.forEach(([, g]) => ids.set(g.id, (ids.get(g.id) || new Set()).add(g))));
+    return [...new Set(all[0].picks[i].p.map(([, g]) => g.id))]
+      .map((id) => ({
+        n: Math.min(...all.map((x) => cnt(x, id))),
+        a: [...ids.get(id)].flatMap((g) => g.a.map((p) => p[0])),
+      }))
       .filter((x) => x.n);
   });
   return { list: all.slice(0, J.keep || 10).map((x) => ({
-      r: x.picks.map((c, i) => ({ g: c.p.map(([n, g]) => ({ n, a: g.a, b: g.b })), ms: x.m.p[i].ms, e: c.e })),
+      r: x.picks.map((c, i) => ({ g: c.p.map(([n, g]) => ({ n, a: g.a, b: g.b, id: g.id })), ms: x.m.p[i].ms, e: c.e })),
       other: x.m.other, c: x.m.c })), sets: all.length, done, ms: Date.now() - t0, always };
 }
+// the modifiers skipped on a mineral, one bit each
+const skippedMods = (n) => MODS.reduce((a, m, i) => a | (pageState.skip.includes(n + "|" + m.n) ? 1 << i : 0), 0);
+// every mineral that gives the same as this one and can have this modifier
+const sameAs = (n, m) => {
+  const me = JOB_MINS.find((x) => x.n === n),
+    known = (x) => pageState.know.some((k) => k.n === x);
+  if (known(n)) return [n];
+  return JOB_MINS.filter(
+    (x) =>
+      x.r === me.r &&
+      x.b.join() === me.b.join() &&
+      !known(x.n) &&
+      !pageState.skip.includes(x.n) &&
+      !((skippedMods(x.n) >> m) & 1) &&
+      (MODS[m].n === "Treasured" ? x.dbl : !x.only),
+  ).map((x) => x.n);
+};
 // ---- what's typed in
 const num = (v) => {
   const x = parseFloat(String(v == null ? "" : v).replace(",", "."));
@@ -358,13 +402,11 @@ function job() {
     hi: T.map((t) => (t == null ? 49 : steps(t - 1) + 50)),
     empty: DISPLAYS - n,
     rar: ORDER.map((r) => ({ n: r, slots: SLOTS[r], b: MULT[r] })),
-    mins: JOB_MINS,
+    mins: JOB_MINS.filter((m) => !pageState.skip.includes(m.n)).map((m) => ({ ...m, no: skippedMods(m.n) })),
     mods: MODS,
     know: pageState.know.map((k) => ({
       n: k.n,
-      out: k.k === "out",
-      not: k.k === "not",
-      mod: ["in", "not", "out"].includes(k.k) ? null : Math.max(0, MODS.findIndex((m) => m.n === k.k)),
+      mod: k.k === "in" ? null : Math.max(0, MODS.findIndex((m) => m.n === k.k)),
     })),
     luck: STATS.indexOf("Luck"),
     ms: 15000,
@@ -376,12 +418,12 @@ function board(x) {
   let free = x.other;
   const b = {};
   x.r.forEach((c, i) => {
-    const slots = c.g.flatMap((g, gi) => Array.from({ length: g.n }, (_, j) => ({ g, gi, mask: g.a[j][1] })));
+    const slots = c.g.flatMap((g, gi) => Array.from({ length: g.n }, (_, j) => ({ g, name: g.a[j][0], mask: g.a[j][1] })));
     let best = null;
     const ways = new Set();
     const go = (k, left, p, score) => {
       if (k === slots.length) {
-        ways.add(slots.map((s, j) => s.gi + ":" + p[j]).sort().join());
+        ways.add(slots.map((s, j) => s.g.id + ":" + p[j]).sort().join());
         if (!best || score > best.score) best = { p, score };
         return;
       }
@@ -396,13 +438,14 @@ function board(x) {
     go(0, c.ms, [], 0);
     if (ways.size > 1) free = true;
     const out = [];
-    c.g.forEach((g, gi) => {
-      const mods = slots.map((s, j) => (s.gi === gi ? best.p[j] : -1)).filter((m) => m >= 0);
+    slots.forEach((s, j) => {
       // the same mineral boosts and modifier: one line, with every mineral that could be there
-      [...new Set(mods)].forEach((m) => {
-        const can = g.a.filter((a) => (a[1] >> m) & 1).map((a) => a[0]);
-        out.push({ n: mods.filter((y) => y === m).length, a: can, m: MODS[m].n });
-      });
+      const m = best.p[j],
+        o = out.find((y) => y.id === s.g.id && y.m === MODS[m].n);
+      if (o) {
+        o.n++;
+        o.pick.push(s.name);
+      } else out.push({ id: s.g.id, n: 1, pick: [s.name], a: sameAs(s.name, m), m: MODS[m].n });
     });
     b[ORDER[i]] = { rows: out, empty: c.e };
   });
@@ -414,15 +457,7 @@ const both = (list, u) => (u === "Treasured" ? [...new Set(list.flatMap(doubled)
 function plain(B) {
   const o = {};
   ORDER.forEach((r) => {
-    const used = new Set();
-    o[r] = [];
-    B.b[r].rows.forEach((x) => {
-      for (let i = 0; i < x.n; i++) {
-        const n = x.a.find((y) => !used.has(y));
-        used.add(n);
-        o[r].push({ m: n, u: x.m === "Treasured" ? doubled(n)[0] : x.m });
-      }
-    });
+    o[r] = B.b[r].rows.flatMap((x) => x.pick.map((n) => ({ m: n, u: x.m === "Treasured" ? doubled(n)[0] : x.m })));
     while (o[r].length < SLOTS[r]) o[r].push({ m: null, u: "None" });
   });
   return o;
@@ -440,6 +475,20 @@ function totals(p) {
   return t;
 }
 const showX = (v) => (Math.round(v * 100) / 100).toFixed(2).replace(/0$/, "").replace(/\.0$/, "") + "×";
+// "Skip" on a mineral leaves it out; on a modifier it leaves out only that modifier on that mineral
+const skipBtn = (n, u, what) =>
+  `<button type="button" class="bkskip" data-gskip="${escapeHtml(n + (u && "|" + u))}" title="${escapeHtml(u ? `${n} doesn't have this? Look again without ${what} on it` : `${n} isn't in it? Look again without it`)}" aria-label="Skip ${escapeHtml(u ? `${what} on ${n}` : n)}">Skip</button>`;
+function drawSkips() {
+  byId("skips").innerHTML = pageState.skip.length
+    ? `<div class="gskips"><span class="lab">Skipped</span>${pageState.skip
+        .map((x) => {
+          const [n, u] = x.split("|"),
+            t = u ? `${n}: ${u === "None" ? "no modifier" : modText(n, u)}` : n;
+          return `<button type="button" class="chip" data-gun="${escapeHtml(x)}" title="Put it back">${escapeHtml(t)} ✕</button>`;
+        })
+        .join("")}${pageState.skip.length > 1 ? '<button type="button" class="btn" data-gun="*">Unskip all</button>' : ""}</div>`
+    : "";
+}
 let RES = null,
   cur = 0;
 const some = (n, a) => (a.length > n ? (n > 1 ? n + " of " : "") + a.join(" / ") : a.join(", "));
@@ -459,8 +508,8 @@ function draw() {
   }
   if (!RES.list.length) {
     m.innerHTML = RES.done
-      ? `<p class="empty">No museum gives exactly these boosts. Check the numbers${pageState.know.length ? " and what you added under “What you already know”" : ""}. If they're right, some minerals in it aren't heavy enough for their full boost yet, and then it can't be worked out.</p>`
-      : '<p class="empty">Nothing found in 15 seconds. Add a mineral you know is in it and it has less to go through.</p>';
+      ? `<p class="empty">No museum gives exactly these boosts. Check the numbers${pageState.know.length || pageState.skip.length ? ", and what you added or skipped" : ""}. If that's all right, some minerals in it aren't heavy enough for their full boost yet, and then it can't be worked out.</p>`
+      : '<p class="empty">Nothing found in 15 seconds. Add a mineral you know is in it, so it has less to go through.</p>';
     o.innerHTML = "";
     return;
   }
@@ -472,10 +521,10 @@ function draw() {
     fmtN = formatNumber(n, 0);
   let h = "";
   if (n === 1 && RES.done)
-    h += `<p><b>${B.free ? "Only these minerals fit." : "Only this museum fits."}</b>${B.free ? " The modifiers could also be split another way. This is the simplest way. If you know one of them, add it under “What you already know”." : ""}</p>`;
+    h += `<p><b>${B.free ? "Only these minerals fit." : "Only this museum fits."}</b>${B.free ? " The modifiers could also be split another way. This is the simplest way. If one of them is wrong, press Skip next to it." : ""}</p>`;
   else {
     const sure = RES.always.flatMap((r) => r.map((x) => some(x.n, x.a)));
-    h += `<p><b>${RES.done ? fmtN : "At least " + fmtN} museums fit.</b> ${n > RES.list.length ? `These are the ${RES.list.length} simplest. ` : "The simplest is first. "}To narrow it down, add a mineral you know under “What you already know”.</p>`;
+    h += `<p><b>${RES.done ? fmtN : "At least " + fmtN} museums fit.</b> ${n > RES.list.length ? `These are the ${RES.list.length} simplest. ` : "The simplest is first. "}To narrow it down, press Skip on anything that isn't in it, or add a mineral you know is in it.</p>`;
     if (sure.length && RES.done) h += `<p class="hint">In all of them: ${escapeHtml(sure.join(", "))}</p>`;
     if (RES.list.length > 1)
       h += `<div class="gpick" role="group" aria-label="Museums that fit">${RES.list.map((_, i) => `<button type="button" class="chip" data-go="${i}" aria-pressed="${i === cur}">${i + 1}</button>`).join("")}</div>`;
@@ -492,7 +541,7 @@ function draw() {
           const it = p[r][i++],
             mm = MIN_BY[it.m],
             alt = x.a.filter((y) => !used.includes(y));
-          return `<div class="pt-mslot" data-mineral="${escapeHtml(it.m)}">${mm.ic ? `<img src="${mm.ic}" alt="" loading="lazy">` : ""}<div><b>${escapeHtml(it.m)}</b>${alt.length ? `<span class="galt">or ${escapeHtml(alt.join(", "))}</span>` : ""}<span class="pt-ml">${it.u === "None" ? "No modifier" : `<i class="pt-mmod" style="color:var(--m-${it.u.toLowerCase()},#d79a1c)">${escapeHtml(modText(it.m, x.m))}</i>`}</span></div></div>`;
+          return `<div class="pt-mslot" data-mineral="${escapeHtml(it.m)}">${mm.ic ? `<img src="${mm.ic}" alt="" loading="lazy">` : ""}<div><b>${escapeHtml(it.m)}</b>${skipBtn(it.m, "", it.m)}${alt.length ? `<span class="galt">or ${escapeHtml(alt.join(", "))}</span>` : ""}<span class="pt-ml">${it.u === "None" ? "No modifier" : `<i class="pt-mmod" style="color:var(--m-${it.u.toLowerCase()},#d79a1c)">${escapeHtml(modText(it.m, x.m))}</i>`}${skipBtn(it.m, x.m, it.u === "None" ? "no modifier" : modText(it.m, x.m))}</span></div></div>`;
         }),
       );
       for (let k = 0; k < R.empty; k++) cells.push('<div class="pt-mslot"><div><b class="muted">Empty</b></div></div>');
@@ -614,16 +663,19 @@ function drawKnow() {
       const mods = one
         ? []
         : MODS.filter((x) => x.n !== "Treasured" || doubled(k.n).length).map((x) =>
-            opt(x.n, x.n === "None" ? "Is in it, no modifier" : `Is in it, ${modText(k.n, x.n)}`),
+            opt(x.n, x.n === "None" ? "No modifier" : modText(k.n, x.n)),
           );
-      return `<div class="gk">${m.ic ? `<img src="${m.ic}" alt="">` : ""}<b style="color:${rarityColor(m.r)}">${escapeHtml(k.n)}</b><select data-k="${i}" data-native aria-label="What you know about ${escapeHtml(k.n)}">${opt("in", "Is in it")}${opt("out", "Isn't in it")}${!one && doubled(k.n).length ? opt("not", `Is in it, not ${doubled(k.n).join(" or ")}`) : ""}${mods.join("")}</select><button type="button" class="btn" data-kx="${i}" aria-label="Remove ${escapeHtml(k.n)}">✕</button></div>`;
+      return `<div class="gk">${m.ic ? `<img src="${m.ic}" alt="">` : ""}<b style="color:${rarityColor(m.r)}">${escapeHtml(k.n)}</b><select data-k="${i}" data-native aria-label="Modifier on ${escapeHtml(k.n)}">${opt("in", "Any modifier")}${mods.join("")}</select><button type="button" class="btn" data-kx="${i}" aria-label="Remove ${escapeHtml(k.n)}">✕</button></div>`;
     })
     .join("");
 }
 byId("know").addEventListener("change", (e) => {
   if (e.target.dataset.k == null) return;
-  pageState.know[+e.target.dataset.k].k = e.target.value;
+  const k = pageState.know[+e.target.dataset.k];
+  k.k = e.target.value;
+  pageState.skip = pageState.skip.filter((x) => x !== k.n + "|" + k.k);
   save();
+  drawSkips();
   run();
 });
 byId("know").addEventListener("click", (e) => {
@@ -641,10 +693,29 @@ makeAutocomplete({
   pick: (x) => {
     byId("kAdd").value = "";
     if (!pageState.know.some((k) => k.n === x.n)) pageState.know.push({ n: x.n, k: "in" });
+    pageState.skip = pageState.skip.filter((y) => y !== x.n);
+    drawSkips();
     save();
     drawKnow();
     run();
   },
+});
+document.addEventListener("click", (e) => {
+  const s = e.target.closest("[data-gskip]"),
+    u = e.target.closest("[data-gun]");
+  if (!s && !u) return;
+  e.stopPropagation();
+  if (s) {
+    const [n, m] = s.dataset.gskip.split("|");
+    pageState.skip = [...new Set([...pageState.skip, s.dataset.gskip])];
+    // what you said you know about it goes too
+    if (m) pageState.know.forEach((k) => k.n === n && k.k === m && (k.k = "in"));
+    else pageState.know = pageState.know.filter((k) => k.n !== n);
+    drawKnow();
+  } else pageState.skip = u.dataset.gun === "*" ? [] : pageState.skip.filter((x) => x !== u.dataset.gun);
+  save();
+  drawSkips();
+  run();
 });
 byId("msg").addEventListener("click", (e) => {
   const g = e.target.closest("[data-go]");
@@ -674,4 +745,5 @@ byId("toPlanner").onclick = () => {
 };
 fill();
 drawKnow();
+drawSkips();
 run();

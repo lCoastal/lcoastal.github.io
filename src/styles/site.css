@@ -13406,6 +13406,13 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   gap:6px;
   margin:8px 0 12px;
 }
+:where(:root[data-tool="museumguess"]) .gskips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+  margin:0 0 12px;
+}
 :where(:root[data-tool="museumguess"]) .pt-mslot .galt {
   display:block;
   color:var(--muted);
