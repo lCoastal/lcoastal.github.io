@@ -42589,7 +42589,7 @@ loadBuildSheets();
   <section class="card">
     <h2>What the Dredge Master wants<\/h2>
     <div class="want" id="want"><\/div>
-    <p class="hint">Only minerals with known drop rates can be planned. Leave a row empty if he asked for fewer things.<\/p>
+    <p class="hint">Only minerals with known drop rates can be planned. The tomb veins, event areas and The Void don't count. Leave a row empty if he asked for fewer things.<\/p>
   <\/section>
   <section class="card dq">
     <h2>Your quests<\/h2>
@@ -42601,7 +42601,7 @@ loadBuildSheets();
     <div data-lx="l-flex-between-center-g8-wrap"><h2 data-lx="l-m0">The plan<\/h2><button type="button" class="btn" id="toImg">Save as image<\/button><\/div>
     <div id="plan" data-export><\/div>
   <\/section>
-  <p class="foot">Last edited 17/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 28/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// A luck cap gives less luck than its number. Measured on 326k capped minerals in 17 zones (GalaxisHub log, 20/11/26):
 // every cap from 100 to 10,000 behaved like 56% of its number (0.54 - 0.60 by zone). So a cap of C counts as C x 0.56 here.
@@ -42772,9 +42772,15 @@ function shares(loc, L) {
   });
   return (shareCache[k] = out);
 }
-// a zone that only lists one mineral itself (The Void) is covered by its variant
+// places he doesn't count: the tomb veins, event areas and The Void
+const NOT_COUNTED = new Set(["Pharaoh's Tomb", "Limited time"]);
+const isCounted = (z) => {
+  const l = gameData.locs.find((x) => x.n === baseLoc(z));
+  return !!l && !NOT_COUNTED.has(l.rg);
+};
+// a zone that only lists one mineral itself is covered by its variant
 const ZONES = Object.keys(LOCATION_DROPS).filter(
-  (l) => fullList(l).length && (LOCATION_DROPS[l].length > 1 || baseLoc(l) !== l),
+  (l) => isCounted(l) && fullList(l).length && (LOCATION_DROPS[l].length > 1 || baseLoc(l) !== l),
 );
 const MINS = gameData.mins
   .filter((m) => ZONES.some((z) => fullList(z).some((x) => x.m === m)))
@@ -42792,7 +42798,11 @@ pageState.w = [0, 1, 2].map((i) => {
   const w = (Array.isArray(pageState.w) && pageState.w[i]) || {};
   return Object.assign({ n: "" }, w, { m: findMin(w.m) ? w.m : "" });
 });
-const isVoid = (z) => /Void/.test(z);
+// a mineral that only drops in places he doesn't count
+const onlyElsewhere = (t) => {
+  const m = gameData.mins.find((x) => x.n.toLowerCase() === String(t || "").trim().toLowerCase());
+  return !!m && (m.ch || []).length > 0 && !MINS.includes(m);
+};
 const oneInText = (p) => {
   if (!(p > 0)) return "-";
   const n = 1 / p;
@@ -42820,32 +42830,28 @@ const pansWords = (x) =>
 // best (zone, cap) for a group of wanted items: the one where the slowest item finishes first
 function bestFor(group, L, per) {
   let best = null;
-  const tryZones = (voidOk) =>
-    ZONES.filter((z) => voidOk || !isVoid(z)).forEach((z) => {
-      const fl = fullList(z);
-      if (!group.every((g) => fl.some((x) => x.m === g.m))) return;
-      const opts = [null, ...CAPS.filter((c) => c < L)];
-      opts.forEach((cap) => {
-        const Le = cap == null ? L : cap * CAP_EFFECT;
-        const sh = shares(z, Le);
-        let worst = 0;
-        const its = group.map((g) => {
-          const e = sh.get(g.m) || 0;
-          const pans = e > 0 ? g.n / (e * per) : Infinity;
-          worst = Math.max(worst, pans);
-          return { g, e, pans };
-        });
-        if (
-          !best ||
-          worst < best.pans * (1 - 1e-9) ||
-          (Math.abs(worst - best.pans) <= best.pans * 1e-9 && cap == null && best.cap != null)
-        )
-          best = { z, cap, pans: worst, its };
+  ZONES.forEach((z) => {
+    const fl = fullList(z);
+    if (!group.every((g) => fl.some((x) => x.m === g.m))) return;
+    const opts = [null, ...CAPS.filter((c) => c < L)];
+    opts.forEach((cap) => {
+      const Le = cap == null ? L : cap * CAP_EFFECT;
+      const sh = shares(z, Le);
+      let worst = 0;
+      const its = group.map((g) => {
+        const e = sh.get(g.m) || 0;
+        const pans = e > 0 ? g.n / (e * per) : Infinity;
+        worst = Math.max(worst, pans);
+        return { g, e, pans };
       });
+      if (
+        !best ||
+        worst < best.pans * (1 - 1e-9) ||
+        (Math.abs(worst - best.pans) <= best.pans * 1e-9 && cap == null && best.cap != null)
+      )
+        best = { z, cap, pans: worst, its };
     });
-  // The Void only when something in the group drops nowhere else
-  const voidOnly = group.some((g) => !ZONES.some((z) => !isVoid(z) && fullList(z).some((x) => x.m === g.m)));
-  tryZones(voidOnly);
+  });
   return best;
 }
 const PARTS = {
@@ -42930,7 +42936,9 @@ function okText(i) {
   el.className = "ok" + (w.m && !m ? " bad" : "");
   el.innerHTML =
     w.m && !m
-      ? "Not a mineral with known drop rates"
+      ? onlyElsewhere(w.m)
+        ? "Only drops in the tomb, event areas or The Void"
+        : "Not a mineral with known drop rates"
       : m
         ? \`<span class="rr" style="--rc:\${rarityColor(m.r)}">\${m.r}<\/span>\`
         : "";
@@ -42940,7 +42948,7 @@ function stopHTML(s, k, many) {
     s.cap == null
       ? \`<span class="cap none">No cap<\/span>\`
       : \`<span class="cap">Luck cap \${formatNumber(s.cap, 0)}<\/span>\`;
-  return \`<div class="stop"><div class="sh"><span>\${many ? \`<span class="num">\${k + 1}<\/span>\` : ""}<b><span class="lk" data-location="\${escapeHtml(baseLoc(s.z))}">\${escapeHtml(s.z)}<\/span><\/b>\${isVoid(s.z) ? ' <span class="hint">(loot pool changes)<\/span>' : ""}<\/span>\${capH}<\/div>
+  return \`<div class="stop"><div class="sh"><span>\${many ? \`<span class="num">\${k + 1}<\/span>\` : ""}<b><span class="lk" data-location="\${escapeHtml(baseLoc(s.z))}">\${escapeHtml(s.z)}<\/span><\/b><\/span>\${capH}<\/div>
   <div class="items">\${s.its.map((x) => \`<div class="item"><span class="mn mlink" data-mineral="\${escapeHtml(x.g.m.n)}" title="Open \${escapeHtml(x.g.m.n)}">\${x.g.m.ic ? \`<img src="\${x.g.m.ic}" alt="">\` : ""}<span><b>\${formatNumber(x.g.n, 0)}× \${escapeHtml(x.g.m.n)}<\/b>\${enchTag(x.g.m.r)}<\/span><\/span><span class="v">\${x.pans < 1 ? "" : "~"}\${pansWords(x.pans)}<\/span><span class="sub">\${oneInText(x.e)} per mineral\${hoursFor(x.pans) ? ", about " + hoursFor(x.pans) : ""}<\/span><\/div>\`).join("")}<\/div>
   <p class="alt">This stop takes \${s.pans < 1 ? "" : "about "}<b>\${pansWords(s.pans)}<\/b>\${hoursFor(s.pans) ? \` (\${hoursFor(s.pans)})\` : ""}, set by its slowest item.<\/p><\/div>\`;
 }
@@ -71697,7 +71705,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1060<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1061<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
