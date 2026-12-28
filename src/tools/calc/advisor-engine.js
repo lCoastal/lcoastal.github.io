@@ -19,6 +19,7 @@
 //   plainMus                   museum minerals without modifiers
 //   tidyMods                   how much of the goal's score may go to have fewer different museum modifiers
 //   modOk(u) -> bool           a museum modifier may be used
+//   treasured                  true: Treasured may be used on every mineral that can have it
 //   skip {item,en,min,mod}     never used: items, enchants, minerals, and one modifier on one mineral ("Key of Life|Perfect")
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
@@ -679,7 +680,8 @@
       };
       // Treasured and Entombed only come from chests and the Tomb, never from panning, so they're left out, except on a mineral
       // already in your museum with one, or that comes with nothing else (Feather of Ma'at)
-      const chestMod = (u) => u === "Treasured" || u === "Entombed";
+      // (c.treasured: Treasured counts like any other modifier)
+      const chestMod = (u) => (u === "Treasured" && !c.treasured) || u === "Entombed";
       const shown = new Set(
         Object.values(musBoard(setup) || {})
           .flat()

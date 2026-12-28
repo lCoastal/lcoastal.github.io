@@ -51,6 +51,7 @@ let pageState = {
   ban: [],
   banMod: [],
   onlyMod: "",
+  treasured: false,
   buffs: { luckTotem: "some", strTotem: "some" },
   unown: [],
   rOneTap: false,
@@ -1445,11 +1446,13 @@ const EXTRA_GIVES = {
 };
 const BAN_STATS = WEIGHT_STATS.filter((s) => s !== "Toughness");
 const bannedStats = () => (pageState.ban || []).filter((s) => BAN_STATS.includes(s));
-// museum modifiers that can be left out everywhere. Treasured and Entombed are never suggested, so they aren't listed
+// museum modifiers that can be left out everywhere. Treasured has its own switch and Entombed is never suggested, so they aren't listed
 const BAN_MODS = (gameData.mods || [])
   .map((m) => m[0])
   .filter((u) => u !== "None" && u !== "Treasured" && u !== "Entombed");
-const onlyMod = () => (BAN_MODS.includes(pageState.onlyMod) ? pageState.onlyMod : "");
+const ONLY_MODS = BAN_MODS.concat("Treasured");
+const onlyMod = () => (ONLY_MODS.includes(pageState.onlyMod) ? pageState.onlyMod : "");
+const treasuredOk = () => (onlyMod() ? onlyMod() === "Treasured" : !!pageState.treasured);
 const bannedMods = () =>
   BAN_MODS.filter((u) => (onlyMod() ? u !== onlyMod() : (pageState.banMod || []).includes(u)));
 // does a piece, pan, shovel, rune or trinket raise one of these stats? A minus doesn't count.
@@ -1494,12 +1497,12 @@ function drawModSkips() {
     sk = ptSkips();
   byId("modSkipFld").hidden = !!pageState.plain;
   if (document.activeElement !== byId("msQ")) byId("msQ").value = n;
-  // Treasured and Entombed are never suggested, so they're only listed on a mineral that comes with nothing else
+  // Entombed is never suggested and Treasured only when it's switched on, so otherwise they're only listed on a mineral that comes with nothing else
   byId("msU").innerHTML = !n
     ? ""
     : (gameData.mods || [])
         .map((m) => m[0])
-        .filter((u) => u !== "None" && (only ? u === only : u !== "Treasured" && u !== "Entombed"))
+        .filter((u) => u !== "None" && (only ? u === only : (u !== "Treasured" || (treasuredOk() && P.ptModAllowed(n, u))) && u !== "Entombed"))
         .map((u) => {
           const k = "mod|" + n + "|" + u,
             on = sk.includes(k);
@@ -1628,6 +1631,7 @@ function fullSearchConfig(kind, scn) {
     tieW: currentWeights(),
     plainMus: !!pageState.plain,
     tidyMods: 0.001,
+    treasured: treasuredOk(),
     skip: ptSkipSet(),
     // parts that do nothing for the goal show as "Any"
     goalOnly: true,
@@ -1686,6 +1690,7 @@ function hiddenOn() {
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");
   if (bannedMods().length && !pageState.plain) o.push(onlyMod() ? "only " + onlyMod() : "no " + bannedMods().join(" or "));
+  if (pageState.treasured && !onlyMod() && !pageState.plain) o.push("Treasured minerals");
   if (!pageState.craft) o.push("crafting is off");
   if (pageState.gear && !pageState.reforge) o.push("no reforging of gear you own");
   return o;
@@ -1913,9 +1918,10 @@ function drawForm() {
   byId("onlyModFld").hidden = !!pageState.plain;
   byId("onlyU").innerHTML =
     '<option value="">Any, whichever is best</option>' +
-    BAN_MODS.map((u) => `<option value="${escapeHtml(u)}">Only ${escapeHtml(u)}</option>`).join("");
+    ONLY_MODS.map((u) => `<option value="${escapeHtml(u)}">Only ${escapeHtml(u)}</option>`).join("");
   byId("onlyU").value = onlyMod();
-  byId("banModFld").hidden = !!pageState.plain || !!onlyMod();
+  byId("treFld").hidden = byId("banModFld").hidden = !!pageState.plain || !!onlyMod();
+  byId("treOn").checked = !!pageState.treasured;
   byId("banU").innerHTML = BAN_MODS.map(
     (u) =>
       `<button type="button" class="chip" data-banmod="${escapeHtml(u)}" aria-pressed="${banU.includes(u)}">${banU.includes(u) ? "✕ " : ""}${escapeHtml(u)}</button>`,
@@ -2550,6 +2556,11 @@ byId("kg").addEventListener("change", () => {
 });
 byId("allNoCons").addEventListener("change", () => {
   pageState.allNoCons = byId("allNoCons").checked;
+  save();
+  drawForm();
+});
+byId("treOn").addEventListener("change", () => {
+  pageState.treasured = byId("treOn").checked;
   save();
   drawForm();
 });

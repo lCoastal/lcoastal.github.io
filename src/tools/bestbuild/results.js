@@ -973,6 +973,7 @@ function assumeHTML() {
     "New pieces at " + rollTxt(),
   );
   if (bannedStats().length) out.push("Nothing that gives " + bannedStats().join(" or "));
+  if (pageState.treasured && !onlyMod() && !pageState.plain) out.push("Museum minerals can be Treasured, which only comes from chests");
   if (bannedMods().length && !pageState.plain)
     out.push(onlyMod() ? "Only " + onlyMod() + " in the museum" : "No " + bannedMods().join(" or ") + " in the museum");
   if (pageState.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
