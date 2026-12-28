@@ -973,6 +973,8 @@ function assumeHTML() {
     "New pieces at " + rollTxt(),
   );
   if (bannedStats().length) out.push("Nothing that gives " + bannedStats().join(" or "));
+  if (bannedMods().length && !pageState.plain)
+    out.push(onlyMod() ? "Only " + onlyMod() + " in the museum" : "No " + bannedMods().join(" or ") + " in the museum");
   if (pageState.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
   if (inTomb() && TOTEM_BOOSTS.some((k) => buffState(k) !== "never"))
     out.push("Totems aren't counted: they can't be placed in the Pharaoh's Tomb");

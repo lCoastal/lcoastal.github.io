@@ -686,10 +686,11 @@
           .filter((x) => x && x.m && chestMod(x.u))
           .map((x) => x.m + "|" + x.u),
       );
+      const chestOnly = (n) => Object.keys(MODS).every((u) => u === "None" || chestMod(u) || !okMod(n, u));
       const modsFor = (n) => {
         const a0 = MODN0.filter((u) => u === "None" || okMod(n, u)),
           a1 = a0.filter((u) => !chestMod(u) || shown.has(n + "|" + u)),
-          al = (a1.some((u) => u !== "None") ? a1 : a0).filter((u) => !skD.has(n + "|" + u));
+          al = (a1.some((u) => u !== "None") || !chestOnly(n) ? a1 : a0).filter((u) => !skD.has(n + "|" + u));
         return al.filter((u) => u === "None" || !al.some((v) => beats(v, u)));
       };
       MC = {};

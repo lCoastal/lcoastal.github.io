@@ -49,6 +49,8 @@ let pageState = {
   rollQ: 100,
   muts: ["Sunforged", "Prismatic"],
   ban: [],
+  banMod: [],
+  onlyMod: "",
   buffs: { luckTotem: "some", strTotem: "some" },
   unown: [],
   rOneTap: false,
@@ -1443,6 +1445,13 @@ const EXTRA_GIVES = {
 };
 const BAN_STATS = WEIGHT_STATS.filter((s) => s !== "Toughness");
 const bannedStats = () => (pageState.ban || []).filter((s) => BAN_STATS.includes(s));
+// museum modifiers that can be left out everywhere. Treasured and Entombed are never suggested, so they aren't listed
+const BAN_MODS = (gameData.mods || [])
+  .map((m) => m[0])
+  .filter((u) => u !== "None" && u !== "Treasured" && u !== "Entombed");
+const onlyMod = () => (BAN_MODS.includes(pageState.onlyMod) ? pageState.onlyMod : "");
+const bannedMods = () =>
+  BAN_MODS.filter((u) => (onlyMod() ? u !== onlyMod() : (pageState.banMod || []).includes(u)));
 // does a piece, pan, shovel, rune or trinket raise one of these stats? A minus doesn't count.
 // Every pan and shovel has its own luck, capacity, strength and speed, so only their extra passives count
 function itemGives(n, B) {
@@ -1471,7 +1480,10 @@ const modifierGives = (u, B) =>
 const withoutBannedPairs = (P, B = bannedStats()) =>
   P &&
   Object.fromEntries(
-    Object.entries(P).map(([r, a]) => [r, a.filter((x) => !mineralGives(x.m, B) && !modifierGives(x.u, B))]),
+    Object.entries(P).map(([r, a]) => [
+      r,
+      a.filter((x) => !mineralGives(x.m, B) && !modifierGives(x.u, B) && !bannedMods().includes(x.u)),
+    ]),
   );
 // ---- "Skip a modifier on one mineral": kept in the shared skip list, so it also shows under Skipped ----
 let modSkipMin = "";
@@ -1500,7 +1512,13 @@ function drawModSkips() {
 }
 // the search setup without those parts. "Must use" items and parts you keep stay in
 function withoutBanned(c) {
-  const B = bannedStats();
+  const B = bannedStats(),
+    U = bannedMods();
+  if (U.length)
+    Object.assign(c, {
+      modOk: (u) => !U.includes(u) && !modifierGives(u, B),
+      musPairs: withoutBannedPairs(c.musPairs, B),
+    });
   if (!B.length) return c;
   const must = pageState.must || [];
   const fine = (n) => must.includes(n) || !itemGives(n, B);
@@ -1511,7 +1529,7 @@ function withoutBanned(c) {
     availEn: both(c.availEn, (n) => !enchantGives(n, B)),
     runes: c.runes && c.runes.filter(fine),
     musAvail: both(c.musAvail, (n) => !mineralGives(n, B)),
-    modOk: (u) => !modifierGives(u, B),
+    modOk: (u) => !U.includes(u) && !modifierGives(u, B),
     musPairs: withoutBannedPairs(c.musPairs, B),
     curShovel: c.curShovel && fine(c.curShovel) ? c.curShovel : "",
   });
@@ -1667,6 +1685,7 @@ function hiddenOn() {
   if (editOf()) o.push("changed stat weights");
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");
+  if (bannedMods().length && !pageState.plain) o.push(onlyMod() ? "only " + onlyMod() : "no " + bannedMods().join(" or "));
   if (!pageState.craft) o.push("crafting is off");
   if (pageState.gear && !pageState.reforge) o.push("no reforging of gear you own");
   return o;
@@ -1890,6 +1909,20 @@ function drawForm() {
   byId("banTxt").textContent = ban.length
     ? "Leaves out every piece, passive, enchant, rune, trinket, museum mineral and modifier that raises it. A pan's and shovel's own stats don't count. Boosts you turn on yourself, Must use items and parts you keep stay."
     : "Pick a stat and the build won't use anything that raises it.";
+  const banU = bannedMods();
+  byId("onlyModFld").hidden = !!pageState.plain;
+  byId("onlyU").innerHTML =
+    '<option value="">Any, whichever is best</option>' +
+    BAN_MODS.map((u) => `<option value="${escapeHtml(u)}">Only ${escapeHtml(u)}</option>`).join("");
+  byId("onlyU").value = onlyMod();
+  byId("banModFld").hidden = !!pageState.plain || !!onlyMod();
+  byId("banU").innerHTML = BAN_MODS.map(
+    (u) =>
+      `<button type="button" class="chip" data-banmod="${escapeHtml(u)}" aria-pressed="${banU.includes(u)}">${banU.includes(u) ? "✕ " : ""}${escapeHtml(u)}</button>`,
+  ).join("");
+  byId("banUTxt").textContent = banU.length
+    ? "No museum mineral will be " + banU.join(" or ") + ". Displays you keep stay as they are."
+    : "Pick a modifier and no museum mineral will use it.";
   drawModSkips();
   const roll = rollPick();
   byId("stars").innerHTML = ["5", "6"]
@@ -2370,6 +2403,15 @@ document.addEventListener("click", (e) => {
     drawForm();
     return;
   }
+  const bm = e.target.closest("[data-banmod]");
+  if (bm) {
+    const u = bm.dataset.banmod,
+      on = bannedMods();
+    pageState.banMod = on.includes(u) ? on.filter((x) => x !== u) : on.concat([u]);
+    save();
+    drawForm();
+    return;
+  }
   const sq = e.target.closest("[data-stars],[data-rollq]");
   if (sq) {
     if (sq.dataset.stars) pageState.stars = sq.dataset.stars;
@@ -2508,6 +2550,11 @@ byId("kg").addEventListener("change", () => {
 });
 byId("allNoCons").addEventListener("change", () => {
   pageState.allNoCons = byId("allNoCons").checked;
+  save();
+  drawForm();
+});
+byId("onlyU").addEventListener("change", () => {
+  pageState.onlyMod = byId("onlyU").value;
   save();
   drawForm();
 });
