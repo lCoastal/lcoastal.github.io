@@ -21,6 +21,7 @@ let pageState = {
   bestZone: true,
   drMode: "capped",
   drLuck: 75000,
+  capLuck: 50000,
   dr: [
     { n: "", c: 1 },
     { n: "", c: 1 },
@@ -108,6 +109,16 @@ const GOALS = [
     "onetap",
     "One-tap luck efficiency",
     "Most finds per minute of your target mineral (or of rare minerals, with no target) while every pan still fills in one dig. Luck sets each mineral's chance, capacity how many a pan holds, and pan time counts every dig and shake.",
+  ],
+  [
+    "luckcap",
+    "Luck cap",
+    "For playing with a luck cap. It gets your luck to the cap and puts everything else into minerals per minute, because luck past the cap does nothing. The luck from a Candy Cane Trinket, Senet Die or Nomad's Compass isn't counted: you don't have it on every pan.",
+  ],
+  [
+    "exotics",
+    "Exotics farming",
+    "The best chance of an Exotic from each pan: Luck and Capacity come first and speed counts a little, so each pan is better but takes longer than with One-tap luck efficiency.",
   ],
   [
     "money",
@@ -202,6 +213,8 @@ const GOAL_STATS = {
   persell: ["Size Boost", "Modifier Boost", "Sell Boost", "Luck", "Capacity", "Inventory Size"],
   dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tomb: ["Luck", "Capacity"],
+  luckcap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
+  exotics: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tombhy: ["Modifier Boost", "Size Boost", "Luck", "Capacity"],
   geode: ["Luck", "Size Boost"],
   walk: ["Walk Speed"],
@@ -286,7 +299,9 @@ const usefulOf = () =>
       ];
 
 // ---- drop model (same as Luck odds / Best luck cap) ----
-const targetMineral = () => MINS.find((m) => m.n === pageState.min) || null;
+// (a luck cap build is for everything you pan, so it has no target)
+const targetMineral = () =>
+  (pageState.goal !== "luckcap" && MINS.find((m) => m.n === pageState.min)) || null;
 function zoneInfo() {
   const farm = farmZone(),
     m = targetMineral(),
@@ -320,7 +335,7 @@ function zoneInfo() {
     return { z: auto, note: "" };
   return {
     z: auto,
-    note: farm
+    note: farm || tombGoal()
       ? ""
       : auto
         ? `You didn't pick a zone to farm, so this uses ${auto}.`
@@ -376,6 +391,17 @@ function bestZones() {
 // by hand or auto-pan: read from your profile when a score is set up, not for every build it looks at
 let AUTO = null;
 const autoPan = () => (AUTO === null ? (AUTO = progress().play === "auto") : AUTO);
+const LUCK_CAPS = [25000, 50000, 100000];
+if (!LUCK_CAPS.includes(pageState.capLuck)) pageState.capLuck = 50000;
+// the luck every pan has, for a luck cap: without what the Candy Cane Trinket gives every other pan, at the Senet Die's worst roll,
+// and without a stacked Nomad's Compass
+const steadyLuck = (t, st) => {
+  const k = st && st.trinket;
+  return (
+    effectiveLuck(t, st) /
+    (k === "Candy Cane Trinket" ? 1.1 : k === "Senet Die" ? 1.33 / 0.5 : k === "Nomad's Compass" && pageState.nomad && !st.nomadOff ? 1.9 : 1)
+  );
+};
 const effectiveLuck = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered" ? 2 / 3 : 1));
 // a rate per minute, readable when it's small: "1 every 2 h"
 const formatRate = (v) => {
@@ -749,7 +775,32 @@ function goalFns(raw) {
     v >= 10 ? formatNumber(v, 0) : v >= 0.01 ? formatNumber(v, 2) : v > 0 ? "Under 0.01" : "0";
   // a vein's pans are what counts; among builds that get about the same from one, the faster build
   const veinSpeed = (v, t) => v + 0.05 * safeLog(perMin(t));
+  // the most from each vein in the tomb, or from each pan anywhere else
+  const perVein = ef
+    ? {
+        val: (t, st) => 1 - Math.pow(1 - each(effectiveLuck(t, st)).p, PI(t, st) * pansOf(st)),
+        lab: `${m.n} chance per ${TOMB ? "vein" : "pan"}`,
+        fmt: (v) =>
+          v >= 0.01 ? formatNumber(v * 100, 1) + "%" : "1 in " + formatNumber(1 / Math.max(1e-12, v), 0),
+        tune: veinSpeed,
+      }
+    : {
+        val: (t, st) => effectiveLuck(t, st) * PI(t, st) * pansOf(st),
+        lab: TOMB ? "Rare finds per vein" : "Rare finds score per pan",
+        fmt: (v) => formatNumber(v, 0),
+        tune: veinSpeed,
+      };
+  // luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
+  const cappedAt = (cap, luck) => ({
+    val: (t, st) => Math.pow(Math.min(1, luck(t, st) / Math.max(1, cap)), 6) * PI(t, st) * perMin(t),
+    lab: `Minerals per minute at ${formatNumber(cap, 0)} luck`,
+    fmt: (v) => (v < 1 ? "-" : formatNumber(v, 1)),
+  });
   const F = {
+    luckcap: cappedAt(pageState.capLuck, steadyLuck),
+    // per pan, but a pan can't take forever: half the speed has to be worth about 20% more
+    exotics: { ...perVein, tune: (v, t) => v + 0.3 * safeLog(perMin(t)) },
+    tomb: perVein,
     shards: {
       val: (t, st) => perMin(t) * (1 + shardFind(st) / 100),
       lab: "Pans per minute × Shard Find",
@@ -767,7 +818,6 @@ function goalFns(raw) {
           lab: "Rare finds score per minute",
           fmt: (v) => formatNumber(v, 0),
         },
-    // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
     dredge: DRM.length
       ? {
           val: (t, st) => 1 / drMin(t, st),
@@ -776,29 +826,8 @@ function goalFns(raw) {
           time: true,
         }
       : pageState.drMode === "capped"
-        ? {
-            val: (t, st) =>
-              Math.pow(Math.min(1, effectiveLuck(t, st) / Math.max(1, +pageState.drLuck || 75000)), 6) *
-              PI(t, st) *
-              perMin(t),
-            lab: `Minerals per minute at ${formatNumber(+pageState.drLuck || 75000, 0)} luck`,
-            fmt: (v) => formatNumber(v, 1),
-          }
+        ? cappedAt(+pageState.drLuck || 75000, effectiveLuck)
         : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => formatNumber(v, 0) },
-    tomb: ef
-      ? {
-          val: (t, st) => 1 - Math.pow(1 - each(effectiveLuck(t, st)).p, PI(t, st) * pansOf(st)),
-          lab: `${m.n} chance per ${TOMB ? "vein" : "pan"}`,
-          fmt: (v) =>
-            v >= 0.01 ? formatNumber(v * 100, 1) + "%" : "1 in " + formatNumber(1 / Math.max(1e-12, v), 0),
-          tune: veinSpeed,
-        }
-      : {
-          val: (t, st) => effectiveLuck(t, st) * PI(t, st) * pansOf(st),
-          lab: "Rare finds per vein",
-          fmt: (v) => formatNumber(v, 0),
-          tune: veinSpeed,
-        },
     treasure: {
       val: (t, st) => digsOf(t) * mapsPerDig(t) * treasureMapMult(st) * perMin(t),
       lab: "Treasure chests per minute",
@@ -1587,8 +1616,8 @@ function fullSearchConfig(kind, scn) {
     curShovel: !owned && pageState.budget !== "all" && countWorn() && setupState ? setupState.shovel : "",
     // the shard score is stretched for the search (shardTune), so its random steps are too
     ...(pageState.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
-    // dredge: very different builds come out nearly the same, so each search takes longer
-    ...(pageState.goal === "dredge" ? { n: 80000 } : {}),
+    // dredge and luck cap: very different builds come out nearly the same, so each search takes longer
+    ...(pageState.goal === "dredge" || pageState.goal === "luckcap" ? { n: 80000 } : {}),
     // luck only breaks ties for walk speed, so it doesn't keep a part
     ...(pageState.goal === "walk" ? { anyTol: 3e-4 } : {}),
   };
@@ -1624,6 +1653,7 @@ const SIMPLE_GOALS = [
     "Hunt treasure",
     "The most treasure chests per minute from maps you dig up.",
   ],
+  ["tomb", "Farm the tomb", "The most rare finds from each vein in the Pharaoh's Tomb. Speed and totems don't count in there."],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
 ];
@@ -1680,11 +1710,17 @@ function drawForm() {
     pageState.goal === "sell" ||
     pageState.goal === "custom" ||
     pageState.goal === "dredge" ||
+    pageState.goal === "luckcap" ||
     pageState.goal === "shards" ||
     pageState.goal === "treasure" ||
     pageState.goal === "geode" ||
     pageState.goal === "walk";
   byId("drRow").hidden = pageState.goal !== "dredge";
+  byId("lcFld").hidden = pageState.goal !== "luckcap";
+  byId("lcap").innerHTML = LUCK_CAPS.map(
+    (n) =>
+      `<button type="button" class="chip" data-lcap="${n}" aria-pressed="${pageState.capLuck === n}">${formatNumber(n, 0)}</button>`,
+  ).join("");
   byId("drMode").innerHTML = [
     ["capped", "Capped luck loadout"],
     ["uncapped", "Uncapped loadout"],
@@ -1715,7 +1751,7 @@ function drawForm() {
   });
   byId("bzFld").hidden = !(pageState.goal === "money" || pageState.goal === "persell");
   byId("bestZone").checked = pageState.bestZone !== false;
-  byId("capFld").hidden = !["onetap", "items", "size", "tomb", "tombhy", "modifier"].includes(pageState.goal);
+  byId("capFld").hidden = !["onetap", "exotics", "items", "size", "tomb", "tombhy", "modifier"].includes(pageState.goal);
   byId("modFld").hidden = pageState.goal !== "modifier";
   byId("mod").innerHTML = HUNT_MODIFIERS.map(
     ([k, l]) => `<option value="${k}"${pageState.mod === k ? " selected" : ""}>${l}</option>`,
@@ -1743,7 +1779,7 @@ function drawForm() {
   const fz = farmZone(),
     az = (!fz && zoneInfo().z) || autoZone();
   byId("farm").innerHTML =
-    `<option value="">Pick for me${az && !(pageState.goal === "money" || pageState.goal === "persell") ? ` (${escapeHtml(az)})` : ""}</option>` +
+    `<option value="">Pick for me${az && !(pageState.goal === "money" || pageState.goal === "persell" || tombGoal()) ? ` (${escapeHtml(az)})` : ""}</option>` +
     ptAreas()
       .concat("Limited time")
       .map((a) => {
@@ -2061,6 +2097,8 @@ const PRESET_WEIGHTS = {
   shards: { "Dig Speed": 5, "Shake Speed": 4, "Shake Strength": 2, "Dig Strength": 2 },
   modifier: { "Modifier Boost": 5 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
+  luckcap: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
+  exotics: { Luck: 1, Capacity: 0.6 },
   tomb: { Luck: 1, Capacity: 0.6 },
   tombhy: { "Modifier Boost": 5, "Size Boost": 2.5, Luck: 3.5, Capacity: 2 },
   geode: { Luck: 5, "Size Boost": 5 },
@@ -2092,6 +2130,8 @@ async function formulaWeights() {
     (zoneInfo().z || "") +
     "|" +
     pageState.drMode +
+    "|" +
+    pageState.capLuck +
     "|" +
     pageState.bestZone +
     "|" +
@@ -2217,6 +2257,13 @@ makeAutocomplete({
 });
 // Dredge Master: which loadout, and the luck to reach
 document.addEventListener("click", (e) => {
+  const lc = e.target.closest("[data-lcap]");
+  if (lc) {
+    pageState.capLuck = +lc.dataset.lcap;
+    save();
+    drawForm();
+    return;
+  }
   const b = e.target.closest("[data-drm]");
   if (b) {
     pageState.drMode = b.dataset.drm;

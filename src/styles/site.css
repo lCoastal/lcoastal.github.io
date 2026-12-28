@@ -19922,6 +19922,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   /* two rings side by side: long names wrap instead of being cut off */
   :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk b { white-space:normal; overflow:visible; overflow-wrap:break-word; line-height:1.25; }
   :root[data-tool="planner"] .bar .pt-acts,
+  :root[data-tool="bestbuild"] .acts .pt-acts,
   :root[data-tool="museumguess"] .acts .pt-acts { justify-content:flex-start; margin-left:0; }
   :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk { gap:8px; padding:8px; }
   :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk .ic { width:32px; height:32px; }

@@ -731,6 +731,11 @@ function showResult() {
     return `<p class="easy">${hunt}${gain}${(pageState.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((pageState.goal === "shards" ? ["Dig Speed", "Shake Speed"] : pageState.goal === "treasure" ? ["Dig Speed", "Capacity", "Toughness"] : pageState.goal === "geode" ? ["Luck", "Size Boost"] : pageState.goal === "walk" ? ["Walk Speed"] : pageState.goal === "sell" ? ["Sell Boost"] : pageState.goal === "size" ? ["Size Boost", "Capacity"] : pageState.goal === "modifier" && !enchantHunt() ? ["Modifier Boost", "Luck"] : ["hybrid", "hybmod", "tombhy"].includes(pageState.goal) ? ["Modifier Boost", "Size Boost", "Luck"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => `${k} ${formatStatValue(k, t[k])}`).join(", ")}, ${digsTxt(b.digs)} dig${digsTxt(b.digs) === "1" ? "" : "s"} and ${b.shakes} shake${b.shakes === 1 ? "" : "s"} per pan.</p>`;
   };
   const R = L.sel === "up" ? L.U : L.O;
+  if (pageState.goal === "luckcap") {
+    const l = steadyLuck(A.evalBuild(sel, currentConfig()), sel);
+    if (l < pageState.capLuck * 0.995)
+      notes.push(`This build only gets to ${formatNumber(l, 0)} luck, so it can't reach a ${formatNumber(pageState.capLuck, 0)} cap. Pick a lower one.`);
+  }
   const head = `<div class="advhead">${L.sel === "up" && pageState.budget === "all" ? "" : `<h2>${L.sel === "up" ? (pageState.budget === "few" ? "Your build with a few upgrades" : "Your build: " + escapeHtml(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}</h2>`}<div class="acts"><button type="button" class="btn" data-shot="sel">Save as image</button><button type="button" class="btn" id="copyTxt">Copy as text</button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="${shotPickOpen}">Choose stats</button>${ptSkipModeBtn()}${pageState.simple ? "" : `<button type="button" class="btn" data-towhy>Why this build ↓</button>`}</div></div>`;
   byId("res").innerHTML =
     `${head}<label class="fld bname"><span class="lab">Build name (optional)</span><input type="text" id="bName" maxlength="60" autocomplete="off" placeholder="${escapeHtml(L.shot.title)}" value="${escapeHtml(ownName())}"></label>
@@ -818,7 +823,7 @@ function keyDiff(t, t0, summit, cur) {
   const d1 = digsOf(t),
     k1 = shakesOf(t);
   if (
-    !["tomb", "tombhy", "persell", "geode", "walk"].includes(pageState.goal) &&
+    !["tomb", "tombhy", "exotics", "persell", "geode", "walk"].includes(pageState.goal) &&
     (d1 > digsOf(t0) + 1e-6 || k1 > shakesOf(t0))
   )
     s += ` (takes ${digsTxt(d1)} dig${d1 === 1 ? "" : "s"} and ${k1} shake${k1 === 1 ? "" : "s"} per pan)`;
@@ -855,6 +860,8 @@ function checklistHTML(st = curBuild(), c = currentConfig(), shot = false) {
     );
   else if (pageState.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || ""))
     items.push(`Keep your perfect-dig streak going for ${st.shEn}`);
+  if (pageState.goal === "luckcap" && steadyLuck(n.t, st) >= pageState.capLuck * 0.995)
+    items.unshift(`Set your luck cap to ${formatNumber(pageState.capLuck, 0)}`);
   if (pageState.goal === "shards") {
     items.push("Farm during Meteor Showers: shards drop more often then");
     if (!n.shard)
@@ -1340,6 +1347,7 @@ function shotName(fns) {
     title:
       (g ? g[1] : "Best") +
       (dr ? (pageState.drMode === "capped" ? ", capped" : ", uncapped") : "") +
+      (pageState.goal === "luckcap" ? " " + formatNumber(pageState.capLuck, 0) : "") +
       " build",
     sub,
     pk: pickedSet(),
@@ -2039,6 +2047,7 @@ const pickText = (g) => {
 function picksFor(st, c) {
   const k = JSON.stringify([
     pageState.goal,
+    pageState.capLuck,
     LAST.sel,
     st.pan,
     st.shovel,
