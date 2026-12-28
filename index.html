@@ -27910,6 +27910,7 @@ histCommit();
     <\/div>
     <div class="fld"><span class="lab">Never use items that give <small class="opt">(optional)<\/small><\/span><div id="banS" class="chips ban" role="group" aria-label="Never use items that give"><\/div><small class="hint" id="banTxt"><\/small><\/div>
     <label class="fld" id="onlyModFld"><span class="lab">Museum modifiers<\/span><select id="onlyU"><\/select><\/label>
+    <label class="ck" id="treFld"><input type="checkbox" id="treOn"> <span><b>Use Treasured<\/b><small>Treasured only comes from chests. Off: only Feather of Ma'at is Treasured. On: any mineral that can be Treasured counts with it<\/small><\/span><\/label>
     <div class="fld" id="banModFld"><span class="lab">Never use these museum modifiers <small class="opt">(optional)<\/small><\/span><div id="banU" class="chips ban" role="group" aria-label="Never use these museum modifiers"><\/div><small class="hint" id="banUTxt"><\/small><\/div>
     <div class="fld ban" id="modSkipFld"><span class="lab">Skip a modifier on one mineral <small class="opt">(optional)<\/small><\/span><input type="search" id="msQ" placeholder="Search a mineral, e.g. Key of Life" autocomplete="off" aria-label="Mineral to skip a modifier on"><div class="chips" id="msU" role="group" aria-label="Modifiers to skip on it"><\/div><small class="hint" id="msTxt"><\/small><\/div>
     <h3 class="sec">What you have<\/h3>
@@ -28071,6 +28072,7 @@ let pageState = {
   ban: [],
   banMod: [],
   onlyMod: "",
+  treasured: false,
   buffs: { luckTotem: "some", strTotem: "some" },
   unown: [],
   rOneTap: false,
@@ -29465,11 +29467,13 @@ const EXTRA_GIVES = {
 };
 const BAN_STATS = WEIGHT_STATS.filter((s) => s !== "Toughness");
 const bannedStats = () => (pageState.ban || []).filter((s) => BAN_STATS.includes(s));
-// museum modifiers that can be left out everywhere. Treasured and Entombed are never suggested, so they aren't listed
+// museum modifiers that can be left out everywhere. Treasured has its own switch and Entombed is never suggested, so they aren't listed
 const BAN_MODS = (gameData.mods || [])
   .map((m) => m[0])
   .filter((u) => u !== "None" && u !== "Treasured" && u !== "Entombed");
-const onlyMod = () => (BAN_MODS.includes(pageState.onlyMod) ? pageState.onlyMod : "");
+const ONLY_MODS = BAN_MODS.concat("Treasured");
+const onlyMod = () => (ONLY_MODS.includes(pageState.onlyMod) ? pageState.onlyMod : "");
+const treasuredOk = () => (onlyMod() ? onlyMod() === "Treasured" : !!pageState.treasured);
 const bannedMods = () =>
   BAN_MODS.filter((u) => (onlyMod() ? u !== onlyMod() : (pageState.banMod || []).includes(u)));
 // does a piece, pan, shovel, rune or trinket raise one of these stats? A minus doesn't count.
@@ -29514,12 +29518,12 @@ function drawModSkips() {
     sk = ptSkips();
   byId("modSkipFld").hidden = !!pageState.plain;
   if (document.activeElement !== byId("msQ")) byId("msQ").value = n;
-  // Treasured and Entombed are never suggested, so they're only listed on a mineral that comes with nothing else
+  // Entombed is never suggested and Treasured only when it's switched on, so otherwise they're only listed on a mineral that comes with nothing else
   byId("msU").innerHTML = !n
     ? ""
     : (gameData.mods || [])
         .map((m) => m[0])
-        .filter((u) => u !== "None" && (only ? u === only : u !== "Treasured" && u !== "Entombed"))
+        .filter((u) => u !== "None" && (only ? u === only : (u !== "Treasured" || (treasuredOk() && P.ptModAllowed(n, u))) && u !== "Entombed"))
         .map((u) => {
           const k = "mod|" + n + "|" + u,
             on = sk.includes(k);
@@ -29648,6 +29652,7 @@ function fullSearchConfig(kind, scn) {
     tieW: currentWeights(),
     plainMus: !!pageState.plain,
     tidyMods: 0.001,
+    treasured: treasuredOk(),
     skip: ptSkipSet(),
     // parts that do nothing for the goal show as "Any"
     goalOnly: true,
@@ -29706,6 +29711,7 @@ function hiddenOn() {
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");
   if (bannedMods().length && !pageState.plain) o.push(onlyMod() ? "only " + onlyMod() : "no " + bannedMods().join(" or "));
+  if (pageState.treasured && !onlyMod() && !pageState.plain) o.push("Treasured minerals");
   if (!pageState.craft) o.push("crafting is off");
   if (pageState.gear && !pageState.reforge) o.push("no reforging of gear you own");
   return o;
@@ -29933,9 +29939,10 @@ function drawForm() {
   byId("onlyModFld").hidden = !!pageState.plain;
   byId("onlyU").innerHTML =
     '<option value="">Any, whichever is best<\/option>' +
-    BAN_MODS.map((u) => \`<option value="\${escapeHtml(u)}">Only \${escapeHtml(u)}<\/option>\`).join("");
+    ONLY_MODS.map((u) => \`<option value="\${escapeHtml(u)}">Only \${escapeHtml(u)}<\/option>\`).join("");
   byId("onlyU").value = onlyMod();
-  byId("banModFld").hidden = !!pageState.plain || !!onlyMod();
+  byId("treFld").hidden = byId("banModFld").hidden = !!pageState.plain || !!onlyMod();
+  byId("treOn").checked = !!pageState.treasured;
   byId("banU").innerHTML = BAN_MODS.map(
     (u) =>
       \`<button type="button" class="chip" data-banmod="\${escapeHtml(u)}" aria-pressed="\${banU.includes(u)}">\${banU.includes(u) ? "✕ " : ""}\${escapeHtml(u)}<\/button>\`,
@@ -30570,6 +30577,11 @@ byId("kg").addEventListener("change", () => {
 });
 byId("allNoCons").addEventListener("change", () => {
   pageState.allNoCons = byId("allNoCons").checked;
+  save();
+  drawForm();
+});
+byId("treOn").addEventListener("change", () => {
+  pageState.treasured = byId("treOn").checked;
   save();
   drawForm();
 });
@@ -31730,6 +31742,7 @@ function assumeHTML() {
     "New pieces at " + rollTxt(),
   );
   if (bannedStats().length) out.push("Nothing that gives " + bannedStats().join(" or "));
+  if (pageState.treasured && !onlyMod() && !pageState.plain) out.push("Museum minerals can be Treasured, which only comes from chests");
   if (bannedMods().length && !pageState.plain)
     out.push(onlyMod() ? "Only " + onlyMod() + " in the museum" : "No " + bannedMods().join(" or ") + " in the museum");
   if (pageState.plain) out.push("No mutations on equipment and no modifiers on museum minerals");
@@ -56525,6 +56538,7 @@ document.addEventListener("click", (e) => {
 //   plainMus                   museum minerals without modifiers
 //   tidyMods                   how much of the goal's score may go to have fewer different museum modifiers
 //   modOk(u) -> bool           a museum modifier may be used
+//   treasured                  true: Treasured may be used on every mineral that can have it
 //   skip {item,en,min,mod}     never used: items, enchants, minerals, and one modifier on one mineral ("Key of Life|Perfect")
 //   useful, musUseful          stats worth spending a slot on
 //   goalOnly                   parts that only add stats the goal doesn't use become "Any"
@@ -57185,7 +57199,8 @@ document.addEventListener("click", (e) => {
       };
       // Treasured and Entombed only come from chests and the Tomb, never from panning, so they're left out, except on a mineral
       // already in your museum with one, or that comes with nothing else (Feather of Ma'at)
-      const chestMod = (u) => u === "Treasured" || u === "Entombed";
+      // (c.treasured: Treasured counts like any other modifier)
+      const chestMod = (u) => (u === "Treasured" && !c.treasured) || u === "Entombed";
       const shown = new Set(
         Object.values(musBoard(setup) || {})
           .flat()
@@ -72856,7 +72871,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1068<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1069<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -74902,7 +74917,7 @@ document.addEventListener("click", async (e) => {
   // words people use for what they want to do, so a goal finds the right tool
   const KEYWORDS = {
     bestbuild:
-      "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band only cosmic ban lunar never use modifier luck cap 25k 50k 100k exotics farming exotic pharaoh's tomb veins",
+      "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band only cosmic ban lunar never use modifier treasured museum chests luck cap 25k 50k 100k exotics farming exotic pharaoh's tomb veins",
     calc: "stats stat panel total my stats luck capacity strength speed calculate what to upgrade next suggestions improve",
     moneymaker: "money maker make money best money build farming selling sell boost cash rich",
     rpm: "rolls per minute pans per minute digs shakes speed how fast time",
