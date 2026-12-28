@@ -19949,6 +19949,7 @@
     /* two rings side by side: long names wrap instead of being cut off */
     :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk b { white-space:normal; overflow:visible; overflow-wrap:break-word; line-height:1.25; }
     :root[data-tool="planner"] .bar .pt-acts,
+    :root[data-tool="bestbuild"] .acts .pt-acts,
     :root[data-tool="museumguess"] .acts .pt-acts { justify-content:flex-start; margin-left:0; }
     :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk { gap:8px; padding:8px; }
     :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk .ic { width:32px; height:32px; }
@@ -27939,6 +27940,7 @@ histCommit();
       <label class="ck adv" id="capFld" title="A luck cap only helps minerals that aren't the rarest in their zone. Counts a cap as 56% of its number, like Best luck cap."><input type="checkbox" id="useCap"> Allow a luck cap<\/label>
     <\/div>
     <p class="hint" id="musKg"><\/p>
+    <div class="fld" id="lcFld" hidden><span class="lab">Your luck cap<\/span><div class="chips" id="lcap" role="group" aria-label="Your luck cap"><\/div><\/div>
     <div class="drrow" id="drRow" hidden>
       <div class="chips" id="drMode" role="group" aria-label="Loadout"><\/div>
       <label class="fld" id="drLuckFld"><span class="lab">Luck to reach<\/span><input type="number" id="drLuck" min="1" step="5000"><small class="hint">50,000 to 100,000 is usual. Past this, everything goes into Dig Strength and Capacity.<\/small><\/label>
@@ -28037,6 +28039,7 @@ let pageState = {
   bestZone: true,
   drMode: "capped",
   drLuck: 75000,
+  capLuck: 50000,
   dr: [
     { n: "", c: 1 },
     { n: "", c: 1 },
@@ -28124,6 +28127,16 @@ const GOALS = [
     "onetap",
     "One-tap luck efficiency",
     "Most finds per minute of your target mineral (or of rare minerals, with no target) while every pan still fills in one dig. Luck sets each mineral's chance, capacity how many a pan holds, and pan time counts every dig and shake.",
+  ],
+  [
+    "luckcap",
+    "Luck cap",
+    "For playing with a luck cap. It gets your luck to the cap and puts everything else into minerals per minute, because luck past the cap does nothing. The luck from a Candy Cane Trinket, Senet Die or Nomad's Compass isn't counted: you don't have it on every pan.",
+  ],
+  [
+    "exotics",
+    "Exotics farming",
+    "The best chance of an Exotic from each pan: Luck and Capacity come first and speed counts a little, so each pan is better but takes longer than with One-tap luck efficiency.",
   ],
   [
     "money",
@@ -28218,6 +28231,8 @@ const GOAL_STATS = {
   persell: ["Size Boost", "Modifier Boost", "Sell Boost", "Luck", "Capacity", "Inventory Size"],
   dredge: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tomb: ["Luck", "Capacity"],
+  luckcap: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
+  exotics: ["Luck", "Capacity", "Dig Strength", "Dig Speed", "Shake Strength", "Shake Speed"],
   tombhy: ["Modifier Boost", "Size Boost", "Luck", "Capacity"],
   geode: ["Luck", "Size Boost"],
   walk: ["Walk Speed"],
@@ -28302,7 +28317,9 @@ const usefulOf = () =>
       ];
 
 // ---- drop model (same as Luck odds / Best luck cap) ----
-const targetMineral = () => MINS.find((m) => m.n === pageState.min) || null;
+// (a luck cap build is for everything you pan, so it has no target)
+const targetMineral = () =>
+  (pageState.goal !== "luckcap" && MINS.find((m) => m.n === pageState.min)) || null;
 function zoneInfo() {
   const farm = farmZone(),
     m = targetMineral(),
@@ -28336,7 +28353,7 @@ function zoneInfo() {
     return { z: auto, note: "" };
   return {
     z: auto,
-    note: farm
+    note: farm || tombGoal()
       ? ""
       : auto
         ? \`You didn't pick a zone to farm, so this uses \${auto}.\`
@@ -28392,6 +28409,17 @@ function bestZones() {
 // by hand or auto-pan: read from your profile when a score is set up, not for every build it looks at
 let AUTO = null;
 const autoPan = () => (AUTO === null ? (AUTO = progress().play === "auto") : AUTO);
+const LUCK_CAPS = [25000, 50000, 100000];
+if (!LUCK_CAPS.includes(pageState.capLuck)) pageState.capLuck = 50000;
+// the luck every pan has, for a luck cap: without what the Candy Cane Trinket gives every other pan, at the Senet Die's worst roll,
+// and without a stacked Nomad's Compass
+const steadyLuck = (t, st) => {
+  const k = st && st.trinket;
+  return (
+    effectiveLuck(t, st) /
+    (k === "Candy Cane Trinket" ? 1.1 : k === "Senet Die" ? 1.33 / 0.5 : k === "Nomad's Compass" && pageState.nomad && !st.nomadOff ? 1.9 : 1)
+  );
+};
 const effectiveLuck = (t, st) => Math.max(1, t.Luck * (autoPan() && st.shEn !== "Mastered" ? 2 / 3 : 1));
 // a rate per minute, readable when it's small: "1 every 2 h"
 const formatRate = (v) => {
@@ -28765,7 +28793,32 @@ function goalFns(raw) {
     v >= 10 ? formatNumber(v, 0) : v >= 0.01 ? formatNumber(v, 2) : v > 0 ? "Under 0.01" : "0";
   // a vein's pans are what counts; among builds that get about the same from one, the faster build
   const veinSpeed = (v, t) => v + 0.05 * safeLog(perMin(t));
+  // the most from each vein in the tomb, or from each pan anywhere else
+  const perVein = ef
+    ? {
+        val: (t, st) => 1 - Math.pow(1 - each(effectiveLuck(t, st)).p, PI(t, st) * pansOf(st)),
+        lab: \`\${m.n} chance per \${TOMB ? "vein" : "pan"}\`,
+        fmt: (v) =>
+          v >= 0.01 ? formatNumber(v * 100, 1) + "%" : "1 in " + formatNumber(1 / Math.max(1e-12, v), 0),
+        tune: veinSpeed,
+      }
+    : {
+        val: (t, st) => effectiveLuck(t, st) * PI(t, st) * pansOf(st),
+        lab: TOMB ? "Rare finds per vein" : "Rare finds score per pan",
+        fmt: (v) => formatNumber(v, 0),
+        tune: veinSpeed,
+      };
+  // luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
+  const cappedAt = (cap, luck) => ({
+    val: (t, st) => Math.pow(Math.min(1, luck(t, st) / Math.max(1, cap)), 6) * PI(t, st) * perMin(t),
+    lab: \`Minerals per minute at \${formatNumber(cap, 0)} luck\`,
+    fmt: (v) => (v < 1 ? "-" : formatNumber(v, 1)),
+  });
   const F = {
+    luckcap: cappedAt(pageState.capLuck, steadyLuck),
+    // per pan, but a pan can't take forever: half the speed has to be worth about 20% more
+    exotics: { ...perVein, tune: (v, t) => v + 0.3 * safeLog(perMin(t)) },
+    tomb: perVein,
     shards: {
       val: (t, st) => perMin(t) * (1 + shardFind(st) / 100),
       lab: "Pans per minute × Shard Find",
@@ -28783,7 +28836,6 @@ function goalFns(raw) {
           lab: "Rare finds score per minute",
           fmt: (v) => formatNumber(v, 0),
         },
-    // capped: luck up to the target counts a lot, past it nothing, so the rest goes into minerals per pan and pan speed
     dredge: DRM.length
       ? {
           val: (t, st) => 1 / drMin(t, st),
@@ -28792,29 +28844,8 @@ function goalFns(raw) {
           time: true,
         }
       : pageState.drMode === "capped"
-        ? {
-            val: (t, st) =>
-              Math.pow(Math.min(1, effectiveLuck(t, st) / Math.max(1, +pageState.drLuck || 75000)), 6) *
-              PI(t, st) *
-              perMin(t),
-            lab: \`Minerals per minute at \${formatNumber(+pageState.drLuck || 75000, 0)} luck\`,
-            fmt: (v) => formatNumber(v, 1),
-          }
+        ? cappedAt(+pageState.drLuck || 75000, effectiveLuck)
         : { val: rarePM, lab: "Rare finds score per minute", fmt: (v) => formatNumber(v, 0) },
-    tomb: ef
-      ? {
-          val: (t, st) => 1 - Math.pow(1 - each(effectiveLuck(t, st)).p, PI(t, st) * pansOf(st)),
-          lab: \`\${m.n} chance per \${TOMB ? "vein" : "pan"}\`,
-          fmt: (v) =>
-            v >= 0.01 ? formatNumber(v * 100, 1) + "%" : "1 in " + formatNumber(1 / Math.max(1e-12, v), 0),
-          tune: veinSpeed,
-        }
-      : {
-          val: (t, st) => effectiveLuck(t, st) * PI(t, st) * pansOf(st),
-          lab: "Rare finds per vein",
-          fmt: (v) => formatNumber(v, 0),
-          tune: veinSpeed,
-        },
     treasure: {
       val: (t, st) => digsOf(t) * mapsPerDig(t) * treasureMapMult(st) * perMin(t),
       lab: "Treasure chests per minute",
@@ -29603,8 +29634,8 @@ function fullSearchConfig(kind, scn) {
     curShovel: !owned && pageState.budget !== "all" && countWorn() && setupState ? setupState.shovel : "",
     // the shard score is stretched for the search (shardTune), so its random steps are too
     ...(pageState.goal === "shards" ? { t0: 0.4, t1: 0.004, t2: 0.16 } : {}),
-    // dredge: very different builds come out nearly the same, so each search takes longer
-    ...(pageState.goal === "dredge" ? { n: 80000 } : {}),
+    // dredge and luck cap: very different builds come out nearly the same, so each search takes longer
+    ...(pageState.goal === "dredge" || pageState.goal === "luckcap" ? { n: 80000 } : {}),
     // luck only breaks ties for walk speed, so it doesn't keep a part
     ...(pageState.goal === "walk" ? { anyTol: 3e-4 } : {}),
   };
@@ -29640,6 +29671,7 @@ const SIMPLE_GOALS = [
     "Hunt treasure",
     "The most treasure chests per minute from maps you dig up.",
   ],
+  ["tomb", "Farm the tomb", "The most rare finds from each vein in the Pharaoh's Tomb. Speed and totems don't count in there."],
   ["hybrid", "Fill my museum", "Heavy, rare finds with good modifiers, for strong museum displays."],
   ["sell", "Sell for more", "The highest Sell Boost. Put it on just before you sell, then switch back."],
 ];
@@ -29696,11 +29728,17 @@ function drawForm() {
     pageState.goal === "sell" ||
     pageState.goal === "custom" ||
     pageState.goal === "dredge" ||
+    pageState.goal === "luckcap" ||
     pageState.goal === "shards" ||
     pageState.goal === "treasure" ||
     pageState.goal === "geode" ||
     pageState.goal === "walk";
   byId("drRow").hidden = pageState.goal !== "dredge";
+  byId("lcFld").hidden = pageState.goal !== "luckcap";
+  byId("lcap").innerHTML = LUCK_CAPS.map(
+    (n) =>
+      \`<button type="button" class="chip" data-lcap="\${n}" aria-pressed="\${pageState.capLuck === n}">\${formatNumber(n, 0)}<\/button>\`,
+  ).join("");
   byId("drMode").innerHTML = [
     ["capped", "Capped luck loadout"],
     ["uncapped", "Uncapped loadout"],
@@ -29731,7 +29769,7 @@ function drawForm() {
   });
   byId("bzFld").hidden = !(pageState.goal === "money" || pageState.goal === "persell");
   byId("bestZone").checked = pageState.bestZone !== false;
-  byId("capFld").hidden = !["onetap", "items", "size", "tomb", "tombhy", "modifier"].includes(pageState.goal);
+  byId("capFld").hidden = !["onetap", "exotics", "items", "size", "tomb", "tombhy", "modifier"].includes(pageState.goal);
   byId("modFld").hidden = pageState.goal !== "modifier";
   byId("mod").innerHTML = HUNT_MODIFIERS.map(
     ([k, l]) => \`<option value="\${k}"\${pageState.mod === k ? " selected" : ""}>\${l}<\/option>\`,
@@ -29759,7 +29797,7 @@ function drawForm() {
   const fz = farmZone(),
     az = (!fz && zoneInfo().z) || autoZone();
   byId("farm").innerHTML =
-    \`<option value="">Pick for me\${az && !(pageState.goal === "money" || pageState.goal === "persell") ? \` (\${escapeHtml(az)})\` : ""}<\/option>\` +
+    \`<option value="">Pick for me\${az && !(pageState.goal === "money" || pageState.goal === "persell" || tombGoal()) ? \` (\${escapeHtml(az)})\` : ""}<\/option>\` +
     ptAreas()
       .concat("Limited time")
       .map((a) => {
@@ -30077,6 +30115,8 @@ const PRESET_WEIGHTS = {
   shards: { "Dig Speed": 5, "Shake Speed": 4, "Shake Strength": 2, "Dig Strength": 2 },
   modifier: { "Modifier Boost": 5 },
   dredge: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
+  luckcap: { "Minerals per minute": 3, Luck: 1, Capacity: 1, "Dig Strength": 1 },
+  exotics: { Luck: 1, Capacity: 0.6 },
   tomb: { Luck: 1, Capacity: 0.6 },
   tombhy: { "Modifier Boost": 5, "Size Boost": 2.5, Luck: 3.5, Capacity: 2 },
   geode: { Luck: 5, "Size Boost": 5 },
@@ -30108,6 +30148,8 @@ async function formulaWeights() {
     (zoneInfo().z || "") +
     "|" +
     pageState.drMode +
+    "|" +
+    pageState.capLuck +
     "|" +
     pageState.bestZone +
     "|" +
@@ -30233,6 +30275,13 @@ makeAutocomplete({
 });
 // Dredge Master: which loadout, and the luck to reach
 document.addEventListener("click", (e) => {
+  const lc = e.target.closest("[data-lcap]");
+  if (lc) {
+    pageState.capLuck = +lc.dataset.lcap;
+    save();
+    drawForm();
+    return;
+  }
   const b = e.target.closest("[data-drm]");
   if (b) {
     pageState.drMode = b.dataset.drm;
@@ -31390,6 +31439,11 @@ function showResult() {
     return \`<p class="easy">\${hunt}\${gain}\${(pageState.goal === "custom" && usefulOf().length ? usefulOf().slice(0, 3) : [...new Set((pageState.goal === "shards" ? ["Dig Speed", "Shake Speed"] : pageState.goal === "treasure" ? ["Dig Speed", "Capacity", "Toughness"] : pageState.goal === "geode" ? ["Luck", "Size Boost"] : pageState.goal === "walk" ? ["Walk Speed"] : pageState.goal === "sell" ? ["Sell Boost"] : pageState.goal === "size" ? ["Size Boost", "Capacity"] : pageState.goal === "modifier" && !enchantHunt() ? ["Modifier Boost", "Luck"] : ["hybrid", "hybmod", "tombhy"].includes(pageState.goal) ? ["Modifier Boost", "Size Boost", "Luck"] : ["Luck", "Capacity"]).concat(leanStats()))].slice(0, 4)).map((k) => \`\${k} \${formatStatValue(k, t[k])}\`).join(", ")}, \${digsTxt(b.digs)} dig\${digsTxt(b.digs) === "1" ? "" : "s"} and \${b.shakes} shake\${b.shakes === 1 ? "" : "s"} per pan.<\/p>\`;
   };
   const R = L.sel === "up" ? L.U : L.O;
+  if (pageState.goal === "luckcap") {
+    const l = steadyLuck(A.evalBuild(sel, currentConfig()), sel);
+    if (l < pageState.capLuck * 0.995)
+      notes.push(\`This build only gets to \${formatNumber(l, 0)} luck, so it can't reach a \${formatNumber(pageState.capLuck, 0)} cap. Pick a lower one.\`);
+  }
   const head = \`<div class="advhead">\${L.sel === "up" && pageState.budget === "all" ? "" : \`<h2>\${L.sel === "up" ? (pageState.budget === "few" ? "Your build with a few upgrades" : "Your build: " + escapeHtml(upTo().replace(/^U/, "u"))) : "Your best build with what you own"}<\/h2>\`}<div class="acts"><button type="button" class="btn" data-shot="sel">Save as image<\/button><button type="button" class="btn" id="copyTxt">Copy as text<\/button><button type="button" class="btn" data-shotpick aria-controls="shotPick" aria-expanded="\${shotPickOpen}">Choose stats<\/button>\${ptSkipModeBtn()}\${pageState.simple ? "" : \`<button type="button" class="btn" data-towhy>Why this build ↓<\/button>\`}<\/div><\/div>\`;
   byId("res").innerHTML =
     \`\${head}<label class="fld bname"><span class="lab">Build name (optional)<\/span><input type="text" id="bName" maxlength="60" autocomplete="off" placeholder="\${escapeHtml(L.shot.title)}" value="\${escapeHtml(ownName())}"><\/label>
@@ -31477,7 +31531,7 @@ function keyDiff(t, t0, summit, cur) {
   const d1 = digsOf(t),
     k1 = shakesOf(t);
   if (
-    !["tomb", "tombhy", "persell", "geode", "walk"].includes(pageState.goal) &&
+    !["tomb", "tombhy", "exotics", "persell", "geode", "walk"].includes(pageState.goal) &&
     (d1 > digsOf(t0) + 1e-6 || k1 > shakesOf(t0))
   )
     s += \` (takes \${digsTxt(d1)} dig\${d1 === 1 ? "" : "s"} and \${k1} shake\${k1 === 1 ? "" : "s"} per pan)\`;
@@ -31514,6 +31568,8 @@ function checklistHTML(st = curBuild(), c = currentConfig(), shot = false) {
     );
   else if (pageState.perfect && /Rhythmic|Non Euclidean/.test(st.shEn || ""))
     items.push(\`Keep your perfect-dig streak going for \${st.shEn}\`);
+  if (pageState.goal === "luckcap" && steadyLuck(n.t, st) >= pageState.capLuck * 0.995)
+    items.unshift(\`Set your luck cap to \${formatNumber(pageState.capLuck, 0)}\`);
   if (pageState.goal === "shards") {
     items.push("Farm during Meteor Showers: shards drop more often then");
     if (!n.shard)
@@ -31999,6 +32055,7 @@ function shotName(fns) {
     title:
       (g ? g[1] : "Best") +
       (dr ? (pageState.drMode === "capped" ? ", capped" : ", uncapped") : "") +
+      (pageState.goal === "luckcap" ? " " + formatNumber(pageState.capLuck, 0) : "") +
       " build",
     sub,
     pk: pickedSet(),
@@ -32698,6 +32755,7 @@ const pickText = (g) => {
 function picksFor(st, c) {
   const k = JSON.stringify([
     pageState.goal,
+    pageState.capLuck,
     LAST.sel,
     st.pan,
     st.shovel,
@@ -72746,7 +72804,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1066<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1067<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -74792,7 +74850,7 @@ document.addEventListener("click", async (e) => {
   // words people use for what they want to do, so a goal finds the right tool
   const KEYWORDS = {
     bestbuild:
-      "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band",
+      "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band luck cap 25k 50k 100k exotics farming exotic pharaoh's tomb veins",
     calc: "stats stat panel total my stats luck capacity strength speed calculate what to upgrade next suggestions improve",
     moneymaker: "money maker make money best money build farming selling sell boost cash rich",
     rpm: "rolls per minute pans per minute digs shakes speed how fast time",
