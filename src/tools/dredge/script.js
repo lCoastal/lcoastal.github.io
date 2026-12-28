@@ -167,9 +167,15 @@ function shares(loc, L) {
   });
   return (shareCache[k] = out);
 }
-// a zone that only lists one mineral itself (The Void) is covered by its variant
+// places he doesn't count: the tomb veins, event areas and The Void
+const NOT_COUNTED = new Set(["Pharaoh's Tomb", "Limited time"]);
+const isCounted = (z) => {
+  const l = gameData.locs.find((x) => x.n === baseLoc(z));
+  return !!l && !NOT_COUNTED.has(l.rg);
+};
+// a zone that only lists one mineral itself is covered by its variant
 const ZONES = Object.keys(LOCATION_DROPS).filter(
-  (l) => fullList(l).length && (LOCATION_DROPS[l].length > 1 || baseLoc(l) !== l),
+  (l) => isCounted(l) && fullList(l).length && (LOCATION_DROPS[l].length > 1 || baseLoc(l) !== l),
 );
 const MINS = gameData.mins
   .filter((m) => ZONES.some((z) => fullList(z).some((x) => x.m === m)))
@@ -187,7 +193,11 @@ pageState.w = [0, 1, 2].map((i) => {
   const w = (Array.isArray(pageState.w) && pageState.w[i]) || {};
   return Object.assign({ n: "" }, w, { m: findMin(w.m) ? w.m : "" });
 });
-const isVoid = (z) => /Void/.test(z);
+// a mineral that only drops in places he doesn't count
+const onlyElsewhere = (t) => {
+  const m = gameData.mins.find((x) => x.n.toLowerCase() === String(t || "").trim().toLowerCase());
+  return !!m && (m.ch || []).length > 0 && !MINS.includes(m);
+};
 const oneInText = (p) => {
   if (!(p > 0)) return "-";
   const n = 1 / p;
@@ -215,32 +225,28 @@ const pansWords = (x) =>
 // best (zone, cap) for a group of wanted items: the one where the slowest item finishes first
 function bestFor(group, L, per) {
   let best = null;
-  const tryZones = (voidOk) =>
-    ZONES.filter((z) => voidOk || !isVoid(z)).forEach((z) => {
-      const fl = fullList(z);
-      if (!group.every((g) => fl.some((x) => x.m === g.m))) return;
-      const opts = [null, ...CAPS.filter((c) => c < L)];
-      opts.forEach((cap) => {
-        const Le = cap == null ? L : cap * CAP_EFFECT;
-        const sh = shares(z, Le);
-        let worst = 0;
-        const its = group.map((g) => {
-          const e = sh.get(g.m) || 0;
-          const pans = e > 0 ? g.n / (e * per) : Infinity;
-          worst = Math.max(worst, pans);
-          return { g, e, pans };
-        });
-        if (
-          !best ||
-          worst < best.pans * (1 - 1e-9) ||
-          (Math.abs(worst - best.pans) <= best.pans * 1e-9 && cap == null && best.cap != null)
-        )
-          best = { z, cap, pans: worst, its };
+  ZONES.forEach((z) => {
+    const fl = fullList(z);
+    if (!group.every((g) => fl.some((x) => x.m === g.m))) return;
+    const opts = [null, ...CAPS.filter((c) => c < L)];
+    opts.forEach((cap) => {
+      const Le = cap == null ? L : cap * CAP_EFFECT;
+      const sh = shares(z, Le);
+      let worst = 0;
+      const its = group.map((g) => {
+        const e = sh.get(g.m) || 0;
+        const pans = e > 0 ? g.n / (e * per) : Infinity;
+        worst = Math.max(worst, pans);
+        return { g, e, pans };
       });
+      if (
+        !best ||
+        worst < best.pans * (1 - 1e-9) ||
+        (Math.abs(worst - best.pans) <= best.pans * 1e-9 && cap == null && best.cap != null)
+      )
+        best = { z, cap, pans: worst, its };
     });
-  // The Void only when something in the group drops nowhere else
-  const voidOnly = group.some((g) => !ZONES.some((z) => !isVoid(z) && fullList(z).some((x) => x.m === g.m)));
-  tryZones(voidOnly);
+  });
   return best;
 }
 const PARTS = {
@@ -325,7 +331,9 @@ function okText(i) {
   el.className = "ok" + (w.m && !m ? " bad" : "");
   el.innerHTML =
     w.m && !m
-      ? "Not a mineral with known drop rates"
+      ? onlyElsewhere(w.m)
+        ? "Only drops in the tomb, event areas or The Void"
+        : "Not a mineral with known drop rates"
       : m
         ? `<span class="rr" style="--rc:${rarityColor(m.r)}">${m.r}</span>`
         : "";
@@ -335,7 +343,7 @@ function stopHTML(s, k, many) {
     s.cap == null
       ? `<span class="cap none">No cap</span>`
       : `<span class="cap">Luck cap ${formatNumber(s.cap, 0)}</span>`;
-  return `<div class="stop"><div class="sh"><span>${many ? `<span class="num">${k + 1}</span>` : ""}<b><span class="lk" data-location="${escapeHtml(baseLoc(s.z))}">${escapeHtml(s.z)}</span></b>${isVoid(s.z) ? ' <span class="hint">(loot pool changes)</span>' : ""}</span>${capH}</div>
+  return `<div class="stop"><div class="sh"><span>${many ? `<span class="num">${k + 1}</span>` : ""}<b><span class="lk" data-location="${escapeHtml(baseLoc(s.z))}">${escapeHtml(s.z)}</span></b></span>${capH}</div>
   <div class="items">${s.its.map((x) => `<div class="item"><span class="mn mlink" data-mineral="${escapeHtml(x.g.m.n)}" title="Open ${escapeHtml(x.g.m.n)}">${x.g.m.ic ? `<img src="${x.g.m.ic}" alt="">` : ""}<span><b>${formatNumber(x.g.n, 0)}× ${escapeHtml(x.g.m.n)}</b>${enchTag(x.g.m.r)}</span></span><span class="v">${x.pans < 1 ? "" : "~"}${pansWords(x.pans)}</span><span class="sub">${oneInText(x.e)} per mineral${hoursFor(x.pans) ? ", about " + hoursFor(x.pans) : ""}</span></div>`).join("")}</div>
   <p class="alt">This stop takes ${s.pans < 1 ? "" : "about "}<b>${pansWords(s.pans)}</b>${hoursFor(s.pans) ? ` (${hoursFor(s.pans)})` : ""}, set by its slowest item.</p></div>`;
 }
