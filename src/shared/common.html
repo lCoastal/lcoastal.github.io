@@ -1142,6 +1142,18 @@ document.addEventListener("keydown", (e) => {
     window.parent.ptOpen("equip", c.dataset.equip);
   } catch (err) {}
 });
+// one button shows or hides every Skip button on the page, so a build isn't full of them
+const ptSkipModeText = () => (document.documentElement.classList.contains("pt-skipmode") ? "Done skipping" : "Skip things");
+const ptSkipModeBtn = () =>
+  `<button type="button" class="btn" data-skipmode data-noexport aria-pressed="${document.documentElement.classList.contains("pt-skipmode")}" title="Show Skip buttons, for things you can't get">${ptSkipModeText()}</button>`;
+document.addEventListener("click", (e) => {
+  if (!e.target.closest || !e.target.closest("[data-skipmode]")) return;
+  const on = document.documentElement.classList.toggle("pt-skipmode");
+  document.querySelectorAll("[data-skipmode]").forEach((b) => {
+    b.textContent = ptSkipModeText();
+    b.setAttribute("aria-pressed", String(on));
+  });
+});
 // "Skip" on a build card: for parts you can't get; the tool reruns without them (o.skip)
 const ptSkipBtn = (kind, n) =>
   `<button type="button" class="bkskip" data-bskip="${escapeHtml(kind + "|" + n)}" title="Can't get ${escapeHtml(n)}? Skip it and find the next best build">Skip</button>`;

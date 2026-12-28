@@ -205,13 +205,19 @@
     if (!isFinite(v)) return "∞";
     const a = Math.abs(v);
     const U = [
+      [1e33, "Dc"],
+      [1e30, "No"],
+      [1e27, "Oc"],
+      [1e24, "Sp"],
+      [1e21, "Sx"],
+      [1e18, "Qi"],
       [1e15, "Qa"],
       [1e12, "T"],
       [1e9, "B"],
       [1e6, "M"],
       [1e3, "K"],
     ];
-    if (a >= 1e18) return v.toExponential(1).replace("e+", "e");
+    if (a >= 1e36) return v.toExponential(1).replace("e+", "e");
     for (const [u, l] of U) if (a >= u) return formatNumber(v / u, a / u < 10 ? 2 : a / u < 100 ? 1 : 0) + l;
     return formatNumber(v, 0);
   };

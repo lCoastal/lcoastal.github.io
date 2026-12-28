@@ -685,6 +685,7 @@ function ptColorize() {
     if (!v || v.length < 3 || !/[A-Z]/.test(v)) return;
     var p = t.parentElement;
     if (!p || p.closest(SKIP)) return;
+    var inTitle = !!p.closest("h1,h2,h3");
     re.lastIndex = 0;
     var m,
       last = 0,
@@ -705,6 +706,8 @@ function ptColorize() {
         )
       )
         continue;
+      // a title stays one colour
+      if (inTitle && ST[name]) continue;
       frag = frag || document.createDocumentFragment();
       frag.appendChild(document.createTextNode(v.slice(last, start)));
       var sp = document.createElement("span");

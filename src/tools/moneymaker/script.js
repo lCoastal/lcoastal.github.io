@@ -514,16 +514,16 @@ function show() {
     ${
       L.one
         ? `<div class="tw"><table class="mmt"><thead><tr><th></th><th>Build</th></tr></thead><tbody>${K.map((k) => `<tr><th>${escapeHtml(k)}</th><td>${formatStatValue(k, tF[k])}</td></tr>`).join("")}</tbody></table></div>
-    <h2>Your build</h2>
+    <div class="bhead"><h2>Your build</h2>${ptSkipModeBtn()}</div>
     <p class="hint">Farms and sells with the same gear, for auto-sell.</p>
     ${ptBuildCards(L.F, L.cw, { skip: true, rings: L.cF.ringSlots })}
     <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button>${musBtns("F")}</div>`
         : `<p class="hint">Swapping to the selling build before you sell takes Sell Boost from ${formatNumber(tF["Sell Boost"], 0)}% to ${formatNumber(tS["Sell Boost"], 0)}%, ${sellF > 0 ? "×" + formatNumber(sellS / sellF, 2) : ""} on every sale.</p>
     <div class="tw"><table class="mmt"><thead><tr><th></th><th>Farming build</th><th>Selling build</th></tr></thead><tbody>${K.map((k) => `<tr><th>${escapeHtml(k)}</th><td>${formatStatValue(k, tF[k])}</td><td>${formatStatValue(k, tS[k])}</td></tr>`).join("")}</tbody></table></div>
-    <h2>Farming build</h2>
+    <div class="bhead"><h2>Farming build</h2>${ptSkipModeBtn()}</div>
     ${ptBuildCards(L.F, L.cw, { skip: true, rings: L.cF.ringSlots })}
     <div class="acts"><button type="button" class="btn pri" data-use="F">Load into My setup</button><button type="button" class="btn" data-sheet="F">Save as build sheet</button>${musBtns("F")}</div>
-    <h2>Selling build</h2>
+    <div class="bhead"><h2>Selling build</h2>${ptSkipModeBtn()}</div>
     <p class="hint">Only Sell Boost counts here. Swap it in just before you sell, museum included.</p>
     ${ptBuildCards(L.SL, L.cw, { skip: true, rings: L.cS.ringSlots, stats: ["Sell Boost"] })}
     <div class="acts"><button type="button" class="btn pri" data-use="S">Load into My setup</button><button type="button" class="btn" data-sheet="S">Save as build sheet</button>${musBtns("S")}</div>`

@@ -475,15 +475,14 @@ function openLocation(name) {
   const ms = minsAt(l.n);
   const counts = ORDER.map((r) => [r, ms.filter((x) => x.m.r === r).length]).filter((x) => x[1]);
   document.getElementById("detail").innerHTML = `<section class="card">
-    <div class="dh"><div><small>${escapeHtml(l.rg)}</small><h2>${escapeHtml(l.n)}</h2></div>
-      <div class="tough" title="Shovel toughness needed to dig here"><b>${l.t === "None" ? "-" : escapeHtml(l.t)}</b><span>${l.t === "None" ? "No requirement" : "Toughness"}</span></div></div>
+    <div class="dh"><div><small>${escapeHtml(l.rg)}</small><h2>${escapeHtml(l.n)}</h2></div></div>
     ${l.d ? `<p class="desc">${escapeHtml(l.d)}</p>` : ""}
     ${reqHtml(l)}
     <dl class="facts">
       <dt>NPCs</dt><dd>${escapeHtml(l.npc)}</dd>
       <dt>Minerals</dt><dd>${ms.length} in total${counts.length ? ", " + counts.map(([r, n]) => `<span style="color:${rarityColor(r)};font-weight:600">${n} ${r}</span>`).join(", ") : ""}</dd>
     </dl></section>
-  <section class="card"><div class="mh"><h3>Minerals found here</h3><span>Ctrl+click a mineral to open its page</span></div>
+  <section class="card"><div class="mh"><h3>Minerals found here</h3><span class="ctrlhint">Ctrl+click a mineral to open its page</span></div>
     ${ms.length ? `<div class="tiles">${ms.map(({ m }) => `<div class="tile" style="--rc:${rarityColor(m.r)}" data-mineral="${escapeHtml(m.n)}" title="${escapeHtml(m.n)}"><div class="ic">${m.ic ? `<img src="${m.ic}" alt="" width="36" height="36" loading="lazy">` : ""}</div><div class="t"><b>${escapeHtml(m.n)}</b><span>${escapeHtml(m.r)}</span></div></div>`).join("")}</div>` : '<p class="hint">No minerals are listed for this location.</p>'}</section>${chestHtml(l)}`;
 }
 // the treasure chests that take their minerals from this digsite

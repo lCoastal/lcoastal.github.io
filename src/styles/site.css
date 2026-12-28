@@ -5352,6 +5352,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 }
 :where(:root[data-tool="loadcompare"]) .setups :is(select,input) {
   width:100%;
+  box-sizing:border-box;
   min-width:0;
 }
 :where(:root[data-tool="loadcompare"]) .ring-choice {
@@ -11844,9 +11845,21 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 /* ==== Tool: dredge ================================================
     */
 
-:where(:root[data-tool="dredge"]) #trav:disabled {
-  opacity:.45;
-  cursor:not-allowed;
+:where(:root[data-tool="dredge"]) .dopts {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 18px;
+  align-items:center;
+  margin-top:12px;
+  font-size:13px;
+}
+:where(:root[data-tool="dredge"]) .dopts .ck {
+  display:inline-flex;
+  gap:6px;
+  align-items:center;
+}
+:where(:root[data-tool="dredge"]) .dopts .hint {
+  margin:0;
 }
 :where(:root[data-tool="dredge"]) .want {
   display:flex;
@@ -13339,6 +13352,10 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   gap:14px;
   align-items:start;
 }
+:where(:root[data-tool="museumguess"]) .card > .ac {
+  flex:none;
+  width:100%;
+}
 :where(:root[data-tool="museumguess"]) .side {
   display:flex;
   flex-direction:column;
@@ -14810,7 +14827,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   width:22%;
 }
 :where(:root[data-tool="equipment"]) table.eq col.c-pr {
-  width:132px;
+  width:156px;
 }
 :where(:root[data-tool="equipment"]) table.eq col.c-t {
   width:122px;
@@ -15061,8 +15078,7 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   text-align:center;
   font-family:var(--f-mono);
   font-size:12px;
-  white-space:normal;
-  overflow-wrap:anywhere;
+  white-space:nowrap;
 }
 
 :where(:root[data-tool="equipment"]) td.t {
@@ -19887,4 +19903,35 @@ html:where([data-tool]):has(.picker:not([hidden])) {
   :root[data-tool="buildcmp"] button:is(.x,.sm),
   :root[data-tool="checklist"] #clear,
   :root[data-tool="calc"] :is(#musCopy,#runePage) { min-width:32px; min-height:32px; }
+}
+
+/* the picked button of a switch: dark text on the light accent, also where buttons take the page's text colour */
+[data-tool] .seg button[aria-pressed="true"] { color:var(--bg); }
+
+/* Skip buttons on a build only show after pressing "Skip things" */
+[data-tool]:not(.pt-skipmode) .bkskip { display:none; }
+[data-tool] .bhead { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; justify-content:space-between; }
+[data-tool] .bhead h2 { margin:0; }
+[data-tool].pt-skipmode [data-skipmode] { border-color:var(--accent); }
+/* the rune's place wraps next to its Skip button */
+[data-tool].pt-skipmode .bk.boost .lab { padding-right:40px; }
+[data-tool].pt-skipmode .bk.boost:has(.bkunown) .lab { padding-right:76px; }
+
+:where(:root[data-tool="planner"]) .bar > .btn { font-size:13px; }
+@media (max-width:760px) {
+  /* two rings side by side: long names wrap instead of being cut off */
+  :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk b { white-space:normal; overflow:visible; overflow-wrap:break-word; line-height:1.25; }
+  :root[data-tool="planner"] .bar .pt-acts,
+  :root[data-tool="museumguess"] .acts .pt-acts { justify-content:flex-start; margin-left:0; }
+  :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk { gap:8px; padding:8px; }
+  :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk .ic { width:32px; height:32px; }
+  :root[data-tool]:is([data-tool="bestbuild"],[data-tool="moneymaker"]) .rings .bk .ic img { max-width:30px; max-height:30px; }
+  :root[data-tool="planner"] .saveform { flex:1 0 100%; max-width:none; }
+}
+@media (max-width:520px) {
+  :root[data-tool="reforge"] table.t th { white-space:normal; font-family:var(--f-body); vertical-align:bottom; }
+}
+/* no Ctrl key on a touch screen */
+@media (hover:none) and (pointer:coarse) {
+  :root[data-tool="locations"] .ctrlhint { display:none; }
 }

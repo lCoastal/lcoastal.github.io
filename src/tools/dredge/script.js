@@ -357,7 +357,7 @@ function render() {
   byId("pph").value = pageState.pph;
   byId("trav").value = pageState.trav;
   byId("walkOn").checked = !!pageState.walk;
-  byId("trav").disabled = !pageState.walk;
+  byId("travFld").hidden = !pageState.walk;
   const r = plan();
   if (!r) {
     byId("plan").innerHTML = '<p class="empty">Type in at least one mineral and how many.</p>';

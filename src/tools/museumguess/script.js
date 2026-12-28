@@ -592,11 +592,11 @@ function draw() {
   let h = "";
   if (n === 1 && RES.done)
     h += B.free
-      ? `<p><b>Only these minerals fit.</b> ${splitText()} If one of them is wrong, press Skip next to it.</p>`
+      ? `<p><b>Only these minerals fit.</b> ${splitText()} If one of them is wrong, press <b>Skip things</b> and skip it.</p>`
       : "<p><b>Only this museum fits.</b></p>";
   else {
     const sure = RES.always.flatMap((r) => r.map((x) => some(x.n, x.a)));
-    h += `<p><b>${RES.done ? fmtN : "At least " + fmtN} sets of minerals fit.</b> ${n > RES.list.length ? `These are the ${RES.list.length} simplest. ` : "The simplest is first. "}To narrow it down, press Skip on anything that isn't in it, or add a mineral you know is in it.</p>`;
+    h += `<p><b>${RES.done ? fmtN : "At least " + fmtN} sets of minerals fit.</b> ${n > RES.list.length ? `These are the ${RES.list.length} simplest. ` : "The simplest is first. "}To narrow it down, press <b>Skip things</b> and skip what isn't in it, or add a mineral you know is in it.</p>`;
     if (sure.length && RES.done) h += `<p class="hint">In all of them: ${escapeHtml(sure.join(", "))}</p>`;
     if (RES.list.length > 1)
       h += `<div class="gpick" role="group" aria-label="Museums that fit">${RES.list.map((_, i) => `<button type="button" class="chip" data-go="${i}" aria-pressed="${i === cur}">${i + 1}</button>`).join("")}</div>`;

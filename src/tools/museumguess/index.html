@@ -22,11 +22,11 @@
       <section class="card"><h2>What you already know <small class="hint">(optional)</small></h2>
         <div id="know" class="gknow"></div>
         <input type="search" id="kAdd" placeholder="Add a mineral" autocomplete="off" aria-label="Add a mineral you know about">
-        <p class="hint">Minerals you know are in it. If the guess has something that isn't, press Skip on it.</p></section>
+        <p class="hint">Minerals you know are in it. If the guess has something that isn't, press Skip things and skip it.</p></section>
     </div>
     <section class="card">
       <div data-lx="l-flex-between-g8-wrap-center"><h2>The museum</h2>
-        <div class="acts"><button type="button" class="btn" id="cpTxt">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button><button type="button" class="btn" id="toPlanner">Open in Museum planner</button></div></div>
+        <div class="acts"><button type="button" class="btn" data-skipmode data-noexport aria-pressed="false" title="Show Skip buttons, for things that aren't in it">Skip things</button><button type="button" class="btn" id="cpTxt">Copy as text</button><button type="button" class="btn" id="toImg">Save as image</button><button type="button" class="btn" id="toPlanner">Open in Museum planner</button></div></div>
       <div id="msg" aria-live="polite"></div>
       <div id="skips"></div>
       <div id="res" data-export></div>
