@@ -19193,23 +19193,16 @@
   :where(:root[data-tool="bestbuild"]) .bchip[data-st="always"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg, #fff); }
   :where(:root[data-tool="bestbuild"]) .bchip[data-st="some"] { border-style: dashed; border-color: var(--accent); color: var(--fg); }
 
-  /* skipped list: a card with one row per type, folded only when hidden */
-  [data-tool] section.skipbar { display: block; margin: 12px 0; }
-  [data-tool] .skipbar .skiph { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
-  [data-tool] .skipbar .skiph h2 { margin: 0 auto 0 0; }
-  [data-tool] .skipbar .skiph small, [data-tool] .skipbar .lab small { color: var(--muted); font-weight: 400; }
-  [data-tool] .skipbar .skipl .hint { margin: 4px 0 0; }
-  [data-tool] .skipbar:not(.open) .skipl { display: none; }
-  [data-tool] .skipbar .skipg { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; align-items: start; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
-  [data-tool] .skipbar .skipg .lab { margin: 0; padding-top: 5px; }
-  [data-tool] .skipbar .skipg .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-  [data-tool] .skipbar .skipg .chip { display: inline-flex; align-items: center; gap: 5px; }
+  /* Skip things: what's skipped, as chips with their picture */
+  :root[data-tool="bestbuild"] #skipCard .ac { flex:none; width:100%; }
+  :root[data-tool="bestbuild"] #skL { margin-top:10px; align-items:center; }
+  :root[data-tool="bestbuild"] #skL .chip { display:inline-flex; align-items:center; gap:5px; }
+  :root[data-tool="bestbuild"] #skL .chip img { width:18px; height:18px; object-fit:contain; }
+  :root[data-tool="bestbuild"] #skTxt { margin:10px 0 0; }
   [data-tool] .eqnotes { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
   [data-tool] .eqnotes .lab { margin: 0 0 2px; }
   [data-tool] .eqnotes ul { margin: 0; padding: 0; list-style: none; }
   [data-tool] .pt-mslot .pt-ml .bkskip { position: static; margin-left: 4px; white-space: nowrap; }
-  [data-tool] .skipbar .skipg .chip img { width: 18px; height: 18px; object-fit: contain; }
-  @media (max-width: 560px) { [data-tool] .skipbar .skipg { grid-template-columns: minmax(0, 1fr); } }
 
   /* Tier list: room for a two-line name's descenders (g, y, p) */
   :where(:root[data-tool="tierlist"]) .it span i { line-height: 1.25; padding-bottom: 1px; }
@@ -19940,6 +19933,13 @@
   [data-tool] .bhead { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; justify-content:space-between; }
   [data-tool] .bhead h2 { margin:0; }
   [data-tool].pt-skipmode [data-skipmode] { border-color:var(--accent); }
+  /* picking what to skip: the whole card can be pressed, what's picked is crossed out, and a bar at the bottom redoes the build */
+  [data-tool].pt-skipmode :is(.bk.eq,.bk.boost,.pt-mslot):has(.bkskip[aria-pressed]) { cursor:pointer; }
+  [data-tool] .bkskip[aria-pressed="true"] { background:#c4453c; border-color:#c4453c; color:#fff; opacity:1; }
+  [data-tool].pt-skipmode :is(.bk.eq,.bk.boost,.pt-mslot):has([data-bskip]:not([data-bskip^="mod|"])[aria-pressed="true"],[data-bunown][aria-pressed="true"]) :is(b,.pt-mls,.ic,img) { opacity:.45; text-decoration:line-through; }
+  [data-tool] #ptSkipPick { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:40; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; box-sizing:border-box; width:max-content; max-width:min(720px,calc(100% - 24px)); padding:10px 14px; border:1px solid var(--accent); border-radius:14px; background:var(--panel); color:var(--fg); box-shadow:0 8px 28px #0008; font-size:14px; }
+  [data-tool] #ptSkipPick .acts { display:flex; gap:8px; margin:0 0 0 auto; }
+  [data-tool].pt-skipmode .wrap { padding-bottom:110px; }
   /* the rune's place wraps next to its Skip button */
   [data-tool].pt-skipmode .bk.boost .lab { padding-right:40px; }
   [data-tool].pt-skipmode .bk.boost:has(.bkunown) .lab { padding-right:76px; }
@@ -20508,6 +20508,7 @@ const STAT_HEX_DARK = {
 const statHex = (n) => STAT_HEX_DARK[statKey(n)] || "#e6e9ec";
 // type-to-search box: o={inp, items:[{n,tag,ic,col,...}], pick(x), cur()->text shown when idle, icon()->picture for the box, free:true keeps what you typed, keep:true keeps the items in the order given,
 // strict:true only takes names in the list: anything else typed is cleared with a note ("pick" also picks a name typed out in full),
+// an item's q is searched instead of its name,
 // off:x=>"why" for an item that can't be picked right now}
 function makeAutocomplete(o) {
   const inp = o.inp,
@@ -20555,7 +20556,7 @@ function makeAutocomplete(o) {
     const qq = !o.free && o.cur && q === o.cur().toLowerCase() ? "" : q;
     const st = (x) => (x.n.toLowerCase().startsWith(qq) ? 1 : 0);
     hits = o.items
-      .filter((x) => x.n.toLowerCase().includes(qq))
+      .filter((x) => (x.q || x.n).toLowerCase().includes(qq))
       .sort(
         (a, b) =>
           st(b) - st(a) || (o.keep ? 0 : (a.tag || "").localeCompare(b.tag || "") || a.n.localeCompare(b.n)),
@@ -21219,7 +21220,6 @@ window.ptSkipSet = () => {
   });
   return o;
 };
-// the bar listing what's skipped, with a way to un-skip one or all
 // ---- your progress and inventory: one profile, edited in My setup and used by the Build advisor ----
 // Each thing is "own", "want", "skip" or "" (not set). Items (gear, equipment, trinkets, runes, potions, relics, totems) keep
 // the shared owned mark (✓ everywhere), and "skip" is the shared skip list, so older tools see the same answers.
@@ -21432,65 +21432,66 @@ const ptSkipKind = (x) => {
   );
   return t ? ["Tools", t] : ["Consumables", "Consumable"];
 };
-const PT_SKIP_GROUPS = ["Tools", "Equipment", "Museum", "Modifiers", "Consumables", "Runes", "Enchants"];
-// the skipped list: open with one row per type, unless you hide it (remembered)
-window.ptSkipBar = () => {
-  const a = ptSkips();
-  if (!a.length) return "";
-  let op = true;
-  try {
-    op = localStorage.getItem("pt-skiphide") !== "1";
-  } catch (e) {}
-  const G = {};
-  a.forEach((x) => {
-    const [g, ic] = ptSkipKind(x);
-    (G[g] = G[g] || []).push([x, ic]);
+// skipping from a build: "Skip things" puts a Skip button on every part. Press everything you can't get, then the build is redone once without all of it
+// ptPend: what's pressed so far, "s:" + a skip ("s:item|Krampus Chains") or "o:" + something you don't have after all
+const ptPend = new Set();
+const ptPendKey = (b) => (b.dataset.bskip ? "s:" + b.dataset.bskip : "o:" + b.dataset.bunown);
+const ptSkipOn = () => document.documentElement.classList.contains("pt-skipmode");
+// "min|Key of Life" reads "Key of Life", and "mod|Key of Life|Perfect" reads "Key of Life: Perfect"
+const ptSkipName = (x) => x.slice(x.indexOf("|") + 1).replace("|", ": ");
+function ptSkipPaint() {
+  const on = ptSkipOn(),
+    pick = !!document.querySelector("[data-bskip],[data-bunown]");
+  document.querySelectorAll("[data-skipmode]").forEach((b) => {
+    b.textContent = !on ? "Skip things" : pick ? "Stop skipping" : "Done skipping";
+    b.setAttribute("aria-pressed", String(on));
   });
-  return \`<section class="card skipbar\${op ? " open" : ""}"><div class="skiph"><h2>Skipped <small>\${a.length}<\/small><\/h2><button type="button" class="lnk" data-skiptog aria-expanded="\${op}">\${op ? "Hide" : "Show"}<\/button><button type="button" class="lnk" data-bunskip="*">Reset skips<\/button><\/div><div class="skipl"><p class="hint">These are never used in a build. Click one to use it again.<\/p>\${PT_SKIP_GROUPS.filter(
-    (g) => G[g],
-  )
-    .map(
-      (g) =>
-        \`<div class="skipg"><span class="lab">\${g} <small>\${G[g].length}<\/small><\/span><div class="chips">\${G[
-          g
-        ]
-          .map(([x, ic]) => {
-            // a skipped modifier reads "Key of Life: Perfect"
-            const [n, md] = x.slice(x.indexOf("|") + 1).split("|"),
-              u = ic && ptBkIC(ic, n);
-            return \`<button type="button" class="chip" data-bunskip="\${escapeHtml(x)}" title="Use \${escapeHtml(md ? md + " " + n : n)} again">\${u ? \`<img src="\${u}" alt="">\` : ""}\${escapeHtml(md ? n + ": " + md : n)} ×<\/button>\`;
-          })
-          .join("")}<\/div><\/div>\`,
-    )
-    .join("")}<\/div><\/section>\`;
-};
-document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-skiptog]");
-  if (!t) return;
-  const bar = t.closest(".skipbar"),
-    op = !bar.classList.contains("open");
-  bar.classList.toggle("open", op);
-  t.textContent = op ? "Hide" : "Show";
-  t.setAttribute("aria-expanded", String(op));
-  try {
-    if (op) localStorage.removeItem("pt-skiphide");
-    else localStorage.setItem("pt-skiphide", "1");
-  } catch (err) {}
-});
+  document.querySelectorAll("[data-bskip],[data-bunown]").forEach((b) => b.setAttribute("aria-pressed", String(ptPend.has(ptPendKey(b)))));
+  let bar = document.getElementById("ptSkipPick");
+  if (!on || !pick) {
+    if (bar) bar.remove();
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "ptSkipPick";
+    bar.setAttribute("role", "status");
+    document.body.appendChild(bar);
+  }
+  const L = [...ptPend].map((x) => ptSkipName(x.slice(2)));
+  bar.innerHTML = \`<span>\${L.length ? \`<b>Skip \${escapeHtml(L.join(", "))}<\/b>\` : "Press everything you can't get or don't want"}<\/span><span class="acts"><button type="button" class="btn pri" data-skipgo\${L.length ? "" : " disabled"}>Redo build<\/button><button type="button" class="btn" data-skipoff>Cancel<\/button><\/span>\`;
+}
+function ptSkipEnd() {
+  ptPend.clear();
+  document.documentElement.classList.remove("pt-skipmode");
+  ptSkipPaint();
+}
 document.addEventListener(
   "click",
   (e) => {
-    const b = e.target.closest && e.target.closest("[data-bskip],[data-bunskip]");
+    if (!ptSkipOn() || !e.target.closest || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest("[data-skipoff]")) return ptSkipEnd();
+    if (e.target.closest("[data-skipgo]")) {
+      const of = (k) => [...ptPend].filter((x) => x.startsWith(k)).map((x) => x.slice(2)),
+        add = of("s:"),
+        unown = of("o:");
+      if (add.length) ptSetSkips(ptSkips().concat(add));
+      ptSkipEnd();
+      document.dispatchEvent(new CustomEvent("pt-skips", { detail: { rerun: true, unown } }));
+      return;
+    }
+    // anywhere on a piece, rune, boost or mineral counts as its Skip button
+    let b = e.target.closest("[data-bskip],[data-bunown]");
+    if (!b) {
+      const card = e.target.closest(".bk.eq,.bk.boost,.pt-mslot");
+      b = card && card.querySelector("[data-bskip],[data-bunown]");
+    }
     if (!b) return;
     e.preventDefault();
-    e.stopPropagation();
-    if (b.dataset.bskip) ptSetSkips(ptSkips().concat([b.dataset.bskip]));
-    else ptSetSkips(b.dataset.bunskip === "*" ? [] : ptSkips().filter((x) => x !== b.dataset.bunskip));
-    document.dispatchEvent(
-      new CustomEvent("pt-skips", {
-        detail: { rerun: !!b.dataset.bskip || !!document.querySelector("#res .bk") },
-      }),
-    );
+    e.stopImmediatePropagation();
+    const k = ptPendKey(b);
+    if (!ptPend.delete(k)) ptPend.add(k);
+    ptSkipPaint();
   },
   true,
 );
@@ -21511,26 +21512,24 @@ document.addEventListener("keydown", (e) => {
   } catch (err) {}
 });
 // one button shows or hides every Skip button on the page, so a build isn't full of them
-const ptSkipModeText = () => (document.documentElement.classList.contains("pt-skipmode") ? "Done skipping" : "Skip things");
 const ptSkipModeBtn = () =>
-  \`<button type="button" class="btn" data-skipmode data-noexport aria-pressed="\${document.documentElement.classList.contains("pt-skipmode")}" title="Show Skip buttons, for things you can't get">\${ptSkipModeText()}<\/button>\`;
+  \`<button type="button" class="btn" data-skipmode data-noexport aria-pressed="\${ptSkipOn()}" title="Pick things you can't get, and find the next best build">\${ptSkipOn() ? "Stop skipping" : "Skip things"}<\/button>\`;
 document.addEventListener("click", (e) => {
   if (!e.target.closest || !e.target.closest("[data-skipmode]")) return;
-  const on = document.documentElement.classList.toggle("pt-skipmode");
-  document.querySelectorAll("[data-skipmode]").forEach((b) => {
-    b.textContent = ptSkipModeText();
-    b.setAttribute("aria-pressed", String(on));
-  });
+  if (ptSkipOn()) return ptSkipEnd();
+  document.documentElement.classList.add("pt-skipmode");
+  ptSkipPaint();
 });
+const ptPressed = (k) => \`aria-pressed="\${ptPend.has(k)}"\`;
 // "Skip" on a build card: for parts you can't get; the tool reruns without them (o.skip)
 const ptSkipBtn = (kind, n) =>
-  \`<button type="button" class="bkskip" data-bskip="\${escapeHtml(kind + "|" + n)}" title="Can't get \${escapeHtml(n)}? Skip it and find the next best build">Skip<\/button>\`;
+  \`<button type="button" class="bkskip" data-bskip="\${escapeHtml(kind + "|" + n)}" \${ptPressed("s:" + kind + "|" + n)} title="Can't get \${escapeHtml(n)}? Skip it and find the next best build">Skip<\/button>\`;
 // "Skip Perfect" on a museum mineral: only that modifier, only on that mineral
 const ptSkipModBtn = (n, u) =>
-  \`<button type="button" class="bkskip" data-bskip="\${escapeHtml("mod|" + n + "|" + u)}" title="Can't get \${escapeHtml(u)} on \${escapeHtml(n)}? Skip it on this mineral only">Skip \${escapeHtml(u)}<\/button>\`;
+  \`<button type="button" class="bkskip" data-bskip="\${escapeHtml("mod|" + n + "|" + u)}" \${ptPressed("s:mod|" + n + "|" + u)} title="Can't get \${escapeHtml(u)} on \${escapeHtml(n)}? Skip it on this mineral only">Skip \${escapeHtml(u)}<\/button>\`;
 // "Don't have": marks a part as not owned, and the Build advisor finds the next best build you own
 const ptUnownBtn = (kind, n) =>
-  \`<button type="button" class="bkskip bkunown" data-bunown="\${escapeHtml(kind + "|" + n)}" title="You don't have \${escapeHtml(n)}? Find the next best build without it">Don't have<\/button>\`;
+  \`<button type="button" class="bkskip bkunown" data-bunown="\${escapeHtml(kind + "|" + n)}" \${ptPressed("o:" + kind + "|" + n)} title="You don't have \${escapeHtml(n)}? Find the next best build without it">Don't have<\/button>\`;
 // a build's museum, each row from the biggest boost to the smallest: the goal's own stats first (stats), then all its boosts together.
 // "Any" displays go last, then empty ones
 function ptSortBoard(bd, stats) {
@@ -21627,6 +21626,14 @@ function ptMuseumTotal(board, cw) {
     .map((k) => \`<span class="pt-mustat"><b class="pt-musk" style="color:\${statVar(k)}">\${escapeHtml(k)}<\/b><span class="pt-musv\${t[k] < 0 ? " neg" : ""}">\${t[k] < 0 ? "−" : "+"}\${formatNumber(Math.abs(t[k]), 2)}×<\/span><\/span>\`)
     .join("")}<\/div>\`;
 }
+// the one modifier a mineral always comes with (Feather of Ma'at is always Treasured), so there's nothing to skip
+const ptOnlyMod = (n) => {
+  try {
+    return window.parent.ptModOnly(n) || "";
+  } catch (e) {
+    return "";
+  }
+};
 function ptMuseumView(board, o) {
   o = o || {};
   board = board || {};
@@ -21657,7 +21664,7 @@ function ptMuseumView(board, o) {
             return \`<div class="pt-mslot"><span class="pt-many" aria-hidden="true">?<\/span><div><b>Any \${escapeHtml(r)}<\/b><span>\${u ? "Any mineral, for its modifier " + u : "Any mineral, or leave it empty"}<\/span><\/div><\/div>\`;
           const m = MI[String(sl.m).toLowerCase()];
           if (!m) return \`<div class="pt-mslot"><div><b>\${escapeHtml(sl.m)}<\/b>\${u}<\/div><\/div>\`;
-          return \`<div class="pt-mslot" data-mineral="\${escapeHtml(m.n)}" title="Ctrl+click to open \${escapeHtml(m.n)}">\${m.ic ? \`<img src="\${m.ic}" alt="" loading="lazy">\` : ""}<div><b>\${escapeHtml(m.n)}<\/b>\${m.mu && m.mu.b ? \`<span class="pt-mls">\${m.mu.b.map(([st, v]) => \`<span class="pt-ml">\${escapeHtml(st)} \${eff(v)}<\/span>\`).join("")}<\/span>\` : ""}\${o.bskip ? ptSkipBtn("min", m.n) : ""}\${o.unown ? ptUnownBtn("min", m.n) : ""}\${u || (m.mu && m.mu.kg) ? \`<span class="pt-ml">\${[u, m.mu && m.mu.kg ? \`\${m.mu.kg} kg\` : ""].filter(Boolean).join(", ")}\${o.bskip && u ? " " + ptSkipModBtn(m.n, sl.u) : ""}<\/span>\` : ""}<\/div>\${o.skip ? \`<button type="button" class="pt-mskip" data-skip="\${escapeHtml(m.n)}" title="Leave \${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip<\/button>\` : ""}<\/div>\`;
+          return \`<div class="pt-mslot" data-mineral="\${escapeHtml(m.n)}" title="Ctrl+click to open \${escapeHtml(m.n)}">\${m.ic ? \`<img src="\${m.ic}" alt="" loading="lazy">\` : ""}<div><b>\${escapeHtml(m.n)}<\/b>\${m.mu && m.mu.b ? \`<span class="pt-mls">\${m.mu.b.map(([st, v]) => \`<span class="pt-ml">\${escapeHtml(st)} \${eff(v)}<\/span>\`).join("")}<\/span>\` : ""}\${o.bskip ? ptSkipBtn("min", m.n) : ""}\${o.unown ? ptUnownBtn("min", m.n) : ""}\${u || (m.mu && m.mu.kg) ? \`<span class="pt-ml">\${[u, m.mu && m.mu.kg ? \`\${m.mu.kg} kg\` : ""].filter(Boolean).join(", ")}\${o.bskip && u && !ptOnlyMod(m.n) ? " " + ptSkipModBtn(m.n, sl.u) : ""}<\/span>\` : ""}<\/div>\${o.skip ? \`<button type="button" class="pt-mskip" data-skip="\${escapeHtml(m.n)}" title="Leave \${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip<\/button>\` : ""}<\/div>\`;
         })
         .join("")}<\/div><\/div>\`;
     })
@@ -27911,8 +27918,6 @@ histCommit();
     <div class="fld"><span class="lab">Never use items that give <small class="opt">(optional)<\/small><\/span><div id="banS" class="chips ban" role="group" aria-label="Never use items that give"><\/div><small class="hint" id="banTxt"><\/small><\/div>
     <label class="fld" id="onlyModFld"><span class="lab">Museum modifiers<\/span><select id="onlyU"><\/select><\/label>
     <label class="ck" id="treFld"><input type="checkbox" id="treOn"> <span><b>Use Treasured<\/b><small>Treasured only comes from chests. Off: only Feather of Ma'at is Treasured. On: any mineral that can be Treasured counts with it<\/small><\/span><\/label>
-    <div class="fld" id="banModFld"><span class="lab">Never use these museum modifiers <small class="opt">(optional)<\/small><\/span><div id="banU" class="chips ban" role="group" aria-label="Never use these museum modifiers"><\/div><small class="hint" id="banUTxt"><\/small><\/div>
-    <div class="fld ban" id="modSkipFld"><span class="lab">Skip a modifier on one mineral <small class="opt">(optional)<\/small><\/span><input type="search" id="msQ" placeholder="Search a mineral, e.g. Key of Life" autocomplete="off" aria-label="Mineral to skip a modifier on"><div class="chips" id="msU" role="group" aria-label="Modifiers to skip on it"><\/div><small class="hint" id="msTxt"><\/small><\/div>
     <h3 class="sec">What you have<\/h3>
     <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have<\/b><small>Off: you don't select anything. On: counts what you own and compares the build with it<\/small><\/span><\/label>
     <div id="gearBox" hidden>
@@ -28008,16 +28013,23 @@ histCommit();
     <\/details>
   <\/section>
 
+  <section class="card" id="skipCard">
+    <h2>Skip things <small class="opt">(optional)<\/small><\/h2>
+    <p class="hint">Add anything you can't get or don't want, and no build will use it.<\/p>
+    <input type="search" id="skQ" placeholder="Krampus Chains, Lunar modifier, Key of Life: Perfect…" autocomplete="off" aria-label="Something to skip">
+    <div class="chips" id="skL"><\/div>
+    <p class="hint" id="skTxt" hidden>Press <b>Find my build<\/b> to redo it with this list.<\/p>
+  <\/section>
+
   <p class="hint" id="gearSum"><\/p>
   <p class="hint" id="hidOn" hidden><\/p>
   <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build<\/button><span class="spin" id="runSpin" hidden><\/span><span class="hint" id="prog" aria-live="polite"><\/span><\/div>
-  <div id="skipBar"><\/div>
 
   <section class="card" id="resCard" hidden>
     <div id="busyBar" role="status" hidden><span class="spin"><\/span><span id="busyTxt">Redoing your build…<\/span><small id="busyProg"><\/small><\/div>
     <div id="res"><\/div>
   <\/section>
-  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 28/12/26, Made by @__coastal<\/p>
+  <p class="foot">Uses the same formulas as My setup, Luck odds and Pan speed. Luck, weight and speed are estimates fitted on testing. Last edited 29/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>// ---- Build advisor: asks what you want and what you have, finds a build with My setup's own engine (calc/advisor-engine.js) ----
 const byId = (id) => document.getElementById(id);
@@ -29509,31 +29521,95 @@ const withoutBannedPairs = (P, B = bannedStats()) =>
       a.filter((x) => !mineralGives(x.m, B) && !modifierGives(x.u, B) && !bannedMods().includes(x.u)),
     ]),
   );
-// ---- "Skip a modifier on one mineral": kept in the shared skip list, so it also shows under Skipped ----
-let modSkipMin = "";
-function drawModSkips() {
-  const n = modSkipMin,
-    P = window.parent,
-    only = n && P.ptModOnly && P.ptModOnly(n),
-    sk = ptSkips();
-  byId("modSkipFld").hidden = !!pageState.plain;
-  if (document.activeElement !== byId("msQ")) byId("msQ").value = n;
-  // Entombed is never suggested and Treasured only when it's switched on, so otherwise they're only listed on a mineral that comes with nothing else
-  byId("msU").innerHTML = !n
-    ? ""
-    : (gameData.mods || [])
-        .map((m) => m[0])
-        .filter((u) => u !== "None" && (only ? u === only : (u !== "Treasured" || (treasuredOk() && P.ptModAllowed(n, u))) && u !== "Entombed"))
-        .map((u) => {
-          const k = "mod|" + n + "|" + u,
-            on = sk.includes(k);
-          return \`<button type="button" class="chip" \${on ? "data-bunskip" : "data-bskip"}="\${escapeHtml(k)}" aria-pressed="\${on}">\${on ? "✕ " : ""}\${escapeHtml(u)}<\/button>\`;
-        })
-        .join("");
-  byId("msTxt").textContent = n
-    ? \`Click the ones you can't get on \${n}. Other minerals can still have them.\`
-    : "Pick a mineral, then the modifiers you can't get on it. Other minerals can still have them.";
+// ---- "Skip things": one box for items, minerals, a modifier on every mineral, or one modifier on one mineral ----
+// everything goes in the shared skip list, except a modifier on every mineral (pageState.banMod)
+let skipPool = null,
+  skipPoolFor = "",
+  skipAll = false,
+  skipNew = false; // the list changed since the build on the page
+function skipItems() {
+  const mods = pageState.plain ? [] : onlyMod() ? [onlyMod()] : BAN_MODS.filter((u) => !bannedMods().includes(u)).concat(treasuredOk() ? "Treasured" : []),
+    key = mods.join() + consumableList.length;
+  if (skipPool && skipPoolFor === key) return skipPool;
+  const eq = gameData.equip.map((x) => ({ k: "item|" + x.n, n: x.n, tag: x.r + " " + x.slot, ic: ptBkIC("Equipment", x.n), col: rarityColor(x.r) })),
+    named = (a, tag, kind) => (a || []).map((x) => ({ k: "item|" + (x.n || x.name), n: x.n || x.name, tag, ic: ptBkIC(kind, x.n || x.name) })),
+    en = (a, tag) => (a || []).map((x) => ({ k: "en|" + x.n, n: x.n + " enchant", tag })),
+    mi = MINS.filter((m) => m.mu && m.mu.b),
+    ok = (n, u) => {
+      try {
+        return window.parent.ptModAllowed(n, u);
+      } catch (e) {
+        return true;
+      }
+    };
+  const L = eq.concat(
+    named(gameData.gear.pans, "Pan", "Pan"),
+    named(gameData.gear.shovels, "Shovel", "Shovel"),
+    named(extraData.trinkets, "Trinket", "Trinket"),
+    named(extraData.runes, "Rune", "Rune"),
+    mi.map((m) => ({ k: "min|" + m.n, n: m.n, tag: m.r + " mineral", ic: m.ic, col: rarityColor(m.r) })),
+    pageState.plain || onlyMod() ? [] : BAN_MODS.map((u) => ({ k: "ban|" + u, n: u + " modifier", tag: "On every mineral" })),
+    en((gameData.ench || {}).pan, "Pan"),
+    en((gameData.ench || {}).shovel, "Shovel"),
+    named(extraData.potions, "Potion", "Consumable"),
+    named(consumableList, "Consumable", "Consumable"),
+    named(
+      BUFF_BOOSTS.filter((x) => /Totem$|^cookie$/.test(x[0])).map((x) => ({ n: x[1] })),
+      "Boost",
+      "Consumable",
+    ),
+    mi.filter((m) => !ptOnlyMod(m.n)).flatMap((m) =>
+      mods
+        .filter((u) => ok(m.n, u))
+        .map((u) => ({ k: "mod|" + m.n + "|" + u, n: m.n + ": " + u, q: \`\${m.n}: \${u} on \${m.n} \${u} \${m.n}\`, tag: "Only this modifier", ic: m.ic })),
+    ),
+  );
+  const seen = new Set();
+  skipPoolFor = key;
+  return (skipPool = L.filter((x) => !seen.has(x.k) && seen.add(x.k)));
 }
+const isSkipped = (k) => (k.startsWith("ban|") ? (pageState.banMod || []).includes(k.slice(4)) : ptSkips().includes(k));
+function drawSkips() {
+  const L = ptSkips()
+    .map((x) => {
+      const n = ptSkipName(x),
+        ic = ptSkipKind(x)[1];
+      return [x, x.startsWith("en|") ? n + " enchant" : n, ic && ptBkIC(ic, x.split("|")[1])];
+    })
+    .reverse()
+    .concat(pageState.plain || onlyMod() ? [] : bannedMods().map((u) => ["ban|" + u, u + " modifier", ""]));
+  const max = skipAll || L.length <= 14 ? L.length : 12;
+  byId("skL").innerHTML =
+    L.slice(0, max)
+      .map(
+        ([k, n, ic]) =>
+          \`<button type="button" class="chip" data-unskip="\${escapeHtml(k)}" title="Use \${escapeHtml(n)} again">\${ic ? \`<img src="\${ic}" alt="">\` : ""}\${escapeHtml(n)} ×<\/button>\`,
+      )
+      .join("") +
+    (max < L.length ? \`<button type="button" class="lnk" data-skipmore>Show \${L.length - max} more<\/button>\` : "") +
+    (L.length > 1 ? '<button type="button" class="lnk" data-unskip="*">Clear all<\/button>' : "");
+  byId("skL").hidden = !L.length;
+  byId("skTxt").hidden = !(skipNew && LAST);
+}
+function setSkip(k, on) {
+  if (k === "*") {
+    ptSetSkips([]);
+    pageState.banMod = [];
+  } else if (k.startsWith("ban|")) {
+    const u = k.slice(4);
+    pageState.banMod = (pageState.banMod || []).filter((x) => x !== u).concat(on ? u : []);
+  } else ptSetSkips(ptSkips().filter((x) => x !== k).concat(on ? k : []));
+  skipNew = true;
+  save();
+  drawForm();
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-unskip]");
+  if (b) return setSkip(b.dataset.unskip, false);
+  if (!e.target.closest("[data-skipmore]")) return;
+  skipAll = true;
+  drawSkips();
+});
 // the search setup without those parts. "Must use" items and parts you keep stay in
 function withoutBanned(c) {
   const B = bannedStats(),
@@ -29710,7 +29786,7 @@ function hiddenOn() {
   if (editOf()) o.push("changed stat weights");
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");
-  if (bannedMods().length && !pageState.plain) o.push(onlyMod() ? "only " + onlyMod() : "no " + bannedMods().join(" or "));
+  if (onlyMod() && !pageState.plain) o.push("only " + onlyMod());
   if (pageState.treasured && !onlyMod() && !pageState.plain) o.push("Treasured minerals");
   if (!pageState.craft) o.push("crafting is off");
   if (pageState.gear && !pageState.reforge) o.push("no reforging of gear you own");
@@ -29935,22 +30011,14 @@ function drawForm() {
   byId("banTxt").textContent = ban.length
     ? "Leaves out every piece, passive, enchant, rune, trinket, museum mineral and modifier that raises it. A pan's and shovel's own stats don't count. Boosts you turn on yourself, Must use items and parts you keep stay."
     : "Pick a stat and the build won't use anything that raises it.";
-  const banU = bannedMods();
   byId("onlyModFld").hidden = !!pageState.plain;
   byId("onlyU").innerHTML =
     '<option value="">Any, whichever is best<\/option>' +
     ONLY_MODS.map((u) => \`<option value="\${escapeHtml(u)}">Only \${escapeHtml(u)}<\/option>\`).join("");
   byId("onlyU").value = onlyMod();
-  byId("treFld").hidden = byId("banModFld").hidden = !!pageState.plain || !!onlyMod();
+  byId("treFld").hidden = !!pageState.plain || !!onlyMod();
   byId("treOn").checked = !!pageState.treasured;
-  byId("banU").innerHTML = BAN_MODS.map(
-    (u) =>
-      \`<button type="button" class="chip" data-banmod="\${escapeHtml(u)}" aria-pressed="\${banU.includes(u)}">\${banU.includes(u) ? "✕ " : ""}\${escapeHtml(u)}<\/button>\`,
-  ).join("");
-  byId("banUTxt").textContent = banU.length
-    ? "No museum mineral will be " + banU.join(" or ") + ". Displays you keep stay as they are."
-    : "Pick a modifier and no museum mineral will use it.";
-  drawModSkips();
+  drawSkips();
   const roll = rollPick();
   byId("stars").innerHTML = ["5", "6"]
     .map(
@@ -30061,7 +30129,7 @@ function drawBuffs() {
       )
       .join("") +
     (skipped
-      ? \`<p class="hint">\${skipped} boost\${skipped === 1 ? "" : "s"} you skipped \${skipped === 1 ? "isn't" : "aren't"} shown and never count\${skipped === 1 ? "s" : ""}. To use one again, click it under Skipped.<\/p>\`
+      ? \`<p class="hint">\${skipped} boost\${skipped === 1 ? "" : "s"} you skipped \${skipped === 1 ? "isn't" : "aren't"} shown and never count\${skipped === 1 ? "s" : ""}. To use one again, click it under Skip things.<\/p>\`
       : "");
   drawBuffs.grps = grps;
 }
@@ -30375,20 +30443,18 @@ byId("mq").addEventListener("change", () => {
   }
 });
 makeAutocomplete({
-  inp: byId("msQ"),
+  inp: byId("skQ"),
   free: true,
   strict: "pick",
-  items: MINS.filter((m) => m.mu && m.mu.b).map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rarityColor(m.r) })),
-  icon: () => (MINS.find((x) => x.n === modSkipMin) || {}).ic,
-  pick: (x) => {
-    modSkipMin = x.n;
-    drawForm();
+  keep: true,
+  get items() {
+    return skipItems();
   },
-});
-byId("msQ").addEventListener("change", () => {
-  if (byId("msQ").value.trim()) return;
-  modSkipMin = "";
-  drawModSkips();
+  off: (x) => (isSkipped(x.k) ? x.n + " is already skipped" : ""),
+  pick: (x) => {
+    byId("skQ").value = "";
+    setSkip(x.k, true);
+  },
 });
 makeAutocomplete({
   inp: byId("mustQ"),
@@ -30426,15 +30492,6 @@ document.addEventListener("click", (e) => {
     const s = bn.dataset.ban,
       on = bannedStats();
     pageState.ban = on.includes(s) ? on.filter((x) => x !== s) : on.concat([s]);
-    save();
-    drawForm();
-    return;
-  }
-  const bm = e.target.closest("[data-banmod]");
-  if (bm) {
-    const u = bm.dataset.banmod,
-      on = bannedMods();
-    pageState.banMod = on.includes(u) ? on.filter((x) => x !== u) : on.concat([u]);
     save();
     drawForm();
     return;
@@ -30946,6 +31003,8 @@ byId("run").onclick = async () => {
     return;
   }
   btn.disabled = true;
+  skipNew = false;
+  drawSkips();
   setProgress("Loading My setup…");
   let cw = null;
   try {
@@ -32419,23 +32478,13 @@ function unownBar() {
   const u = pageState.unown || [];
   if (!u.length)
     return LAST && LAST.sel === "owned"
-      ? "<p class=\\"hint\\">Something here you don't actually have? Press <b>Don't have<\/b> on it and the next best build you own is found.<\/p>"
+      ? "<p class=\\"hint\\">Something here you don't actually have? Press <b>Skip things<\/b>, then <b>Don't have<\/b> on it, and the next best build you own is found.<\/p>"
       : "";
   return \`<div class="skipbar"><span class="lab">Don't have<\/span>\${u.map((x) => \`<button type="button" class="chip" data-reown="\${escapeHtml(x)}" title="I have it after all">\${escapeHtml(x.slice(x.indexOf("|") + 1))} ×<\/button>\`).join("")}<button type="button" class="lnk" data-reown="*">Clear<\/button><\/div>\`;
 }
 document.addEventListener(
   "click",
   (e) => {
-    const u = e.target.closest("[data-bunown]");
-    if (u) {
-      e.preventDefault();
-      e.stopPropagation();
-      pageState.unown = [...new Set((pageState.unown || []).concat([u.dataset.bunown]))];
-      save();
-      if (LAST) LAST.keepSel = "owned";
-      rerunHere();
-      return;
-    }
     const r = e.target.closest("[data-reown]");
     if (r) {
       pageState.unown =
@@ -32447,17 +32496,16 @@ document.addEventListener(
   },
   true,
 );
-// a skipped part reruns the search
-const drawSkips = () => {
-  const b = byId("skipBar");
-  if (b) b.innerHTML = ptSkipBar();
-};
-drawSkips();
+// things picked on the build ("Skip things"): the search runs again without them
 document.addEventListener("pt-skips", (e) => {
-  drawSkips();
+  const { rerun, unown } = e.detail || {};
+  if (unown && unown.length) {
+    pageState.unown = [...new Set((pageState.unown || []).concat(unown))];
+    save();
+  }
   drawForm();
-  if (e.detail && e.detail.rerun && LAST && !byId("run").disabled) {
-    LAST.keepSel = LAST.sel;
+  if (rerun && LAST && !byId("run").disabled) {
+    LAST.keepSel = unown && unown.length ? "owned" : LAST.sel;
     rerunHere();
   }
 });
@@ -52439,7 +52487,7 @@ render();
   <\/div>
   <div class="picker" id="picker" hidden><div class="pl"><input id="pkQ" type="search" placeholder="Search…" aria-label="Search items" autocomplete="off" role="combobox" aria-controls="pkList" aria-expanded="true"><div class="pklist" id="pkList" role="listbox"><\/div><\/div><div class="pvp" id="pkPv" aria-live="polite"><\/div><\/div>
 <div class="tip" id="tip" hidden><\/div>
-  <p class="foot">Last edited 28/12/26, Made by @__coastal<\/p>
+  <p class="foot">Last edited 29/12/26, Made by @__coastal<\/p>
 <\/div>
 <script>const byId = (id) => document.getElementById(id);
 const GEAR = gameData.gear;
@@ -57208,11 +57256,16 @@ document.addEventListener("click", (e) => {
           .map((x) => x.m + "|" + x.u),
       );
       const chestOnly = (n) => Object.keys(MODS).every((u) => u === "None" || chestMod(u) || !okMod(n, u));
+      // every mineral gets a modifier when they count: one without is harder to explain than a slightly lower score,
+      // and a mineral that only comes with one modifier always has it (Feather of Ma'at is always Treasured)
       const modsFor = (n) => {
+        const one = onlyModOf(n);
+        if (one && MODS[one] && !c.plainMus) return [one];
         const a0 = MODN0.filter((u) => u === "None" || okMod(n, u)),
           a1 = a0.filter((u) => !chestMod(u) || shown.has(n + "|" + u)),
           al = (a1.some((u) => u !== "None") || !chestOnly(n) ? a1 : a0).filter((u) => !skD.has(n + "|" + u));
-        return al.filter((u) => u === "None" || !al.some((v) => beats(v, u)));
+        const some = al.some((u) => u !== "None");
+        return al.filter((u) => (u === "None" ? !some : !al.some((v) => beats(v, u))));
       };
       MC = {};
       MUSEUM_ORDER.forEach((r) => {
@@ -57238,6 +57291,14 @@ document.addEventListener("click", (e) => {
     }
     return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, AM, skI, skE, skM, skD };
   }
+  // the one modifier a mineral always comes with, if it has one
+  const onlyModOf = (n) => {
+    try {
+      return (window.parent.ptModOnly && window.parent.ptModOnly(n)) || "";
+    } catch (e) {
+      return "";
+    }
+  };
   // modifiers that "Any <rarity>" can carry: at least as many minerals as that rarity has displays can roll it, so there's always one left
   function anyMods(r, avail, skD) {
     const okMod = (n, u) => {
@@ -58288,8 +58349,8 @@ document.addEventListener("click", (e) => {
       const kinds = () => {
         const n = {};
         cells.forEach(([r, i]) => {
-          const u = f.museumBoard[r][i].u;
-          if (u && u !== "None") n[u] = (n[u] || 0) + 1;
+          const { m, u } = f.museumBoard[r][i];
+          if (u && u !== "None" && !onlyModOf(m)) n[u] = (n[u] || 0) + 1;
         });
         return Object.keys(n).sort((a, b) => n[b] - n[a]);
       };
@@ -58304,7 +58365,7 @@ document.addEventListener("click", (e) => {
           for (const [r, i] of cells) {
             const a = f.museumBoard[r],
               o = a[i];
-            if (!o.u || o.u === "None" || o.u === main) continue;
+            if (!o.u || o.u === "None" || o.u === main || onlyModOf(o.m)) continue;
             for (const p of PL.MC[r].concat(PL.AM[r] || [])) {
               if (p.u !== main || (p.m !== "Any" && a.some((x, j) => j !== i && x.m === p.m))) continue;
               a[i] = { m: p.m, u: main };
@@ -58339,10 +58400,8 @@ document.addEventListener("click", (e) => {
             a[i] = { m: "Any", u: x.u };
             if (same()) return;
           }
-          {
-            a[i] = { m: x.m, u: "None" };
-            if (!same()) a[i] = keep;
-          }
+          a[i] = { m: x.m, u: "None" };
+          if ((freeMus && !c.plainMus && !c.musPairs) || !same()) a[i] = keep;
         }),
       );
     if (c.tools !== false) {
@@ -72871,7 +72930,7 @@ document.addEventListener("click", async (e) => {
     })();
   }
   const FRAME_HEAD =
-    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1069<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
+    '<base target="_blank"><script>try{if(!window.hostBridge&&window.parent&&window.parent.hostBridge)window.hostBridge=window.parent.hostBridge}catch(e){}document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-mineral],[data-location],[data-equip]");if(!t)return;if(!(e.ctrlKey||e.metaKey)&&!(t.classList.contains("mlink")&&!e.target.closest("button,a,input,select,label")))return;e.preventDefault();e.stopPropagation();try{window.parent.ptOpen(t.hasAttribute("data-mineral")?"mineral":t.hasAttribute("data-equip")?"equip":"location",t.getAttribute("data-mineral")||t.getAttribute("data-equip")||t.getAttribute("data-location"))}catch(err){}},true);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("p").forEach(function(p){if(!/Made by @__coastal\\s*$/.test(p.innerHTML)||p.classList.contains("pt-ft"))return;var m=p.textContent.match(/Last\\s+edited\\s*([0-9\\/]+)/);p.classList.add("pt-ft");p.innerHTML="<span class=\\"p1\\"><a href=\\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Made by <\/i>@__coastal<\/a><\/span><span class=\\"p3\\"><i class=\\"lg\\">Last edited <\/i>"+(m?m[1]:"")+"<\/span><span class=\\"p4\\"><a class=\\"pt-dc\\" href=\\"https://discord.gg/TuXc7dguFG\\" target=\\"_blank\\" rel=\\"noopener\\"><i class=\\"lg\\">Join the official <\/i>Discord<\/a><\/span>";if(!p.querySelector(\".pt-ver\"))p.insertAdjacentHTML(\"beforeend\",\"<div class=\\\"pt-fix\\\">Spotted something wrong or out of date? Message <b>@__coastal<\/b> on Discord.<\/div><div class=\\\"pt-ver\\\">Version 1070<\/div>\");var p3=p.querySelector(".p3");if(p3&&m){var q=m[1].split("/");var d=new Date(2000+(+q[2]),(+q[1])-1,+q[0]);var n=Math.round((new Date().setHours(0,0,0,0)-d.getTime())/864e5);p3.title=n<=0?"That was today":n===1?"That was 1 day ago":"That was "+n+" days ago";p3.style.cursor="help"}var a1=p.querySelector(".p1 a"),a2=p.querySelector(".p2 a"),a4=p.querySelector(".p4 a");if(a4)a4.title="Click to get invited";if(a1){var MS=["Psst... click me","Click for a secret","Don\\u2019t click this","Bet you won\\u2019t click","Hidden developer tips inside","You\\u2019ve been chosen. Click.","Click to claim your reward","Secret pan strategy, one click away","Only 1 in 26,764 players find this","Meet the mind behind the toolkit","Click for the ultimate luck boost","Exclusive behind-the-scenes content","The best-kept secret in Prospecting","Something rare is waiting for you","Click to unlock developer mode"],li=-1;var pick=function(){var i;do{i=Math.floor(Math.random()*MS.length)}while(i===li);li=i;a1.title=MS[i]};pick();a1.addEventListener("mouseenter",pick);a1.addEventListener("focus",pick)}})});<\/script>';
   // less clutter in every tool: long notes and intros fold to two lines, "How it works" cards start closed,
   // and the luck-formula warning is one line you can open
   // colours mutation names (Perfect, Irradiated, Sunforged...) and stat names (Luck, Dig Strength...) in their own colour wherever they're written
@@ -74917,7 +74976,7 @@ document.addEventListener("click", async (e) => {
   // words people use for what they want to do, so a goal finds the right tool
   const KEYWORDS = {
     bestbuild:
-      "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band only cosmic ban lunar never use modifier treasured museum chests luck cap 25k 50k 100k exotics farming exotic pharaoh's tomb veins",
+      "best build for my area each area zone progression starter early game mid game unlocked modifier build hunt farming voidtorn perfect mutated cosmic lunar iridescent beginner new player newbie noob starting out last zone build advisor best build goal stat priority weights custom one tap money size items loadout setup what to wear exotic mythic farm money rare finds per minute item farming items farm most minerals per minute lots of minerals autopan excavating meteor shards farm shards shard farming shard find frostbound band only cosmic ban lunar never use modifier skip things skip item skip mineral exclude leave out can't get don't have treasured museum chests luck cap 25k 50k 100k exotics farming exotic pharaoh's tomb veins",
     calc: "stats stat panel total my stats luck capacity strength speed calculate what to upgrade next suggestions improve",
     moneymaker: "money maker make money best money build farming selling sell boost cash rich",
     rpm: "rolls per minute pans per minute digs shakes speed how fast time",
