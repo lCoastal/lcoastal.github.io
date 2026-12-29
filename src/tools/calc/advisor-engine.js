@@ -689,11 +689,16 @@
           .map((x) => x.m + "|" + x.u),
       );
       const chestOnly = (n) => Object.keys(MODS).every((u) => u === "None" || chestMod(u) || !okMod(n, u));
+      // every mineral gets a modifier when they count: one without is harder to explain than a slightly lower score,
+      // and a mineral that only comes with one modifier always has it (Feather of Ma'at is always Treasured)
       const modsFor = (n) => {
+        const one = onlyModOf(n);
+        if (one && MODS[one] && !c.plainMus) return [one];
         const a0 = MODN0.filter((u) => u === "None" || okMod(n, u)),
           a1 = a0.filter((u) => !chestMod(u) || shown.has(n + "|" + u)),
           al = (a1.some((u) => u !== "None") || !chestOnly(n) ? a1 : a0).filter((u) => !skD.has(n + "|" + u));
-        return al.filter((u) => u === "None" || !al.some((v) => beats(v, u)));
+        const some = al.some((u) => u !== "None");
+        return al.filter((u) => (u === "None" ? !some : !al.some((v) => beats(v, u))));
       };
       MC = {};
       MUSEUM_ORDER.forEach((r) => {
@@ -719,6 +724,14 @@
     }
     return { pans, shovels, panEns, shEns, TRN, POOL, RUN, MC, AM, skI, skE, skM, skD };
   }
+  // the one modifier a mineral always comes with, if it has one
+  const onlyModOf = (n) => {
+    try {
+      return (window.parent.ptModOnly && window.parent.ptModOnly(n)) || "";
+    } catch (e) {
+      return "";
+    }
+  };
   // modifiers that "Any <rarity>" can carry: at least as many minerals as that rarity has displays can roll it, so there's always one left
   function anyMods(r, avail, skD) {
     const okMod = (n, u) => {
@@ -1769,8 +1782,8 @@
       const kinds = () => {
         const n = {};
         cells.forEach(([r, i]) => {
-          const u = f.museumBoard[r][i].u;
-          if (u && u !== "None") n[u] = (n[u] || 0) + 1;
+          const { m, u } = f.museumBoard[r][i];
+          if (u && u !== "None" && !onlyModOf(m)) n[u] = (n[u] || 0) + 1;
         });
         return Object.keys(n).sort((a, b) => n[b] - n[a]);
       };
@@ -1785,7 +1798,7 @@
           for (const [r, i] of cells) {
             const a = f.museumBoard[r],
               o = a[i];
-            if (!o.u || o.u === "None" || o.u === main) continue;
+            if (!o.u || o.u === "None" || o.u === main || onlyModOf(o.m)) continue;
             for (const p of PL.MC[r].concat(PL.AM[r] || [])) {
               if (p.u !== main || (p.m !== "Any" && a.some((x, j) => j !== i && x.m === p.m))) continue;
               a[i] = { m: p.m, u: main };
@@ -1820,10 +1833,8 @@
             a[i] = { m: "Any", u: x.u };
             if (same()) return;
           }
-          {
-            a[i] = { m: x.m, u: "None" };
-            if (!same()) a[i] = keep;
-          }
+          a[i] = { m: x.m, u: "None" };
+          if ((freeMus && !c.plainMus && !c.musPairs) || !same()) a[i] = keep;
         }),
       );
     if (c.tools !== false) {

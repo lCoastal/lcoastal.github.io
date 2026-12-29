@@ -177,6 +177,8 @@ byId("run").onclick = async () => {
     return;
   }
   btn.disabled = true;
+  skipNew = false;
+  drawSkips();
   setProgress("Loading My setup…");
   let cw = null;
   try {
@@ -1650,23 +1652,13 @@ function unownBar() {
   const u = pageState.unown || [];
   if (!u.length)
     return LAST && LAST.sel === "owned"
-      ? "<p class=\"hint\">Something here you don't actually have? Press <b>Don't have</b> on it and the next best build you own is found.</p>"
+      ? "<p class=\"hint\">Something here you don't actually have? Press <b>Skip things</b>, then <b>Don't have</b> on it, and the next best build you own is found.</p>"
       : "";
   return `<div class="skipbar"><span class="lab">Don't have</span>${u.map((x) => `<button type="button" class="chip" data-reown="${escapeHtml(x)}" title="I have it after all">${escapeHtml(x.slice(x.indexOf("|") + 1))} ×</button>`).join("")}<button type="button" class="lnk" data-reown="*">Clear</button></div>`;
 }
 document.addEventListener(
   "click",
   (e) => {
-    const u = e.target.closest("[data-bunown]");
-    if (u) {
-      e.preventDefault();
-      e.stopPropagation();
-      pageState.unown = [...new Set((pageState.unown || []).concat([u.dataset.bunown]))];
-      save();
-      if (LAST) LAST.keepSel = "owned";
-      rerunHere();
-      return;
-    }
     const r = e.target.closest("[data-reown]");
     if (r) {
       pageState.unown =
@@ -1678,17 +1670,16 @@ document.addEventListener(
   },
   true,
 );
-// a skipped part reruns the search
-const drawSkips = () => {
-  const b = byId("skipBar");
-  if (b) b.innerHTML = ptSkipBar();
-};
-drawSkips();
+// things picked on the build ("Skip things"): the search runs again without them
 document.addEventListener("pt-skips", (e) => {
-  drawSkips();
+  const { rerun, unown } = e.detail || {};
+  if (unown && unown.length) {
+    pageState.unown = [...new Set((pageState.unown || []).concat(unown))];
+    save();
+  }
   drawForm();
-  if (e.detail && e.detail.rerun && LAST && !byId("run").disabled) {
-    LAST.keepSel = LAST.sel;
+  if (rerun && LAST && !byId("run").disabled) {
+    LAST.keepSel = unown && unown.length ? "owned" : LAST.sel;
     rerunHere();
   }
 });

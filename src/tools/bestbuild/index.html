@@ -59,8 +59,6 @@
     <div class="fld"><span class="lab">Never use items that give <small class="opt">(optional)</small></span><div id="banS" class="chips ban" role="group" aria-label="Never use items that give"></div><small class="hint" id="banTxt"></small></div>
     <label class="fld" id="onlyModFld"><span class="lab">Museum modifiers</span><select id="onlyU"></select></label>
     <label class="ck" id="treFld"><input type="checkbox" id="treOn"> <span><b>Use Treasured</b><small>Treasured only comes from chests. Off: only Feather of Ma'at is Treasured. On: any mineral that can be Treasured counts with it</small></span></label>
-    <div class="fld" id="banModFld"><span class="lab">Never use these museum modifiers <small class="opt">(optional)</small></span><div id="banU" class="chips ban" role="group" aria-label="Never use these museum modifiers"></div><small class="hint" id="banUTxt"></small></div>
-    <div class="fld ban" id="modSkipFld"><span class="lab">Skip a modifier on one mineral <small class="opt">(optional)</small></span><input type="search" id="msQ" placeholder="Search a mineral, e.g. Key of Life" autocomplete="off" aria-label="Mineral to skip a modifier on"><div class="chips" id="msU" role="group" aria-label="Modifiers to skip on it"></div><small class="hint" id="msTxt"></small></div>
     <h3 class="sec">What you have</h3>
     <label class="ck"><input type="checkbox" id="gear"> <span><b>Use the gear I already have</b><small>Off: you don't select anything. On: counts what you own and compares the build with it</small></span></label>
     <div id="gearBox" hidden>
@@ -156,10 +154,17 @@
     </details>
   </section>
 
+  <section class="card" id="skipCard">
+    <h2>Skip things <small class="opt">(optional)</small></h2>
+    <p class="hint">Add anything you can't get or don't want, and no build will use it.</p>
+    <input type="search" id="skQ" placeholder="Krampus Chains, Lunar modifier, Key of Life: Perfect…" autocomplete="off" aria-label="Something to skip">
+    <div class="chips" id="skL"></div>
+    <p class="hint" id="skTxt" hidden>Press <b>Find my build</b> to redo it with this list.</p>
+  </section>
+
   <p class="hint" id="gearSum"></p>
   <p class="hint" id="hidOn" hidden></p>
   <div class="acts runbar"><button type="button" class="btn pri" id="run">Find my build</button><span class="spin" id="runSpin" hidden></span><span class="hint" id="prog" aria-live="polite"></span></div>
-  <div id="skipBar"></div>
 
   <section class="card" id="resCard" hidden>
     <div id="busyBar" role="status" hidden><span class="spin"></span><span id="busyTxt">Redoing your build…</span><small id="busyProg"></small></div>

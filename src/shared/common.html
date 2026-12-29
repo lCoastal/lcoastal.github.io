@@ -140,6 +140,7 @@ const STAT_HEX_DARK = {
 const statHex = (n) => STAT_HEX_DARK[statKey(n)] || "#e6e9ec";
 // type-to-search box: o={inp, items:[{n,tag,ic,col,...}], pick(x), cur()->text shown when idle, icon()->picture for the box, free:true keeps what you typed, keep:true keeps the items in the order given,
 // strict:true only takes names in the list: anything else typed is cleared with a note ("pick" also picks a name typed out in full),
+// an item's q is searched instead of its name,
 // off:x=>"why" for an item that can't be picked right now}
 function makeAutocomplete(o) {
   const inp = o.inp,
@@ -187,7 +188,7 @@ function makeAutocomplete(o) {
     const qq = !o.free && o.cur && q === o.cur().toLowerCase() ? "" : q;
     const st = (x) => (x.n.toLowerCase().startsWith(qq) ? 1 : 0);
     hits = o.items
-      .filter((x) => x.n.toLowerCase().includes(qq))
+      .filter((x) => (x.q || x.n).toLowerCase().includes(qq))
       .sort(
         (a, b) =>
           st(b) - st(a) || (o.keep ? 0 : (a.tag || "").localeCompare(b.tag || "") || a.n.localeCompare(b.n)),
@@ -851,7 +852,6 @@ window.ptSkipSet = () => {
   });
   return o;
 };
-// the bar listing what's skipped, with a way to un-skip one or all
 // ---- your progress and inventory: one profile, edited in My setup and used by the Build advisor ----
 // Each thing is "own", "want", "skip" or "" (not set). Items (gear, equipment, trinkets, runes, potions, relics, totems) keep
 // the shared owned mark (✓ everywhere), and "skip" is the shared skip list, so older tools see the same answers.
@@ -1064,65 +1064,66 @@ const ptSkipKind = (x) => {
   );
   return t ? ["Tools", t] : ["Consumables", "Consumable"];
 };
-const PT_SKIP_GROUPS = ["Tools", "Equipment", "Museum", "Modifiers", "Consumables", "Runes", "Enchants"];
-// the skipped list: open with one row per type, unless you hide it (remembered)
-window.ptSkipBar = () => {
-  const a = ptSkips();
-  if (!a.length) return "";
-  let op = true;
-  try {
-    op = localStorage.getItem("pt-skiphide") !== "1";
-  } catch (e) {}
-  const G = {};
-  a.forEach((x) => {
-    const [g, ic] = ptSkipKind(x);
-    (G[g] = G[g] || []).push([x, ic]);
+// skipping from a build: "Skip things" puts a Skip button on every part. Press everything you can't get, then the build is redone once without all of it
+// ptPend: what's pressed so far, "s:" + a skip ("s:item|Krampus Chains") or "o:" + something you don't have after all
+const ptPend = new Set();
+const ptPendKey = (b) => (b.dataset.bskip ? "s:" + b.dataset.bskip : "o:" + b.dataset.bunown);
+const ptSkipOn = () => document.documentElement.classList.contains("pt-skipmode");
+// "min|Key of Life" reads "Key of Life", and "mod|Key of Life|Perfect" reads "Key of Life: Perfect"
+const ptSkipName = (x) => x.slice(x.indexOf("|") + 1).replace("|", ": ");
+function ptSkipPaint() {
+  const on = ptSkipOn(),
+    pick = !!document.querySelector("[data-bskip],[data-bunown]");
+  document.querySelectorAll("[data-skipmode]").forEach((b) => {
+    b.textContent = !on ? "Skip things" : pick ? "Stop skipping" : "Done skipping";
+    b.setAttribute("aria-pressed", String(on));
   });
-  return `<section class="card skipbar${op ? " open" : ""}"><div class="skiph"><h2>Skipped <small>${a.length}</small></h2><button type="button" class="lnk" data-skiptog aria-expanded="${op}">${op ? "Hide" : "Show"}</button><button type="button" class="lnk" data-bunskip="*">Reset skips</button></div><div class="skipl"><p class="hint">These are never used in a build. Click one to use it again.</p>${PT_SKIP_GROUPS.filter(
-    (g) => G[g],
-  )
-    .map(
-      (g) =>
-        `<div class="skipg"><span class="lab">${g} <small>${G[g].length}</small></span><div class="chips">${G[
-          g
-        ]
-          .map(([x, ic]) => {
-            // a skipped modifier reads "Key of Life: Perfect"
-            const [n, md] = x.slice(x.indexOf("|") + 1).split("|"),
-              u = ic && ptBkIC(ic, n);
-            return `<button type="button" class="chip" data-bunskip="${escapeHtml(x)}" title="Use ${escapeHtml(md ? md + " " + n : n)} again">${u ? `<img src="${u}" alt="">` : ""}${escapeHtml(md ? n + ": " + md : n)} ×</button>`;
-          })
-          .join("")}</div></div>`,
-    )
-    .join("")}</div></section>`;
-};
-document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-skiptog]");
-  if (!t) return;
-  const bar = t.closest(".skipbar"),
-    op = !bar.classList.contains("open");
-  bar.classList.toggle("open", op);
-  t.textContent = op ? "Hide" : "Show";
-  t.setAttribute("aria-expanded", String(op));
-  try {
-    if (op) localStorage.removeItem("pt-skiphide");
-    else localStorage.setItem("pt-skiphide", "1");
-  } catch (err) {}
-});
+  document.querySelectorAll("[data-bskip],[data-bunown]").forEach((b) => b.setAttribute("aria-pressed", String(ptPend.has(ptPendKey(b)))));
+  let bar = document.getElementById("ptSkipPick");
+  if (!on || !pick) {
+    if (bar) bar.remove();
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "ptSkipPick";
+    bar.setAttribute("role", "status");
+    document.body.appendChild(bar);
+  }
+  const L = [...ptPend].map((x) => ptSkipName(x.slice(2)));
+  bar.innerHTML = `<span>${L.length ? `<b>Skip ${escapeHtml(L.join(", "))}</b>` : "Press everything you can't get or don't want"}</span><span class="acts"><button type="button" class="btn pri" data-skipgo${L.length ? "" : " disabled"}>Redo build</button><button type="button" class="btn" data-skipoff>Cancel</button></span>`;
+}
+function ptSkipEnd() {
+  ptPend.clear();
+  document.documentElement.classList.remove("pt-skipmode");
+  ptSkipPaint();
+}
 document.addEventListener(
   "click",
   (e) => {
-    const b = e.target.closest && e.target.closest("[data-bskip],[data-bunskip]");
+    if (!ptSkipOn() || !e.target.closest || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest("[data-skipoff]")) return ptSkipEnd();
+    if (e.target.closest("[data-skipgo]")) {
+      const of = (k) => [...ptPend].filter((x) => x.startsWith(k)).map((x) => x.slice(2)),
+        add = of("s:"),
+        unown = of("o:");
+      if (add.length) ptSetSkips(ptSkips().concat(add));
+      ptSkipEnd();
+      document.dispatchEvent(new CustomEvent("pt-skips", { detail: { rerun: true, unown } }));
+      return;
+    }
+    // anywhere on a piece, rune, boost or mineral counts as its Skip button
+    let b = e.target.closest("[data-bskip],[data-bunown]");
+    if (!b) {
+      const card = e.target.closest(".bk.eq,.bk.boost,.pt-mslot");
+      b = card && card.querySelector("[data-bskip],[data-bunown]");
+    }
     if (!b) return;
     e.preventDefault();
-    e.stopPropagation();
-    if (b.dataset.bskip) ptSetSkips(ptSkips().concat([b.dataset.bskip]));
-    else ptSetSkips(b.dataset.bunskip === "*" ? [] : ptSkips().filter((x) => x !== b.dataset.bunskip));
-    document.dispatchEvent(
-      new CustomEvent("pt-skips", {
-        detail: { rerun: !!b.dataset.bskip || !!document.querySelector("#res .bk") },
-      }),
-    );
+    e.stopImmediatePropagation();
+    const k = ptPendKey(b);
+    if (!ptPend.delete(k)) ptPend.add(k);
+    ptSkipPaint();
   },
   true,
 );
@@ -1143,26 +1144,24 @@ document.addEventListener("keydown", (e) => {
   } catch (err) {}
 });
 // one button shows or hides every Skip button on the page, so a build isn't full of them
-const ptSkipModeText = () => (document.documentElement.classList.contains("pt-skipmode") ? "Done skipping" : "Skip things");
 const ptSkipModeBtn = () =>
-  `<button type="button" class="btn" data-skipmode data-noexport aria-pressed="${document.documentElement.classList.contains("pt-skipmode")}" title="Show Skip buttons, for things you can't get">${ptSkipModeText()}</button>`;
+  `<button type="button" class="btn" data-skipmode data-noexport aria-pressed="${ptSkipOn()}" title="Pick things you can't get, and find the next best build">${ptSkipOn() ? "Stop skipping" : "Skip things"}</button>`;
 document.addEventListener("click", (e) => {
   if (!e.target.closest || !e.target.closest("[data-skipmode]")) return;
-  const on = document.documentElement.classList.toggle("pt-skipmode");
-  document.querySelectorAll("[data-skipmode]").forEach((b) => {
-    b.textContent = ptSkipModeText();
-    b.setAttribute("aria-pressed", String(on));
-  });
+  if (ptSkipOn()) return ptSkipEnd();
+  document.documentElement.classList.add("pt-skipmode");
+  ptSkipPaint();
 });
+const ptPressed = (k) => `aria-pressed="${ptPend.has(k)}"`;
 // "Skip" on a build card: for parts you can't get; the tool reruns without them (o.skip)
 const ptSkipBtn = (kind, n) =>
-  `<button type="button" class="bkskip" data-bskip="${escapeHtml(kind + "|" + n)}" title="Can't get ${escapeHtml(n)}? Skip it and find the next best build">Skip</button>`;
+  `<button type="button" class="bkskip" data-bskip="${escapeHtml(kind + "|" + n)}" ${ptPressed("s:" + kind + "|" + n)} title="Can't get ${escapeHtml(n)}? Skip it and find the next best build">Skip</button>`;
 // "Skip Perfect" on a museum mineral: only that modifier, only on that mineral
 const ptSkipModBtn = (n, u) =>
-  `<button type="button" class="bkskip" data-bskip="${escapeHtml("mod|" + n + "|" + u)}" title="Can't get ${escapeHtml(u)} on ${escapeHtml(n)}? Skip it on this mineral only">Skip ${escapeHtml(u)}</button>`;
+  `<button type="button" class="bkskip" data-bskip="${escapeHtml("mod|" + n + "|" + u)}" ${ptPressed("s:mod|" + n + "|" + u)} title="Can't get ${escapeHtml(u)} on ${escapeHtml(n)}? Skip it on this mineral only">Skip ${escapeHtml(u)}</button>`;
 // "Don't have": marks a part as not owned, and the Build advisor finds the next best build you own
 const ptUnownBtn = (kind, n) =>
-  `<button type="button" class="bkskip bkunown" data-bunown="${escapeHtml(kind + "|" + n)}" title="You don't have ${escapeHtml(n)}? Find the next best build without it">Don't have</button>`;
+  `<button type="button" class="bkskip bkunown" data-bunown="${escapeHtml(kind + "|" + n)}" ${ptPressed("o:" + kind + "|" + n)} title="You don't have ${escapeHtml(n)}? Find the next best build without it">Don't have</button>`;
 // a build's museum, each row from the biggest boost to the smallest: the goal's own stats first (stats), then all its boosts together.
 // "Any" displays go last, then empty ones
 function ptSortBoard(bd, stats) {
@@ -1259,6 +1258,14 @@ function ptMuseumTotal(board, cw) {
     .map((k) => `<span class="pt-mustat"><b class="pt-musk" style="color:${statVar(k)}">${escapeHtml(k)}</b><span class="pt-musv${t[k] < 0 ? " neg" : ""}">${t[k] < 0 ? "−" : "+"}${formatNumber(Math.abs(t[k]), 2)}×</span></span>`)
     .join("")}</div>`;
 }
+// the one modifier a mineral always comes with (Feather of Ma'at is always Treasured), so there's nothing to skip
+const ptOnlyMod = (n) => {
+  try {
+    return window.parent.ptModOnly(n) || "";
+  } catch (e) {
+    return "";
+  }
+};
 function ptMuseumView(board, o) {
   o = o || {};
   board = board || {};
@@ -1289,7 +1296,7 @@ function ptMuseumView(board, o) {
             return `<div class="pt-mslot"><span class="pt-many" aria-hidden="true">?</span><div><b>Any ${escapeHtml(r)}</b><span>${u ? "Any mineral, for its modifier " + u : "Any mineral, or leave it empty"}</span></div></div>`;
           const m = MI[String(sl.m).toLowerCase()];
           if (!m) return `<div class="pt-mslot"><div><b>${escapeHtml(sl.m)}</b>${u}</div></div>`;
-          return `<div class="pt-mslot" data-mineral="${escapeHtml(m.n)}" title="Ctrl+click to open ${escapeHtml(m.n)}">${m.ic ? `<img src="${m.ic}" alt="" loading="lazy">` : ""}<div><b>${escapeHtml(m.n)}</b>${m.mu && m.mu.b ? `<span class="pt-mls">${m.mu.b.map(([st, v]) => `<span class="pt-ml">${escapeHtml(st)} ${eff(v)}</span>`).join("")}</span>` : ""}${o.bskip ? ptSkipBtn("min", m.n) : ""}${o.unown ? ptUnownBtn("min", m.n) : ""}${u || (m.mu && m.mu.kg) ? `<span class="pt-ml">${[u, m.mu && m.mu.kg ? `${m.mu.kg} kg` : ""].filter(Boolean).join(", ")}${o.bskip && u ? " " + ptSkipModBtn(m.n, sl.u) : ""}</span>` : ""}</div>${o.skip ? `<button type="button" class="pt-mskip" data-skip="${escapeHtml(m.n)}" title="Leave ${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip</button>` : ""}</div>`;
+          return `<div class="pt-mslot" data-mineral="${escapeHtml(m.n)}" title="Ctrl+click to open ${escapeHtml(m.n)}">${m.ic ? `<img src="${m.ic}" alt="" loading="lazy">` : ""}<div><b>${escapeHtml(m.n)}</b>${m.mu && m.mu.b ? `<span class="pt-mls">${m.mu.b.map(([st, v]) => `<span class="pt-ml">${escapeHtml(st)} ${eff(v)}</span>`).join("")}</span>` : ""}${o.bskip ? ptSkipBtn("min", m.n) : ""}${o.unown ? ptUnownBtn("min", m.n) : ""}${u || (m.mu && m.mu.kg) ? `<span class="pt-ml">${[u, m.mu && m.mu.kg ? `${m.mu.kg} kg` : ""].filter(Boolean).join(", ")}${o.bskip && u && !ptOnlyMod(m.n) ? " " + ptSkipModBtn(m.n, sl.u) : ""}</span>` : ""}</div>${o.skip ? `<button type="button" class="pt-mskip" data-skip="${escapeHtml(m.n)}" title="Leave ${escapeHtml(m.n)} out for now, e.g. if you can't get it yet or it's limited-time. The next best mineral takes its place.">Skip</button>` : ""}</div>`;
         })
         .join("")}</div></div>`;
     })

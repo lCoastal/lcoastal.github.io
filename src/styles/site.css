@@ -19166,23 +19166,16 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) .bchip[data-st="always"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg, #fff); }
 :where(:root[data-tool="bestbuild"]) .bchip[data-st="some"] { border-style: dashed; border-color: var(--accent); color: var(--fg); }
 
-/* skipped list: a card with one row per type, folded only when hidden */
-[data-tool] section.skipbar { display: block; margin: 12px 0; }
-[data-tool] .skipbar .skiph { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
-[data-tool] .skipbar .skiph h2 { margin: 0 auto 0 0; }
-[data-tool] .skipbar .skiph small, [data-tool] .skipbar .lab small { color: var(--muted); font-weight: 400; }
-[data-tool] .skipbar .skipl .hint { margin: 4px 0 0; }
-[data-tool] .skipbar:not(.open) .skipl { display: none; }
-[data-tool] .skipbar .skipg { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; align-items: start; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
-[data-tool] .skipbar .skipg .lab { margin: 0; padding-top: 5px; }
-[data-tool] .skipbar .skipg .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-[data-tool] .skipbar .skipg .chip { display: inline-flex; align-items: center; gap: 5px; }
+/* Skip things: what's skipped, as chips with their picture */
+:root[data-tool="bestbuild"] #skipCard .ac { flex:none; width:100%; }
+:root[data-tool="bestbuild"] #skL { margin-top:10px; align-items:center; }
+:root[data-tool="bestbuild"] #skL .chip { display:inline-flex; align-items:center; gap:5px; }
+:root[data-tool="bestbuild"] #skL .chip img { width:18px; height:18px; object-fit:contain; }
+:root[data-tool="bestbuild"] #skTxt { margin:10px 0 0; }
 [data-tool] .eqnotes { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 [data-tool] .eqnotes .lab { margin: 0 0 2px; }
 [data-tool] .eqnotes ul { margin: 0; padding: 0; list-style: none; }
 [data-tool] .pt-mslot .pt-ml .bkskip { position: static; margin-left: 4px; white-space: nowrap; }
-[data-tool] .skipbar .skipg .chip img { width: 18px; height: 18px; object-fit: contain; }
-@media (max-width: 560px) { [data-tool] .skipbar .skipg { grid-template-columns: minmax(0, 1fr); } }
 
 /* Tier list: room for a two-line name's descenders (g, y, p) */
 :where(:root[data-tool="tierlist"]) .it span i { line-height: 1.25; padding-bottom: 1px; }
@@ -19913,6 +19906,13 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 [data-tool] .bhead { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; justify-content:space-between; }
 [data-tool] .bhead h2 { margin:0; }
 [data-tool].pt-skipmode [data-skipmode] { border-color:var(--accent); }
+/* picking what to skip: the whole card can be pressed, what's picked is crossed out, and a bar at the bottom redoes the build */
+[data-tool].pt-skipmode :is(.bk.eq,.bk.boost,.pt-mslot):has(.bkskip[aria-pressed]) { cursor:pointer; }
+[data-tool] .bkskip[aria-pressed="true"] { background:#c4453c; border-color:#c4453c; color:#fff; opacity:1; }
+[data-tool].pt-skipmode :is(.bk.eq,.bk.boost,.pt-mslot):has([data-bskip]:not([data-bskip^="mod|"])[aria-pressed="true"],[data-bunown][aria-pressed="true"]) :is(b,.pt-mls,.ic,img) { opacity:.45; text-decoration:line-through; }
+[data-tool] #ptSkipPick { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:40; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; box-sizing:border-box; width:max-content; max-width:min(720px,calc(100% - 24px)); padding:10px 14px; border:1px solid var(--accent); border-radius:14px; background:var(--panel); color:var(--fg); box-shadow:0 8px 28px #0008; font-size:14px; }
+[data-tool] #ptSkipPick .acts { display:flex; gap:8px; margin:0 0 0 auto; }
+[data-tool].pt-skipmode .wrap { padding-bottom:110px; }
 /* the rune's place wraps next to its Skip button */
 [data-tool].pt-skipmode .bk.boost .lab { padding-right:40px; }
 [data-tool].pt-skipmode .bk.boost:has(.bkunown) .lab { padding-right:76px; }
