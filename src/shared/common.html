@@ -1064,7 +1064,71 @@ const ptSkipKind = (x) => {
   );
   return t ? ["Tools", t] : ["Consumables", "Consumable"];
 };
-// skipping from a build: "Skip things" puts a Skip button on every part. Press everything you can't get, then the build is redone once without all of it
+// in the Build advisor every part has its own Skip button, and one press redoes the build without it
+const PT_SKIP_GROUPS = ["Tools", "Equipment", "Museum", "Modifiers", "Consumables", "Runes", "Enchants"];
+// the skipped list: open with one row per type, unless you hide it (remembered)
+window.ptSkipBar = () => {
+  const a = ptSkips();
+  if (!a.length) return "";
+  let op = true;
+  try {
+    op = localStorage.getItem("pt-skiphide") !== "1";
+  } catch (e) {}
+  const G = {};
+  a.forEach((x) => {
+    const [g, ic] = ptSkipKind(x);
+    (G[g] = G[g] || []).push([x, ic]);
+  });
+  return `<section class="card skipbar${op ? " open" : ""}"><div class="skiph"><h2>Skipped <small>${a.length}</small></h2><button type="button" class="lnk" data-skiptog aria-expanded="${op}">${op ? "Hide" : "Show"}</button><button type="button" class="lnk" data-bunskip="*">Reset skips</button></div><div class="skipl"><p class="hint">These are never used in a build. Click one to use it again.</p>${PT_SKIP_GROUPS.filter(
+    (g) => G[g],
+  )
+    .map(
+      (g) =>
+        `<div class="skipg"><span class="lab">${g} <small>${G[g].length}</small></span><div class="chips">${G[
+          g
+        ]
+          .map(([x, ic]) => {
+            // a skipped modifier reads "Key of Life: Perfect"
+            const [n, md] = x.slice(x.indexOf("|") + 1).split("|"),
+              u = ic && ptBkIC(ic, n);
+            return `<button type="button" class="chip" data-bunskip="${escapeHtml(x)}" title="Use ${escapeHtml(md ? md + " " + n : n)} again">${u ? `<img src="${u}" alt="">` : ""}${escapeHtml(md ? n + ": " + md : n)} ×</button>`;
+          })
+          .join("")}</div></div>`,
+    )
+    .join("")}</div></section>`;
+};
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-skiptog]");
+  if (!t) return;
+  const bar = t.closest(".skipbar"),
+    op = !bar.classList.contains("open");
+  bar.classList.toggle("open", op);
+  t.textContent = op ? "Hide" : "Show";
+  t.setAttribute("aria-expanded", String(op));
+  try {
+    if (op) localStorage.removeItem("pt-skiphide");
+    else localStorage.setItem("pt-skiphide", "1");
+  } catch (err) {}
+});
+document.addEventListener(
+  "click",
+  (e) => {
+    if (ptSkipOn()) return;
+    const b = e.target.closest && e.target.closest("[data-bskip],[data-bunskip]");
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (b.dataset.bskip) ptSetSkips(ptSkips().concat([b.dataset.bskip]));
+    else ptSetSkips(b.dataset.bunskip === "*" ? [] : ptSkips().filter((x) => x !== b.dataset.bunskip));
+    document.dispatchEvent(
+      new CustomEvent("pt-skips", {
+        detail: { rerun: !!b.dataset.bskip || !!document.querySelector("#res .bk") },
+      }),
+    );
+  },
+  true,
+);
+// in the Money maker "Skip things" puts a Skip button on every part. Press everything you can't get, then the build is redone once without all of it
 // ptPend: what's pressed so far, "s:" + a skip ("s:item|Krampus Chains") or "o:" + something you don't have after all
 const ptPend = new Set();
 const ptPendKey = (b) => (b.dataset.bskip ? "s:" + b.dataset.bskip : "o:" + b.dataset.bunown);
@@ -1143,7 +1207,7 @@ document.addEventListener("keydown", (e) => {
     window.parent.ptOpen("equip", c.dataset.equip);
   } catch (err) {}
 });
-// one button shows or hides every Skip button on the page, so a build isn't full of them
+// shows or hides the Skip buttons (the Build advisor always shows them)
 const ptSkipModeBtn = () =>
   `<button type="button" class="btn" data-skipmode data-noexport aria-pressed="${ptSkipOn()}" title="Pick things you can't get, and find the next best build">${ptSkipOn() ? "Stop skipping" : "Skip things"}</button>`;
 document.addEventListener("click", (e) => {

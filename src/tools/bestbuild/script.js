@@ -1488,95 +1488,31 @@ const withoutBannedPairs = (P, B = bannedStats()) =>
       a.filter((x) => !mineralGives(x.m, B) && !modifierGives(x.u, B) && !bannedMods().includes(x.u)),
     ]),
   );
-// ---- "Skip things": one box for items, minerals, a modifier on every mineral, or one modifier on one mineral ----
-// everything goes in the shared skip list, except a modifier on every mineral (pageState.banMod)
-let skipPool = null,
-  skipPoolFor = "",
-  skipAll = false,
-  skipNew = false; // the list changed since the build on the page
-function skipItems() {
-  const mods = pageState.plain ? [] : onlyMod() ? [onlyMod()] : BAN_MODS.filter((u) => !bannedMods().includes(u)).concat(treasuredOk() ? "Treasured" : []),
-    key = mods.join() + consumableList.length;
-  if (skipPool && skipPoolFor === key) return skipPool;
-  const eq = gameData.equip.map((x) => ({ k: "item|" + x.n, n: x.n, tag: x.r + " " + x.slot, ic: ptBkIC("Equipment", x.n), col: rarityColor(x.r) })),
-    named = (a, tag, kind) => (a || []).map((x) => ({ k: "item|" + (x.n || x.name), n: x.n || x.name, tag, ic: ptBkIC(kind, x.n || x.name) })),
-    en = (a, tag) => (a || []).map((x) => ({ k: "en|" + x.n, n: x.n + " enchant", tag })),
-    mi = MINS.filter((m) => m.mu && m.mu.b),
-    ok = (n, u) => {
-      try {
-        return window.parent.ptModAllowed(n, u);
-      } catch (e) {
-        return true;
-      }
-    };
-  const L = eq.concat(
-    named(gameData.gear.pans, "Pan", "Pan"),
-    named(gameData.gear.shovels, "Shovel", "Shovel"),
-    named(extraData.trinkets, "Trinket", "Trinket"),
-    named(extraData.runes, "Rune", "Rune"),
-    mi.map((m) => ({ k: "min|" + m.n, n: m.n, tag: m.r + " mineral", ic: m.ic, col: rarityColor(m.r) })),
-    pageState.plain || onlyMod() ? [] : BAN_MODS.map((u) => ({ k: "ban|" + u, n: u + " modifier", tag: "On every mineral" })),
-    en((gameData.ench || {}).pan, "Pan"),
-    en((gameData.ench || {}).shovel, "Shovel"),
-    named(extraData.potions, "Potion", "Consumable"),
-    named(consumableList, "Consumable", "Consumable"),
-    named(
-      BUFF_BOOSTS.filter((x) => /Totem$|^cookie$/.test(x[0])).map((x) => ({ n: x[1] })),
-      "Boost",
-      "Consumable",
-    ),
-    mi.filter((m) => !ptOnlyMod(m.n)).flatMap((m) =>
-      mods
-        .filter((u) => ok(m.n, u))
-        .map((u) => ({ k: "mod|" + m.n + "|" + u, n: m.n + ": " + u, q: `${m.n}: ${u} on ${m.n} ${u} ${m.n}`, tag: "Only this modifier", ic: m.ic })),
-    ),
-  );
-  const seen = new Set();
-  skipPoolFor = key;
-  return (skipPool = L.filter((x) => !seen.has(x.k) && seen.add(x.k)));
+// ---- "Skip a modifier on one mineral": kept in the shared skip list, so it also shows under Skipped ----
+let modSkipMin = "";
+function drawModSkips() {
+  const n = modSkipMin,
+    P = window.parent,
+    only = n && P.ptModOnly && P.ptModOnly(n),
+    sk = ptSkips();
+  byId("modSkipFld").hidden = !!pageState.plain;
+  if (document.activeElement !== byId("msQ")) byId("msQ").value = n;
+  // Entombed is never suggested and Treasured only when it's switched on, so otherwise they're only listed on a mineral that comes with nothing else
+  byId("msU").innerHTML = !n
+    ? ""
+    : (gameData.mods || [])
+        .map((m) => m[0])
+        .filter((u) => u !== "None" && (only ? u === only : (u !== "Treasured" || (treasuredOk() && P.ptModAllowed(n, u))) && u !== "Entombed"))
+        .map((u) => {
+          const k = "mod|" + n + "|" + u,
+            on = sk.includes(k);
+          return `<button type="button" class="chip" ${on ? "data-bunskip" : "data-bskip"}="${escapeHtml(k)}" aria-pressed="${on}">${on ? "✕ " : ""}${escapeHtml(u)}</button>`;
+        })
+        .join("");
+  byId("msTxt").textContent = n
+    ? `Click the ones you can't get on ${n}. Other minerals can still have them.`
+    : "Pick a mineral, then the modifiers you can't get on it. Other minerals can still have them.";
 }
-const isSkipped = (k) => (k.startsWith("ban|") ? (pageState.banMod || []).includes(k.slice(4)) : ptSkips().includes(k));
-function drawSkips() {
-  const L = ptSkips()
-    .map((x) => {
-      const n = ptSkipName(x),
-        ic = ptSkipKind(x)[1];
-      return [x, x.startsWith("en|") ? n + " enchant" : n, ic && ptBkIC(ic, x.split("|")[1])];
-    })
-    .reverse()
-    .concat(pageState.plain || onlyMod() ? [] : bannedMods().map((u) => ["ban|" + u, u + " modifier", ""]));
-  const max = skipAll || L.length <= 14 ? L.length : 12;
-  byId("skL").innerHTML =
-    L.slice(0, max)
-      .map(
-        ([k, n, ic]) =>
-          `<button type="button" class="chip" data-unskip="${escapeHtml(k)}" title="Use ${escapeHtml(n)} again">${ic ? `<img src="${ic}" alt="">` : ""}${escapeHtml(n)} ×</button>`,
-      )
-      .join("") +
-    (max < L.length ? `<button type="button" class="lnk" data-skipmore>Show ${L.length - max} more</button>` : "") +
-    (L.length > 1 ? '<button type="button" class="lnk" data-unskip="*">Clear all</button>' : "");
-  byId("skL").hidden = !L.length;
-  byId("skTxt").hidden = !(skipNew && LAST);
-}
-function setSkip(k, on) {
-  if (k === "*") {
-    ptSetSkips([]);
-    pageState.banMod = [];
-  } else if (k.startsWith("ban|")) {
-    const u = k.slice(4);
-    pageState.banMod = (pageState.banMod || []).filter((x) => x !== u).concat(on ? u : []);
-  } else ptSetSkips(ptSkips().filter((x) => x !== k).concat(on ? k : []));
-  skipNew = true;
-  save();
-  drawForm();
-}
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-unskip]");
-  if (b) return setSkip(b.dataset.unskip, false);
-  if (!e.target.closest("[data-skipmore]")) return;
-  skipAll = true;
-  drawSkips();
-});
 // the search setup without those parts. "Must use" items and parts you keep stay in
 function withoutBanned(c) {
   const B = bannedStats(),
@@ -1753,7 +1689,7 @@ function hiddenOn() {
   if (editOf()) o.push("changed stat weights");
   if (pageState.pick) o.push("consumables the advisor picks");
   if (pageState.musMax !== "Exotic") o.push("a museum limit");
-  if (onlyMod() && !pageState.plain) o.push("only " + onlyMod());
+  if (bannedMods().length && !pageState.plain) o.push(onlyMod() ? "only " + onlyMod() : "no " + bannedMods().join(" or "));
   if (pageState.treasured && !onlyMod() && !pageState.plain) o.push("Treasured minerals");
   if (!pageState.craft) o.push("crafting is off");
   if (pageState.gear && !pageState.reforge) o.push("no reforging of gear you own");
@@ -1978,14 +1914,22 @@ function drawForm() {
   byId("banTxt").textContent = ban.length
     ? "Leaves out every piece, passive, enchant, rune, trinket, museum mineral and modifier that raises it. A pan's and shovel's own stats don't count. Boosts you turn on yourself, Must use items and parts you keep stay."
     : "Pick a stat and the build won't use anything that raises it.";
+  const banU = bannedMods();
   byId("onlyModFld").hidden = !!pageState.plain;
   byId("onlyU").innerHTML =
     '<option value="">Any, whichever is best</option>' +
     ONLY_MODS.map((u) => `<option value="${escapeHtml(u)}">Only ${escapeHtml(u)}</option>`).join("");
   byId("onlyU").value = onlyMod();
-  byId("treFld").hidden = !!pageState.plain || !!onlyMod();
+  byId("treFld").hidden = byId("banModFld").hidden = !!pageState.plain || !!onlyMod();
   byId("treOn").checked = !!pageState.treasured;
-  drawSkips();
+  byId("banU").innerHTML = BAN_MODS.map(
+    (u) =>
+      `<button type="button" class="chip" data-banmod="${escapeHtml(u)}" aria-pressed="${banU.includes(u)}">${banU.includes(u) ? "✕ " : ""}${escapeHtml(u)}</button>`,
+  ).join("");
+  byId("banUTxt").textContent = banU.length
+    ? "No museum mineral will be " + banU.join(" or ") + ". Displays you keep stay as they are."
+    : "Pick a modifier and no museum mineral will use it.";
+  drawModSkips();
   const roll = rollPick();
   byId("stars").innerHTML = ["5", "6"]
     .map(
@@ -2096,7 +2040,7 @@ function drawBuffs() {
       )
       .join("") +
     (skipped
-      ? `<p class="hint">${skipped} boost${skipped === 1 ? "" : "s"} you skipped ${skipped === 1 ? "isn't" : "aren't"} shown and never count${skipped === 1 ? "s" : ""}. To use one again, click it under Skip things.</p>`
+      ? `<p class="hint">${skipped} boost${skipped === 1 ? "" : "s"} you skipped ${skipped === 1 ? "isn't" : "aren't"} shown and never count${skipped === 1 ? "s" : ""}. To use one again, click it under Skipped.</p>`
       : "");
   drawBuffs.grps = grps;
 }
@@ -2410,18 +2354,20 @@ byId("mq").addEventListener("change", () => {
   }
 });
 makeAutocomplete({
-  inp: byId("skQ"),
+  inp: byId("msQ"),
   free: true,
   strict: "pick",
-  keep: true,
-  get items() {
-    return skipItems();
-  },
-  off: (x) => (isSkipped(x.k) ? x.n + " is already skipped" : ""),
+  items: MINS.filter((m) => m.mu && m.mu.b).map((m) => ({ n: m.n, tag: m.r, ic: m.ic, col: rarityColor(m.r) })),
+  icon: () => (MINS.find((x) => x.n === modSkipMin) || {}).ic,
   pick: (x) => {
-    byId("skQ").value = "";
-    setSkip(x.k, true);
+    modSkipMin = x.n;
+    drawForm();
   },
+});
+byId("msQ").addEventListener("change", () => {
+  if (byId("msQ").value.trim()) return;
+  modSkipMin = "";
+  drawModSkips();
 });
 makeAutocomplete({
   inp: byId("mustQ"),
@@ -2459,6 +2405,15 @@ document.addEventListener("click", (e) => {
     const s = bn.dataset.ban,
       on = bannedStats();
     pageState.ban = on.includes(s) ? on.filter((x) => x !== s) : on.concat([s]);
+    save();
+    drawForm();
+    return;
+  }
+  const bm = e.target.closest("[data-banmod]");
+  if (bm) {
+    const u = bm.dataset.banmod,
+      on = bannedMods();
+    pageState.banMod = on.includes(u) ? on.filter((x) => x !== u) : on.concat([u]);
     save();
     drawForm();
     return;

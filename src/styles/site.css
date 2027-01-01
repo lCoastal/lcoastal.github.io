@@ -19166,12 +19166,19 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 :where(:root[data-tool="bestbuild"]) .bchip[data-st="always"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg, #fff); }
 :where(:root[data-tool="bestbuild"]) .bchip[data-st="some"] { border-style: dashed; border-color: var(--accent); color: var(--fg); }
 
-/* Skip things: what's skipped, as chips with their picture */
-:root[data-tool="bestbuild"] #skipCard .ac { flex:none; width:100%; }
-:root[data-tool="bestbuild"] #skL { margin-top:10px; align-items:center; }
-:root[data-tool="bestbuild"] #skL .chip { display:inline-flex; align-items:center; gap:5px; }
-:root[data-tool="bestbuild"] #skL .chip img { width:18px; height:18px; object-fit:contain; }
-:root[data-tool="bestbuild"] #skTxt { margin:10px 0 0; }
+/* skipped list: a card with one row per type, folded only when hidden */
+[data-tool] section.skipbar { display: block; margin: 12px 0; }
+[data-tool] .skipbar .skiph { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+[data-tool] .skipbar .skiph h2 { margin: 0 auto 0 0; }
+[data-tool] .skipbar .skiph small, [data-tool] .skipbar .lab small { color: var(--muted); font-weight: 400; }
+[data-tool] .skipbar .skipl .hint { margin: 4px 0 0; }
+[data-tool] .skipbar:not(.open) .skipl { display: none; }
+[data-tool] .skipbar .skipg { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; align-items: start; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+[data-tool] .skipbar .skipg .lab { margin: 0; padding-top: 5px; }
+[data-tool] .skipbar .skipg .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+[data-tool] .skipbar .skipg .chip { display: inline-flex; align-items: center; gap: 5px; }
+[data-tool] .skipbar .skipg .chip img { width: 18px; height: 18px; object-fit: contain; }
+@media (max-width: 560px) { [data-tool] .skipbar .skipg { grid-template-columns: minmax(0, 1fr); } }
 [data-tool] .eqnotes { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 [data-tool] .eqnotes .lab { margin: 0 0 2px; }
 [data-tool] .eqnotes ul { margin: 0; padding: 0; list-style: none; }
@@ -19901,8 +19908,8 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 /* the picked button of a switch: dark text on the light accent, also where buttons take the page's text colour */
 [data-tool] .seg button[aria-pressed="true"] { color:var(--bg); }
 
-/* Skip buttons on a build only show after pressing "Skip things" */
-[data-tool]:not(.pt-skipmode) .bkskip { display:none; }
+/* Skip buttons on a build only show after pressing "Skip things", except in the Build advisor */
+[data-tool]:not(.pt-skipmode,[data-tool="bestbuild"]) .bkskip { display:none; }
 [data-tool] .bhead { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; justify-content:space-between; }
 [data-tool] .bhead h2 { margin:0; }
 [data-tool].pt-skipmode [data-skipmode] { border-color:var(--accent); }
@@ -19914,8 +19921,8 @@ html:where([data-tool]):has(.picker:not([hidden])) {
 [data-tool] #ptSkipPick .acts { display:flex; gap:8px; margin:0 0 0 auto; }
 [data-tool].pt-skipmode .wrap { padding-bottom:110px; }
 /* the rune's place wraps next to its Skip button */
-[data-tool].pt-skipmode .bk.boost .lab { padding-right:40px; }
-[data-tool].pt-skipmode .bk.boost:has(.bkunown) .lab { padding-right:76px; }
+[data-tool]:is(.pt-skipmode,[data-tool="bestbuild"]) .bk.boost:has(.bkskip) .lab { padding-right:40px; }
+[data-tool]:is(.pt-skipmode,[data-tool="bestbuild"]) .bk.boost:has(.bkunown) .lab { padding-right:76px; }
 
 :where(:root[data-tool="planner"]) .bar > .btn { font-size:13px; }
 @media (max-width:760px) {
